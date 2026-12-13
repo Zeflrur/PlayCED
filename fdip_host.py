@@ -1765,6 +1765,313 @@ window.FDIP.kernel = (function () {
   }
   const tick = () => new Promise(r => (typeof setTimeout === "function" ? setTimeout(r, 0) : r()));
 
+  // K2.3 Unified Constraint Energy & Energy Settle (contracts section 7)
+  const constraintTerms = new Map();
+  function checkTermGradient(term, g) {
+    const dim = g.dim, eps = 1e-6, shape = Object.keys(g.shapes).at(0);
+    const params = shape === "disk" ? { r: 1 } : {};
+    const mk = (id, x) => g.canonicalize({ id, coords: x, orientation: null, shape, params });
+    const ctx = { container: null, tolerance: 0 };
+    if (typeof term.unitEnergy === "function" && typeof term.unitGradient === "function") {
+      const c = Array.from({ length: dim }, (_, i) => 0.37 * (i + 1));
+      const u = mk(0, c), grad = term.unitGradient(u, ctx);
+      if (!Array.isArray(grad) || grad.length !== dim) throw new KernelError("BAD_TERM", "unitGradient wrong length");
+      for (let d = 0; d < dim; d++) {
+        const cp = c.slice(), cm = c.slice(); cp.splice(d, 1, c.at(d) + eps); cm.splice(d, 1, c.at(d) - eps);
+        const fd = (term.unitEnergy(mk(0, cp), ctx) - term.unitEnergy(mk(0, cm), ctx)) / (2 * eps);
+        const denom = Math.max(1, Math.abs(fd), Math.abs(grad.at(d)));
+        if (Math.abs(fd - grad.at(d)) / denom > 1e-4) throw new KernelError("BAD_GRADIENT", "unitGradient failed finite-diff check");
+      }
+    }
+    if (typeof term.pairEnergy === "function" && typeof term.pairGradient === "function") {
+      const ca = Array.from({ length: dim }, (_, i) => 0.19 * (i + 1));
+      const cb = Array.from({ length: dim }, (_, i) => 1.43 * (i + 1));
+      const ua = mk(0, ca), ub = mk(1, cb), pg = term.pairGradient(ua, ub, ctx);
+      if (!pg || !Array.isArray(pg.a) || !Array.isArray(pg.b)) throw new KernelError("BAD_TERM", "pairGradient must return a and b");
+      for (let d = 0; d < dim; d++) {
+        const cp = ca.slice(), cm = ca.slice(); cp.splice(d, 1, ca.at(d) + eps); cm.splice(d, 1, ca.at(d) - eps);
+        const fd = (term.pairEnergy(mk(0, cp), ub, ctx) - term.pairEnergy(mk(0, cm), ub, ctx)) / (2 * eps);
+        const denom = Math.max(1, Math.abs(fd), Math.abs(pg.a.at(d)));
+        if (Math.abs(fd - pg.a.at(d)) / denom > 1e-4) throw new KernelError("BAD_GRADIENT", "pairGradient.a failed finite-diff check");
+      }
+    }
+  }
+  function registerConstraintTerm(term) {
+    if (!isPlain(term) || typeof term.id !== "string" || !term.id) throw new KernelError("BAD_TERM", "term needs string id");
+    if (term.apiVersion !== KERNEL_API) throw new KernelError("BAD_TERM", "apiVersion must be " + KERNEL_API);
+    if (term.kind !== "hard" && term.kind !== "soft") throw new KernelError("BAD_TERM", "kind must be hard or soft");
+    const w = term.weight === undefined ? 1 : term.weight;
+    if (!isNum(w) || w < 0) throw new KernelError("BAD_TERM", "weight must be >= 0");
+    if (term.range !== undefined && term.range !== null && (!isNum(term.range) || term.range <= 0)) throw new KernelError("BAD_TERM", "range must be > 0 or null");
+    const g = geometries.get(term.geometryId || "default_circle_geometry");
+    if (g) checkTermGradient(term, g);
+    const entry = Object.assign({}, term, { weight: w, range: term.range === undefined ? null : term.range });
+    constraintTerms.set(term.id, entry);
+    return term.id;
+  }
+  function evaluateEnergy(units, container, termIds, cfg) {
+    const ids = Array.isArray(termIds) ? termIds : Array.from(constraintTerms.keys());
+    const ctx = { container: container || null, tolerance: (cfg && isNum(cfg.tolerance)) ? cfg.tolerance : 0 };
+    let total = 0; const byTerm = {};
+    for (let t = 0; t < ids.length; t++) {
+      const term = constraintTerms.get(ids.at(t));
+      if (!term) continue;
+      let e = 0;
+      if (typeof term.unitEnergy === "function") for (let i = 0; i < units.length; i++) e += term.unitEnergy(units.at(i), ctx);
+      if (typeof term.pairEnergy === "function") {
+        for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {
+          const a = units.at(i), b = units.at(j);
+          const pairE = a.id <= b.id ? term.pairEnergy(a, b, ctx) : term.pairEnergy(b, a, ctx);
+          e += pairE;
+        }
+      }
+      e *= term.weight;
+      byTerm[term.id] = zeroFix(e);
+      total += e;
+    }
+    return { total: zeroFix(total), byTerm };
+  }
+  function energySettleStage(view, ctx) {
+    const cfg = view.config || {};
+    if (!cfg.settle || cfg.settle.mode !== "energy") return patchOf(Array.of());
+    const ids = Array.isArray(cfg.settle.termIds) ? cfg.settle.termIds : Array.from(constraintTerms.keys());
+    const activeTerms = ids.map(id => constraintTerms.get(id)).filter(Boolean);
+    if (!activeTerms.length) return patchOf(Array.of());
+    const g = view.geometry, dim = g.dim, tol = ctx.tolerance || 0;
+    const rawUnits = view.internal ? view.internal.units() : view.units;
+    const pos = rawUnits.map(u => u.coords.slice());
+    const fixed = rawUnits.map(u => { const m = view.meta(u.id); return !!(m && m.role === "fixed"); });
+    const kHard = (cfg.settle && isNum(cfg.settle.stiffness)) ? cfg.settle.stiffness : 8.0;
+    const lr = (cfg.settle && isNum(cfg.settle.stepSize)) ? cfg.settle.stepSize : 0.04;
+    const maxIter = (cfg.settle && isInt(cfg.settle.maxIter)) ? cfg.settle.maxIter : 60;
+    const eCtx = { container: view.container, tolerance: tol };
+    for (let it = 0; it < maxIter; it++) {
+      const grad = pos.map(() => new Array(dim).fill(0));
+      const curUnits = rawUnits.map((u, idx) => Object.assign({}, u, { coords: pos.at(idx) }));
+      for (let t = 0; t < activeTerms.length; t++) {
+        const term = activeTerms.at(t), w = term.weight;
+        if (typeof term.unitGradient === "function") {
+          for (let i = 0; i < curUnits.length; i++) if (!fixed.at(i)) {
+            const ug = term.unitGradient(curUnits.at(i), eCtx);
+            for (let d = 0; d < dim; d++) grad.at(i).splice(d, 1, grad.at(i).at(d) + w * ug.at(d));
+          }
+        }
+        if (typeof term.pairGradient === "function") {
+          for (let i = 0; i < curUnits.length; i++) for (let j = i + 1; j < curUnits.length; j++) {
+            const pg = term.pairGradient(curUnits.at(i), curUnits.at(j), eCtx);
+            for (let d = 0; d < dim; d++) {
+              if (!fixed.at(i)) grad.at(i).splice(d, 1, grad.at(i).at(d) + w * pg.a.at(d));
+              if (!fixed.at(j)) grad.at(j).splice(d, 1, grad.at(j).at(d) + w * pg.b.at(d));
+            }
+          }
+        }
+      }
+      for (let i = 0; i < curUnits.length; i++) {
+        if (fixed.at(i)) continue;
+        for (let j = i + 1; j < curUnits.length; j++) {
+          const cl = g.clearance(curUnits.at(i), curUnits.at(j));
+          if (cl < tol) {
+            const pen = kHard * (tol - cl);
+            let dist = 0;
+            for (let d = 0; d < dim; d++) dist += Math.pow(pos.at(j).at(d) - pos.at(i).at(d), 2);
+            dist = Math.sqrt(dist) || 1e-6;
+            for (let d = 0; d < dim; d++) {
+              const dir = (pos.at(j).at(d) - pos.at(i).at(d)) / dist;
+              grad.at(i).splice(d, 1, grad.at(i).at(d) - pen * dir);
+              if (!fixed.at(j)) grad.at(j).splice(d, 1, grad.at(j).at(d) + pen * dir);
+            }
+          }
+        }
+      }
+      let maxStep = 0;
+      for (let i = 0; i < curUnits.length; i++) {
+        if (fixed.at(i)) continue;
+        for (let d = 0; d < dim; d++) {
+          const step = Math.max(-0.5, Math.min(0.5, -lr * grad.at(i).at(d)));
+          pos.at(i).splice(d, 1, pos.at(i).at(d) + step);
+          maxStep = Math.max(maxStep, Math.abs(step));
+        }
+      }
+      if (maxStep < 1e-5) break;
+    }
+    const ops = Array.of();
+    for (let i = 0; i < rawUnits.length; i++) {
+      if (fixed.at(i)) continue;
+      const oldC = rawUnits.at(i).coords, newC = pos.at(i);
+      if (oldC.some((v, d) => v !== newC.at(d))) ops.push({ op: "update", id: rawUnits.at(i).id, set: { coords: newC } });
+    }
+    return patchOf(ops);
+  }
+  registerStageImpl("adjust", energySettleStage, { id: "energy_settle", scope: "settle", order: 80 }, true);
+
+  // K2.5 QUBO Adapter (compileQUBO / decodeQUBO / scoreQuboSamples, contracts 9.3)
+  function compileQUBO(recipe, candidates, opts) {
+    const rec = recipe || {};
+    const o = opts || {};
+    const g = (rec.geometry && typeof rec.geometry === "object") ? rec.geometry : getGeometry((rec.geometry && rec.geometry.id) || rec.geometry || "default_circle_geometry");
+    const container = rec.container || null;
+    const cfg = rec.config || {};
+    const tol = isNum(cfg.tolerance) ? cfg.tolerance : 0;
+    const rawCands = Array.isArray(candidates) ? candidates : Array.of();
+    const cands = rawCands.map((c, idx) => g.canonicalize(Object.assign({}, c, { id: idx })));
+    const n = cands.length;
+    const termIds = Array.isArray(o.termIds) ? o.termIds : Array.from(constraintTerms.keys());
+    const eCtx = { container: container, tolerance: tol };
+
+    const diag = new Float64Array(n);
+    const pairMap = new Map();
+    const addQ = (i, j, v) => {
+      if (!isNum(v) || v === 0) return;
+      if (i === j) { diag[i] += v; return; }
+      const a = i < j ? i : j, b = i < j ? j : i;
+      const key = a + ":" + b;
+      pairMap.set(key, (pairMap.get(key) || 0) + v);
+    };
+
+    let maxObjAbs = 0;
+    for (let i = 0; i < n; i++) {
+      const u = cands.at(i);
+      const reward = isNum(o.unitReward) ? o.unitReward : g.measure(u);
+      let uE = -reward;
+      for (let t = 0; t < termIds.length; t++) {
+        const term = constraintTerms.get(termIds.at(t));
+        if (term && term.kind === "soft" && typeof term.unitEnergy === "function") uE += term.weight * term.unitEnergy(u, eCtx);
+      }
+      addQ(i, i, uE);
+      if (Math.abs(uE) > maxObjAbs) maxObjAbs = Math.abs(uE);
+      for (let j = i + 1; j < n; j++) {
+        const v = cands.at(j);
+        let pE = 0;
+        for (let t = 0; t < termIds.length; t++) {
+          const term = constraintTerms.get(termIds.at(t));
+          if (term && term.kind === "soft" && typeof term.pairEnergy === "function") pE += term.weight * term.pairEnergy(u, v, eCtx);
+        }
+        if (pE !== 0) {
+          addQ(i, j, pE);
+          if (Math.abs(pE) > maxObjAbs) maxObjAbs = Math.abs(pE);
+        }
+      }
+    }
+
+    const penaltyWeight = isNum(o.penaltyWeight) && o.penaltyWeight > 0 ? o.penaltyWeight : Math.max(10, 4 * (maxObjAbs || 1));
+    let hardViolations = 0;
+    for (let i = 0; i < n; i++) {
+      const u = cands.at(i);
+      let badSelf = container && !contained(g, u, container);
+      if (!badSelf) {
+        for (let t = 0; t < termIds.length; t++) {
+          const term = constraintTerms.get(termIds.at(t));
+          if (term && term.kind === "hard" && typeof term.unitEnergy === "function" && term.unitEnergy(u, eCtx) > 0) { badSelf = true; break; }
+        }
+      }
+      if (badSelf) { addQ(i, i, penaltyWeight); hardViolations++; }
+      for (let j = i + 1; j < n; j++) {
+        const v = cands.at(j);
+        let badPair = !separated(g, u, v, tol);
+        if (!badPair) {
+          for (let t = 0; t < termIds.length; t++) {
+            const term = constraintTerms.get(termIds.at(t));
+            if (term && term.kind === "hard" && typeof term.pairEnergy === "function" && term.pairEnergy(u, v, eCtx) > 0) { badPair = true; break; }
+          }
+        }
+        if (badPair) { addQ(i, j, penaltyWeight); hardViolations++; }
+      }
+    }
+
+    if (isInt(cfg.targetN) && cfg.targetN > 0 && o.enforceCount) {
+      const k = cfg.targetN;
+      for (let i = 0; i < n; i++) {
+        addQ(i, i, penaltyWeight * (1 - 2 * k));
+        for (let j = i + 1; j < n; j++) addQ(i, j, 2 * penaltyWeight);
+      }
+    }
+
+    const terms = Array.of();
+    for (let i = 0; i < n; i++) if (diag[i] !== 0) terms.push(Array.of(i, i, zeroFix(diag[i])));
+    const keys = Array.from(pairMap.keys()).sort();
+    for (let k = 0; k < keys.length; k++) {
+      const key = keys.at(k), v = pairMap.get(key);
+      if (v !== 0) {
+        const sp = key.split(":");
+        terms.push(Array.of(Number(sp.at(0)), Number(sp.at(1)), zeroFix(v)));
+      }
+    }
+    return {
+      schemaVersion: 1,
+      numVars: n,
+      terms: terms,
+      penaltyWeight: penaltyWeight,
+      hardConstraintPairs: hardViolations,
+      meta: { geometryId: g.id, tolerance: tol, candidates: cands, container: container, termIds: termIds }
+    };
+  }
+
+  function scoreQuboBits(compiled, bits) {
+    let e = 0;
+    const terms = compiled.terms || Array.of();
+    for (let t = 0; t < terms.length; t++) {
+      const row = terms.at(t);
+      const bi = bits[row.at(0)] ? 1 : 0;
+      const bj = bits[row.at(1)] ? 1 : 0;
+      if (bi && bj) e += row.at(2);
+    }
+    return zeroFix(e);
+  }
+
+  function decodeQUBO(result, compiled) {
+    if (!isPlain(compiled) || !compiled.meta || !Array.isArray(compiled.meta.candidates)) {
+      throw new KernelError("BAD_QUBO", "compiled QUBO metadata missing");
+    }
+    const rawBits = Array.isArray(result) ? result : (result && Array.isArray(result.bits) ? result.bits : Array.of());
+    const cands = compiled.meta.candidates;
+    const g = getGeometry(compiled.meta.geometryId || "default_circle_geometry");
+    const container = compiled.meta.container || null;
+    const tol = isNum(compiled.meta.tolerance) ? compiled.meta.tolerance : 0;
+    const bits = cands.map((_, i) => rawBits[i] ? 1 : 0);
+    const quboEnergy = scoreQuboBits(compiled, bits);
+
+    const accepted = Array.of();
+    const rejected = Array.of();
+    for (let i = 0; i < cands.length; i++) {
+      if (!bits[i]) continue;
+      const u = cands.at(i);
+      if (container && !contained(g, u, container)) {
+        rejected.push({ index: i, reason: "OUTSIDE_CONTAINER" });
+        continue;
+      }
+      let ok = true;
+      for (let j = 0; j < accepted.length; j++) {
+        if (!separated(g, u, accepted.at(j), tol)) { ok = false; break; }
+      }
+      if (!ok) {
+        rejected.push({ index: i, reason: "OVERLAP" });
+        continue;
+      }
+      accepted.push(Object.assign({}, u, { id: accepted.length }));
+    }
+
+    const hostEnergy = evaluateEnergy(accepted, container, compiled.meta.termIds, { tolerance: tol });
+    const eta = computeEta(g, accepted, container);
+    return {
+      schemaVersion: 1,
+      units: accepted,
+      count: accepted.length,
+      eta: eta,
+      unitsHash: hashUnits(accepted),
+      quboEnergy: quboEnergy,
+      hostEnergy: hostEnergy,
+      feasible: rejected.length === 0,
+      rejected: rejected
+    };
+  }
+
+  function scoreQuboSamples(samples, compiled) {
+    const list = Array.isArray(samples) ? samples : Array.of();
+    const decoded = list.map((s, idx) => Object.assign({ sampleIndex: idx }, decodeQUBO(s, compiled)));
+    decoded.sort((a, b) => (b.eta - a.eta) || (a.hostEnergy.total - b.hostEnergy.total) || (a.sampleIndex - b.sampleIndex));
+    return { best: decoded.at(0) || null, samples: decoded };
+  }
+
   // K4.5 Stage 1: Unsigned BuildIdentity & manifestHash
   function computeManifestHash(manifest) {
     if (!isPlain(manifest)) return null;
@@ -2593,7 +2900,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint,
     makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -2603,6 +2910,7 @@ window.FDIP.registerGeometry = window.FDIP.kernel.registerGeometry;
 window.FDIP.registerStage = window.FDIP.kernel.registerStage;
 window.FDIP.registerSolverMode = window.FDIP.kernel.registerSolverMode;
 window.FDIP.runPipeline = window.FDIP.kernel.runPipeline;
+window.FDIP.registerConstraintTerm = window.FDIP.kernel.registerConstraintTerm;
 window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
   get: () => window.FDIP.kernel.getLastBlueprint(),
   canonicalize: window.FDIP.kernel.canonicalJson,

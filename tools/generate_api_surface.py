@@ -26,7 +26,7 @@ const hostKeys = Array.of(
   "getConfig", "registerFormula", "addToolbarButton", "addCompletionAction",
   "onSweepComplete", "openPluginModal", "closePluginModal",
   "theoreticalMinRadius", "theoreticalRadiusFor",
-  "kernel", "registerGeometry", "registerStage", "registerSolverMode", "runPipeline", "blueprint"
+  "kernel", "registerGeometry", "registerStage", "registerSolverMode", "runPipeline", "registerConstraintTerm", "blueprint"
 );
 
 const m = sbSrc.match(/function buildMockHostAPI\(stageEl, onRuntimeErr\)\s*\{[\s\S]*?return api;\s*\}/);

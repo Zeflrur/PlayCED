@@ -33,6 +33,7 @@
 | FDIP.registerStage | Yes | Yes |
 | FDIP.registerSolverMode | Yes | Yes |
 | FDIP.runPipeline | Yes | Yes |
+| FDIP.registerConstraintTerm | Yes | Yes |
 | FDIP.blueprint | Yes | Yes |
 
 ## Microkernel API
@@ -77,6 +78,11 @@
 | FDIP.kernel.computeBuildIdentity | Yes | Yes |
 | FDIP.kernel.getBuildIdentity | Yes | Yes |
 | FDIP.kernel.analyzeEffectiveFit | Yes | Yes |
+| FDIP.kernel.registerConstraintTerm | Yes | Yes |
+| FDIP.kernel.evaluateEnergy | Yes | Yes |
+| FDIP.kernel.compileQUBO | Yes | Yes |
+| FDIP.kernel.decodeQUBO | Yes | Yes |
+| FDIP.kernel.scoreQuboSamples | Yes | Yes |
 | FDIP.kernel.foldEventLog | Yes | Yes |
 | FDIP.kernel.verifyBlueprint | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
