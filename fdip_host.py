@@ -2012,7 +2012,7 @@ window.FDIP.kernel = (function () {
   }
   const manualMode = {
     id: "manual", apiVersion: KERNEL_API, name: "Manual (0.3.1 behaviour)", controls: [], free: "none", parallelism: "independent", capabilities: [],
-    begin(config) { return manualSpec(1, config); },
+    begin(config, ctx) { return manualSpec(1, Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null })); },
     shouldContinue(progress, ctx) {
       const c = ctx.config;
       if (progress.terminal) return { continue: false, reason: progress.terminalMessage || "terminal", terminal: true };
@@ -2023,7 +2023,7 @@ window.FDIP.kernel = (function () {
     adjustTarget(result, history, ctx) {
       const total = ctx.config.totalAttempts === undefined ? 1 : ctx.config.totalAttempts;
       const idx = history.length + 1;
-      return idx > total ? null : manualSpec(idx, ctx.config);
+      return idx > total ? null : manualSpec(idx, Object.assign({}, ctx.config, { container: ctx.config.container || (ctx && ctx.container) || null }));
     },
     selectWinner(attempts) {
       const events = [];
@@ -2038,6 +2038,118 @@ window.FDIP.kernel = (function () {
     describeResult(winner) { return { headline: "Attempt #" + winner.index + " (" + (winner.eta * 100).toFixed(2) + "%)", free: null }; },
   };
   registerSolverMode(manualMode);
+
+  const fillMode = {
+    id: "fill", apiVersion: KERNEL_API, name: "Fill Container", controls: [], free: "units", parallelism: "independent", capabilities: [],
+    begin(config, ctx) { return manualSpec(1, Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null })); },
+    shouldContinue(progress, ctx) {
+      const c = ctx.config, lim = ctx.limits || DEFAULT_LIMITS;
+      const patience = isInt(c.patience) && c.patience > 0 ? c.patience : 48;
+      if (progress.terminal) return { continue: false, reason: progress.terminalMessage || "terminal", terminal: true };
+      if (progress.count >= lim.maxUnits) return { continue: false, reason: "Max Units Reached" };
+      if (progress.rejectedStreak >= patience) return { continue: false, reason: "Container Saturated" };
+      if (progress.n > c.maxSteps) return { continue: false, reason: "Step Cap Reached" };
+      return { continue: true, reason: null };
+    },
+    adjustTarget(result, history, ctx) {
+      const total = ctx.config.totalAttempts === undefined ? 1 : ctx.config.totalAttempts;
+      const idx = history.length + 1;
+      return idx > total ? null : manualSpec(idx, Object.assign({}, ctx.config, { container: ctx.config.container || (ctx && ctx.container) || null }));
+    },
+    selectWinner(attempts) {
+      const events = [];
+      const ranking = attempts.slice().sort((a, b) => a.index - b.index).map(a => {
+        const e = isNum(a.eta) ? a.eta : -Infinity;
+        if (!isNum(a.eta)) events.push({ code: "NAN_KEY", attemptId: a.index });
+        return { attemptId: a.index, key: [a.count || 0, e] };
+      });
+      ranking.sort((a, b) => (b.key[0] - a.key[0]) || (b.key[1] - a.key[1]) || (a.attemptId - b.attemptId));
+      return { winnerId: ranking.length ? ranking[0].attemptId : null, ranking, events };
+    },
+    describeResult(w) { return { headline: "Attempt #" + w.index + " (" + w.count + " units, " + ((w.eta || 0) * 100).toFixed(2) + "%)", free: { count: w.count } }; },
+  };
+  registerSolverMode(fillMode);
+
+  function fitScaledSpec(idx, scale, config, g) {
+    const base = config.container;
+    if (!base) throw new KernelError("BAD_CONTAINER", "fit mode requires a bounded container");
+    const ck = g.containers && g.containers[base.kind];
+    if (!ck || typeof ck.scale !== "function") throw new KernelError("UNSUPPORTED_CONTAINER", "container kind lacks scale()");
+    const scaled = ck.scale(base, scale);
+    if (ck.freeMeasure(scaled) <= 0) throw new KernelError("EMPTY_FREE_SPACE", "scaled container has non-positive freeMeasure");
+    return { label: "Fit s=" + scale.toFixed(4), container: scaled, countLimit: config.targetN,
+      overrides: { index: idx, scale: scale, offset: isNum(config.offset) ? config.offset : 0 } };
+  }
+  const fitMode = {
+    id: "fit", apiVersion: KERNEL_API, name: "Fit Units", controls: [], free: "containerScale", parallelism: "sequential", capabilities: ["container.scale"],
+    begin(config, ctx) {
+      const g = (config.geometry && typeof config.geometry === "object") ? config.geometry : getGeometry(config.geometry || "default_circle_geometry");
+      const cfgWithC = Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null });
+      const targetN = isInt(cfgWithC.targetN) ? cfgWithC.targetN : 0;
+      if (targetN === 0) return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0 } };
+      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, rechecked: false, monotone: "ok", g, cfg: cfgWithC };
+      return fitScaledSpec(1, 1.0, cfgWithC, g);
+    },
+    shouldContinue(progress, ctx) {
+      const c = ctx.config;
+      if (progress.terminal) return { continue: false, reason: progress.terminalMessage || "terminal", terminal: true };
+      if (progress.count >= c.targetN) return { continue: false, reason: "Target Reached" };
+      if (progress.n > c.maxSteps) return { continue: false, reason: "Step Cap Reached" };
+      return { continue: true, reason: null };
+    },
+    adjustTarget(result, history, ctx) {
+      const c = (ctx._fit && ctx._fit.cfg) || ctx.config, lim = ctx.limits || DEFAULT_LIMITS, st = ctx._fit;
+      if (!st) return null;
+      const idx = history.length + 1, targetN = c.targetN | 0, curS = result.spec.overrides.scale;
+      const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
+      const feas = result.status === "complete" && result.count >= targetN;
+      if (st.rechecked) { if (feas) st.monotone = "violated"; return null; }
+      if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
+      if (idx > (isInt(c.maxFitIters) ? c.maxFitIters : 24)) return null;
+      let nextS = null;
+      if (st.phase === "bracket") {
+        if (st.dir === 0) st.dir = feas ? -1 : 1;
+        if (st.dir === -1 && feas) nextS = curS * 0.5;
+        else if (st.dir === 1 && !feas) nextS = curS * 2.0;
+        else { st.phase = "bisect"; nextS = 0.5 * (st.lo + st.hi); }
+      } else {
+        if ((st.hi - st.lo) / st.hi <= tol) {
+          st.rechecked = true;
+          nextS = st.hi * (1 - Math.max(1e-4, tol * 0.25));
+        } else { nextS = 0.5 * (st.lo + st.hi); }
+      }
+      if (nextS > lim.maxScaleFactor || nextS < 1 / lim.maxScaleFactor) return null;
+      try { return fitScaledSpec(idx, nextS, c, st.g); }
+      catch (e) {
+        if (e && e.code === "EMPTY_FREE_SPACE") {
+          st.lo = Math.max(st.lo, nextS);
+          if (!Number.isFinite(st.hi)) throw e;
+          if ((st.hi - st.lo) / st.hi > tol) return fitScaledSpec(idx, 0.5 * (st.lo + st.hi), c, st.g);
+          return null;
+        }
+        throw e;
+      }
+    },
+    selectWinner(attempts, ctx) {
+      const targetN = (ctx && ctx.config && ctx.config.targetN) | 0;
+      const g = (ctx && ctx._fit && ctx._fit.g) || getGeometry("default_circle_geometry");
+      const ranking = attempts.slice().sort((a, b) => a.index - b.index).map(a => {
+        const feas = a.status === "complete" && a.count >= targetN;
+        const m = (feas && a.spec.container) ? g.containers[a.spec.container.kind].freeMeasure(a.spec.container) : Infinity;
+        return { attemptId: a.index, key: [feas ? 0 : 1, m, a.index], scale: a.spec.overrides.scale, measure: m, feasible: feas };
+      });
+      ranking.sort((a, b) => (a.key[0] - b.key[0]) || (a.key[1] - b.key[1]) || (a.attemptId - b.attemptId));
+      const win = ranking.find(r => r.feasible) || ranking[0] || null;
+      return { winnerId: win ? win.attemptId : null, ranking, events: [] };
+    },
+    describeResult(w) {
+      const s = w && w.spec && w.spec.overrides ? w.spec.overrides.scale : 1;
+      return { headline: "Fit scale " + s.toFixed(4) + " (" + w.count + " units)", free: { scale: s } };
+    },
+  };
+  registerSolverMode(fitMode);
+
+
 
   // ------------------------------------------------------------------------------------------
   // Running whole attempts. A generator so a long run can yield to the page (runPipeline) or be drained at once
@@ -2993,7 +3105,8 @@ window.FDIP.kernel = (function () {
     let cancelled = false;
     const handle = { progress: { attempt: 0, status: "running" }, cancel() { cancelled = true; } };
     handle.result = (async () => {
-      const attempts = [], queue = [], ctx = { config: cfg, limits: Object.assign({}, DEFAULT_LIMITS, req.limits || {}) };
+      const baseContainer = req.container !== undefined ? req.container : (cfg.container || null);
+    const attempts = [], queue = [], ctx = { config: cfg, container: baseContainer, limits: Object.assign({}, DEFAULT_LIMITS, req.limits || {}) };
       const first = mode.begin(cfg, ctx);
       if (first) queue.push(...(Array.isArray(first) ? first : [first]));
       while (queue.length && !cancelled) {
