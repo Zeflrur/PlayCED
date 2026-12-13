@@ -1,29 +1,26 @@
-# PlayCED - An FDIP Engine: Handoff (v0.3.1, contracts approved 2026-12-01)
+# PlayCED - An FDIP Engine: Handoff (v0.4.0, Phase K1 shipped 2026-12-13)
 
 Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic). Plan of record: `ROADMAP.md`. Frozen schemas and contracts: `docs/KERNEL_CONTRACTS.md` (K1.8). Reasoning/ideas: `IDEAS.md`.
 
 ## Commands
-- **Tests:** `python3 -m unittest discover -s tests -t "." -v` (47 tests; browser tests skip without `playwright`+Chromium, JS checks skip without `node`)
+- **Tests:** `python3 -m unittest discover -s tests -t "." -v` (47 tests green; browser tests skip without `playwright`+Chromium, JS checks skip without `node`)
+- **API Surface check:** `python3 tools/generate_api_surface.py --check`
 - Run: `python3 fdip_launcher.py` (or `fdip_host.py [port]`, `fdip_sandbox.py`); build: `python3 bundle_fdip.py [--root DIR]`; README images: `python3 tools/make_screenshots.py` (needs playwright + pillow)
-- Commit trailer: `Assisted-by: Claude (Anthropic)`. Generated builds are git-ignored (attach to Releases).
+- Generated builds are git-ignored (attach to Releases).
 
 ## Status
-- **Code:** unchanged at 0.3.1. Done: 1.1 round canvases, 1.2 container outlines (0.3.0); 1.5 README images + replay GIF, 1.6 About dialog (0.3.1). Open: 1.3 replay from solved coordinates; **1.4 UI cleanup (NOT done)** (the earlier session request said "1.4 and 1.5"; the work delivered was 1.5 and 1.6).
-- **Design (2026-12-01, four sessions, all approved):** N-dimensional kernel contracts, pipeline, solver driver, constraint energy, Blueprint/EffectiveFit/EventLog, scale-out interfaces (BatchExecutor, PackBuffer, compileQUBO), capability-isolated plugin runtime. Written up in `docs/KERNEL_CONTRACTS.md`; merged into `ROADMAP.md` as Phases K1-K6.
-- **Approved deltas (integrated 2026-12-01):** D1 brand and build provenance (K4.5; contracts section 10.11) and D2 polyglot server and quantum bridge (K1.9 spec, Phase K6; contracts section 9.4). **Approved 2026-12-03:** `Primitive.tag`, Phases K7 (block builder, atlas, axiom sweep, lessons), K8 (scheduler, streaming), K9 (community exchange), K10 candidates and the v1.0.0 release gate (contracts sections 14 to 18; roadmap triage is a proposal awaiting your edits).
-- **Facts (2026-12-05):** ten 0.3.1 facts recorded by read-only audits (section "Facts recorded" below); Sessions 1 and 1B are done. Four more read-only facts (11 to 14) are asked in Session 1C. **Approved 2026-12-05:** contract amendments A1 to A8, the v1.0.0 triage, the opt-in non-loopback exception, and `LICENSE` plus `TRADEMARK.md` in the signed manifest from 1.0.
+- **Code at v0.4.0 (Phase K1 complete, 2026-12-13):**
+  - **Phase K1 (K1.1-K1.9) shipped:** Shape-blind v0.4 microkernel embedded in `fdip_host.py` (`window.FDIP.kernel` and top-level `registerGeometry`, `registerStage`, `registerSolverMode`, `runPipeline`), `?engine=v2` opt-in switch and `KERNEL v2` badge (`v1` remains default until K3.3). Fixed `legacyCircleSnap` candidate scoping (1,220-filler golden parity).
+  - **Tooling, schemas, and tests shipped:** Sandbox mock mirror in `fdip_sandbox.py`, `API_SURFACE.md` generator (`tools/generate_api_surface.py`), JSON Schemas (`docs/schemas/*.schema.json`), conformance vectors (`tests/conformance/*.json`), and unit test suites (`test_kernel_geometry.py`, `test_kernel_data.py`, `test_kernel_pipeline.py`, `test_kernel_alien.py`, `test_api_surface.py`, `test_conformance.py`).
+  - **UI & rendering:** Done: 1.1 round canvases, 1.2 container outlines (0.3.0); 1.5 README images + replay GIF, 1.6 About dialog (0.3.1); PlayCED rename and golden record (0.3.2). Open: 1.3 replay from solved coordinates (addressed in K2.2/K2.4); 1.4 UI cleanup.
 - **Progress snapshot:** see the table in `ROADMAP.md`.
-- **Done and committed (2026-12-06):** repo hygiene and docs sync; the golden record (`tools/golden_harness.py`, `tools/record_golden.py`, `tests/fixtures/golden_0_3_1.json`, `tests/test_kernel_golden.py`); the PlayCED rename as version 0.3.2. 56 tests pass.
-- **Finding:** exact eta ties between attempts are structural in 0.3.1 (eta depends only on unit counts), so the winner rule matters in practice; the contracts now say how it is tested.
-- **In progress, not in the repo yet:** the kernel (geometry, validators and `Overlay`, stage registry, attempt runner with the legacy stages, Manual driver, `runPipeline`, `InlineExecutor`, `PackBuffer`) exists as five JavaScript parts outside the repo history (see `SESSION_HANDOFF_2026-12-06.md`). Verified so far: the geometry predicates match 0.3.1 on 400,000 fuzz cases; the data layer works. Not yet verified: exact equality with the golden record (attempt 1 gives 1,218 fillers against the golden 1,220).
-- **Next (superseded by the line above):** Session 1C, then the golden record (Session 2), then the rename (R1, R2), then Build 1 to Build 5.
 - Plugins: core_ui_layout 1.0.6, hot_reload 1.0.0, step2a/2b/2c 1.1.0, step3 1.0.1, tolerance_and_clumping 1.1.1, ui_drawer_toggle 1.0.4, version_history (no meta). Sandbox upgrades: 8.
 
 ## Architecture
-Stdlib Python servers (127.0.0.1 only; reject foreign Host/Origin) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (`window.SANDBOX`, mock host API), launcher (starts/stops, bundler, headless sweep). Bundler bakes plugins into single-file builds (`V1.0N`, N = plugin count). Host plugin API: `getLeader/getSessions/getConfig`, `registerFormula`, `addToolbarButton`/`addCompletionAction` (replace by label), `onSweepComplete(fn,key)`, `openPluginModal`, `theoreticalMinRadius`/`theoreticalRadiusFor`, rendering: `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas`, `layoutPrefs`. The sandbox mock in `fdip_sandbox.py` must mirror every API addition (a test validates each plugin there).
+Stdlib Python servers (127.0.0.1 only; reject foreign Host/Origin) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (`window.SANDBOX`, mock host API), launcher (starts/stops, bundler, headless sweep). Bundler bakes plugins into single-file builds (`V1.0N`, N = plugin count). Host plugin API: `getLeader/getSessions/getConfig`, `registerFormula`, `addToolbarButton`/`addCompletionAction` (replace by label), `onSweepComplete(fn,key)`, `openPluginModal`, `theoreticalMinRadius`/`theoreticalRadiusFor`, rendering: `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas`, `layoutPrefs`, plus v0.4 microkernel APIs (`window.FDIP.kernel`, `registerGeometry`, `registerStage`, `registerSolverMode`, `runPipeline`). The sandbox mock in `fdip_sandbox.py` mirrors every API addition (`test_api_surface.py` enforces zero drift).
 
-## NEXT: v0.4.0 - shape-blind microkernel (feature pause)
-Implement **K1.1 `runPipeline`**, **K1.2 N-D geometry/container/projector contract**, **K1.3 `registerSolverMode`**, **K1.6 `BatchExecutor` (InlineExecutor only)** and **K1.7 `PackBuffer`** in `fdip_host.py`, plus the spec-only K1.8 JSON Schema export and K1.9 bridge conformance vectors, then K1.4-K1.5. Spec: `docs/KERNEL_CONTRACTS.md` (exact shapes) and ROADMAP.md Tier K (scope).
+## NEXT: v0.4.5 - Phase K2 (distilled solution engine) + K4.5 stage 1
+Implement **K2.1 Distilled Solution Blueprint (`schemaVersion: 1`)** (flat keys, RFC 8785 canonical JSON + pure-JS SHA-256), **K4.5 stage 1** (unsigned `BuildIdentity` and `stamp.build`), **K2.2 Post-settlement effective-fit analyzer** (fixes replay readout 1.3), **K2.4 Deterministic event log** (`fold` and `recompute` verify modes), and **K2.5 `compileQUBO()` / K2.3 `registerConstraintTerm`** (`settle.mode: 'energy'`). Spec: `docs/KERNEL_CONTRACTS.md` and `ROADMAP.md` Tier K.
 
 **Version map:** K1 = v0.4.0; K2 + K4.5 stage 1 (unsigned build identity) = v0.4.5; K3 = v0.5.0; K5 = v0.5.5; K4 + K4.5 stage 2 (signing) = v0.6.0; K6 = v0.7.0; K7 = v0.8.0; K8 + K9 = v0.9.0; release gate = v1.0.0 (K10 after 1.0).
 
