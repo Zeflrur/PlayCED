@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,12 +36,19 @@ class TestBlueprintCrypto(unittest.TestCase):
             + "\nwindow.FDIP.blueprint = { canonicalize: window.FDIP.kernel.canonicalJson, hash: window.FDIP.kernel.hashCanonical };\n"
             + script
         )
-        proc = subprocess.run(
-            (NODE, "-e", wrapper),
-            capture_output=True,
-            text=True,
-            check=True,
-        )
+        fd, tmp_path = tempfile.mkstemp(suffix=".js", prefix="fdip_crypto_")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as tf:
+                tf.write(wrapper)
+            proc = subprocess.run(
+                (NODE, tmp_path),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
         return json.loads(proc.stdout)
 
     def test_sha256_nist_vectors(self):

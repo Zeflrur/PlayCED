@@ -1032,6 +1032,315 @@ window.FDIP.kernel = (function () {
   function getGeometry(id) { const g = geometries.get(id); if (!g) throw new KernelError("UNKNOWN_GEOMETRY", "no geometry registered as " + id); return g; }
   registerGeometry(makeDefaultCircleGeometry());
 
+  // K3.1: N-D Sphere Geometry & Containers (dim 1..32)
+  function lgamma(z) {
+    const c = Array.of(76.18009172947146, -86.50532032941677, 24.01409824083091,
+      -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5);
+    let x = z, y = z, tmp = x + 5.5;
+    tmp -= (x + 0.5) * Math.log(tmp);
+    let ser = 1.000000000190015;
+    for (let j = 0; j < 6; j++) ser += c.at(j) / ++y;
+    return -tmp + Math.log(2.5066282746310005 * ser / x);
+  }
+  function ndBallLogVol(dim, r) {
+    return (dim / 2) * Math.log(Math.PI) - lgamma(dim / 2 + 1) + dim * Math.log(r);
+  }
+  function ndBallVol(dim, r) {
+    return r <= 0 ? 0 : Math.exp(ndBallLogVol(dim, r));
+  }
+  function solveLinear(A, b) {
+    const n = b.length;
+    const M = A.map((row, i) => row.concat(Array.of(b.at(i))));
+    for (let col = 0; col < n; col++) {
+      let piv = col;
+      for (let r = col + 1; r < n; r++) if (Math.abs(M.at(r).at(col)) > Math.abs(M.at(piv).at(col))) piv = r;
+      if (Math.abs(M.at(piv).at(col)) < 1e-14) return null;
+      const tmp = M.at(col); M.splice(col, 1, M.at(piv)); M.splice(piv, 1, tmp);
+      const div = M.at(col).at(col);
+      for (let c = col; c <= n; c++) M.at(col).splice(c, 1, M.at(col).at(c) / div);
+      for (let r = 0; r < n; r++) {
+        if (r === col) continue;
+        const f = M.at(r).at(col);
+        for (let c = col; c <= n; c++) M.at(r).splice(c, 1, M.at(r).at(c) - f * M.at(col).at(c));
+      }
+    }
+    return M.map(row => row.at(n));
+  }
+  function simplexDet(verts) {
+    const d = verts.length - 1;
+    if (d <= 0) return 0;
+    const v0 = verts.at(0);
+    const M = Array.from({ length: d }, (_, i) =>
+      Array.from({ length: d }, (_, j) => verts.at(i + 1).at(j) - v0.at(j))
+    );
+    let det = 1;
+    for (let col = 0; col < d; col++) {
+      let piv = col;
+      for (let r = col + 1; r < d; r++) if (Math.abs(M.at(r).at(col)) > Math.abs(M.at(piv).at(col))) piv = r;
+      if (Math.abs(M.at(piv).at(col)) < 1e-14) return 0;
+      if (piv !== col) { const t = M.at(col); M.splice(col, 1, M.at(piv)); M.splice(piv, 1, t); det = -det; }
+      det *= M.at(col).at(col);
+      for (let r = col + 1; r < d; r++) {
+        const f = M.at(r).at(col) / M.at(col).at(col);
+        for (let c = col; c < d; c++) M.at(r).splice(c, 1, M.at(r).at(c) - f * M.at(col).at(c));
+      }
+    }
+    return Math.abs(det);
+  }
+
+  function makeDefaultNdSphereGeometry(dim, customId) {
+    if (!Number.isInteger(dim) || dim < 1 || dim > DEFAULT_LIMITS.maxDim) {
+      throw new KernelError("BAD_GEOMETRY", "dim must be an integer from 1 to " + DEFAULT_LIMITS.maxDim);
+    }
+    const EPS_PAIR = 1e-7, EPS_CONT = 1e-7;
+    const axisNames = Array.of("x", "y", "z", "w");
+    const axes = Array.from({ length: dim }, (_, i) => ({
+      name: i < 4 ? axisNames.at(i) : "x" + i, kind: "spatial", weight: 1, unit: null
+    }));
+    function normDiff(a, b) {
+      let s = 0;
+      for (let d = 0; d < dim; d++) { const v = a.at(d) - b.at(d); s += v * v; }
+      return Math.sqrt(s);
+    }
+    function halfExtentsOf(p, d) {
+      if (Array.isArray(p.halfExtents) && p.halfExtents.length === d) return p.halfExtents;
+      const R = isNum(p.R) ? p.R : 1;
+      return new Array(d).fill(R);
+    }
+    function simplexClearance(pt, r, verts) {
+      const d = pt.length;
+      if (!Array.isArray(verts) || verts.length !== d + 1) return -Infinity;
+      const v0 = verts.at(0);
+      const A = Array.from({ length: d }, (_, row) =>
+        Array.from({ length: d }, (_, col) => verts.at(col + 1).at(row) - v0.at(row))
+      );
+      const rhs = Array.from({ length: d }, (_, row) => pt.at(row) - v0.at(row));
+      const w = solveLinear(A, rhs);
+      if (!w) return -Infinity;
+      let w0 = 1;
+      for (let i = 0; i < d; i++) w0 -= w.at(i);
+      const bary = Array.of(w0).concat(w);
+      let inside = true;
+      for (let i = 0; i <= d; i++) if (bary.at(i) < -1e-12) inside = false;
+      let minFacetDist = Infinity;
+      for (let f = 0; f <= d; f++) {
+        const base = verts.at(f === 0 ? 1 : 0);
+        const basis = Array.of();
+        for (let k = 0; k <= d; k++) {
+          if (k === f || k === (f === 0 ? 1 : 0)) continue;
+          const vec = Array.from({ length: d }, (_, c) => verts.at(k).at(c) - base.at(c));
+          for (let b = 0; b < basis.length; b++) {
+            let dot = 0;
+            for (let c = 0; c < d; c++) dot += vec.at(c) * basis.at(b).at(c);
+            for (let c = 0; c < d; c++) vec.splice(c, 1, vec.at(c) - dot * basis.at(b).at(c));
+          }
+          const nrm = Math.sqrt(vec.reduce((acc, x) => acc + x * x, 0));
+          if (nrm > 1e-14) basis.push(vec.map(x => x / nrm));
+        }
+        const opp = verts.at(f);
+        const nVec = Array.from({ length: d }, (_, c) => base.at(c) - opp.at(c));
+        for (let b = 0; b < basis.length; b++) {
+          let dot = 0;
+          for (let c = 0; c < d; c++) dot += nVec.at(c) * basis.at(b).at(c);
+          for (let c = 0; c < d; c++) nVec.splice(c, 1, nVec.at(c) - dot * basis.at(b).at(c));
+        }
+        const nLen = Math.sqrt(nVec.reduce((acc, x) => acc + x * x, 0)) || 1;
+        let signed = 0;
+        for (let c = 0; c < d; c++) signed += (pt.at(c) - base.at(c)) * (nVec.at(c) / nLen);
+        minFacetDist = Math.min(minFacetDist, -signed);
+      }
+      return (inside ? minFacetDist : -Math.abs(minFacetDist)) - r;
+    }
+
+    function sdfSample(pt, r, p) {
+      const d = pt.length, grid = p.sdf, dims = p.dims, origin = p.origin, sp = p.spacing;
+      if (!Array.isArray(grid) || !Array.isArray(dims) || !Array.isArray(origin) || !isNum(sp) || sp <= 0) return -Infinity;
+      const idx = new Array(d), frac = new Array(d);
+      for (let k = 0; k < d; k++) {
+        const u = (pt.at(k) - origin.at(k)) / sp;
+        if (u < 0 || u > dims.at(k) - 1) return -Infinity;
+        const i0 = Math.min(dims.at(k) - 2, Math.max(0, Math.floor(u)));
+        idx.splice(k, 1, i0);
+        frac.splice(k, 1, u - i0);
+      }
+      const strides = new Array(d).fill(1);
+      for (let k = d - 2; k >= 0; k--) strides.splice(k, 1, strides.at(k + 1) * dims.at(k + 1));
+      const corners = 1 << d;
+      let val = 0;
+      for (let mask = 0; mask < corners; mask++) {
+        let w = 1, flat = 0;
+        for (let k = 0; k < d; k++) {
+          const bit = (mask >> k) & 1;
+          w *= bit ? frac.at(k) : (1 - frac.at(k));
+          flat += (idx.at(k) + bit) * strides.at(k);
+        }
+        val += w * grid.at(flat);
+      }
+      return -val - r;
+    }
+    function regionClearance(pt, r, kind, params) {
+      const d = pt.length;
+      if (kind === "hyperball") return params.R - (Math.sqrt(pt.reduce((s, x) => s + x * x, 0)) + r);
+      if (kind === "hyperbox") {
+        const he = halfExtentsOf(params, d);
+        let m = Infinity;
+        for (let k = 0; k < d; k++) m = Math.min(m, he.at(k) - r - Math.abs(pt.at(k)));
+        return m;
+      }
+      if (kind === "prism") {
+        const ax = isInt(params.axis) && params.axis < d ? params.axis : d - 1;
+        const halfH = (isNum(params.height) ? params.height : 1) * 0.5;
+        const axialClear = halfH - r - Math.abs(pt.at(ax));
+        const subPt = pt.filter((_, k) => k !== ax);
+        const base = params.base || { kind: "hyperball", params: { R: 1 } };
+        return Math.min(axialClear, regionClearance(subPt, r, base.kind, base.params));
+      }
+      if (kind === "simplex") return simplexClearance(pt, r, params.vertices);
+      if (kind === "mesh" || kind === "sdf") return sdfSample(pt, r, params);
+      throw new KernelError("UNSUPPORTED_CONTAINER", "unknown container kind " + kind);
+    }
+    function regionMeasure(kind, params, d) {
+      if (kind === "hyperball") return ndBallVol(d, params.R);
+      if (kind === "hyperbox") {
+        const he = halfExtentsOf(params, d);
+        let prod = 1;
+        for (let k = 0; k < d; k++) prod *= 2 * he.at(k);
+        return prod;
+      }
+      if (kind === "prism") {
+        const base = params.base || { kind: "hyperball", params: { R: 1 } };
+        return (isNum(params.height) ? params.height : 1) * regionMeasure(base.kind, base.params, d - 1);
+      }
+      if (kind === "simplex") {
+        let fact = 1;
+        for (let k = 2; k <= d; k++) fact *= k;
+        return simplexDet(params.vertices) / fact;
+      }
+      if (kind === "mesh" || kind === "sdf") {
+        const grid = params.sdf || Array.of(), sp = params.spacing || 1;
+        let insideCnt = 0;
+        for (let i = 0; i < grid.length; i++) if (grid.at(i) <= 0) insideCnt++;
+        return insideCnt * Math.pow(sp, d);
+      }
+      return 0;
+    }
+
+    function regionBounds(kind, params, d) {
+      if (kind === "hyperball") { const R = params.R; return { min: new Array(d).fill(-R), max: new Array(d).fill(R) }; }
+      if (kind === "hyperbox") { const he = halfExtentsOf(params, d); return { min: he.map(v => -v), max: he.slice() }; }
+      if (kind === "prism") {
+        const ax = isInt(params.axis) && params.axis < d ? params.axis : d - 1;
+        const halfH = (isNum(params.height) ? params.height : 1) * 0.5;
+        const base = params.base || { kind: "hyperball", params: { R: 1 } };
+        const bb = regionBounds(base.kind, base.params, d - 1);
+        const mn = bb.min.slice(), mx = bb.max.slice();
+        mn.splice(ax, 0, -halfH); mx.splice(ax, 0, halfH);
+        return { min: mn, max: mx };
+      }
+      if (kind === "simplex") {
+        const verts = params.vertices || Array.of();
+        const mn = new Array(d).fill(Infinity), mx = new Array(d).fill(-Infinity);
+        for (const v of verts) for (let k = 0; k < d; k++) { mn.splice(k, 1, Math.min(mn.at(k), v.at(k))); mx.splice(k, 1, Math.max(mx.at(k), v.at(k))); }
+        return { min: mn, max: mx };
+      }
+      const dims = params.dims || new Array(d).fill(1), origin = params.origin || new Array(d).fill(0), sp = params.spacing || 1;
+      return { min: origin.slice(), max: origin.map((o, k) => o + (dims.at(k) - 1) * sp) };
+    }
+    function regionScale(kind, params, s) {
+      const p = Object.assign({}, params);
+      if (kind === "hyperball") p.R = params.R * s;
+      else if (kind === "hyperbox") {
+        if (Array.isArray(params.halfExtents)) p.halfExtents = params.halfExtents.map(v => v * s);
+        if (isNum(params.R)) p.R = params.R * s;
+      } else if (kind === "prism") {
+        p.height = (isNum(params.height) ? params.height : 1) * s;
+        if (params.base) p.base = Object.assign({}, params.base, { params: regionScale(params.base.kind, params.base.params, s) });
+      } else if (kind === "simplex" && Array.isArray(params.vertices)) {
+        p.vertices = params.vertices.map(v => v.map(x => x * s));
+      } else if (kind === "mesh" || kind === "sdf") {
+        if (isNum(params.spacing)) p.spacing = params.spacing * s;
+        if (Array.isArray(params.origin)) p.origin = params.origin.map(o => o * s);
+        if (Array.isArray(params.sdf)) p.sdf = params.sdf.map(v => v * s);
+      }
+      return p;
+    }
+    const mkContainerKind = (k, schema) => ({
+      paramsSchema: schema,
+      bounds(c) { return regionBounds(k, c.params, dim); },
+      freeMeasure(c) {
+        let vol = regionMeasure(k, c.params, dim);
+        if (Array.isArray(c.holes)) for (const h of c.holes) vol -= regionMeasure(h.kind, h.params, dim);
+        return Math.max(0, vol);
+      },
+      scale(c, s) { return Object.assign({}, c, { params: regionScale(k, c.params, s) }); },
+      enclose(units) {
+        if (!units.length) return { kind: "hyperball", dim, params: { R: 1 }, holes: Array.of(), inset: 0 };
+        let cx = new Array(dim).fill(0);
+        for (const u of units) for (let d = 0; d < dim; d++) cx.splice(d, 1, cx.at(d) + u.coords.at(d));
+        cx = cx.map(v => v / units.length);
+        let maxR = 0;
+        for (const u of units) maxR = Math.max(maxR, normDiff(u.coords, cx) + u.params.r);
+        return { kind: "hyperball", dim, params: { R: maxR }, holes: Array.of(), inset: 0 };
+      }
+    });
+
+    return {
+      id: customId || (dim === 3 ? "default_nd_sphere_geometry" : "nd_sphere_" + dim + "d"),
+      apiVersion: KERNEL_API, dim, axes,
+      orientation: { kind: "none", length: 0 },
+      shapes: { sphere: { paramsSchema: { r: "number>0" }, pairsWith: Array.of("sphere") } },
+      epsilon: { pair: EPS_PAIR, container: EPS_CONT },
+      packSchema: { paramNames: Array.of("r") },
+      exact: true, clearanceError: 0,
+      validateUnit(u) {
+        const e = Array.of();
+        if (!u || !Array.isArray(u.coords) || u.coords.length !== dim) e.push("BAD_COORDS");
+        else if (!u.coords.every(isNum)) e.push("NON_FINITE");
+        if (!u || u.shape !== "sphere") e.push("BAD_SHAPE");
+        if (!u || !isPlain(u.params) || !isNum(u.params.r) || !(u.params.r > 0)) e.push("BAD_PARAMS");
+        if (u && u.orientation !== null && u.orientation !== undefined) e.push("BAD_ORIENTATION");
+        return e;
+      },
+      canonicalize(u) {
+        return { id: u.id, coords: u.coords.map(zeroFix), orientation: null, shape: "sphere", params: { r: zeroFix(u.params.r) } };
+      },
+      bounds(u, margin) {
+        const m = (margin || 0) + u.params.r;
+        return { min: u.coords.map(c => c - m), max: u.coords.map(c => c + m) };
+      },
+      clearance(a, b) { return normDiff(a.coords, b.coords) - (a.params.r + b.params.r); },
+      isSeparated(a, b, tol) {
+        const thr = ((a.params.r + b.params.r) + tol) - EPS_PAIR;
+        return !(normDiff(a.coords, b.coords) < thr);
+      },
+      containerClearance(u, c) {
+        if (!c) return Infinity;
+        const rEff = u.params.r + (c.inset || 0);
+        let s = regionClearance(u.coords, rEff, c.kind, c.params);
+        if (Array.isArray(c.holes)) {
+          for (const h of c.holes) {
+            const hClear = regionClearance(u.coords, 0, h.kind, h.params);
+            s = Math.min(s, -hClear - u.params.r - (h.margin || 0));
+          }
+        }
+        return s;
+      },
+      isContained(u, c) { return !c ? true : !(this.containerClearance(u, c) < -EPS_CONT); },
+      measure(u) { return ndBallVol(dim, u.params.r); },
+      logMeasure(u) { return ndBallLogVol(dim, u.params.r); },
+      containers: {
+        hyperball: mkContainerKind("hyperball", { R: "number>0" }),
+        hyperbox: mkContainerKind("hyperbox", { halfExtents: "array|null", R: "number|null" }),
+        prism: mkContainerKind("prism", { base: "object", height: "number>0", axis: "int|null" }),
+        simplex: mkContainerKind("simplex", { vertices: "array" }),
+        mesh: mkContainerKind("mesh", { sdf: "array", origin: "array", spacing: "number>0", dims: "array" }),
+        sdf: mkContainerKind("sdf", { sdf: "array", origin: "array", spacing: "number>0", dims: "array" })
+      }
+    };
+  }
+  registerGeometry(makeDefaultNdSphereGeometry(3, "default_nd_sphere_geometry"));
+
+
   // Fallback accept/reject tests for geometries that do not supply isSeparated / isContained.
   function separated(g, a, b, tol) {
     if (g.isSeparated) return g.isSeparated(a, b, tol);
@@ -2901,7 +3210,7 @@ window.FDIP.kernel = (function () {
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint,
-    makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
+    makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
   return kernelApi;
