@@ -1,0 +1,37 @@
+[
+  {
+    "name": "valid_metric",
+    "patch": {
+      "schemaVersion": 1,
+      "ops": [
+        {
+          "op": "metric",
+          "key": "score",
+          "value": 1.0
+        }
+      ]
+    },
+    "expectOk": true
+  },
+  {
+    "name": "bad_schema",
+    "patch": {
+      "schemaVersion": 99,
+      "ops": []
+    },
+    "expectOk": false
+  },
+  {
+    "name": "unknown_id",
+    "patch": {
+      "schemaVersion": 1,
+      "ops": [
+        {
+          "op": "remove",
+          "id": 999
+        }
+      ]
+    },
+    "expectOk": false
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org",
+  "title": "FDIP Kernel BatchJob",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "jobId",
+    "recipe",
+    "attempts"
+  ]
+}

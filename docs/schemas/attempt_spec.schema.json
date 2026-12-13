@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org",
+  "title": "FDIP Kernel AttemptSpec",
+  "type": "object",
+  "required": [
+    "label",
+    "container",
+    "countLimit",
+    "overrides"
+  ]
+}

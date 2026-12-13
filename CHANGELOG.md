@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+### Added
+- **Shape-blind v0.4 microkernel** embedded in `fdip_host.py` (`window.FDIP.kernel` and top-level `registerGeometry`, `registerStage`, `registerSolverMode`, `runPipeline`), with `?engine=v2` opt-in switch and `KERNEL v2` badge (`v1` remains the default).
+- **Default 2D circle geometry provider** (`default_circle_geometry`) with bit-for-bit parity against the 0.3.1 predicates across 400,000 boundary, `NaN`, `Infinity`, circle, square, hexagon, and custom polygon cases.
+- **Transactional copy-on-write state (`RunState`, `Overlay`)**, broadphase `GridIndex`, deterministic per-stage PRNG (`makeRng`), `InlineExecutor`, `verifyAttemptResult`, and structure-of-arrays `PackBuffer` (`pack` / `unpack`).
+- **Sandbox mock mirror** in `fdip_sandbox.py` exposing the full `window.FDIP.kernel` and top-level kernel hooks so plugins targeting v0.4 APIs validate cleanly in the Sandbox.
+- **API surface documentation & generator** (`API_SURFACE.md`, `tools/generate_api_surface.py`), **JSON Schemas** (`docs/schemas/*.schema.json`), and **conformance vectors** (`tests/conformance/*.json`).
+
 ## 0.3.2 - 2026-12-06
 
 ### Changed

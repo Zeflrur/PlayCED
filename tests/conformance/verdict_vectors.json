@@ -1,0 +1,28 @@
+[
+  {
+    "name": "clean_ok",
+    "verdict": {
+      "ok": true,
+      "violations": []
+    },
+    "expectOk": true
+  },
+  {
+    "name": "inconsistent_hard",
+    "verdict": {
+      "ok": true,
+      "violations": [
+        {
+          "code": "OVERLAP",
+          "unitIds": [
+            0,
+            1
+          ],
+          "shortfall": 1.0,
+          "severity": "hard"
+        }
+      ]
+    },
+    "expectOk": false
+  }
+]

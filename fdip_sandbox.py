@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.3.2"
+VERSION = "0.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -192,6 +192,71 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, cvs.width, cvs.height);
       return { scale: 1, w: cvs.width, h: cvs.height, cx: cvs.width / 2, cy: cvs.height / 2 };
     },
+    // Kernel v0.4 mock mirror (keeps Sandbox API surface aligned with fdip_host.py)
+    kernel: (function () {
+      let _engine = "v1";
+      const _geoms = new Map([["default_circle_geometry", { id: "default_circle_geometry", apiVersion: 1, dim: 2 }]]);
+      const _stages = { seed: new Map(), propose: new Map(), adjust: new Map(), validate: new Map(), finalize: new Map() };
+      const _modes = new Map([["manual", { id: "manual", apiVersion: 1 }]]);
+      class KernelError extends Error { constructor(code, msg, data) { super(msg || code); this.code = code; this.data = data; } }
+      class KernelHalt extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
+      const _ok = () => ({ ok: true, errors: [] });
+      return {
+        apiVersion: 1,
+        limits: { maxUnits: 20000, maxRetriesPerStep: 8, maxScaleFactor: 256, maxPairChecks: 50000000, opsCeiling: 200000, maxDim: 32 },
+        getEngine: () => _engine,
+        setEngine: (v) => { _engine = (v === "v2") ? "v2" : "v1"; return _engine; },
+        registerGeometry: (g) => { _geoms.set(g.id, g); return g.id; },
+        getGeometry: (id) => _geoms.get(id),
+        listGeometries: () => Array.from(_geoms.keys()),
+        registerStage: (stage, fn, opts) => { const id = (opts && opts.id) || "mock_stage"; if (_stages[stage]) _stages[stage].set(id, { id, stage }); return id; },
+        unregisterStage: (stage, id) => !!(_stages[stage] && _stages[stage].delete(id)),
+        listStages: () => ({ seed: [], propose: [], adjust: [], validate: [], finalize: [] }),
+        registerSolverMode: (m) => { _modes.set(m.id, m); return m.id; },
+        getSolverMode: (id) => _modes.get(id),
+        runPipeline: () => ({
+          cancel: () => {},
+          progress: { attempt: 1, status: "complete" },
+          result: Promise.resolve({ status: "complete", attempts: [], winner: null, blueprint: null })
+        }),
+        createAttemptRunner: () => ({
+          seed: () => {}, step: () => ({ outcome: "placed" }), finish: () => ({ added: 0 }),
+          finalize: () => ({ units: [], unitMeta: [], eta: 0, rEff: 0, progress: {}, notes: [], count: 0, unitsHash: "0000000000000000" }),
+          progress: () => ({ step: 0, placed: 0, skipped: 0, rejectedStreak: 0, attemptIndex: 1, lastOutcome: "start" }),
+          n: () => 1, count: () => 0, units: () => [], metas: () => [], eta: () => 0, rEff: () => 0,
+          terminal: () => null, halted: () => null, notes: () => [], pairChecks: () => 0
+        }),
+        runAttemptSync: () => ({ index: 1, label: "Mock", status: "complete", outcome: "Target Reached", placed: 0, skipped: 0, count: 0, eta: 0, rEff: 0, units: [], unitMeta: [], unitsHash: "0000000000000000", notes: [] }),
+        InlineExecutor: { id: "inline", apiVersion: 1, trust: "local", capabilities: { maxConcurrency: 1, precision: "f64", cancel: true, streaming: true, transport: "inline" }, run: () => ({ cancel: () => {}, onProgress: () => {}, results: (async function* () {})(), done: Promise.resolve({ status: "complete", count: 0 }) }) },
+        verifyAttemptResult: _ok,
+        validateBatchJob: _ok,
+        pack: (units) => ({ schemaVersion: 1, header: { dim: 2, count: (units || []).length, capacity: 4, geometryId: "default_circle_geometry", layout: "soa", planes: [], paramNames: ["r"] }, data: new Float64Array(36) }),
+        unpack: () => ({ ok: true, patch: { schemaVersion: 1, ops: [] }, errors: [] }),
+        packLayout: () => ({ planes: [], columns: 9, paramNames: ["r"] }),
+        validatePatch: _ok,
+        validateVerdict: _ok,
+        validateProgress: _ok,
+        validateAttemptSpec: _ok,
+        Overlay: function () {},
+        RunState: function () {},
+        GridIndex: function () {},
+        computeEta: () => 0,
+        hash64: () => "0000000000000000",
+        makeRng: () => () => 0.5,
+        makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
+        containerFor: (shape, R, vertices) => ({ kind: shape === "circle" ? "disk" : "polygon", dim: 2, params: { R, preset: shape, vertices: vertices || null }, holes: [], inset: 0 }),
+        legacyUnitToUnit: (u, id) => ({ id: id == null ? null : id, coords: [u.x, u.y], orientation: null, shape: "disk", params: { r: u.r } }),
+        evalFormula: () => 0,
+        FORMULA_PARAMS: ["n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil", "PI", "TAU", "PHI"],
+        legacyStack: () => ({ seed: ["legacy_seed"], propose: ["legacy_propose"], adjust: [], validate: ["legacy_breach"], finalize: [] }),
+        KernelError,
+        KernelHalt
+      };
+    })(),
+    registerGeometry: (g) => api.kernel.registerGeometry(g),
+    registerStage: (s, fn, opts) => api.kernel.registerStage(s, fn, opts),
+    registerSolverMode: (m) => api.kernel.registerSolverMode(m),
+    runPipeline: (req) => api.kernel.runPipeline(req),
     registerSkeleton: (mod) => { api._captured = mod; }
   };
   return api;
