@@ -33,6 +33,7 @@
 | FDIP.registerStage | Yes | Yes |
 | FDIP.registerSolverMode | Yes | Yes |
 | FDIP.runPipeline | Yes | Yes |
+| FDIP.blueprint | Yes | Yes |
 
 ## Microkernel API
 
@@ -68,6 +69,9 @@
 | FDIP.kernel.GridIndex | Yes | Yes |
 | FDIP.kernel.computeEta | Yes | Yes |
 | FDIP.kernel.hash64 | Yes | Yes |
+| FDIP.kernel.canonicalJson | Yes | Yes |
+| FDIP.kernel.sha256 | Yes | Yes |
+| FDIP.kernel.hashCanonical | Yes | Yes |
 | FDIP.kernel.makeRng | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |
 | FDIP.kernel.containerFor | Yes | Yes |
