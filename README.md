@@ -4,13 +4,11 @@
 
 **Runs on:** Linux / SteamOS · Windows · macOS (Python 3.8+ and a modern browser)
 
-PlayCED launches straight into its flagship default preset, **2D circle packing**. Underneath it, a shape-blind kernel is being built in the open (see [Where it is going](#where-it-is-going)) so the same engine can pack in any dimension, nest real-world parts, build new geometries from visual blocks and scale out to other machines. Those parts are **planned, not yet available**; the sections below separate what works today from what is coming.
-
-
+PlayCED launches straight into its flagship default preset, **2D circle packing**, powered by its shape-blind N-D microkernel (v0.5.0, active by default with `?engine=v1` available as fallback). Underneath, the same kernel handles arbitrary dimensions, pluggable geometries, solve modes, and verifiable mathematical blueprints, while upcoming phases add isolated plugin sandboxing, visual block building, and multi-machine scale-out (see [Where it is going](#where-it-is-going)).
 
 Pick a growth formula `r(n)`, `θ(n)`, sweep an offset across many viewports at once, and watch the layouts compete on packing efficiency (η) against the 90.69 % ideal. Everything runs from the Python 3 standard library plus an HTML5 canvas in your browser: no pip, no npm, no build step. It is designed to run on a Steam Deck / SteamOS as well as ordinary desktops.
 
-> **Status: pre-release (v0.3.1).** It works and is being actively developed, but some behaviour is still being corrected. See [Known issues](#known-issues) and [ROADMAP.md](ROADMAP.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.5.0).** Phases K1, K2 (+ K4.5 stage 1), and K3 are live. Active development continues toward v1.0.0; see [Known issues](#known-issues) and [ROADMAP.md](ROADMAP.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -20,6 +18,10 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep an offset across many viewports at 
 - **Multi-viewport sweeps:** sequential or concurrent, with live leader promotion (green border) and overtake tracking (red border).
 - **Formula engine:** editable `r(n)` / `θ(n)` expressions with presets and built-in constants (`pi`, `tau` = 2π, `phi`); top-anchored tangent snapping or raw formula coordinates; bounded or unbounded mode; PNG/JPG silhouette tracing; Gen-1 interstitial step-down placement; hardware throttling presets.
 - **Results & analysis:** enlarged winner geometry, efficiency vs. ideal/median chart, slow-motion formula replay, blueprint storage/export and a head-to-head series benchmark.
+- **Shape-blind N-D microkernel (dim 1 to 32):** pluggable `default_circle_geometry` and `default_nd_sphere_geometry` with `hyperball`, `hyperbox`, `prism`, `simplex`, and `mesh`/`sdf` containers plus boolean CSG keep-out holes.
+- **Solve Modes:** **Manual** (fixed R, r0, N), **Fill Container** (pack until saturated), and **Fit Units** (halving/doubling + bisection search for the smallest container).
+- **Distilled Solution Blueprint (`schemaVersion: 1`):** RFC 8785 canonical JSON, pure-JS SHA-256 hashing, deterministic event-log verification (`fold` and `recompute` modes), post-settlement effective-fit analysis, and unsigned `BuildIdentity` provenance.
+- **Unified constraint energy & QUBO adapter:** register unit/pair energy terms with finite-difference gradient checks, energy-based settling, and `compileQUBO()` / `decodeQUBO()` adapters.
 - **Signed tolerance & clumping:** overlap / tangent / clearance control plus an inward compaction pass.
 - **Plugin system:** drop a `.js` file in `./plugins/` (or hot-reload it) to add toolbars, formulas and analyses without touching the core.
 - **Lite Sandbox:** a test bench that validates a plugin against synthetic data before you promote it.
@@ -28,16 +30,14 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep an offset across many viewports at 
 
 ## Where it is going
 
-The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md) and `docs/KERNEL_CONTRACTS.md`. **None of the following is implemented yet** (the current release is v0.3.1); it is design-approved work, in this order:
+The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md) and `docs/KERNEL_CONTRACTS.md`. **What comes next after v0.5.0**, in order:
 
-- **N-dimensional kernel (v0.4.0):** any dimension from 1 to 32 through pluggable geometries and containers (including keep-out holes), with Fill and Fit solver modes. 2D circle packing stays the instant-launch default.
-- **Showcase presets:** laser scrap nesting, anisotropic turbine-wake arrays, 3D sintering slices, 4D space-time corridors and N-dimensional codebooks.
-- **Reproducible results:** a hashed, verifiable Blueprint with an event log.
-- **Safer plugins and builds:** an isolated plugin runtime, signed reproducible builds and a verified plugin hub.
-- **Visual block builder and math atlas:** snap rules together to define new geometries and algebras (split-complex numbers, Cayley-Dickson algebras, fibre bundles, fractional dimensions).
-- **Classroom lessons:** offline lesson files with automatic checking, kept separate from the community exchange.
-- **Scale-out:** a bridge protocol (`fdip-bridge@1`) for native-language servers and quantum or annealer back ends, a multi-machine scheduler, and a thin-client viewer for Steam Deck and phones.
-- **Community exchange:** signed static indexes for sharing discoveries, with safe view-only import.
+- **Showcase presets (v0.5.5):** laser scrap nesting with keep-out holes, anisotropic turbine-wake arrays, 3D sintering Z-slices, 4D space-time drone corridors, and N-dimensional quasicrystal codebooks.
+- **Safer plugins and builds (v0.6.0):** a capability-isolated plugin runtime, AST allow-list CI gate, signed reproducible builds, and a verified plugin hub.
+- **Scale-out (v0.7.0 / v0.9.0):** a bridge protocol (`fdip-bridge@1`) for native-language servers and quantum or annealer back ends, a multi-machine scheduler, and a thin-client viewer for Steam Deck and phones.
+- **Visual block builder and math atlas (v0.8.0):** snap rules together to define new geometries and algebras (split-complex numbers, Cayley-Dickson algebras, fibre bundles, fractional dimensions).
+- **Classroom lessons (v0.8.0):** offline lesson files with automatic checking, kept separate from the community exchange.
+- **Community exchange (v0.9.0):** signed static indexes for sharing discoveries, with safe view-only import.
 
 ## Screenshots
 
@@ -47,7 +47,9 @@ The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md)
 |---|---|
 | ![Results and analysis for a circular container](docs/images/results-circle.png) | ![Results and analysis for a hexagonal container](docs/images/results-hexagon.png) |
 
-![Slow-motion replay placing units one by one inside a hexagon](docs/images/replay.gif)
+| Slow-motion formula replay (with solved coordinates & effective-fit deltas) |
+| :---: |
+| <p align="center"><img src="docs/images/replay.gif" alt="Slow-motion formula replay (with solved coordinates & effective-fit deltas)" /></p> |
 
 | Control Center | Plugin Sandbox |
 |---|---|
@@ -138,7 +140,6 @@ Every PlayCED page has an **About** link (license notice, no-warranty statement,
 
 ## Known issues
 
-- The slow-motion replay labels measured positions with the formula text; after clumping the two can differ slightly (roadmap 1.3).
 - The R_theo reference is still a rough estimate, looser than best-known packings at small N (roadmap 2.2).
 - Inward clumping slides units straight toward the centre only, so it will not rearrange a layout sideways to squeeze out more space.
 
