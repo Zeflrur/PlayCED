@@ -685,11 +685,1170 @@ function snapToTangent(units, targetX, targetY, r0, overlapUnits) {
 
 function evalCustomFormula(expr, n, rStep, r0, R, offset) {
   const fn = new Function(
-    "n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil",
+    "n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil", "PI", "TAU", "PHI",
     "return (" + expr + ");"
   );
-  return fn(n, n, rStep, r0, R, offset, TAU, Math.PI, PHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil);
+  return fn(n, n, rStep, r0, R, offset, TAU, Math.PI, PHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, TAU, PHI);
 }
+
+// ==== KERNEL v0.4 BEGIN ====
+window.FDIP.kernel = (function () {
+  // ---------------------------------------------------------------------------------------------
+  // KERNEL v0.4: shape-blind microkernel (docs/KERNEL_CONTRACTS.md). Everything here is pure data
+  // and pure functions: the kernel never reads the page. See section 3 (geometry), 5 (pipeline).
+  // ---------------------------------------------------------------------------------------------
+  const KERNEL_API = 1;
+  const KTAU = (typeof TAU !== "undefined") ? TAU : 2 * Math.PI;
+  const KPHI = (typeof PHI !== "undefined") ? PHI : (1 + Math.sqrt(5)) / 2;
+  const DEFAULT_LIMITS = { maxUnits: 20000, maxRetriesPerStep: 8, maxScaleFactor: 256, maxPairChecks: 50000000, opsCeiling: 200000, maxDim: 32 };
+
+  class KernelError extends Error {
+    constructor(code, message, data) { super(message || code); this.name = "KernelError"; this.code = code; this.data = data; }
+  }
+  // A handler throws KernelHalt to stop the whole run with a message (used for formula errors).
+  class KernelHalt extends Error {
+    constructor(code, message) { super(message); this.name = "KernelHalt"; this.code = code; }
+  }
+
+  const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+  const isInt = (x) => Number.isInteger(x) && x >= 0;
+  const isPlain = (o) => o !== null && typeof o === "object" && !Array.isArray(o) &&
+    (Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null);
+  // True when v is plain JSON: finite numbers, strings, booleans, null, arrays, plain objects, bounded depth.
+  function isPlainJson(v, depth) {
+    if (depth === undefined) depth = 8;
+    if (depth < 0) return false;
+    if (v === null || typeof v === "string" || typeof v === "boolean") return true;
+    if (typeof v === "number") return Number.isFinite(v);
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (!isPlainJson(v[i], depth - 1)) return false; return true; }
+    if (isPlain(v)) { for (const k of Object.keys(v)) { if (k === "__proto__" || k === "constructor") return false; if (!isPlainJson(v[k], depth - 1)) return false; } return true; }
+    return false;
+  }
+  function jsonClone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+  function zeroFix(n) { return n === 0 ? 0 : n; }   // -0 becomes 0
+
+  // 64-bit FNV-style hash of a string (two 32-bit lanes). Informal: K2 replaces it with SHA-256 over canonical JSON.
+  function hash64(str) {
+    let a = 0x811c9dc5 | 0, b = 0x9e3779b9 | 0;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619);
+      b = Math.imul(b ^ c, 0x85ebca6b); b = (b << 13) | (b >>> 19);
+    }
+    return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+  }
+  // Seeded stream per (seed, attempt, step, plugin id): adding a plugin never shifts another plugin's numbers.
+  function makeRng(seed, attempt, step, id) {
+    let h = parseInt(hash64([seed, attempt, step, id].join("|")).slice(0, 8), 16) >>> 0;
+    return function () {   // mulberry32
+      h = (h + 0x6D2B79F5) >>> 0;
+      let t = h;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Default circle geometry: a bit-for-bit port of the 0.3.1 predicates (see contracts 3.2, 3.5, 3.5a).
+  // The epsilons live HERE, inside the predicates, and nowhere else. Rejection is written as
+  // "d < threshold" and acceptance as "!(d < threshold)" so a NaN behaves exactly as it did in 0.3.1.
+  // ------------------------------------------------------------------------------------------
+  function makeDefaultCircleGeometry() {
+    const EPS_PAIR = 1e-5, EPS_CONT = 1e-6;
+    const hyp = Math.hypot;
+
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+      const c1 = vx * wx + vy * wy;
+      if (c1 <= 0) return hyp(px - ax, py - ay);
+      const c2 = vx * vx + vy * vy;
+      if (c2 <= c1) return hyp(px - bx, py - by);
+      const b = c1 / c2;
+      return hyp(px - (ax + b * vx), py - (ay + b * vy));
+    }
+    const vertsOf = (c) => { const v = c && c.params && c.params.vertices; return (Array.isArray(v) && v.length >= 3) ? v : null; };
+    function insidePoly(x, y, verts) {
+      let inside = false;
+      for (let i = 0, j = verts.length - 1; i < verts.length; j = i++) {
+        const xi = verts[i][0], yi = verts[i][1], xj = verts[j][0], yj = verts[j][1];
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
+    }
+    function containedDisk(x, y, r, R) { return hyp(x, y) + r <= R + EPS_CONT; }
+    function containedSquare(x, y, r, R) { return Math.abs(x) <= (R - r) + EPS_CONT && Math.abs(y) <= (R - r) + EPS_CONT; }
+    function containedPolygon(x, y, r, verts, R) {
+      if (!verts) return hyp(x, y) + r <= R;
+      if (!insidePoly(x, y, verts)) return false;
+      for (let i = 0; i < verts.length; i++) {
+        const a = verts[i], b = verts[(i + 1) % verts.length];
+        if (distToSegment(x, y, a[0], a[1], b[0], b[1]) < r - 1e-6) return false;
+      }
+      return true;
+    }
+    function holesAllow(x, y, r, holes) {      // keep-out regions (disks only in this geometry)
+      for (let i = 0; i < holes.length; i++) {
+        const h = holes[i];
+        if (h.kind !== "disk") throw new KernelError("UNSUPPORTED_CONTAINER", "default_circle_geometry supports disk holes only");
+        const cx = h.params.center[0], cy = h.params.center[1], hr = h.params.R, m = h.margin || 0;
+        if (hyp(x - cx, y - cy) < r + hr + m) return false;
+      }
+      return true;
+    }
+
+    const geometry = {
+      id: "default_circle_geometry", apiVersion: KERNEL_API, dim: 2,
+      axes: [{ name: "x", kind: "spatial", weight: 1, unit: null }, { name: "y", kind: "spatial", weight: 1, unit: null }],
+      orientation: { kind: "none", length: 0 },
+      shapes: { disk: { paramsSchema: { r: "number>0" }, pairsWith: ["disk"] } },
+      epsilon: { pair: EPS_PAIR, container: EPS_CONT },
+      packSchema: { paramNames: ["r"] },
+      exact: true, clearanceError: 0,
+
+      validateUnit(u) {
+        const e = [];
+        if (!u || !Array.isArray(u.coords) || u.coords.length !== 2) e.push("BAD_COORDS");
+        else if (!isNum(u.coords[0]) || !isNum(u.coords[1])) e.push("NON_FINITE");
+        if (!u || u.shape !== "disk") e.push("BAD_SHAPE");
+        if (!u || !isPlain(u.params) || !isNum(u.params.r) || !(u.params.r > 0)) e.push("BAD_PARAMS");
+        if (u && u.orientation !== null && u.orientation !== undefined) e.push("BAD_ORIENTATION");
+        return e;
+      },
+      canonicalize(u) {
+        return { id: u.id, coords: [zeroFix(u.coords[0]), zeroFix(u.coords[1])], orientation: null, shape: "disk", params: { r: zeroFix(u.params.r) } };
+      },
+      bounds(u, margin) {
+        const m = margin || 0, r = u.params.r;
+        return { min: [u.coords[0] - r - m, u.coords[1] - r - m], max: [u.coords[0] + r + m, u.coords[1] + r + m] };
+      },
+      clearance(a, b) { return hyp(a.coords[0] - b.coords[0], a.coords[1] - b.coords[1]) - (a.params.r + b.params.r); },
+      // tol is the contract tolerance: tol = -overlapUnits of 0.3.1. ((ra + rb) + tol) - eps equals the legacy
+      // ((r + u.r) - overlapUnits) - 1e-5 exactly (checked by the parity fuzz).
+      isSeparated(a, b, tol) {
+        const thr = ((a.params.r + b.params.r) + tol) - EPS_PAIR;
+        return !(hyp(a.coords[0] - b.coords[0], a.coords[1] - b.coords[1]) < thr);
+      },
+      isContained(u, c) {
+        if (!c) return true;                         // no container: unbounded
+        const x = u.coords[0], y = u.coords[1], inset = c.inset || 0, r = inset ? u.params.r + inset : u.params.r;
+        let ok;
+        if (c.kind === "disk") ok = containedDisk(x, y, r, c.params.R);
+        else if (c.kind === "polygon") ok = c.params.preset === "square" ? containedSquare(x, y, r, c.params.R) : containedPolygon(x, y, r, vertsOf(c), c.params.R);
+        else throw new KernelError("UNSUPPORTED_CONTAINER", "unknown container kind " + c.kind);
+        if (ok && c.holes && c.holes.length) ok = holesAllow(x, y, u.params.r, c.holes);
+        return ok;
+      },
+      containerClearance(u, c) {
+        if (!c) return Infinity;
+        const x = u.coords[0], y = u.coords[1], r = u.params.r + (c.inset || 0);
+        let s;
+        if (c.kind === "disk") s = c.params.R - (hyp(x, y) + r);
+        else if (c.params.preset === "square") s = Math.min(c.params.R - r - Math.abs(x), c.params.R - r - Math.abs(y));
+        else {
+          const verts = vertsOf(c);
+          if (!verts) s = c.params.R - (hyp(x, y) + r);
+          else {
+            let d = Infinity;
+            for (let i = 0; i < verts.length; i++) { const a = verts[i], b = verts[(i + 1) % verts.length]; d = Math.min(d, distToSegment(x, y, a[0], a[1], b[0], b[1])); }
+            s = (insidePoly(x, y, verts) ? d : -d) - r;
+          }
+        }
+        if (c.holes) for (const h of c.holes) s = Math.min(s, hyp(x - h.params.center[0], y - h.params.center[1]) - (u.params.r + h.params.R + (h.margin || 0)));
+        return s;
+      },
+      // Written exactly as the legacy area expression so sums match to the bit.
+      measure(u) { return 0.5 * KTAU * u.params.r * u.params.r; },
+      // 0.3.1 "enclosing radius": centroid of the centres, then the farthest edge. (Not a minimal enclosing circle.)
+      legacyEnclosingRadius(units) {
+        if (units.length === 0) return 0;
+        let cx = 0, cy = 0;
+        for (const u of units) { cx += u.coords[0]; cy += u.coords[1]; }
+        cx /= units.length; cy /= units.length;
+        let maxR = 0;
+        for (const u of units) maxR = Math.max(maxR, hyp(u.coords[0] - cx, u.coords[1] - cy) + u.params.r);
+        return maxR;
+      },
+      enclosingMeasure(units) { const r = geometry.legacyEnclosingRadius(units); return { radius: r, area: 0.5 * KTAU * r * r }; },
+      containers: {
+        disk: {
+          paramsSchema: { R: "number>0" },
+          bounds(c) { const R = c.params.R; return { min: [-R, -R], max: [R, R] }; },
+          freeMeasure(c) { return 0.5 * KTAU * c.params.R * c.params.R; },
+          scale(c, s) { return Object.assign({}, c, { params: Object.assign({}, c.params, { R: c.params.R * s }) }); },
+        },
+        polygon: {
+          paramsSchema: { R: "number>0", vertices: "array|null", preset: "string|null" },
+          bounds(c) {
+            const v = vertsOf(c), R = c.params.R;
+            if (!v) return { min: [-R, -R], max: [R, R] };
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            for (const p of v) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+            return { min: [x0, y0], max: [x1, y1] };
+          },
+          freeMeasure(c) {                           // port of containerArea()
+            const R = c.params.R;
+            if (c.params.preset === "square") return 4 * R * R;
+            const verts = vertsOf(c);
+            if (!verts) return 0.5 * KTAU * R * R;
+            let s = 0;
+            for (let i = 0; i < verts.length; i++) { const a = verts[i], b = verts[(i + 1) % verts.length]; s += a[0] * b[1] - b[0] * a[1]; }
+            return Math.abs(s) * 0.5;
+          },
+          scale(c, s) {
+            const p = Object.assign({}, c.params, { R: c.params.R * s });
+            if (Array.isArray(c.params.vertices)) p.vertices = c.params.vertices.map(v => [v[0] * s, v[1] * s]);
+            return Object.assign({}, c, { params: p });
+          },
+        },
+      },
+    };
+    return geometry;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Geometry registry. A provider is checked at registration so mistakes fail early, not mid-run.
+  // ------------------------------------------------------------------------------------------
+  const geometries = new Map();
+  function checkGeometryProvider(g) {
+    const bad = (m) => { throw new KernelError("BAD_GEOMETRY", "registerGeometry: " + m); };
+    if (!g || typeof g !== "object") bad("provider must be an object");
+    if (typeof g.id !== "string" || !g.id) bad("id must be a non-empty string");
+    if (g.apiVersion !== KERNEL_API) bad("apiVersion must be " + KERNEL_API);
+    if (!Number.isInteger(g.dim) || g.dim < 1 || g.dim > DEFAULT_LIMITS.maxDim) bad("dim must be an integer from 1 to " + DEFAULT_LIMITS.maxDim);
+    if (!Array.isArray(g.axes) || g.axes.length !== g.dim) bad("axes must list one axis per dimension");
+    if (!isPlain(g.shapes) || Object.keys(g.shapes).length === 0) bad("shapes must declare at least one shape");
+    for (const m of ["validateUnit", "canonicalize", "bounds", "clearance", "containerClearance", "measure"]) if (typeof g[m] !== "function") bad("missing required method " + m);
+    if (!isPlain(g.containers)) bad("containers must be an object");
+    for (const [k, c] of Object.entries(g.containers)) for (const m of ["bounds", "freeMeasure", "scale"]) if (typeof c[m] !== "function") bad("container kind " + k + " is missing " + m);
+    // every declared shape pair must be defined, in both directions
+    const names = Object.keys(g.shapes);
+    for (const a of names) {
+      const pw = g.shapes[a].pairsWith;
+      if (pw !== "*" && !Array.isArray(pw)) bad("shape " + a + " needs pairsWith ('*' or a list)");
+      for (const b of names) {
+        const ab = pw === "*" || pw.includes(b), pb = g.shapes[b].pairsWith, ba = pb === "*" || (Array.isArray(pb) && pb.includes(a));
+        if (ab !== ba) bad("shape pair " + a + "/" + b + " is declared in one direction only");
+        if (!ab) bad("shape pair " + a + "/" + b + " is not defined");
+      }
+    }
+    if (g.epsilon !== undefined && !(isPlain(g.epsilon) && isNum(g.epsilon.pair) && isNum(g.epsilon.container))) bad("epsilon must be {pair, container}");
+  }
+  function registerGeometry(g) { checkGeometryProvider(g); geometries.set(g.id, g); return g.id; }
+  function getGeometry(id) { const g = geometries.get(id); if (!g) throw new KernelError("UNKNOWN_GEOMETRY", "no geometry registered as " + id); return g; }
+  registerGeometry(makeDefaultCircleGeometry());
+
+  // Fallback accept/reject tests for geometries that do not supply isSeparated / isContained.
+  function separated(g, a, b, tol) {
+    if (g.isSeparated) return g.isSeparated(a, b, tol);
+    const eps = g.epsilon ? g.epsilon.pair : 0;
+    return g.clearance(a, b) >= tol - eps;
+  }
+  function contained(g, u, c) {
+    if (!c) return true;
+    if (g.isContained) return g.isContained(u, c);
+    const eps = g.epsilon ? g.epsilon.container : 0;
+    return g.containerClearance(u, c) >= -eps;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Broadphase: a uniform grid over unit bounding boxes (dimension 1 to 3), brute force above.
+  // Hash collisions only add candidate cells, never remove them, so no conflict is ever missed.
+  // ------------------------------------------------------------------------------------------
+  class GridIndex {
+    constructor(dim) { this.dim = dim; this.cell = 0; this.cells = new Map(); this.big = []; this.entries = new Map(); this.mark = []; this.stamp = 0; this.on = dim <= 3; }
+    _key(c0, c1, c2) { return (Math.imul(c0 | 0, 73856093) ^ Math.imul(c1 | 0, 19349663) ^ Math.imul(c2 | 0, 83492791)) | 0; }
+    _span(bb) {
+      const out = [], cell = this.cell;
+      for (let d = 0; d < 3; d++) {
+        if (d < this.dim) out.push([Math.floor(bb.min[d] / cell), Math.floor(bb.max[d] / cell)]); else out.push([0, 0]);
+      }
+      return out;
+    }
+    insert(id, bb) {
+      if (!this.on) { this.entries.set(id, bb); return; }
+      let ext = 0;
+      for (let d = 0; d < this.dim; d++) ext = Math.max(ext, bb.max[d] - bb.min[d]);
+      if (this.cell === 0) this.cell = Math.max(ext, 1e-9);
+      else if (ext > this.cell * 4) this._rebuild(Math.max(ext, this.cell));
+      this.entries.set(id, bb);
+      this._add(id, bb);
+    }
+    _add(id, bb) {
+      const s = this._span(bb);
+      const n = (s[0][1] - s[0][0] + 1) * (s[1][1] - s[1][0] + 1) * (s[2][1] - s[2][0] + 1);
+      if (n > 4096) { this.big.push(id); return; }
+      for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
+        const k = this._key(a, b, c); let arr = this.cells.get(k); if (!arr) { arr = []; this.cells.set(k, arr); } arr.push(id);
+      }
+    }
+    _rebuild(cell) { this.cell = cell; this.cells = new Map(); this.big = []; for (const [id, bb] of this.entries) this._add(id, bb); }
+    remove(id) {
+      const bb = this.entries.get(id); if (!bb) return;
+      this.entries.delete(id);
+      if (!this.on) return;
+      const s = this._span(bb);
+      this.big = this.big.filter(x => x !== id);
+      for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
+        const arr = this.cells.get(this._key(a, b, c)); if (arr) { const i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); }
+      }
+    }
+    // ids whose cells touch the box (a superset of the units whose boxes intersect it), ascending
+    query(bb) {
+      const out = [];
+      if (!this.on || this.cell === 0) { for (const id of this.entries.keys()) out.push(id); return out.sort((x, y) => x - y); }
+      this.stamp++;
+      const s = this._span(bb);
+      const total = (s[0][1] - s[0][0] + 1) * (s[1][1] - s[1][0] + 1) * (s[2][1] - s[2][0] + 1);
+      if (total > 65536) { for (const id of this.entries.keys()) out.push(id); return out.sort((x, y) => x - y); }
+      for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
+        const arr = this.cells.get(this._key(a, b, c)); if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) { const id = arr[i]; if (this.mark[id] !== this.stamp) { this.mark[id] = this.stamp; out.push(id); } }
+      }
+      for (const id of this.big) if (this.mark[id] !== this.stamp) { this.mark[id] = this.stamp; out.push(id); }
+      return out.sort((x, y) => x - y);
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Adapters between the 0.3.1 shapes and the kernel shapes (pure; the page is never read here).
+  // ------------------------------------------------------------------------------------------
+  function containerFor(shape, R, verts) {
+    if (shape === "circle") return { kind: "disk", dim: 2, params: { R: R }, holes: [], inset: 0 };
+    return { kind: "polygon", dim: 2, params: { R: R, preset: shape, vertices: verts || null }, holes: [], inset: 0 };
+  }
+  function legacyUnitToUnit(u, id) { return { id: id === undefined ? null : id, coords: [u.x, u.y], orientation: null, shape: "disk", params: { r: u.r } }; }
+
+  // ------------------------------------------------------------------------------------------
+  // Data shapes (contracts 5.5, 5.6): Patch, Verdict, Progress, AttemptSpec validators.
+  // Each returns { ok, errors: [{ op, code, message }] }. A bad op rejects the whole patch (atomic).
+  // ------------------------------------------------------------------------------------------
+  const ROLES = ["seed", "filler", "fixed", "proposed"];
+  function hasNonFinite(v, depth) {
+    if (depth === undefined) depth = 8;
+    if (depth < 0) return false;
+    if (typeof v === "number") return !Number.isFinite(v);
+    if (Array.isArray(v)) return v.some(x => hasNonFinite(x, depth - 1));
+    if (v && typeof v === "object") return Object.keys(v).some(k => hasNonFinite(v[k], depth - 1));
+    return false;
+  }
+  function opsCap(limits, count) { return Math.min(limits.opsCeiling, Math.max(limits.maxUnits, 2 * count)); }
+
+  // env: { geometry, getUnit(id), getMeta(id), count, limits }
+  function validatePatch(patch, env) {
+    const errors = [];
+    const E = (op, code, message) => errors.push({ op: op, code: code, message: message });
+    if (!isPlain(patch) || patch.schemaVersion !== 1 || !Array.isArray(patch.ops)) { E(-1, "BAD_SCHEMA", "a patch is { schemaVersion: 1, ops: [...] }"); return { ok: false, errors }; }
+    const limits = env.limits || DEFAULT_LIMITS, g = env.geometry;
+    const cap = opsCap(limits, env.count || 0);
+    if (patch.ops.length > cap) { E(-1, "TOO_MANY_OPS", "a patch may hold at most " + cap + " ops here, got " + patch.ops.length); return { ok: false, errors }; }
+    const gone = new Set();
+    patch.ops.forEach((op, i) => {
+      if (!isPlain(op) || typeof op.op !== "string") { E(i, "BAD_OP", "each op must be an object with an 'op' name"); return; }
+      switch (op.op) {
+        case "add": {
+          if (!isPlain(op.unit)) { E(i, "BAD_UNIT", "add needs a unit object"); break; }
+          if (op.unit.id !== null && op.unit.id !== undefined) { E(i, "DUPLICATE_ADD", "a proposed unit must have id null; the kernel assigns ids"); break; }
+          if (hasNonFinite(op.unit)) { E(i, "NON_FINITE", "unit contains NaN or Infinity"); break; }
+          if (!isPlainJson(op.unit.params, 4)) { E(i, "BAD_PARAMS", "params must be plain JSON, depth at most 4"); break; }
+          const ue = g.validateUnit(op.unit);
+          if (ue.length) { E(i, ue[0], "invalid unit: " + ue.join(", ")); break; }
+          if (op.role !== undefined && ROLES.indexOf(op.role) < 0) E(i, "BAD_ROLE", "role must be one of " + ROLES.join(", "));
+          if (op.anchor !== undefined && op.anchor !== null && !(Array.isArray(op.anchor) && op.anchor.length === g.dim && op.anchor.every(isNum))) E(i, "BAD_ANCHOR", "anchor must be null or one finite number per axis");
+          break;
+        }
+        case "update": {
+          if (!isInt(op.id)) { E(i, "UNKNOWN_ID", "update needs an integer id"); break; }
+          const u = gone.has(op.id) ? undefined : env.getUnit(op.id);
+          if (!u) { E(i, "UNKNOWN_ID", "no unit with id " + op.id); break; }
+          const m = env.getMeta(op.id);
+          if (m && m.role === "fixed") { E(i, "FIXED_UNIT", "unit " + op.id + " is fixed and cannot be changed"); break; }
+          if (!isPlain(op.set)) { E(i, "BAD_OP", "update needs a 'set' object"); break; }
+          const keys = Object.keys(op.set);
+          if (keys.indexOf("shape") >= 0) { E(i, "SHAPE_IMMUTABLE", "shape cannot change; remove the unit and add a new one"); break; }
+          if (keys.some(k => k !== "coords" && k !== "orientation" && k !== "params")) { E(i, "BAD_OP", "set may only contain coords, orientation, params"); break; }
+          if (hasNonFinite(op.set)) { E(i, "NON_FINITE", "set contains NaN or Infinity"); break; }
+          const merged = { id: u.id, coords: op.set.coords || u.coords, orientation: op.set.orientation === undefined ? u.orientation : op.set.orientation, shape: u.shape, params: op.set.params || u.params };
+          if (op.set.params && !isPlainJson(op.set.params, 4)) { E(i, "BAD_PARAMS", "params must be plain JSON"); break; }
+          const ue = g.validateUnit(merged);
+          if (ue.length) E(i, ue[0], "update would make the unit invalid: " + ue.join(", "));
+          break;
+        }
+        case "remove": {
+          if (!isInt(op.id) || gone.has(op.id) || !env.getUnit(op.id)) { E(i, "UNKNOWN_ID", "no unit with id " + op.id); break; }
+          const m = env.getMeta(op.id);
+          if (m && m.role === "fixed") { E(i, "FIXED_UNIT", "unit " + op.id + " is fixed and cannot be removed"); break; }
+          gone.add(op.id);
+          break;
+        }
+        case "note":
+          if (typeof op.code !== "string" || !op.code) E(i, "BAD_OP", "note needs a non-empty code");
+          else if (op.data !== undefined && !isPlainJson(op.data)) E(i, "BAD_OP", "note data must be plain JSON");
+          break;
+        case "metric":
+          if (typeof op.key !== "string" || !op.key) E(i, "BAD_OP", "metric needs a key");
+          else if (!(op.value === null || isNum(op.value))) E(i, "NON_FINITE", "metric value must be a finite number or null");
+          break;
+        default: E(i, "BAD_OP", "unknown op '" + op.op + "'");
+      }
+    });
+    return { ok: errors.length === 0, errors };
+  }
+
+  function validateVerdict(v) {
+    const errors = [], E = (code, message) => errors.push({ op: -1, code, message });
+    if (!isPlain(v) || typeof v.ok !== "boolean" || !Array.isArray(v.violations)) { E("BAD_SCHEMA", "a verdict is { ok, violations: [] }"); return { ok: false, errors }; }
+    let hard = false;
+    v.violations.forEach((x, i) => {
+      if (!isPlain(x) || typeof x.code !== "string" || !Array.isArray(x.unitIds) || !x.unitIds.every(isInt) || !isNum(x.shortfall) || x.shortfall < 0 || (x.severity !== "hard" && x.severity !== "soft"))
+        E("BAD_VIOLATION", "violation " + i + " must be { code, unitIds: int[], shortfall >= 0, severity: 'hard'|'soft' }");
+      else if (x.severity === "hard") hard = true;
+    });
+    if (errors.length === 0 && v.ok === hard) E("INCONSISTENT", "ok must be false exactly when a hard violation is present");
+    return { ok: errors.length === 0, errors };
+  }
+  function validateProgress(p) {
+    const errors = [], E = (code, message) => errors.push({ op: -1, code, message });
+    if (!isPlain(p)) { E("BAD_SCHEMA", "progress must be an object"); return { ok: false, errors }; }
+    for (const k of ["step", "placed", "skipped", "rejectedStreak", "attemptIndex"]) if (!isInt(p[k])) E("BAD_FIELD", k + " must be a non-negative integer");
+    if (typeof p.lastOutcome !== "string") E("BAD_FIELD", "lastOutcome must be a string");
+    return { ok: errors.length === 0, errors };
+  }
+  function validateContainer(c, dim) {
+    if (c === null) return null;
+    if (!isPlain(c) || typeof c.kind !== "string" || !isPlain(c.params)) return "container must be null or { kind, dim, params, holes, inset }";
+    if (c.dim !== undefined && c.dim !== dim) return "container dim does not match the geometry";
+    if (c.holes !== undefined && !Array.isArray(c.holes)) return "holes must be a list";
+    if (c.inset !== undefined && !(isNum(c.inset) && c.inset >= 0)) return "inset must be a finite number >= 0";
+    return null;
+  }
+  function validateAttemptSpec(s, dim) {
+    const errors = [], E = (code, message) => errors.push({ op: -1, code, message });
+    if (!isPlain(s)) { E("BAD_SCHEMA", "an attempt spec is an object"); return { ok: false, errors }; }
+    if (typeof s.label !== "string") E("BAD_FIELD", "label must be a string");
+    if (s.container === undefined) E("BAD_FIELD", "container must be a container or null");
+    else { const ce = validateContainer(s.container, dim === undefined ? (s.container && s.container.dim) : dim); if (ce) E("BAD_CONTAINER", ce); }
+    if (!(s.countLimit === null || isInt(s.countLimit))) E("BAD_FIELD", "countLimit must be null or a non-negative integer");
+    if (!isPlain(s.overrides) || !isPlainJson(s.overrides)) E("BAD_FIELD", "overrides must be free-form plain JSON (an object)");
+    return { ok: errors.length === 0, errors };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Run state and the copy-on-write Overlay. Units are treated as immutable: an update makes a new object,
+  // so a rollback leaves the committed state byte-identical.
+  // ------------------------------------------------------------------------------------------
+  class RunState {
+    constructor(geometry, limits) {
+      this.g = geometry; this.limits = limits; this.entries = []; this.byId = new Map(); this.nextId = 0; this.nextIndex = 0; this.alive = 0;
+      this.grid = new GridIndex(geometry.dim);
+    }
+    unit(id) { const e = this.byId.get(id); return e && e.alive ? e.unit : undefined; }
+    meta(id) { const e = this.byId.get(id); return e && e.alive ? e.meta : undefined; }
+    recent(k) { const out = []; for (let i = this.entries.length - 1; i >= 0 && out.length < k; i--) if (this.entries[i].alive) out.push(this.entries[i].unit.id); return out; }
+    units() { const out = []; for (const e of this.entries) if (e.alive) out.push(e.unit); return out; }
+    metas() { const out = []; for (const e of this.entries) if (e.alive) out.push(e.meta); return out; }
+    addCommitted(unit, meta) {
+      const e = { unit, meta, alive: true }; this.entries.push(e); this.byId.set(unit.id, e); this.alive++;
+      this.grid.insert(unit.id, this.g.bounds(unit, 0));
+    }
+    updateCommitted(id, unit, meta) { const e = this.byId.get(id); this.grid.remove(id); e.unit = unit; if (meta) e.meta = meta; this.grid.insert(id, this.g.bounds(unit, 0)); }
+    removeCommitted(id) { const e = this.byId.get(id); e.alive = false; this.alive--; this.grid.remove(id); }
+    snapshot() { return JSON.stringify({ n: this.nextId, i: this.nextIndex, e: this.entries.map(e => [e.alive, e.unit, e.meta]) }); }
+  }
+
+  class Overlay {
+    constructor(state) { this.s = state; this.adds = []; this.upd = new Map(); this.updMeta = new Map(); this.rem = new Set(); this.notes = []; this.metrics = {}; this.nextId = state.nextId; this.nextIndex = state.nextIndex; }
+    unit(id) {
+      if (this.rem.has(id)) return undefined;
+      if (this.upd.has(id)) return this.upd.get(id);
+      for (const a of this.adds) if (a.unit.id === id) return a.unit;
+      return this.s.unit(id);
+    }
+    meta(id) {
+      if (this.rem.has(id)) return undefined;
+      if (this.updMeta.has(id)) return this.updMeta.get(id);
+      for (const a of this.adds) if (a.unit.id === id) return a.meta;
+      return this.s.meta(id);
+    }
+    has(id) { return this.unit(id) !== undefined; }
+    count() { return this.s.alive + this.adds.length - this.rem.size; }
+    env() { return { geometry: this.s.g, getUnit: (id) => this.unit(id), getMeta: (id) => this.meta(id), count: this.count(), limits: this.s.limits }; }
+    // Adds a proposed unit as the pending candidate (not a patch op: the kernel does this after Propose).
+    addCandidate(unit, extra) {
+      const g = this.s.g; const ue = g.validateUnit(unit);
+      if (ue.length) throw new KernelError("BAD_UNIT", "proposed unit is invalid: " + ue.join(", "));
+      const id = this.nextId++;
+      const u = g.canonicalize(Object.assign({}, unit, { id }));
+      const meta = Object.assign({ id, index: this.nextIndex++, gen: 0, role: "proposed", anchor: null, moved: {}, n: null, formula: null }, extra || {}, { id });
+      this.adds.push({ unit: u, meta });
+      return id;
+    }
+    // Atomic: validate the whole patch first, then apply every op. Returns { ok, errors }.
+    apply(patch, source) {
+      const v = validatePatch(patch, this.env());
+      if (!v.ok) return v;
+      const g = this.s.g;
+      for (const op of patch.ops) {
+        if (op.op === "add") {
+          const id = this.nextId++;
+          const u = g.canonicalize(Object.assign({}, op.unit, { id }));
+          this.adds.push({ unit: u, meta: { id, index: this.nextIndex++, gen: op.gen || 0, role: op.role || "proposed", tags: op.tags, anchor: op.anchor || null, moved: {}, n: op.n === undefined ? null : op.n, formula: op.formula || null } });
+        } else if (op.op === "update") {
+          const old = this.unit(op.id), m = this.meta(op.id);
+          const merged = { id: old.id, coords: op.set.coords ? op.set.coords.slice() : old.coords, orientation: op.set.orientation === undefined ? old.orientation : op.set.orientation, shape: old.shape, params: op.set.params ? jsonClone(op.set.params) : old.params };
+          const nu = g.canonicalize(merged);
+          let d = 0; for (let k = 0; k < old.coords.length; k++) d += (nu.coords[k] - old.coords[k]) * (nu.coords[k] - old.coords[k]);
+          const nm = Object.assign({}, m, { moved: Object.assign({}, m.moved) }); if (source) nm.moved[source] = (nm.moved[source] || 0) + Math.sqrt(d);
+          const ai = this.adds.findIndex(a => a.unit.id === op.id);
+          if (ai >= 0) this.adds[ai] = { unit: nu, meta: nm }; else { this.upd.set(op.id, nu); this.updMeta.set(op.id, nm); }
+        } else if (op.op === "remove") {
+          const ai = this.adds.findIndex(a => a.unit.id === op.id);
+          if (ai >= 0) this.adds.splice(ai, 1); else { this.rem.add(op.id); this.upd.delete(op.id); this.updMeta.delete(op.id); }
+        } else if (op.op === "note") this.notes.push({ code: op.code, data: op.data === undefined ? null : op.data, source });
+        else if (op.op === "metric") this.metrics[op.key] = op.value;
+      }
+      return { ok: true, errors: [] };
+    }
+    commit() {
+      const s = this.s, out = { added: [], updated: [], removed: [] };
+      for (const a of this.adds) { s.addCommitted(a.unit, a.meta); out.added.push(a.unit.id); }
+      for (const [id, u] of this.upd) { s.updateCommitted(id, u, this.updMeta.get(id)); out.updated.push(id); }
+      for (const id of this.rem) { s.removeCommitted(id); out.removed.push(id); }
+      s.nextId = this.nextId; s.nextIndex = this.nextIndex;
+      out.notes = this.notes; out.metrics = this.metrics;
+      this.adds = []; this.upd = new Map(); this.updMeta = new Map(); this.rem = new Set();
+      return out;
+    }
+    rollback() { this.adds = []; this.upd = new Map(); this.updMeta = new Map(); this.rem = new Set(); this.notes = []; this.metrics = {}; this.nextId = this.s.nextId; this.nextIndex = this.s.nextIndex; }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Stage registry (contracts 5.1-5.4). Handlers are pure and stateless: they read a read-only view and
+  // return data (a Patch, a Verdict, a proposed unit). The registry is snapshotted when a run starts.
+  // ------------------------------------------------------------------------------------------
+  const STAGE_NAMES = ["seed", "propose", "adjust", "validate", "finalize"];
+  const stageRegistry = {}; STAGE_NAMES.forEach(s => { stageRegistry[s] = new Map(); });
+  function registerStageImpl(stage, handler, opts, builtin) {
+    if (STAGE_NAMES.indexOf(stage) < 0) throw new KernelError("BAD_STAGE", "stage must be one of " + STAGE_NAMES.join(", "));
+    if (typeof handler !== "function") throw new KernelError("BAD_STAGE", "handler must be a function");
+    const o = opts || {};
+    if (typeof o.id !== "string" || !o.id) throw new KernelError("BAD_STAGE", "opts.id must be a non-empty string");
+    if (o.apiVersion !== undefined && o.apiVersion !== KERNEL_API) throw new KernelError("BAD_STAGE", "apiVersion must be " + KERNEL_API);
+    if (o.order !== undefined && !isNum(o.order)) throw new KernelError("BAD_STAGE", "order must be a number");
+    const scope = o.scope || "step";
+    if (stage === "adjust" && scope !== "step" && scope !== "settle") throw new KernelError("BAD_STAGE", "adjust scope must be 'step' or 'settle'");
+    // Re-registering an id replaces it, so a hot reload never duplicates a stage.
+    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, trusted: !!builtin, optIn: !!builtin });
+    return o.id;
+  }
+  function registerStage(stage, handler, opts) { return registerStageImpl(stage, handler, opts, false); }
+  function unregisterStage(stage, id) { return stageRegistry[stage] ? stageRegistry[stage].delete(id) : false; }
+  function listStages() { const out = {}; STAGE_NAMES.forEach(s => { out[s] = [...stageRegistry[s].values()].map(e => ({ id: e.id, order: e.order, scope: e.scope, builtin: e.optIn })); }); return out; }
+  const byOrder = (a, b) => (a.order - b.order) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  // stack: undefined = every registered non-built-in handler, ordered by (order, id);
+  //        { seed: [ids], propose: [ids], adjust: [ids], validate: [ids], finalize: [ids] } = exactly these, in this order.
+  function snapshotRegistry(stack) {
+    const out = {};
+    for (const s of STAGE_NAMES) {
+      let list;
+      if (stack && stack[s]) list = stack[s].map(id => { const e = stageRegistry[s].get(id); if (!e) throw new KernelError("UNKNOWN_STAGE", "no " + s + " stage registered as " + id); return e; });
+      else if (stack) list = [];
+      else list = [...stageRegistry[s].values()].filter(e => !e.optIn).sort(byOrder);
+      out[s] = list.slice();
+    }
+    return out;
+  }
+
+  const solverModes = new Map();
+  function registerSolverMode(mode) {
+    const bad = (m) => { throw new KernelError("BAD_SOLVER_MODE", "registerSolverMode: " + m); };
+    if (!mode || typeof mode.id !== "string" || !mode.id) bad("id must be a non-empty string");
+    if (mode.apiVersion !== KERNEL_API) bad("apiVersion must be " + KERNEL_API);
+    for (const m of ["begin", "shouldContinue", "adjustTarget", "selectWinner"]) if (typeof mode[m] !== "function") bad("missing method " + m);
+    if (["none", "units", "containerScale"].indexOf(mode.free) < 0) bad("free must be 'none', 'units' or 'containerScale'");
+    if (["independent", "sequential"].indexOf(mode.parallelism) < 0) bad("parallelism must be 'independent' or 'sequential'");
+    solverModes.set(mode.id, mode); return mode.id;
+  }
+  function getSolverMode(id) { const m = solverModes.get(id); if (!m) throw new KernelError("UNKNOWN_SOLVER_MODE", "no solver mode registered as " + id); return m; }
+
+  // ------------------------------------------------------------------------------------------
+  // Efficiency exactly as 0.3.1 computes it: units summed in creation order, then divided by the container area
+  // (bounded) or by the area of the 0.3.1 enclosing circle (unbounded).
+  // ------------------------------------------------------------------------------------------
+  function computeEta(g, units, container) {
+    let packed = 0;
+    for (const u of units) packed += g.measure(u);
+    if (container) { const cArea = g.containers[container.kind].freeMeasure(container); return cArea > 0 ? packed / cArea : 0; }
+    if (typeof g.enclosingMeasure === "function") { const m = g.enclosingMeasure(units); return m.area > 0 ? packed / m.area : 0; }
+    return null;
+  }
+  function hashUnits(units) { return hash64(JSON.stringify(units.map(u => [u.id, u.coords, u.shape, u.params]))); }
+
+  // ------------------------------------------------------------------------------------------
+  // The attempt runner: Seed, then per step Propose -> Adjust(step) -> Validate -> commit, then Adjust(settle) at
+  // finish. Each step is a transaction on an Overlay: it commits whole or rolls back whole.
+  // ------------------------------------------------------------------------------------------
+  function createAttemptRunner(req) {
+    const g = (req.geometry && typeof req.geometry === "object") ? req.geometry : getGeometry(req.geometry || "default_circle_geometry");
+    const container = req.container === undefined ? null : req.container;
+    const cfg = req.config || {};
+    const limits = Object.assign({}, DEFAULT_LIMITS, req.limits || {});
+    const tol = isNum(cfg.tolerance) ? cfg.tolerance : 0;
+    const attemptIndex = isInt(req.attemptIndex) ? req.attemptIndex : 1;
+    const stack = req.stack === "legacy" ? legacyStack(cfg.legacy || {}) : req.stack;
+    const snap = snapshotRegistry(stack);       // registry snapshot: later registrations only affect later runs
+    const strict = !!req.strict;
+    const state = new RunState(g, limits);
+    const disabled = new Set(), streak = new Map(), notes = [];
+    let n = isInt(cfg.firstN) ? cfg.firstN : 1;
+    const progress = { step: 0, placed: 0, skipped: 0, rejectedStreak: 0, lastOutcome: "start", attemptIndex: attemptIndex, n: n, count: 0, terminal: false };
+    let terminal = null, halted = null, pairChecks = 0, finished = false, rEff = null;
+
+    const copyU = (u) => Object.freeze({ id: u.id, coords: Object.freeze(u.coords.slice()), orientation: u.orientation, shape: u.shape, params: Object.freeze(Object.assign({}, u.params)) });
+    const copyM = (m) => Object.freeze(Object.assign({}, m));
+    const bump = () => { if (++pairChecks > limits.maxPairChecks) throw new KernelError("PAIR_BUDGET", "more than " + limits.maxPairChecks + " pair checks in one run; reduce the unit count or use a smaller region"); };
+    const margin = () => Math.max(0, tol) + (g.epsilon ? g.epsilon.pair : 0);
+    function conflictIds(u, t, excludeId, firstOnly) {
+      const ids = state.grid.query(g.bounds(u, Math.max(0, t) + (g.epsilon ? g.epsilon.pair : 0))), out = [];
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i]; if (id === excludeId) continue;
+        const o = state.unit(id); if (!o) continue;
+        bump();
+        if (!separated(g, o, u, t)) { out.push(id); if (firstOnly) return out; }
+      }
+      return out;
+    }
+    function mkView(stepN, ov, candId, trusted) {
+      const v = {
+        dim: g.dim, container: container, config: cfg, step: stepN, attemptIndex: attemptIndex, count: state.alive, geometry: g,
+        unit: (id) => { const u = ov ? ov.unit(id) : state.unit(id); return u ? copyU(u) : undefined; },
+        meta: (id) => { const m = ov ? ov.meta(id) : state.meta(id); return m ? copyM(m) : undefined; },
+        neighbors: (u, mg) => state.grid.query(g.bounds(u, mg || 0)).filter(id => id !== candId),
+        recent: (k) => state.recent(k),
+        candidate: (candId === null || candId === undefined || !ov) ? null : { id: candId, unit: copyU(ov.unit(candId)), meta: copyM(ov.meta(candId)) },
+      };
+      if (trusted) v.internal = { g, state, container, tol, units: () => state.units(), conflicts: (u, t, ex, first) => conflictIds(u, t === undefined ? tol : t, ex, first), contained: (u) => contained(g, u, container) };
+      return v;
+    }
+    function mkCtx(entry, stepN) {
+      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, log: (code, data) => { notes.push({ code, stage: entry.id, data: data === undefined ? null : data }); } };
+    }
+    // Calls a handler. A KernelHalt stops the run. Any other error is recorded; three in a row disable the handler.
+    function call(entry, view, ctx) {
+      if (disabled.has(entry.id)) return {};
+      try { const value = entry.handler(view, ctx); streak.set(entry.id, 0); return { value }; }
+      catch (e) {
+        if (e instanceof KernelHalt) throw e;
+        if (strict) throw e;
+        const c = (streak.get(entry.id) || 0) + 1; streak.set(entry.id, c); if (c >= 3) disabled.add(entry.id);
+        notes.push({ code: "HANDLER_ERROR", stage: entry.id, message: String(e && e.message || e) });
+        return { error: e };
+      }
+    }
+
+    function seed() {
+      const ov = new Overlay(state);
+      for (const e of snap.seed) {
+        const r = call(e, mkView(0, ov, null, e.trusted), mkCtx(e, 0));
+        if (r.value) { const res = ov.apply(r.value, e.id); if (!res.ok) throw new KernelError("PATCH_REJECTED", "seed patch from " + e.id + " rejected: " + res.errors[0].code, res.errors); }
+      }
+      ov.commit();
+      progress.count = state.alive;
+      rEff = typeof g.legacyEnclosingRadius === "function" ? g.legacyEnclosingRadius(state.units()) : null;
+    }
+    function endStep(outcome, code, id) {
+      progress.lastOutcome = outcome;
+      if (outcome === "placed") { progress.placed++; progress.rejectedStreak = 0; } else { progress.skipped++; progress.rejectedStreak++; }
+      n++; progress.n = n; progress.count = state.alive;
+      return { outcome, code: code || null, id: id === undefined ? null : id };
+    }
+    function runValidate(ov, candId, stepN) {
+      const cand = ov.unit(candId), viol = [];
+      if (container && !contained(g, cand, container)) {
+        let sf = 0; try { sf = Math.max(0, -g.containerClearance(cand, container)); } catch (e) { sf = 0; }
+        viol.push({ code: "OUTSIDE_CONTAINER", unitIds: [candId], shortfall: isNum(sf) ? sf : 0, severity: "hard" });
+      }
+      const bad = conflictIds(cand, tol, candId, false);
+      if (bad.length) { const o = state.unit(bad[0]); const sf = Math.max(0, tol - g.clearance(o, cand)); viol.push({ code: "OVERLAP", unitIds: [candId].concat(bad), shortfall: isNum(sf) ? sf : 0, severity: "hard" }); }
+      for (const e of snap.validate) {
+        const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
+        if (!r.value) continue;
+        const vv = validateVerdict(r.value);
+        if (!vv.ok) { notes.push({ code: "BAD_VERDICT", stage: e.id, errors: vv.errors }); continue; }
+        for (const x of r.value.violations) viol.push(x);
+      }
+      return { ok: !viol.some(v => v.severity === "hard"), violations: viol };
+    }
+    function step() {
+      if (terminal) return { outcome: "terminal", code: terminal.code, message: terminal.message };
+      if (halted) return { outcome: "halt", code: halted.code, message: halted.message };
+      if (finished) throw new KernelError("RUN_FINISHED", "this run has already finished");
+      const stepN = n, ov = new Overlay(state);
+      progress.step++;
+      let proposal = null, proposer = null;
+      try {
+        for (const e of snap.propose) { const r = call(e, mkView(stepN, ov, null, e.trusted), mkCtx(e, stepN)); if (r.value) { proposal = r.value; proposer = e; break; } }
+      } catch (err) {
+        if (err instanceof KernelHalt) { halted = { code: err.code, message: err.message }; progress.lastOutcome = "halt"; return { outcome: "halt", code: err.code, message: err.message }; }
+        throw err;
+      }
+      if (!proposal || !proposal.unit) return endStep("skipped", "NO_PROPOSAL");
+      let unit = proposal.unit, extra = { anchor: proposal.anchor || null, formula: proposal.formula || null, n: stepN }, retry = 0;
+      for (;;) {
+        ov.rollback();
+        let candId;
+        try { candId = ov.addCandidate(unit, Object.assign({ role: "proposed", gen: 0 }, extra)); }
+        catch (e) { notes.push({ code: "BAD_UNIT", stage: proposer.id, message: e.message }); return endStep("error", "BAD_UNIT"); }
+        for (const e of snap.adjust) {
+          if (e.scope !== "step") continue;
+          const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
+          if (r.value) {
+            const res = ov.apply(r.value, e.id);
+            if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); return endStep("error", "PATCH_REJECTED"); }
+          }
+        }
+        if (!ov.has(candId)) { ov.rollback(); return endStep("skipped", "NO_CANDIDATE"); }
+        const verdict = runValidate(ov, candId, stepN);
+        if (verdict.ok) {
+          const done = ov.commit();
+          if (typeof g.legacyEnclosingRadius === "function") rEff = g.legacyEnclosingRadius(state.units());
+          return endStep("placed", null, done.added[0]);
+        }
+        const term = verdict.violations.find(v => v.terminal);
+        if (term) { ov.rollback(); terminal = { code: term.code, message: term.message || term.code }; progress.terminal = true; progress.terminalMessage = terminal.message; progress.lastOutcome = "terminal"; return { outcome: "terminal", code: terminal.code, message: terminal.message }; }
+        if (retry < limits.maxRetriesPerStep && proposer && typeof proposer.handler.onReject === "function") {
+          retry++;
+          let next = null;
+          try { next = proposer.handler.onReject(mkView(stepN, ov, null, proposer.trusted), mkCtx(proposer, stepN), { violations: verdict.violations, attempt: retry }); } catch (e) { if (strict) throw e; next = null; }
+          if (next && next.unit) { unit = next.unit; if (next.anchor) extra.anchor = next.anchor; if (next.formula) extra.formula = next.formula; continue; }
+        }
+        ov.rollback();
+        return endStep("skipped", "REJECTED");
+      }
+    }
+    function finish() {
+      if (finished) return { added: 0 };
+      const ov = new Overlay(state);
+      for (const e of snap.adjust) {
+        if (e.scope !== "settle") continue;
+        const r = call(e, mkView(n, ov, null, e.trusted), mkCtx(e, n));
+        if (r.value) { const res = ov.apply(r.value, e.id); if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); break; } }
+      }
+      const sum = ov.commit();
+      if (cfg.validateSettle !== false) {
+        for (const id of sum.added.concat(sum.updated)) {
+          const u = state.unit(id); if (!u) continue;
+          if (!contained(g, u, container) || conflictIds(u, tol, id, true).length) notes.push({ code: "UNSETTLED", unitId: id });
+        }
+      }
+      finished = true; progress.count = state.alive;
+      return { added: sum.added.length, notes: sum.notes };
+    }
+    function finalize() {
+      const units = state.units(), metas = state.metas();
+      units.forEach(u => { Object.freeze(u.coords); Object.freeze(u.params); Object.freeze(u); });
+      metas.forEach(m => Object.freeze(m));
+      return { units, unitMeta: metas, eta: computeEta(g, units, container), rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units) };
+    }
+    return {
+      geometry: g, container, config: cfg, state,
+      seed, step, finish, finalize,
+      progress: () => Object.assign({}, progress),
+      n: () => n, count: () => state.alive, units: () => state.units(), metas: () => state.metas(),
+      eta: () => computeEta(g, state.units(), container), rEff: () => rEff,
+      terminal: () => terminal, halted: () => halted, notes: () => notes.slice(), pairChecks: () => pairChecks,
+    };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // The 0.3.1 behaviour as built-in stages (kept out of the generic kernel; none runs unless a stack names it).
+  // cfg.legacy = { R, r0, mode: 'tangent'|'raw', bounded, topSeedCheck, stepDown, rExpr, tExpr, rStep, offset, breach }
+  // ------------------------------------------------------------------------------------------
+  const FORMULA_PARAMS = ["n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil", "PI", "TAU", "PHI"];
+  const formulaCache = new Map();
+  function evalFormula(expr, n, rStep, r0, R, offset) {
+    let f = formulaCache.get(expr);
+    if (!f) { f = new Function(...FORMULA_PARAMS, "return (" + expr + ");"); formulaCache.set(expr, f); }
+    return f(n, n, rStep, r0, R, offset, KTAU, Math.PI, KPHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, KTAU, KPHI);
+  }
+  const diskUnit = (x, y, r) => ({ id: null, coords: [x, y], orientation: null, shape: "disk", params: { r: r } });
+  const patchOf = (ops) => ({ schemaVersion: 1, ops: ops });
+
+  function legacySeed(view) {              // the findTopSeed scan, then the first unit
+    const L = view.config.legacy, I = view.internal, g = I.g, c = I.container, r0 = L.r0;
+    let sx = 0, sy = 0;
+    if (L.bounded && L.topSeedCheck && c) {
+      const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } };
+      let found = null;
+      outer:
+      for (let y = R - r0; y >= -R + r0; y -= 1.0) {
+        tmp.coords[0] = 0; tmp.coords[1] = y;
+        if (g.isContained(tmp, c)) { found = [0, y]; break; }
+        for (let dx = 1.0; dx <= R; dx += 1.0) {
+          tmp.coords[0] = -dx; if (g.isContained(tmp, c)) { found = [-dx, y]; break outer; }
+          tmp.coords[0] = dx; if (g.isContained(tmp, c)) { found = [dx, y]; break outer; }
+        }
+      }
+      if (found) { sx = found[0]; sy = found[1]; }
+    }
+    return patchOf([{ op: "add", unit: diskUnit(sx, sy, r0), role: "seed", gen: 0, n: 0 }]);
+  }
+  function legacyPropose(view) {           // the formula: a raw target position measured from the seed
+    const L = view.config.legacy, seedU = view.internal.state.unit(0) || { coords: [0, 0] };
+    let rad, ang;
+    try {
+      rad = evalFormula(L.rExpr, view.step, L.rStep, L.r0, L.R, L.offset);
+      ang = evalFormula(L.tExpr, view.step, L.rStep, L.r0, L.R, L.offset);
+    } catch (err) { throw new KernelHalt("FORMULA_ERROR", err && err.message ? err.message : String(err)); }
+    const rawX = seedU.coords[0] + rad * Math.cos(ang), rawY = seedU.coords[1] + rad * Math.sin(ang);
+    return { unit: diskUnit(rawX, rawY, L.r0), anchor: [rawX, rawY], formula: { rad: rad, ang: ang } };
+  }
+  function legacyCircleSnap(view) {        // port of snapToTangent: last 14 units, 48 angles, 0.5 floor, score biased to higher y
+    const L = view.config.legacy, I = view.internal, g = I.g, tol = I.tol, r0 = L.r0;
+    const cand = view.candidate, targetX = cand.unit.coords[0], targetY = cand.unit.coords[1];
+    const recent = I.state.recent(14);
+    const none = patchOf([{ op: "remove", id: cand.id }]);
+    if (recent.length === 0) return none;
+    const anchor = I.state.unit(recent[0]);
+    const baseAng = Math.atan2(targetY - anchor.coords[1], targetX - anchor.coords[0]);
+    const tmp = { id: -1, coords: [0, 0], params: { r: r0 } };
+    for (let k = 0; k < recent.length; k++) {
+      const ref = I.state.unit(recent[k]);
+      const touchDist = Math.max(0.5, (ref.params.r + r0) + tol);
+      const candidates = [];
+      for (let i = 0; i < 48; i++) {
+        const sign = (i % 2 === 0) ? 1 : -1;
+        const offset = Math.floor((i + 1) / 2) * (KTAU / 48) * sign;
+        const ang = baseAng + offset;
+        const cx = ref.coords[0] + touchDist * Math.cos(ang), cy = ref.coords[1] + touchDist * Math.sin(ang);
+        tmp.coords[0] = cx; tmp.coords[1] = cy;
+        if (!I.contained(tmp) || I.conflicts(tmp, tol, undefined, true).length) continue;
+        candidates.push({ score: Math.hypot(cx - targetX, cy - targetY) - cy * 0.2, cx, cy });
+      }
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => a.score - b.score);
+        return patchOf([{ op: "update", id: cand.id, set: { coords: [candidates[0].cx, candidates[0].cy] } }]);
+      }
+    }
+    return none;
+  }
+  function legacyBreach(view) {            // raw mode only: far outside the container ends the attempt
+    const L = view.config.legacy, I = view.internal, c = view.candidate;
+    if (L.mode !== "tangent" && L.bounded && I.container && !I.contained(c.unit) && Math.hypot(c.unit.coords[0], c.unit.coords[1]) > L.R * (L.breach || 1.45))
+      return { ok: false, violations: [{ code: "BOUNDARY_BREACH", unitIds: [c.id], shortfall: 0, severity: "hard", terminal: true, message: "Outer Boundary Breach" }] };
+    return { ok: true, violations: [] };
+  }
+  function legacyInterstitial(view) {      // port of applyInterstitialStepDown: one grid scan of small fillers
+    const L = view.config.legacy, I = view.internal, g = I.g, c = I.container, r0 = L.r0;
+    const r1 = r0 * 0.154701;
+    if (r1 < 1.5) return patchOf([]);
+    const scanR = L.bounded ? L.R : g.legacyEnclosingRadius(I.units());
+    const step = Math.max(r1 * 1.15, 2.5);
+    const tolF = -(-I.tol * 0.15);          // legacy passes overlapUnits * 0.15, and tol = -overlapUnits
+    const ops = [], pend = [], tmp = { id: -1, coords: [0, 0], params: { r: r1 } };
+    for (let y = -scanR; y <= scanR; y += step) {
+      for (let x = -scanR; x <= scanR; x += step) {
+        tmp.coords[0] = x; tmp.coords[1] = y;
+        if (!I.contained(tmp)) continue;
+        if (I.conflicts(tmp, tolF, undefined, true).length) continue;
+        let hit = false;
+        for (let i = 0; i < pend.length; i++) if (!g.isSeparated(pend[i], tmp, tolF)) { hit = true; break; }
+        if (hit) continue;
+        pend.push({ id: -2, coords: [x, y], params: { r: r1 } });
+        ops.push({ op: "add", unit: diskUnit(x, y, r1), role: "filler", gen: 1, n: view.step });
+      }
+    }
+    return patchOf(ops);
+  }
+  function legacyStack(L) {
+    return { seed: ["legacy_seed"], propose: ["legacy_propose"],
+      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : []),
+      validate: ["legacy_breach"], finalize: [] };
+  }
+  registerStageImpl("seed", legacySeed, { id: "legacy_seed" }, true);
+  registerStageImpl("propose", legacyPropose, { id: "legacy_propose" }, true);
+  registerStageImpl("adjust", legacyCircleSnap, { id: "legacy_circle_snap", scope: "step", order: 10 }, true);
+  registerStageImpl("adjust", legacyInterstitial, { id: "legacy_interstitial", scope: "settle", order: 90 }, true);
+  registerStageImpl("validate", legacyBreach, { id: "legacy_breach" }, true);
+
+  // ------------------------------------------------------------------------------------------
+  // Solver driver (contracts 6): the Manual mode reproduces the 0.3.1 sweep. selectWinner is deterministic:
+  // eta descending, then attempt index ascending (0.3.1's in-place reordering is NOT copied).
+  // ------------------------------------------------------------------------------------------
+  function manualSpec(idx, config) {
+    return { label: "Attempt #" + idx, container: config.container === undefined ? null : config.container,
+      countLimit: config.targetN === undefined ? null : config.targetN,
+      overrides: { index: idx, offset: (idx - 1) * (config.jitter === undefined ? 0.18 : config.jitter) } };
+  }
+  const manualMode = {
+    id: "manual", apiVersion: KERNEL_API, name: "Manual (0.3.1 behaviour)", controls: [], free: "none", parallelism: "independent", capabilities: [],
+    begin(config) { return manualSpec(1, config); },
+    shouldContinue(progress, ctx) {
+      const c = ctx.config;
+      if (progress.terminal) return { continue: false, reason: progress.terminalMessage || "terminal", terminal: true };
+      if (progress.count >= c.targetN) return { continue: false, reason: "Target Reached" };
+      if (progress.n > c.maxSteps) return { continue: false, reason: "Step Cap Reached" };
+      return { continue: true, reason: null };
+    },
+    adjustTarget(result, history, ctx) {
+      const total = ctx.config.totalAttempts === undefined ? 1 : ctx.config.totalAttempts;
+      const idx = history.length + 1;
+      return idx > total ? null : manualSpec(idx, ctx.config);
+    },
+    selectWinner(attempts) {
+      const events = [];
+      const ranking = attempts.slice().sort((a, b) => a.index - b.index).map(a => {
+        const e = a.eta;
+        if (!isNum(e)) events.push({ code: "NAN_KEY", attemptId: a.index });
+        return { attemptId: a.index, key: [isNum(e) ? e : -Infinity] };
+      });
+      ranking.sort((a, b) => (b.key[0] - a.key[0]) || (a.attemptId - b.attemptId));
+      return { winnerId: ranking.length ? ranking[0].attemptId : null, ranking, events };
+    },
+    describeResult(winner) { return { headline: "Attempt #" + winner.index + " (" + (winner.eta * 100).toFixed(2) + "%)", free: null }; },
+  };
+  registerSolverMode(manualMode);
+
+  // ------------------------------------------------------------------------------------------
+  // Running whole attempts. A generator so a long run can yield to the page (runPipeline) or be drained at once
+  // (InlineExecutor). recipe = { geometry, config, stack, limits, solverMode, strict }.
+  // ------------------------------------------------------------------------------------------
+  function* attemptSteps(recipe, spec, index, chunk) {
+    const g = (recipe.geometry && typeof recipe.geometry === "object") ? recipe.geometry : getGeometry(recipe.geometry || "default_circle_geometry");
+    const mode = (recipe.solverMode && typeof recipe.solverMode === "object") ? recipe.solverMode : getSolverMode(recipe.solverMode || "manual");
+    const cfg = Object.assign({}, recipe.config || {});
+    if (spec.countLimit !== null && spec.countLimit !== undefined) cfg.targetN = spec.countLimit;
+    cfg.overrides = spec.overrides;
+    if (cfg.legacy && isNum(spec.overrides.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: spec.overrides.offset });
+    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, attemptIndex: index, strict: recipe.strict });
+    runner.seed();
+    let status = "complete", reason = null, terminal = false, k = 0;
+    for (;;) {
+      const sc = mode.shouldContinue(runner.progress(), { config: cfg, limits: Object.assign({}, DEFAULT_LIMITS, recipe.limits || {}) });
+      if (!sc.continue) { reason = sc.reason; terminal = !!sc.terminal; break; }
+      const r = runner.step();
+      if (r.outcome === "halt") { status = "halted"; reason = r.message; break; }
+      if (++k % chunk === 0) yield runner;
+    }
+    if (status === "complete" && !terminal) runner.finish();
+    const fin = runner.finalize();
+    return {
+      index: index, label: spec.label, spec: spec, status: status, outcome: reason,
+      placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
+      metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes,
+    };
+  }
+  function runAttemptSync(recipe, spec, index) {
+    const it = attemptSteps(recipe, spec, index, 1 << 30);
+    for (;;) { const s = it.next(); if (s.done) return s.value; }
+  }
+  const tick = () => new Promise(r => (typeof setTimeout === "function" ? setTimeout(r, 0) : r()));
+
+  // runPipeline(request) -> { cancel(), progress, result: Promise }. Cooperative cancel at step boundaries.
+  function runPipeline(request) {
+    const req = request || {};
+    const g = (req.geometry && typeof req.geometry === "object") ? req.geometry : getGeometry(req.geometry || "default_circle_geometry");
+    const mode = (req.solverMode && typeof req.solverMode === "object") ? req.solverMode : getSolverMode(req.solverMode || "manual");
+    const cfg = req.config || {};
+    const recipe = { geometry: g, config: cfg, stack: req.stack, limits: req.limits, solverMode: mode, strict: req.strict };
+    let cancelled = false;
+    const handle = { progress: { attempt: 0, status: "running" }, cancel() { cancelled = true; } };
+    handle.result = (async () => {
+      const attempts = [], queue = [], ctx = { config: cfg, limits: Object.assign({}, DEFAULT_LIMITS, req.limits || {}) };
+      const first = mode.begin(cfg, ctx);
+      if (first) queue.push(...(Array.isArray(first) ? first : [first]));
+      while (queue.length && !cancelled) {
+        const spec = queue.shift(), v = validateAttemptSpec(spec, g.dim);
+        if (!v.ok) throw new KernelError("BAD_ATTEMPT_SPEC", "attempt spec rejected: " + v.errors[0].code + " " + v.errors[0].message, v.errors);
+        const index = attempts.length + 1;
+        handle.progress = { attempt: index, status: "running" };
+        const it = attemptSteps(recipe, spec, index, 256);
+        let res;
+        for (;;) { const s = it.next(); if (s.done) { res = s.value; break; } await tick(); if (cancelled) break; }
+        if (!res) break;
+        attempts.push(res);
+        const next = mode.adjustTarget(res, attempts, ctx);
+        if (next) queue.push(...(Array.isArray(next) ? next : [next]));
+      }
+      const winner = attempts.length && typeof mode.selectWinner === "function" ? mode.selectWinner(attempts, ctx) : null;
+      handle.progress = { attempt: attempts.length, status: cancelled ? "cancelled" : "complete" };
+      return { status: cancelled ? "cancelled" : "complete", attempts, winner, blueprint: null };
+    })();
+    return handle;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // BatchExecutor (contracts 9.1): InlineExecutor runs attempts one after another in this page. Executors get a
+  // pure-JSON recipe, never live state; results come back in index order. verifyAttemptResult is the host's
+  // check of anything an executor returns: recompute the numbers, revalidate the layout.
+  // ------------------------------------------------------------------------------------------
+  function validateBatchJob(job) {
+    const e = [];
+    if (!isPlain(job) || job.schemaVersion !== 1) e.push("schemaVersion must be 1");
+    else {
+      if (typeof job.jobId !== "string" || !job.jobId) e.push("jobId must be a non-empty string");
+      if (!isPlain(job.recipe) || !isPlainJson(job.recipe, 12)) e.push("recipe must be plain JSON");
+      if (!Array.isArray(job.attempts) || job.attempts.length === 0) e.push("attempts must be a non-empty list of attempt specs");
+      else job.attempts.forEach((s, i) => { const v = validateAttemptSpec(s); if (!v.ok) e.push("attempt " + i + ": " + v.errors[0].code); });
+      if (job.baseSeed !== undefined && !Number.isInteger(job.baseSeed)) e.push("baseSeed must be an integer");
+    }
+    return { ok: e.length === 0, errors: e };
+  }
+  function verifyAttemptResult(recipe, result) {
+    const errors = [], E = (code, message) => errors.push({ code, message });
+    const g = (recipe.geometry && typeof recipe.geometry === "object") ? recipe.geometry : getGeometry(recipe.geometry || "default_circle_geometry");
+    if (!isPlain(result) || !Array.isArray(result.units)) { E("BAD_RESULT", "result must hold a units list"); return { ok: false, errors }; }
+    const seen = new Set(); let finite = true;
+    for (const u of result.units) {
+      if (hasNonFinite(u)) { finite = false; E("NON_FINITE", "a returned unit contains NaN or Infinity"); break; }
+      const ue = g.validateUnit(u); if (ue.length) { E(ue[0], "returned unit " + u.id + " is invalid"); break; }
+      if (seen.has(u.id)) { E("DUPLICATE_ID", "unit id " + u.id + " appears twice"); break; } seen.add(u.id);
+    }
+    if (!finite || errors.length) return { ok: false, errors };
+    const container = result.spec ? result.spec.container : null, cfg = recipe.config || {};
+    const tol = isNum(cfg.tolerance) ? cfg.tolerance : 0, tolF = isNum(cfg.fillerTolerance) ? cfg.fillerTolerance : tol;
+    const eta = computeEta(g, result.units, container);
+    if (eta !== result.eta && !(Number.isNaN(eta) && Number.isNaN(result.eta))) E("ETA_MISMATCH", "returned eta " + result.eta + " differs from the recomputed " + eta);
+    if (hashUnits(result.units) !== result.unitsHash) E("HASH_MISMATCH", "unitsHash does not match the returned units");
+    // f64 revalidation of the layout itself: containment, then every pair (grid-accelerated).
+    const roleOf = new Map(); (result.unitMeta || []).forEach(m => roleOf.set(m.id, m.role));
+    const grid = new GridIndex(g.dim), byId = new Map();
+    for (const u of result.units) {
+      if (!contained(g, u, container)) { E("OUTSIDE_CONTAINER", "unit " + u.id + " is outside the container"); break; }
+      const t = roleOf.get(u.id) === "filler" ? tolF : tol;
+      const ids = grid.query(g.bounds(u, Math.max(0, t) + (g.epsilon ? g.epsilon.pair : 0)));
+      let bad = false;
+      for (const id of ids) { const o = byId.get(id); if (!separated(g, o, u, t)) { bad = true; E("OVERLAP", "units " + id + " and " + u.id + " overlap"); break; } }
+      if (bad) break;
+      byId.set(u.id, u); grid.insert(u.id, g.bounds(u, 0));
+    }
+    return { ok: errors.length === 0, errors };
+  }
+  const InlineExecutor = {
+    id: "inline", apiVersion: KERNEL_API, trust: "local",
+    capabilities: { maxConcurrency: 1, precision: "f64", cancel: true, streaming: true, transport: "inline" },
+    run(job, ctx) {
+      const v = validateBatchJob(job);
+      if (!v.ok) throw new KernelError("BAD_BATCH_JOB", "batch job rejected: " + v.errors[0], v.errors);
+      const progressFns = [], queue = [], waiters = []; let finished = false, cancelled = false, failure = null;
+      const recipe = Object.assign({}, job.recipe, { config: Object.assign({ seed: job.baseSeed | 0 }, job.recipe.config || {}) });
+      const wake = () => { while (waiters.length) waiters.shift()(); };
+      const summary = (async () => {
+        try {
+          for (let i = 0; i < job.attempts.length && !cancelled; i++) {
+            await tick();
+            const res = runAttemptSync(recipe, job.attempts[i], i + 1);
+            if (ctx && ctx.verify) { const chk = verifyAttemptResult(recipe, res); if (!chk.ok) { res.status = "rejected_result"; res.verifyErrors = chk.errors; } }
+            res.executor = { id: "inline", version: KERNEL_API, precision: "f64", transport: "inline", deterministic: true };
+            queue.push(res); progressFns.forEach(f => { try { f({ done: i + 1, total: job.attempts.length }); } catch (e) { /* a progress listener must not stop the job */ } });
+            wake();
+          }
+        } catch (e) { failure = e; }
+        finished = true; wake();
+        if (failure) throw failure;
+        return { jobId: job.jobId, status: cancelled ? "cancelled" : "complete", count: queue.length };
+      })();
+      summary.catch(() => {});
+      async function* results() {
+        let i = 0;
+        for (;;) {
+          if (i < queue.length) { yield queue[i++]; continue; }
+          if (finished) { if (failure) throw failure; return; }
+          await new Promise(r => waiters.push(r));
+        }
+      }
+      return { cancel() { cancelled = true; }, onProgress(fn) { progressFns.push(fn); }, results: results(), done: summary };
+    },
+  };
+
+  // ------------------------------------------------------------------------------------------
+  // PackBuffer (contracts 9.2): a flat Float64Array snapshot, structure-of-arrays. element(column c, row i) is
+  // data[c * capacity + i]. pack() copies; unpack() returns a normal Patch (or errors) and never touches live state.
+  // ------------------------------------------------------------------------------------------
+  function packLayout(g) {
+    const paramNames = (g.packSchema && g.packSchema.paramNames) || [];
+    const spec = [["ids", 1], ["shapeIndex", 1], ["active", 1], ["coords", g.dim], ["orientation", g.orientation ? g.orientation.length : 0], ["params", paramNames.length], ["anchor", g.dim], ["hasAnchor", 1], ["fixed", 1]];
+    let off = 0; const planes = spec.map(([name, len]) => { const p = { name, offset: off, len }; off += len; return p; });
+    return { planes, columns: off, paramNames };
+  }
+  function pack(units, metas, g) {
+    const L = packLayout(g), count = units.length, capacity = Math.max(4, Math.ceil(count / 4) * 4);
+    const data = new Float64Array(L.columns * capacity), P = {}; L.planes.forEach(p => { P[p.name] = p; });
+    const shapeNames = Object.keys(g.shapes), at = (plane, c, i) => (plane.offset + c) * capacity + i;
+    const metaById = new Map(); (metas || []).forEach(m => metaById.set(m.id, m));
+    units.forEach((u, i) => {
+      data[at(P.ids, 0, i)] = u.id; data[at(P.shapeIndex, 0, i)] = shapeNames.indexOf(u.shape); data[at(P.active, 0, i)] = 1;
+      for (let d = 0; d < g.dim; d++) data[at(P.coords, d, i)] = u.coords[d];
+      if (u.orientation) for (let d = 0; d < P.orientation.len; d++) data[at(P.orientation, d, i)] = u.orientation[d];
+      L.paramNames.forEach((name, c) => { const x = u.params[name]; data[at(P.params, c, i)] = isNum(x) ? x : 0; });
+      const m = metaById.get(u.id);
+      if (m && m.anchor) { for (let d = 0; d < g.dim; d++) data[at(P.anchor, d, i)] = m.anchor[d]; data[at(P.hasAnchor, 0, i)] = 1; }
+      data[at(P.fixed, 0, i)] = m && m.role === "fixed" ? 1 : 0;
+    });
+    return { schemaVersion: 1, header: { dim: g.dim, count, capacity, geometryId: g.id, layout: "soa", planes: L.planes, paramNames: L.paramNames }, data };
+  }
+  function unpack(buf, units, metas, g) {
+    const errors = [], E = (code, message) => errors.push({ code, message });
+    const h = buf && buf.header;
+    if (!h || buf.schemaVersion !== 1 || h.layout !== "soa" || h.geometryId !== g.id || h.dim !== g.dim || !(buf.data instanceof Float64Array)) { E("BAD_HEADER", "not a PackBuffer for this geometry"); return { ok: false, patch: null, errors }; }
+    const L = packLayout(g);
+    if (h.capacity % 4 !== 0 || h.capacity < h.count || buf.data.length !== L.columns * h.capacity) { E("BAD_HEADER", "capacity or data length is inconsistent"); return { ok: false, patch: null, errors }; }
+    if (h.count !== units.length) { E("COUNT_CHANGED", "the buffer holds " + h.count + " rows but the state has " + units.length + " units"); return { ok: false, patch: null, errors }; }
+    const cap = h.capacity, P = {}; L.planes.forEach(p => { P[p.name] = p; });
+    const at = (plane, c, i) => (plane.offset + c) * cap + i, shapeNames = Object.keys(g.shapes);
+    const metaById = new Map(); (metas || []).forEach(m => metaById.set(m.id, m));
+    for (let c = 0; c < L.columns; c++) for (let i = 0; i < cap; i++) {
+      const x = buf.data[c * cap + i];
+      if (!Number.isFinite(x)) { E("NON_FINITE", "a value in column " + c + " row " + i + " is NaN or Infinity"); return { ok: false, patch: null, errors }; }
+      if (i >= h.count && x !== 0) { E("PADDING_CHANGED", "padding row " + i + " must stay zero"); return { ok: false, patch: null, errors }; }
+    }
+    const ops = [];
+    units.forEach((u, i) => {
+      if (buf.data[at(P.ids, 0, i)] !== u.id) E("ID_CHANGED", "row " + i + " no longer holds unit " + u.id);
+      if (buf.data[at(P.shapeIndex, 0, i)] !== shapeNames.indexOf(u.shape)) E("SHAPE_CHANGED", "row " + i + " changed shape");
+      if (buf.data[at(P.active, 0, i)] !== 1) E("ACTIVE_CHANGED", "row " + i + " must stay active");
+      const m = metaById.get(u.id), fixed = m && m.role === "fixed";
+      const coords = []; for (let d = 0; d < g.dim; d++) coords.push(buf.data[at(P.coords, d, i)]);
+      const set = {};
+      if (coords.some((x, d) => x !== u.coords[d])) set.coords = coords;
+      if (L.paramNames.length) {
+        const np = Object.assign({}, u.params); let ch = false;
+        L.paramNames.forEach((name, c) => { const x = buf.data[at(P.params, c, i)]; if (isNum(u.params[name]) && x !== u.params[name]) { np[name] = x; ch = true; } });
+        if (ch) set.params = np;
+      }
+      if (P.orientation.len && u.orientation) {
+        const o = []; for (let d = 0; d < P.orientation.len; d++) o.push(buf.data[at(P.orientation, d, i)]);
+        if (o.some((x, d) => x !== u.orientation[d])) set.orientation = o;
+      }
+      if (Object.keys(set).length) { if (fixed) E("FIXED_UNIT", "row " + i + " is a fixed unit and was changed"); else ops.push({ op: "update", id: u.id, set }); }
+    });
+    if (errors.length) return { ok: false, patch: null, errors };
+    return { ok: true, patch: { schemaVersion: 1, ops }, errors: [] };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Public surface. The engine switch lets the page use this kernel for sweeps ("v2") or the 0.3.1 code ("v1").
+  // ------------------------------------------------------------------------------------------
+  let engine = "v1";
+  const kernelApi = {
+    apiVersion: KERNEL_API, limits: DEFAULT_LIMITS,
+    getEngine: () => engine, setEngine: (v) => { engine = (v === "v2") ? "v2" : "v1"; return engine; },
+    registerGeometry, getGeometry, listGeometries: () => [...geometries.keys()],
+    registerStage, unregisterStage, listStages, registerSolverMode, getSolverMode,
+    runPipeline, createAttemptRunner, runAttemptSync, InlineExecutor, verifyAttemptResult, validateBatchJob,
+    pack, unpack, packLayout,
+    validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
+    Overlay, RunState, GridIndex, computeEta, hash64, makeRng,
+    makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
+    KernelError, KernelHalt,
+  };
+  return kernelApi;
+})();
+window.FDIP.registerGeometry = window.FDIP.kernel.registerGeometry;
+window.FDIP.registerStage = window.FDIP.kernel.registerStage;
+window.FDIP.registerSolverMode = window.FDIP.kernel.registerSolverMode;
+window.FDIP.runPipeline = window.FDIP.kernel.runPipeline;
+// ==== KERNEL v0.4 END ====
 
 function createAttemptSession(attemptIdx, offsetVal, r0) {
   let seed = [0, 0];
