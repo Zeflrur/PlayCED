@@ -47,7 +47,11 @@ The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md)
 |---|---|
 | ![Results and analysis for a circular container](docs/images/results-circle.png) | ![Results and analysis for a hexagonal container](docs/images/results-hexagon.png) |
 
+<div align="center">
+
 <table><thead><tr><th align="center">Slow-motion formula replay (with solved coordinates &amp; effective-fit deltas)</th></tr></thead><tbody><tr><td align="center"><img src="docs/images/replay.gif" alt="Slow-motion formula replay (with solved coordinates and effective-fit deltas)" /></td></tr></tbody></table>
+
+</div>
 
 | Control Center | Plugin Sandbox |
 |---|---|
