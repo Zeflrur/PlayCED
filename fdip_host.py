@@ -1393,7 +1393,11 @@ window.FDIP.kernel = (function () {
     const snap = snapshotRegistry(stack);       // registry snapshot: later registrations only affect later runs
     const strict = !!req.strict;
     const state = new RunState(g, limits);
-    const disabled = new Set(), streak = new Map(), notes = [];
+    const disabled = new Set(), streak = new Map(), notes = Array.of();
+    const recEv = !!req.recordEvents;
+    const evLevel = (req.eventLevel === "verbose" || req.eventLevel === "standard") ? req.eventLevel : "minimal";
+    const evList = Array.of();
+    const emitEv = (type, stepN, data) => { if (recEv) evList.push({ attempt: attemptIndex, step: stepN, type, data }); };
     let n = isInt(cfg.firstN) ? cfg.firstN : 1;
     const progress = { step: 0, placed: 0, skipped: 0, rejectedStreak: 0, lastOutcome: "start", attemptIndex: attemptIndex, n: n, count: 0, terminal: false };
     let terminal = null, halted = null, pairChecks = 0, finished = false, rEff = null;
@@ -1444,7 +1448,11 @@ window.FDIP.kernel = (function () {
       const ov = new Overlay(state);
       for (const e of snap.seed) {
         const r = call(e, mkView(0, ov, null, e.trusted), mkCtx(e, 0));
-        if (r.value) { const res = ov.apply(r.value, e.id); if (!res.ok) throw new KernelError("PATCH_REJECTED", "seed patch from " + e.id + " rejected: " + res.errors[0].code, res.errors); }
+        if (r.value) {
+          const res = ov.apply(r.value, e.id);
+          if (!res.ok) throw new KernelError("PATCH_REJECTED", "seed patch from " + e.id + " rejected: " + res.errors.at(0).code, res.errors);
+          emitEv("seed.patch", 0, { stage: "seed", id: e.id, patch: jsonClone(r.value) });
+        }
       }
       ov.commit();
       progress.count = state.alive;
@@ -1486,30 +1494,42 @@ window.FDIP.kernel = (function () {
         if (err instanceof KernelHalt) { halted = { code: err.code, message: err.message }; progress.lastOutcome = "halt"; return { outcome: "halt", code: err.code, message: err.message }; }
         throw err;
       }
-      if (!proposal || !proposal.unit) return endStep("skipped", "NO_PROPOSAL");
+      if (!proposal || !proposal.unit) { emitEv("step.skip", stepN, { n: stepN, code: "NO_PROPOSAL" }); return endStep("skipped", "NO_PROPOSAL"); }
       let unit = proposal.unit, extra = { anchor: proposal.anchor || null, formula: proposal.formula || null, n: stepN }, retry = 0;
       for (;;) {
         ov.rollback();
+        const stepPatches = Array.of();
         let candId;
         try { candId = ov.addCandidate(unit, Object.assign({ role: "proposed", gen: 0 }, extra)); }
-        catch (e) { notes.push({ code: "BAD_UNIT", stage: proposer.id, message: e.message }); return endStep("error", "BAD_UNIT"); }
+        catch (e) { notes.push({ code: "BAD_UNIT", stage: proposer.id, message: e.message }); emitEv("step.skip", stepN, { n: stepN, code: "BAD_UNIT" }); return endStep("error", "BAD_UNIT"); }
         for (const e of snap.adjust) {
           if (e.scope !== "step") continue;
           const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
           if (r.value) {
             const res = ov.apply(r.value, e.id);
-            if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); return endStep("error", "PATCH_REJECTED"); }
+            if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); emitEv("step.skip", stepN, { n: stepN, code: "PATCH_REJECTED" }); return endStep("error", "PATCH_REJECTED"); }
+            if (recEv) stepPatches.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value) });
           }
         }
-        if (!ov.has(candId)) { ov.rollback(); return endStep("skipped", "NO_CANDIDATE"); }
+        if (!ov.has(candId)) {
+          ov.rollback();
+          if (evLevel !== "minimal") emitEv("step.reject", stepN, { n: stepN, stage: "adjust", code: "NO_CANDIDATE" });
+          emitEv("step.skip", stepN, { n: stepN, code: "NO_CANDIDATE" });
+          return endStep("skipped", "NO_CANDIDATE");
+        }
         const verdict = runValidate(ov, candId, stepN);
         if (verdict.ok) {
           const done = ov.commit();
+          const addedId = done.added.at(0);
           if (typeof g.legacyEnclosingRadius === "function") rEff = g.legacyEnclosingRadius(state.units());
-          return endStep("placed", null, done.added[0]);
+          emitEv("step.commit", stepN, { n: stepN, unit: copyU(state.unit(addedId)), proposedUnit: jsonClone(unit), anchor: extra.anchor ? extra.anchor.slice() : null, patches: stepPatches });
+          const out = endStep("placed", null, addedId);
+          if (recEv && progress.placed % 500 === 0) emitEv("checkpoint", stepN, { seq: null, unitsHash: hashUnits(state.units()) });
+          return out;
         }
+        if (evLevel !== "minimal") emitEv("step.reject", stepN, { n: stepN, stage: "validate", code: verdict.violations.at(0) ? verdict.violations.at(0).code : "REJECTED" });
         const term = verdict.violations.find(v => v.terminal);
-        if (term) { ov.rollback(); terminal = { code: term.code, message: term.message || term.code }; progress.terminal = true; progress.terminalMessage = terminal.message; progress.lastOutcome = "terminal"; return { outcome: "terminal", code: terminal.code, message: terminal.message }; }
+        if (term) { ov.rollback(); terminal = { code: term.code, message: term.message || term.code }; progress.terminal = true; progress.terminalMessage = terminal.message; progress.lastOutcome = "terminal"; emitEv("step.skip", stepN, { n: stepN, code: terminal.code }); return { outcome: "terminal", code: terminal.code, message: terminal.message }; }
         if (retry < limits.maxRetriesPerStep && proposer && typeof proposer.handler.onReject === "function") {
           retry++;
           let next = null;
@@ -1517,17 +1537,24 @@ window.FDIP.kernel = (function () {
           if (next && next.unit) { unit = next.unit; if (next.anchor) extra.anchor = next.anchor; if (next.formula) extra.formula = next.formula; continue; }
         }
         ov.rollback();
+        emitEv("step.skip", stepN, { n: stepN, code: "REJECTED" });
         return endStep("skipped", "REJECTED");
       }
     }
     function finish() {
       if (finished) return { added: 0 };
       const ov = new Overlay(state);
+      const settleEvs = Array.of();
       for (const e of snap.adjust) {
         if (e.scope !== "settle") continue;
         const r = call(e, mkView(n, ov, null, e.trusted), mkCtx(e, n));
-        if (r.value) { const res = ov.apply(r.value, e.id); if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); break; } }
+        if (r.value) {
+          const res = ov.apply(r.value, e.id);
+          if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); settleEvs.length = 0; break; }
+          if (recEv) settleEvs.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value), iter: 0 });
+        }
       }
+      for (let i = 0; i < settleEvs.length; i++) emitEv("settle.patch", n, settleEvs.at(i));
       const sum = ov.commit();
       if (cfg.validateSettle !== false) {
         for (const id of sum.added.concat(sum.updated)) {
@@ -1542,7 +1569,7 @@ window.FDIP.kernel = (function () {
       const units = state.units(), metas = state.metas();
       units.forEach(u => { Object.freeze(u.coords); Object.freeze(u.params); Object.freeze(u); });
       metas.forEach(m => Object.freeze(m));
-      return { units, unitMeta: metas, eta: computeEta(g, units, container), rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units) };
+      return { units, unitMeta: metas, eta: computeEta(g, units, container), rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
     }
     return {
       geometry: g, container, config: cfg, state,
@@ -1714,7 +1741,7 @@ window.FDIP.kernel = (function () {
     if (spec.countLimit !== null && spec.countLimit !== undefined) cfg.targetN = spec.countLimit;
     cfg.overrides = spec.overrides;
     if (cfg.legacy && isNum(spec.overrides.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: spec.overrides.offset });
-    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, attemptIndex: index, strict: recipe.strict });
+    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
     runner.seed();
     let status = "complete", reason = null, terminal = false, k = 0;
     for (;;) {
@@ -1729,7 +1756,7 @@ window.FDIP.kernel = (function () {
     return {
       index: index, label: spec.label, spec: spec, status: status, outcome: reason,
       placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
-      metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes,
+      metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, events: fin.events,
     };
   }
   function runAttemptSync(recipe, spec, index) {
@@ -2114,8 +2141,18 @@ window.FDIP.kernel = (function () {
       recipeObj,
       resultObj,
       {
-        hashes: { engine: engineHash, recipe: recipeHash, result: resultHash, eventLog: null },
-        eventLog: { embedded: false, count: 0, level: "minimal", complete: false },
+        hashes: {
+          engine: engineHash, recipe: recipeHash, result: resultHash,
+          eventLog: (params.eventLog && params.eventLog.complete) ? hashCanonical({
+            schemaVersion: 1, recipeHash: params.eventLog.recipeHash || recipeHash,
+            level: params.eventLog.level, complete: true, events: params.eventLog.events
+          }) : null
+        },
+        eventLog: params.eventLog ? {
+          embedded: true, schemaVersion: 1, recipeHash: params.eventLog.recipeHash || recipeHash,
+          count: params.eventLog.events.length, level: params.eventLog.level,
+          complete: !!params.eventLog.complete, events: params.eventLog.events
+        } : { embedded: false, count: 0, level: "minimal", complete: false },
         diagnostics: { timingMs: isNum(params.timingMs) ? params.timingMs : 0, warnings: Array.of() },
         ext: {}
       }
@@ -2124,13 +2161,219 @@ window.FDIP.kernel = (function () {
     return bp;
   }
 
+  // K2.4 Event log folding & Blueprint verification (contracts 8.3 - 8.5)
+  function foldEventLog(log, upToSeq) {
+    if (!isPlain(log) || !Array.isArray(log.events)) throw new KernelError("BAD_EVENT_LOG", "event log must have an events array");
+    const gId = log.geometryId || "default_circle_geometry";
+    const g = geometries.has(gId) ? getGeometry(gId) : getGeometry("default_circle_geometry");
+    const limits = Object.assign({}, DEFAULT_LIMITS);
+    let state = new RunState(g, limits);
+    let curAttempt = null;
+    const attemptResults = new Map();
+    const checkpointsSeen = Array.of();
+    const limitSeq = isInt(upToSeq) ? upToSeq : Infinity;
+    for (let i = 0; i < log.events.length; i++) {
+      const ev = log.events.at(i);
+      if (isInt(ev.seq) && ev.seq > limitSeq) break;
+      if (ev.type === "attempt.start") {
+        curAttempt = ev.attempt;
+        state = new RunState(g, limits);
+      } else if (ev.type === "seed.patch" && ev.data && ev.data.patch) {
+        const ov = new Overlay(state);
+        const res = ov.apply(ev.data.patch, ev.data.id || "seed");
+        if (!res.ok) throw new KernelError("FOLD_ERROR", "seed.patch failed at seq " + ev.seq);
+        ov.commit();
+      } else if (ev.type === "step.commit" && ev.data) {
+        const ov = new Overlay(state);
+        const prop = ev.data.proposedUnit || ev.data.unit;
+        ov.addCandidate(prop, { role: "proposed", gen: 0, anchor: ev.data.anchor || null, n: ev.data.n });
+        const patches = Array.isArray(ev.data.patches) ? ev.data.patches : Array.of();
+        for (let p = 0; p < patches.length; p++) {
+          const item = patches.at(p);
+          if (item && item.patch) {
+            const res = ov.apply(item.patch, item.id || "adjust");
+            if (!res.ok) throw new KernelError("FOLD_ERROR", "step patch failed at seq " + ev.seq);
+          }
+        }
+        ov.commit();
+      } else if (ev.type === "settle.patch" && ev.data && ev.data.patch) {
+        const ov = new Overlay(state);
+        const res = ov.apply(ev.data.patch, ev.data.id || "settle");
+        if (!res.ok) throw new KernelError("FOLD_ERROR", "settle.patch failed at seq " + ev.seq);
+        ov.commit();
+      } else if (ev.type === "checkpoint" && ev.data) {
+        const uHash = hashUnits(state.units());
+        checkpointsSeen.push({ seq: ev.seq, expected: ev.data.unitsHash, actual: uHash, match: uHash === ev.data.unitsHash });
+      } else if (ev.type === "attempt.end") {
+        const units = state.units();
+        const uHash = hashUnits(units);
+        attemptResults.set(ev.attempt, { attempt: ev.attempt, units: units, unitsHash: uHash, expectedHash: ev.data ? ev.data.unitsHash : null });
+      }
+    }
+    const finalUnits = state.units();
+    return { units: finalUnits, unitsHash: hashUnits(finalUnits), attempts: attemptResults, checkpoints: checkpointsSeen };
+  }
+
+  function extractRecipeAndResult(bp) {
+    const recipeObj = {
+      space: bp.space, geometry: bp.geometry, container: bp.container,
+      config: bp.config, seedExpression: bp.seedExpression, constraintStack: bp.constraintStack
+    };
+    const resultObj = {
+      status: bp.status, attempts: bp.attempts, winner: bp.winner,
+      finalUnits: bp.finalUnits, unitMeta: bp.unitMeta, skipped: bp.skipped,
+      effectiveFit: bp.effectiveFit, metrics: bp.metrics
+    };
+    return { recipeObj, resultObj };
+  }
+
+  function verifyBlueprint(bp, opts) {
+    const o = opts || {};
+    const mode = o.mode === "recompute" ? "recompute" : "fold";
+    const eps = isNum(o.epsilon) && o.epsilon >= 0 ? o.epsilon : 1e-9;
+    const warnings = Array.of();
+    if (!isPlain(bp) || bp.schemaVersion !== 1 || bp.kind !== "fdip.blueprint") {
+      return { ok: false, mode, hashMatches: { recipe: false, result: false, eventLog: null }, maxDelta: null, firstMismatch: { path: "schemaVersion", reason: "INVALID_BLUEPRINT" }, warnings };
+    }
+    const parts = extractRecipeAndResult(bp);
+    const recHash = hashCanonical(parts.recipeObj);
+    const resHash = hashCanonical(parts.resultObj);
+    const hashMatches = {
+      recipe: !!(bp.hashes && bp.hashes.recipe === recHash),
+      result: !!(bp.hashes && bp.hashes.result === resHash),
+      eventLog: null
+    };
+    if (!hashMatches.recipe) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "hashes.recipe", expected: bp.hashes && bp.hashes.recipe, actual: recHash }, warnings };
+    if (!hashMatches.result) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "hashes.result", expected: bp.hashes && bp.hashes.result, actual: resHash }, warnings };
+    const gId = bp.geometry && bp.geometry.id;
+    if (!gId || !geometries.has(gId)) {
+      warnings.push("PLUGIN_MISSING");
+      return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "geometry.id", reason: "PLUGIN_MISSING", id: gId }, warnings };
+    }
+    const g = getGeometry(gId);
+    const tol = (bp.config && isNum(bp.config.tolerance)) ? bp.config.tolerance : 0;
+    const tolF = (bp.config && isNum(bp.config.fillerTolerance)) ? bp.config.fillerTolerance : tol;
+    const roleOf = new Map();
+    if (Array.isArray(bp.unitMeta)) for (let i = 0; i < bp.unitMeta.length; i++) roleOf.set(bp.unitMeta.at(i).id, bp.unitMeta.at(i).role);
+    const units = Array.isArray(bp.finalUnits) ? bp.finalUnits : Array.of();
+    for (let i = 0; i < units.length; i++) {
+      const u = units.at(i);
+      if (bp.container && !contained(g, u, bp.container)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id }, warnings };
+      for (let j = i + 1; j < units.length; j++) {
+        const v = units.at(j);
+        const t = (roleOf.get(u.id) === "filler" || roleOf.get(v.id) === "filler") ? tolF : tol;
+        if (!separated(g, u, v, t)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OVERLAP", ids: Array.of(u.id, v.id) }, warnings };
+      }
+    }
+    const winContainer = (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
+    const recomputedEta = computeEta(g, units, winContainer);
+    const claimedEta = bp.metrics && bp.metrics.core ? bp.metrics.core.density : null;
+    let maxDelta = 0;
+    if (isNum(recomputedEta) && isNum(claimedEta)) {
+      maxDelta = Math.abs(recomputedEta - claimedEta);
+      if (maxDelta > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "metrics.core.density", expected: claimedEta, actual: recomputedEta }, warnings };
+    }
+    if (mode === "fold") {
+      const log = o.eventLog || (bp.eventLog && bp.eventLog.embedded ? bp.eventLog : null);
+      if (!log || !Array.isArray(log.events)) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog", reason: "MISSING_EVENT_LOG" }, warnings };
+      const computedLogHash = hashCanonical({ schemaVersion: 1, recipeHash: log.recipeHash || recHash, level: log.level || "minimal", complete: !!log.complete, events: log.events });
+      hashMatches.eventLog = !!(bp.hashes && bp.hashes.eventLog === computedLogHash);
+      if (!hashMatches.eventLog) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "hashes.eventLog", expected: bp.hashes && bp.hashes.eventLog, actual: computedLogHash }, warnings };
+      const folded = foldEventLog(Object.assign({}, log, { geometryId: gId }));
+      for (let c = 0; c < folded.checkpoints.length; c++) {
+        const cp = folded.checkpoints.at(c);
+        if (!cp.match) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog.checkpoint", seq: cp.seq, expected: cp.expected, actual: cp.actual }, warnings };
+      }
+      if (Array.isArray(bp.attempts)) {
+        for (let a = 0; a < bp.attempts.length; a++) {
+          const att = bp.attempts.at(a);
+          const fAtt = folded.attempts.get(att.index);
+          if (!fAtt || fAtt.unitsHash !== att.unitsHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.unitsHash", expected: att.unitsHash, actual: fAtt ? fAtt.unitsHash : null }, warnings };
+        }
+      }
+      if (bp.winner && bp.winner.attemptIndex != null) {
+        const winFold = folded.attempts.get(bp.winner.attemptIndex);
+        const finalHash = hashUnits(units);
+        if (!winFold || winFold.unitsHash !== finalHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits", expected: finalHash, actual: winFold ? winFold.unitsHash : null }, warnings };
+      }
+      return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings };
+    }
+    if (bp.config && bp.config.executor && bp.config.executor.deterministic === false) {
+      warnings.push("NONREPRODUCIBLE_SOURCE");
+      return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: null, warnings };
+    }
+    const smId = bp.config && bp.config.solveMode && bp.config.solveMode.id;
+    if (!smId || !solverModes.has(smId)) {
+      warnings.push("PLUGIN_MISSING");
+      return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "config.solveMode.id", reason: "PLUGIN_MISSING", id: smId }, warnings };
+    }
+    const stackList = Array.isArray(bp.constraintStack) ? bp.constraintStack : Array.of();
+    const stackObj = { seed: Array.of(), propose: Array.of(), adjust: Array.of(), validate: Array.of(), finalize: Array.of() };
+    for (let i = 0; i < stackList.length; i++) {
+      const entry = stackList.at(i);
+      if (!stageRegistry[entry.role] || !stageRegistry[entry.role].has(entry.id)) {
+        warnings.push("PLUGIN_MISSING");
+        return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
+      }
+      const reg = stageRegistry[entry.role].get(entry.id);
+      if (sha256(String(reg.handler)) !== entry.codeHash) warnings.push("PLUGIN_HASH_MISMATCH");
+      stackObj[entry.role].push(entry.id);
+    }
+    const seedVars = (bp.seedExpression && bp.seedExpression.vars) || {};
+    const terms = (bp.seedExpression && Array.isArray(bp.seedExpression.terms)) ? bp.seedExpression.terms : Array.of();
+    const rTerm = terms.find(t => t.name === "r");
+    const tTerm = terms.find(t => t.name === "theta");
+    const unitR = (bp.config && bp.config.unitDefaults && bp.config.unitDefaults.params && isNum(bp.config.unitDefaults.params.r)) ? bp.config.unitDefaults.params.r : seedVars.r0;
+    const recomputeCfg = {
+      seed: bp.config ? (bp.config.seed | 0) : 0, tolerance: tol, targetN: bp.config ? bp.config.count : null,
+      maxSteps: (bp.config && bp.config.limits && bp.config.limits.maxSteps) || 3500,
+      legacy: {
+        R: isNum(seedVars.R) ? seedVars.R : (bp.container && bp.container.params ? bp.container.params.R : 160),
+        r0: isNum(unitR) ? unitR : 16,
+        mode: stackObj.adjust.indexOf("legacy_circle_snap") >= 0 ? "tangent" : "raw",
+        bounded: bp.container !== null, topSeedCheck: true,
+        stepDown: stackObj.adjust.indexOf("legacy_interstitial") >= 0,
+        rExpr: rTerm ? rTerm.source : "", tExpr: tTerm ? tTerm.source : "",
+        rStep: isNum(seedVars.r_step) ? seedVars.r_step : (2 * (isNum(unitR) ? unitR : 16) + tol),
+        offset: 0, breach: 1.45
+      }
+    };
+    const rRecipe = { geometry: g, config: recomputeCfg, stack: stackObj, limits: bp.config ? bp.config.limits : undefined, solverMode: getSolverMode(smId) };
+    const attList = Array.isArray(bp.attempts) ? bp.attempts : Array.of();
+    let winRes = null;
+    for (let i = 0; i < attList.length; i++) {
+      const att = attList.at(i);
+      const res = runAttemptSync(rRecipe, att.spec, att.index);
+      if (bp.winner && att.index === bp.winner.attemptIndex) winRes = res;
+      if (isNum(res.eta) && isNum(att.metrics && att.metrics.eta)) {
+        const d = Math.abs(res.eta - att.metrics.eta);
+        if (d > maxDelta) maxDelta = d;
+        if (d > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.metrics.eta", expected: att.metrics.eta, actual: res.eta }, warnings };
+      }
+    }
+    if (winRes) {
+      if (winRes.units.length !== units.length) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits.length", expected: units.length, actual: winRes.units.length }, warnings };
+      for (let i = 0; i < units.length; i++) {
+        const a = units.at(i), b = winRes.units.at(i);
+        for (let d = 0; d < a.coords.length; d++) {
+          const diff = Math.abs(a.coords.at(d) - b.coords.at(d));
+          if (diff > maxDelta) maxDelta = diff;
+          if (diff > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits.coords", expected: a.coords.at(d), actual: b.coords.at(d) }, warnings };
+        }
+      }
+    }
+    return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings };
+  }
+
   // runPipeline(request) -> { cancel(), progress, result: Promise }. Cooperative cancel at step boundaries.
   function runPipeline(request) {
     const req = request || {};
     const g = (req.geometry && typeof req.geometry === "object") ? req.geometry : getGeometry(req.geometry || "default_circle_geometry");
     const mode = (req.solverMode && typeof req.solverMode === "object") ? req.solverMode : getSolverMode(req.solverMode || "manual");
     const cfg = req.config || {};
-    const recipe = { geometry: g, config: cfg, stack: req.stack, limits: req.limits, solverMode: mode, strict: req.strict };
+    const evLevel = (req.eventLevel === "verbose" || req.eventLevel === "standard") ? req.eventLevel : "minimal";
+    const recEv = req.recordEvents !== false;
+    const recipe = { geometry: g, config: cfg, stack: req.stack, limits: req.limits, solverMode: mode, strict: req.strict, recordEvents: recEv, eventLevel: evLevel };
     let cancelled = false;
     const handle = { progress: { attempt: 0, status: "running" }, cancel() { cancelled = true; } };
     handle.result = (async () => {
@@ -2164,6 +2407,22 @@ window.FDIP.kernel = (function () {
         attempts: attempts,
         winner: winner,
         status: runStatus,
+        eventLog: recEv ? (() => {
+          const allEvs = Array.of();
+          let seq = 0;
+          for (let a = 0; a < attempts.length; a++) {
+            const att = attempts.at(a);
+            allEvs.push({ seq: seq++, attempt: att.index, step: 0, type: "attempt.start", data: { attempt: att.index, label: att.label, spec: jsonClone(att.spec) } });
+            const raw = Array.isArray(att.events) ? att.events : Array.of();
+            for (let k = 0; k < raw.length; k++) {
+              const e = raw.at(k);
+              const d = e.type === "checkpoint" ? Object.assign({}, e.data, { seq: seq }) : e.data;
+              allEvs.push({ seq: seq++, attempt: att.index, step: e.step, type: e.type, data: d });
+            }
+            allEvs.push({ seq: seq++, attempt: att.index, step: 0, type: "attempt.end", data: { attempt: att.index, status: att.status, unitsHash: att.unitsHash } });
+          }
+          return { level: evLevel, complete: !cancelled, events: allEvs };
+        })() : null,
         timingMs: Date.now() - t0
       });
       handle.progress = { attempt: attempts.length, status: runStatus };
@@ -2334,7 +2593,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, buildBlueprint, getLastBlueprint: () => lastBlueprint,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint,
     makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -2349,6 +2608,7 @@ window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
   canonicalize: window.FDIP.kernel.canonicalJson,
   hash: window.FDIP.kernel.hashCanonical,
   analyzeFit: function (bp) { return window.FDIP.kernel.analyzeEffectiveFit(bp || window.FDIP.kernel.getLastBlueprint()); },
+  verify: function (bp, opts) { return window.FDIP.kernel.verifyBlueprint(bp || window.FDIP.kernel.getLastBlueprint(), opts); },
 });
 // ==== KERNEL v0.4 END ====
 

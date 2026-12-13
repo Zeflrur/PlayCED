@@ -110,3 +110,44 @@ class TestKernelBlueprint(unittest.TestCase):
         assert.deepStrictEqual(fitCart.samples.at(0).delta, Array.of(0, 0, 1));
         """
         run_node_script(js)
+
+    def test_event_log_fold_and_verify_modes(self):
+        js = r"""
+        (async function () {
+          const c = K.containerFor("circle", 80, null);
+          const cfg = {
+            seed: 7, tolerance: 0, targetN: 8, maxSteps: 150, totalAttempts: 2, jitter: 0.18, container: c,
+            legacy: {
+              R: 80, r0: 16, mode: "tangent", bounded: true, topSeedCheck: true, stepDown: false,
+              rExpr: "r_step * sqrt(n + offset)", tExpr: "n * tau / (phi ** 2) + offset * tau",
+              rStep: 32, offset: 0, breach: 1.45
+            }
+          };
+          const out = await K.runPipeline({ container: c, config: cfg, stack: "legacy", eventLevel: "standard" }).result;
+          const bp = out.blueprint;
+          assert.strictEqual(bp.eventLog.embedded, true);
+          assert.strictEqual(bp.eventLog.level, "standard");
+          assert.strictEqual(bp.eventLog.complete, true);
+          assert.strictEqual(bp.hashes.eventLog.length, 64);
+
+          // 1. Fold verification passes and matches winner unitsHash
+          const vFold = K.verifyBlueprint(bp, { mode: "fold" });
+          assert.strictEqual(vFold.ok, true);
+          assert.strictEqual(vFold.hashMatches.recipe, true);
+          assert.strictEqual(vFold.hashMatches.result, true);
+          assert.strictEqual(vFold.hashMatches.eventLog, true);
+
+          // 2. Recompute verification passes within epsilon
+          const vRec = K.verifyBlueprint(bp, { mode: "recompute", epsilon: 1e-9 });
+          assert.strictEqual(vRec.ok, true);
+          assert(vRec.maxDelta >= 0 && vRec.maxDelta - 1e-9 > -1);
+
+          // 3. Tamper detection catches modified coordinates
+          const tampered = JSON.parse(JSON.stringify(bp));
+          tampered.finalUnits.at(0).coords.splice(0, 1, tampered.finalUnits.at(0).coords.at(0) + 1.0);
+          const vBad = K.verifyBlueprint(tampered, { mode: "fold" });
+          assert.strictEqual(vBad.ok, false);
+          assert.strictEqual(vBad.firstMismatch.path, "hashes.result");
+        })();
+        """
+        run_node_script(js)

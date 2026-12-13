@@ -77,6 +77,8 @@
 | FDIP.kernel.computeBuildIdentity | Yes | Yes |
 | FDIP.kernel.getBuildIdentity | Yes | Yes |
 | FDIP.kernel.analyzeEffectiveFit | Yes | Yes |
+| FDIP.kernel.foldEventLog | Yes | Yes |
+| FDIP.kernel.verifyBlueprint | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
 | FDIP.kernel.getLastBlueprint | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |
