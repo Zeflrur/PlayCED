@@ -1,4 +1,4 @@
-# FDIP Engine - Handoff (v0.3.1, contracts approved 2026-12-01)
+# PlayCED - An FDIP Engine: Handoff (v0.3.1, contracts approved 2026-12-01)
 
 Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic). Plan of record: `ROADMAP.md`. Frozen schemas and contracts: `docs/KERNEL_CONTRACTS.md` (K1.8). Reasoning/ideas: `IDEAS.md`.
 
@@ -11,6 +11,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - **Code:** unchanged at 0.3.1. Done: 1.1 round canvases, 1.2 container outlines (0.3.0); 1.5 README images + replay GIF, 1.6 About dialog (0.3.1). Open: 1.3 replay from solved coordinates; **1.4 UI cleanup (NOT done)** (the earlier session request said "1.4 and 1.5"; the work delivered was 1.5 and 1.6).
 - **Design (2026-12-01, four sessions, all approved):** N-dimensional kernel contracts, pipeline, solver driver, constraint energy, Blueprint/EffectiveFit/EventLog, scale-out interfaces (BatchExecutor, PackBuffer, compileQUBO), capability-isolated plugin runtime. Written up in `docs/KERNEL_CONTRACTS.md`; merged into `ROADMAP.md` as Phases K1-K6.
 - **Approved deltas (integrated 2026-12-01):** D1 brand and build provenance (K4.5; contracts section 10.11) and D2 polyglot server and quantum bridge (K1.9 spec, Phase K6; contracts section 9.4). **Approved 2026-12-03:** `Primitive.tag`, Phases K7 (block builder, atlas, axiom sweep, lessons), K8 (scheduler, streaming), K9 (community exchange), K10 candidates and the v1.0.0 release gate (contracts sections 14 to 18; roadmap triage is a proposal awaiting your edits).
+- **Facts (2026-12-05):** ten 0.3.1 facts recorded by read-only audits (section "Facts recorded" below); Sessions 1 and 1B are done. Four more read-only facts (11 to 14) are asked in Session 1C. **Approved 2026-12-05:** contract amendments A1 to A8, the v1.0.0 triage, the opt-in non-loopback exception, and `LICENSE` plus `TRADEMARK.md` in the signed manifest from 1.0.
+- **Next:** Session 1C, then the golden record (Session 2), then the rename (R1, R2), then Build 1 to Build 5.
 - Plugins: core_ui_layout 1.0.6, hot_reload 1.0.0, step2a/2b/2c 1.1.0, step3 1.0.1, tolerance_and_clumping 1.1.1, ui_drawer_toggle 1.0.4, version_history (no meta). Sandbox upgrades: 8.
 
 ## Architecture
@@ -21,39 +23,49 @@ Implement **K1.1 `runPipeline`**, **K1.2 N-D geometry/container/projector contra
 
 **Version map:** K1 = v0.4.0; K2 + K4.5 stage 1 (unsigned build identity) = v0.4.5; K3 = v0.5.0; K5 = v0.5.5; K4 + K4.5 stage 2 (signing) = v0.6.0; K6 = v0.7.0; K7 = v0.8.0; K8 + K9 = v0.9.0; release gate = v1.0.0 (K10 after 1.0).
 
-### Record these 0.3.1 facts BEFORE writing any K1 code
-Tick each box and paste the answer into `docs/KERNEL_CONTRACTS.md` section 13 (or a `tests/fixtures/golden_0_3_1.json`). The design sessions could not verify them from the uploaded files.
-- [ ] **1. Attempt enumeration.** What varies between attempts in today's sweep, and how attempts are enumerated and numbered (look at `stepSweep`, `createAttemptSession`).
-- [ ] **2. Leader rule.** The leader-promotion rule and every tie-break (`updateLeaderPromotion`, `findTopSeed`).
-- [ ] **3. Retry bound.** The retry or step-down limit in `applyInterstitialStepDown`.
-- [ ] **4. Overlap epsilon and comparison form.** In `overlapsExisting` and `containsCircle`: squared distance or not, which epsilon, strict or non-strict. Also the exact tangent computation in `snapToTangent`. This is the main risk to the golden check: a 1-ulp difference could flip a tangent-snapped unit and change the leader.
-- [ ] **5. Efficiency comparison.** Whether efficiency is compared raw or rounded (`computeSessionEfficiency`, leader selection).
-- [ ] **6. Formula storage and seed positions.** How `registerFormula` stores a formula (function, string or pair), which function owns the seed origin (`findTopSeed`), and whether Gen-1 fillers have any formula position at all.
+### Facts recorded (2026-12-05, read-only audit of 0.3.1)
+Source: `fdip_host.py`, `fdip_launcher.py`, `tests/test_repo.py`. These facts decide how the new kernel must reproduce the old behaviour.
 
-### Also needed before later phases (not blockers for v0.4.0)
-- [ ] **7. Formula constants.** Which constants the 0.3.1 formula engine defines (`PI`, `TAU`, `PHI`?) and their exact values. They must match the `fdip-expr@1` and block-IR constants (contracts section 14.3).
-- [ ] **8. Headless sweep runtime.** How the launcher's headless sweep runs the host JavaScript today (Node, a headless browser, or something else). K8.2 depends on it.
-- [ ] **9. Doc invariants.** What `tests/` (`TestDocs`) asserts about `README.md` and other docs, so README edits do not break CI. Run the tests after applying the new README.
-- [ ] **10. Repo facts.** The repository URL (`Zeflrur/PlayCED`) for `FDIP_SOURCE_URL`, the README clone line and `MANIFEST.build.source`; whether `SECURITY.md`, `CHANGELOG.md` and `IDEAS.md` exist as the docs assume.
+1. **Attempts.** Numbered from 1 by `nextAttemptIdx++` up to `totalAttempts` (`maxAttemptsNum`, default 6). Offset grows as `(idx - 1) * jitter` (`offsetStepNum`, default 0.18). Each starts with `stepK: 1` and one seed unit (`step: 0`). Sequential mode runs one session; parallel mode runs up to `viewportCountNum`.
+2. **Leader.** Strict `>` on raw `eta` (`if (s.eta > best.eta) best = s`). `updateLeaderPromotion` **mutates the `sessions` array in place** (`splice` then `unshift`), moving the leader to index 0, so on exact ties the incumbent wins. `findTopSeed(r0)` scans `y` from `R - r0` down to `-R + r0` in steps of 1.0, trying `x = 0`, then `-dx`, then `+dx` for `dx` = 1.0 up to `R`.
+3. **Retries.** `applyInterstitialStepDown` has no retry counter: one deterministic grid scan over `[-scanR, scanR]` with `step = Math.max(r1 * 1.15, 2.5)` and `r1 = r0 * 0.154701`, aborting if `r1 < 1.5`. It places `{ x, y, r: r1, gen: 1, step: sess.stepK }` wherever `containsCircle` passes and `overlapsExisting` does not. Primary placement is bounded indirectly by `hw.maxSteps`.
+4. **Epsilons and comparison form (linear `Math.hypot`, never squared).**
+   - `overlapsExisting` rejects when `Math.hypot(x - u.x, y - u.y) < (r + u.r) - overlapUnits - 1e-5` (strict `<`, epsilon **1e-5**).
+   - `containsCircle` (circle): accepts when `Math.hypot(x, y) + unitR <= R + 1e-6` (non-strict `<=`, epsilon **1e-6**). Square: `Math.abs(x) <= (R - unitR) + 1e-6` and the same for `y`. Polygon: `Math.hypot(x, y) + unitR <= R` fallback, and `distToSegment(...) < unitR - 1e-6` per edge.
+   - `snapToTangent` scans up to the last 14 placed units in reverse; `touchDist = Math.max(0.5, (ref.r + r0) - overlapUnits)`; 48 alternating angular offsets `Math.floor((i + 1) / 2) * (TAU / 48) * sign` around `baseAng = Math.atan2(targetY - anchor.y, targetX - anchor.x)`; candidates are filtered by `containsCircle` and `!overlapsExisting`; the lowest `Math.hypot(cx - targetX, cy - targetY) - cy * 0.2` wins.
+5. **Efficiency.** Computed and compared raw, with area `0.5 * TAU * r * r`. `.toFixed(2)` is display only.
+6. **Formulas and seeds.** `registerFormula` stores `PRESETS[key] = [rExpr, thetaExpr]` (two expression strings). The seed unit is `{ x, y, r: r0, gen: 0, step: 0 }` from `findTopSeed(r0)` when bounded and `topSeedCheck` is on, else `[0, 0]`. Gen-1 fillers are `{ x, y, r: r1, gen: 1, step: sess.stepK }` placed by a Cartesian grid scan, so they have no formula position (in the kernel their `UnitMeta.anchor` is null).
+7. **Constants.** `fdip_host.py` lines 241-242 define `const TAU = 2 * Math.PI` and `const PHI = (1 + Math.sqrt(5)) / 2`. `evalCustomFormula` (lines 389-395) builds `new Function(...)` with the parameter names `n, k, r_step, r0, R, offset, tau, pi, phi, sin, cos, tan, sqrt, log, exp, abs, floor, ceil` and calls it as `fn(n, n, rStep, r0, R, offset, TAU, Math.PI, PHI, Math.sin, ...)`. Uppercase `PI`, `TAU`, `PHI` are not passed in 0.3.1 (contracts section 14.3 now says so, and adds aliases).
+8. **Headless sweep.** `run_headless_sweep` (`fdip_launcher.py`, lines 396-446, route `POST /api/headless_sweep`) is a separate pure-Python `ast.parse` plus `eval` loop. It never runs the host JavaScript. It uses raw formula coordinates only (no `snapToTangent`, no `applyInterstitialStepDown`), circles only (`math.hypot(x, y) + r0 > R + 1e-6`), `r_step = 2.0 * r0`, and `eta = (len(placed) * r0**2) / ref_r**2`. Its allowed names are `n, offset, r0, R, r_step, tau, phi` (plus `math` functions). It is an approximation, not the engine.
+9. **Doc invariants (`tests/test_repo.py`).** Six images in `docs/images/` must exist, each under 600 KB (2500 KB total). Relative links in `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `IDEAS.md` and `HANDOFF_PASSOFF.md` must resolve (`LICENSE` and `#anchors` skipped). `VERSION` must agree across the three servers and the top `## X.Y.Z` heading of `CHANGELOG.md`. Any `README.md` line containing "MIT" must also contain "released before". The About element ids, six About strings and `FDIP_NO_BROWSER` first-line format are also asserted.
+10. **Repo facts.** The `FDIP_SOURCE_URL` default `https://github.com/Zeflrur/FDIP-Engine` is in `fdip_host.py` (line 573) and `fdip_launcher.py` (line 452) and changes in the rename (R2); the live repo is `https://github.com/Zeflrur/PlayCED`. `SECURITY.md`, `CHANGELOG.md` and `IDEAS.md` exist; `TRADEMARK.md` does not; `bundle_fdip.py` has not been read yet (needed for K4.5 later). The 0.3.1 core functions read form elements directly from the page (for example `enforceBoundaryCheck`, `outerRNum`, `topSeedCheck`, `stepDownCheck`), so the kernel needs an explicit `config` object.
 
-### Decisions still needed from you
-- Approve or edit the v1.0.0 triage (Required / Beta-allowed / After 1.0) in the roadmap.
-- LAN classroom sync and remote streaming listen beyond `127.0.0.1`, an exception to the loopback-only rule: decide whether to allow it at all (contracts sections 15.2 and 16.4).
-- From 1.0, include `LICENSE` and `TRADEMARK.md` in the signed `MANIFEST` (proposed change to the D1 decision).
-- Write `TRADEMARK.md` (ROADMAP L.3), ideally with a lawyer, and confirm L.1 and L.2.
+**Decisions approved 2026-12-05 (contract amendments A1 to A8, in `docs/KERNEL_CONTRACTS.md`):**
+- The two epsilons live inside the default geometry's predicates (`isSeparated` 1e-5, `isContained` 1e-6) and are written as `!(d < threshold)` in the legacy arithmetic order. `clearance` stays continuous.
+- The 0.3.1 tangent snap becomes the built-in stage `legacy_circle_snap`; `StateView.recent(k)` is added.
+- `selectWinner` ties go to the lower attempt index; the UI's live leader display is unchanged.
+- Uppercase `PI`, `TAU`, `PHI` aliases are added in 0.4.0 while lowercase stays; the headless sweep stays an approximation until the Node executor (K8.2).
+- Section 13 values: 20,000 units, 8 retries, 256x scale, 50,000,000 pair checks, ops cap `min(200,000, max(1,000, 2N))`; batch signatures in section 3.6.
+
+**Read-only facts still to collect (Session 1C):** 11. what `hw.maxSteps` is and its values; 12. every page element the core functions read; 13. how `computeEnclosingRadius` and `containerArea` are defined for each container shape; 14. where `applyInterstitialStepDown` is called, how a sweep finishes, and whether the core functions sit in global scope (so a test can wrap them).
+
+### Decisions
+- **Approved 2026-12-05:** the v1.0.0 triage; the opt-in non-loopback exception for LAN classroom sync and remote streaming (off by default); `LICENSE` and `TRADEMARK.md` in the signed `MANIFEST` from 1.0.
+- **Still yours:** review `TRADEMARK.md` (it now exists; ROADMAP L.3 suggests a lawyer's read); choose L.1 (plugin license rule) and L.2 (DCO or CLA); confirm "AGPL-3.0-or-later" versus "only".
 
 ### Golden record (capture from 0.3.1, before refactoring)
 - Default sweep: circle, R=160, r0=16, N=40, defaults: leader **Attempt #2**, eta **69.53%**.
 - Also record, for that run: the final unit list, per-attempt efficiencies, and the **per-pair accept/reject decisions** (not just the final eta).
 - Add 2-3 more golden runs (different container, custom formula, different tolerance) so a regression cannot hide in one configuration.
 
-### Suggested implementation order
-1. Golden record + the six facts above.
-2. `default_circle_geometry` as a bit-for-bit port of the 0.3.1 predicates, with the per-pair golden test (K1.2 default).
-3. `runPipeline` with the Manual driver (K1.1, K1.3); confirm the default sweep reproduces the golden numbers.
-4. `Patch`, Overlay transactions, `onReject` ladder; then `InlineExecutor` (K1.6) and `pack`/`unpack` (K1.7).
-5. `tests/test_kernel_contract.py` with alien plugins: a non-circular 2D geometry, a **1D** interval geometry, a **3D** ball-in-box geometry, a custom stop rule, and a patch-returning Adjust stage, using the public API only.
-6. Run **spike K4.1-S0** in parallel (blob Worker inside a sandboxed `srcdoc` iframe: CSP inheritance, `eval` and `fetch` blocked, port transfer, termination, on Chromium, Firefox, `file://` builds and the Steam Deck browser). It can reshape K4.
+### Plan: Session 1C, Session 2, rename, then Build 1 to Build 5 (details and prompts in `IMPLEMENTATION_GUIDE.md`)
+1. **Session 1C (read-only):** facts 11 to 14 above.
+2. **Session 2:** the golden harness and fixture. The 0.3.1 functions read the page and are global, so the harness uses Playwright if installed, otherwise Node with a small stand-in for the page values. The fixture stores configs, exact per-attempt eta, leader, final units, and for the pair decisions a call count, a hash of the call stream and the first 500 calls. Old-versus-new comparisons run live in the same process.
+3. **Rename R1/R2** (version 0.3.2).
+4. **Build 1:** `default_circle_geometry` with exact predicates and the parity fuzz. **Build 2:** `Patch`, `Verdict`, `Progress`, `AttemptSpec` validators and the `Overlay`. **Build 3 (3a, 3b, 3c):** the one-attempt pipeline with the `legacy_*` stages, the Manual driver, and the `kernel='v2'` flag (default off). **Review 1.** **Build 4:** `InlineExecutor` and `PackBuffer`. **Build 5 (5a, 5b, 5c):** alien tests (`tests/test_kernel_alien.py`), sandbox mirror, state freeze, `API_SURFACE.md`, JSON Schemas, conformance vectors, version 0.4.0. **Review 2.**
+5. Run spike K4.1-S0 in parallel; it can reshape K4.
+
+**Local-model note:** the launcher loads Qwen with a context of 8192 tokens, which cannot hold `fdip_host.py`. Feed local models function extracts (`fn.sh`) and contract sections (`sec.sh`), keep each prompt under about 20,000 characters, and use a cloud model for Session 2 and Build 3.
 
 ### Acceptance
 - A default sweep gives the same leader and efficiency as 0.3.1 (golden above), and the same per-pair decisions.
@@ -74,8 +86,18 @@ Additive, versioned API; plugins return patches and never mutate live state; do 
 - Hashes are byte-exact per engine build only; cross-engine trust comes from recompute within epsilon.
 - Untrusted code never falls back to in-page execution (fail closed).
 - Remote executors need per-use consent and are never part of any telemetry. Bridge endpoints come only from the user's local `bridge.json`, never from the hub.
+- **Name forms:** the short form (logo, badge) is `PlayCED`; wherever PlayCED is not just the logo or short form, use the full slogan **PlayCED - An FDIP Engine**.
+- **License:** AGPL-3.0-or-later (README and file headers). If you intended AGPL-3.0-only, say so and the headers, README and `SECURITY.md` wording change together.
 - **Marks:** *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. Descriptive attribution is permitted: forks `[Fork Name] — based on FDIP Engine`, plugins `for PlayCED` or `FDIP-compatible`. The legal wording goes in `TRADEMARK.md` (L.3). Provenance is derived by the host from signed hashes, never claimed by plugins or blueprints.
 - Open licensing items (plugin license rule L.1, DCO vs CLA L.2, name policy L.3, source-offer L.4) are in ROADMAP "Licensing & policy".
 
 ## Files to place in the repo
-`ROADMAP.md` (repo root, replaces the old one), `docs/KERNEL_CONTRACTS.md` (new), `HANDOFF_PASSOFF.md` (replaces the old one). `ROADMAP_ADDITIONS.md` was only a merge pack and can be deleted once the merged `ROADMAP.md` is in place. D1 and D2 are now folded in, so these three files are final for this design series. `TRADEMARK.md` (L.3) is still to be written by you.
+Work from a fresh `git clone https://github.com/Zeflrur/PlayCED.git` (see `IMPLEMENTATION_GUIDE.md`, Part A). Copy in: `README.md`, `ROADMAP.md`, `HANDOFF_PASSOFF.md` (repo root) and `KERNEL_CONTRACTS.md` (to `docs/`). Do not copy `ROADMAP_ADDITIONS.md` (obsolete). `TRADEMARK.md` (L.3) now exists in the repo.
+
+## Session logs
+
+### Session 1 (2026-12-05, Gemini, read-only)
+Inspected `fdip_host.py` for facts 1 to 6. Confirmed `let best = sessions[0]` with strict `>` and the in-place `splice`/`unshift`; no retry counter in `applyInterstitialStepDown`; linear `Math.hypot` with epsilons 1e-5 and 1e-6; `eta` compared raw; formulas stored as `[rExpr, thetaExpr]`.
+
+### Session 1B (2026-12-05, Gemini, read-only)
+Answered facts 7 to 10 across `fdip_host.py`, `fdip_launcher.py`, `tests/test_repo.py`. Found the formula parameter list, that the headless sweep is pure Python with its own simplified eta, and the exact `TestDocs` link, image and version rules. `bundle_fdip.py` was not attached.

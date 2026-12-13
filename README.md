@@ -13,12 +13,12 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep an offset across many viewports at 
 > **Status: pre-release (v0.3.1).** It works and is being actively developed, but some behaviour is still being corrected. See [Known issues](#known-issues) and [ROADMAP.md](ROADMAP.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
-**License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by TRADEMARK.md.
+**License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
 
 ## Features
 
 - **Multi-viewport sweeps:** sequential or concurrent, with live leader promotion (green border) and overtake tracking (red border).
-- **Formula engine:** editable `r(n)` / `θ(n)` expressions with presets and built-in constants (`PI`, `TAU` = 2π, `PHI`); top-anchored tangent snapping or raw formula coordinates; bounded or unbounded mode; PNG/JPG silhouette tracing; Gen-1 interstitial step-down placement; hardware throttling presets.
+- **Formula engine:** editable `r(n)` / `θ(n)` expressions with presets and built-in constants (`pi`, `tau` = 2π, `phi`); top-anchored tangent snapping or raw formula coordinates; bounded or unbounded mode; PNG/JPG silhouette tracing; Gen-1 interstitial step-down placement; hardware throttling presets.
 - **Results & analysis:** enlarged winner geometry, efficiency vs. ideal/median chart, slow-motion formula replay, blueprint storage/export and a head-to-head series benchmark.
 - **Signed tolerance & clumping:** overlap / tangent / clearance control plus an inward compaction pass.
 - **Plugin system:** drop a `.js` file in `./plugins/` (or hot-reload it) to add toolbars, formulas and analyses without touching the core.
@@ -47,14 +47,7 @@ The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md)
 |---|---|
 | ![Results and analysis for a circular container](docs/images/results-circle.png) | ![Results and analysis for a hexagonal container](docs/images/results-hexagon.png) |
 
-<div align="center">
-
-| Slow-Motion Replay|
-|:---:|
-| ![Slow-motion replay placing units one by one inside a hexagon](docs/images/replay.gif) |
-
-</div>
-
+![Slow-motion replay placing units one by one inside a hexagon](docs/images/replay.gif)
 
 | Control Center | Plugin Sandbox |
 |---|---|
@@ -67,8 +60,8 @@ The roadmap and frozen design contracts are public: see [ROADMAP.md](ROADMAP.md)
 Requires **Python 3.8+**. Nothing to install.
 
 ```bash
-git clone <this repository>
-cd <folder>
+git clone https://github.com/Zeflrur/PlayCED.git
+cd PlayCED
 python3 fdip_launcher.py        # opens the Control Center in your browser
 ```
 
@@ -161,7 +154,7 @@ Plugins: how the AGPL applies to separately written plugins that are loaded into
 
 Versions released before 0.2.2 (0.1.0 - 0.2.1) were published under the MIT License; copies obtained under that license remain available under it. Version 0.2.2 and later are AGPL-3.0-or-later.
 
-**Names and badges.** *PlayCED* and *FDIP Engine* are project marks, and the "Verified" badges are reserved to official builds and the official plugin catalog. The AGPL covers the code, not the names. Descriptive attribution is welcome: a fork may call itself "*Your Name* — based on FDIP Engine", and a plugin may say "for PlayCED" or "FDIP-compatible". The full policy will live in TRADEMARK.md (not written yet); this is a summary, not legal advice.
+**Names and badges.** *PlayCED* and *FDIP Engine* are project marks, and the "Verified" badges are reserved to official builds and the official plugin catalog. The AGPL covers the code, not the names. Descriptive attribution is welcome: a fork may call itself "*Your Name* — based on FDIP Engine", and a plugin may say "for PlayCED" or "FDIP-compatible". The full policy is in [TRADEMARK.md](TRADEMARK.md); this is a summary, not legal advice. Wherever PlayCED is not just the logo or the short form, the full name is **PlayCED - An FDIP Engine**.
 
 ## Acknowledgments & authorship
 

@@ -9,10 +9,10 @@ This is a schema and contract reference. It contains data shapes and rules only,
 - **[F] Frozen:** approved as written in the design sessions.
 - **[P] Proposed detail:** derived from approved text to make a contract complete. Confirm it when implementing; changing a [P] item before its first release needs no `schemaVersion` bump.
 
-**Includes** the approved deltas D1 (build and brand provenance, section 10.11) and D2 (polyglot server and quantum bridge, section 9.4), approved 2026-12-01.
+**Includes** the approved deltas D1 (build and brand provenance, section 10.11) and D2 (polyglot server and quantum bridge, section 9.4), approved 2026-12-01, and the v0.8.0 to v1.0.0 additions (sections 14 to 18), approved 2026-12-03.
 
 ## Contents
-0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · Integrated deltas · Change log
+0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · 14. Block IR · 15. Lessons · 16. Scheduling and streaming · 17. Community exchange · 18. Compatibility and extension points · Integrated deltas · Change log
 
 ---
 
@@ -36,7 +36,7 @@ This is a schema and contract reference. It contains data shapes and rules only,
 Positive means free slack, everywhere.
 - Unit pair: `clearance(a, b)` is positive for a gap, zero when touching, negative for penetration depth.
 - Unit in container: `containerClearance` is positive for margin inside, negative for protrusion.
-- A pair is valid iff `clearance >= tolerance`. A negative tolerance allows overlap.
+- A pair is valid iff the geometry's `isSeparated(a, b, tol)` says so, when it provides one; otherwise iff `clearance >= tolerance - epsilon.pair`. Containment works the same way with `isContained` and `epsilon.container`. A negative tolerance allows overlap. Epsilons belong to the geometry, never to the kernel. [A1, approved 2026-12-05]
 
 ### 0.4 Determinism and purity [F]
 - Providers and handlers are pure: no `Date`, no `Math.random`, no globals.
@@ -174,10 +174,12 @@ Geometry {
 
   // optional
   logMeasure(u) -> number                        // preferred by the kernel when dim > 8
-  isSeparated(a, b, tol, ctx) -> boolean         // exact fast predicate; derived from clearance if absent
+  isSeparated(a, b, tol, ctx) -> boolean         // exact predicate; authoritative when present (section 3.2)
+  isContained(u, container, ctx) -> boolean      // exact containment predicate; authoritative when present
+  epsilon: { pair: number, container: number }   // declared tolerances for the fallback test; default 0
   clearanceGradient(a, b, ctx) -> { a: number[], b: number[] }
   containerGradient(u, container) -> number[]    // kernel falls back to finite differences
-  snapToContact(candidate, neighbors, direction, ctx) -> number[]   // coords; default circle ports today's closed form
+  snapToContact(candidate, neighbors, direction, ctx) -> number[]   // generic geometries only; the default circle geometry uses the built-in stage legacy_circle_snap instead
   section(u, plane) / shadow(u, axes) / sectionContainer(c, plane) -> Primitive[]
   clearanceBatch / containerClearanceBatch       // required for isolated geometries (section 10.5)
   packSchema: { paramNames: string[] }           // numeric params exposed to PackBuffer
@@ -188,8 +190,11 @@ Geometry {
 ### 3.2 Method semantics [F]
 - **`bounds(u, margin)`** is the AABB of the unit's whole keep-apart envelope, inflated by `margin`. It must cover everything that could make a pair conflict (for example a wake ellipse, not just the body). The broadphase relies on it.
 - **`clearance`** is not required to be a metric. The kernel never assumes the triangle inequality. Asymmetric physics must be resolved conservatively inside the geometry (the `min` of both directions). True directed constraints wait for constraint terms (section 7).
-- **`isSeparated`**, when present, is the authoritative accept/reject test and gives bit parity with legacy predicates. Without it the kernel tests `clearance >= tolerance - EPS`.
-- **`snapToContact`**: without it the kernel falls back to ray bisection on `clearance`, which is not bit-identical.
+- **`isSeparated`** and **`isContained`**, when present, are the authoritative accept/reject tests and give bit parity with legacy predicates. Without them the kernel tests `clearance >= tolerance - epsilon.pair` and `containerClearance >= -epsilon.container`. `clearance` and `containerClearance` stay continuous: they feed gradients, energy, reports and probes, and never decide accept or reject when a predicate exists.
+- **Predicate form [F, A1]:** write rejection as `d < threshold` and acceptance as `!(d < threshold)`, never `d >= threshold`, so a NaN behaves exactly as in 0.3.1 (a NaN distance never counts as an overlap). Keep the arithmetic order of the legacy expression.
+- **Tolerance mapping [F, A1]:** the contract tolerance is `tol = -overlapUnits` of 0.3.1. `((ra + rb) + tol) - eps` equals the legacy `((r + u.r) - overlapUnits) - 1e-5` exactly in IEEE arithmetic (checked over 2 million random cases), and swapping the two points of a pair does not change `Math.hypot`, so the kernel's lower-id-first ordering is safe.
+- **Broadphase margin [F, A1]:** call `bounds(u, margin)` with `margin = max(0, tol) + epsilon.pair`, so the neighbour search never misses a conflict the legacy full scan would find.
+- **`snapToContact`** is optional and for generic geometries: without it the kernel falls back to ray bisection on `clearance`, which is not bit-identical. The default circle geometry does not implement it. The 0.3.1 snap policy (last 14 units, 48 alternating angles, a 0.5 distance floor, a score biased toward higher y) is the built-in stage `legacy_circle_snap` [A4].
 - **Orientation** encodings are geometry-defined. The kernel treats an orientation as an opaque array of finite numbers.
 - **Mixed shapes:** every declared shape pair must be defined. Completeness is probe-checked at registration, and a gap fails registration.
 - **Periodic wrap:** `clearance` receives `ctx.container` so the geometry can use the minimum image. `validateUnit` rejects a unit whose extent is at least half a period.
@@ -204,10 +209,23 @@ Geometry {
 A uniform grid is used only for `dim <= 3`. Higher dimensions use a kd-tree or brute force under `limits.maxPairChecks`.
 
 ### 3.5 Default geometry and parity [F]
-`default_circle_geometry` has `dim: 2`, shape `'disk' {r}`, and no orientation. It is a bit-for-bit port of the 0.3.1 predicates (`overlapsExisting`, `containsCircle`, `snapToTangent`). Its `isSeparated` reproduces the legacy comparison form and epsilon exactly. A golden test pins per-pair accept/reject decisions, not just final efficiency.
+`default_circle_geometry` has `dim: 2`, shape `'disk' {r}`, and no orientation. It is a bit-for-bit port of the 0.3.1 predicates (`overlapsExisting`, `containsCircle`; `snapToTangent` becomes the stage `legacy_circle_snap`). Its `isSeparated` reproduces the legacy comparison form and epsilon exactly. A golden test pins per-pair accept/reject decisions, not just final efficiency.
 
-### 3.6 Batch methods [P]
-The names and purpose are frozen. The intended argument layout is a `PackBuffer` snapshot plus a list of index pairs, returning an array of numbers, so one round trip per step carries all candidate-versus-neighbour pairs. Confirm the exact signature when implementing K1.2.
+### 3.5a Default geometry parity details [F, approved 2026-12-05]
+- `epsilon = { pair: 1e-5, container: 1e-6 }`.
+- `measure(u)` is written exactly as `0.5 * TAU * u.r * u.r` (equal to `Math.PI * r * r`; checked). Sums run in creation order, as in 0.3.1.
+- **Parity fuzz:** the old and new predicates are compared on 200,000 pairs, including pairs exactly at the threshold and one representable step either side, plus containment for circle, square and hexagon containers and NaN inputs. All must match. The golden fixture also stores each attempt's eta as an exact double, compared with `===`.
+- The 0.3.1 core functions read element values from the page (`document.getElementById`). The kernel never does: an adapter collects those values into the plain-JSON `config` once per run.
+
+### 3.6 Batch methods [F, approved 2026-12-05]
+```text
+clearanceBatch({ units: Unit[] | pack: PackBuffer, pairs: int[], ctx: { container } }) -> number[]
+containerClearanceBatch({ units: Unit[] | pack: PackBuffer, container }) -> number[]
+pairEnergyBatch({ units: Unit[] | pack: PackBuffer, pairs: int[], params }) -> number[]
+```
+- `pairs` is a flat list `[i0, j0, i1, j1, ...]` of indices into `units` (or rows of `pack`), lower unit id first. One value per pair.
+- `units` is a de-duplicated list for step-level calls. Use `pack` for settle-level calls, because the 1 MiB message cap cannot carry thousands of units as JSON.
+- At most 10,000 pairs per call [P]. A length mismatch or a non-finite value is a plugin error.
 
 ---
 
@@ -233,10 +251,11 @@ Primitive {
   kind: 'circle' | 'ellipse' | 'polygon' | 'polyline' | 'point' | 'text',
   ...coordinates in scene space,
   role: 'unit' | 'unit-ghost' | 'container' | 'hole' | 'violation' | 'guide' | 'label',
-  unitId: int | null
+  unitId: int | null,
+  tag?: string                      // optional, kernel-opaque; see section 18.4
 }
 ```
-- Roles, not colours: the host themes them.
+- Roles, not colours: the host themes them. The optional `tag` (section 18.4) lets a projector mark parity or branch cuts, and the host maps tags to a palette plus patterns.
 - Every unit primitive carries `unitId`, so picking works in any projection. Units outside a slice are not pickable. Inspect works from the id, regardless of projection.
 - Projectors are pure data-to-data, so they run headless and inside isolated runners.
 
@@ -258,9 +277,11 @@ Primitive {
 StateView { dim, container, config, step, attemptIndex, count,
             unit(id) -> frozen copy of one unit,
             neighbors(unitOrProposed, margin) -> ids,       // kernel broadphase
+            recent(k) -> ids,                               // the newest k units, newest first, fillers included [A5]
             meta(id), geometry handle }
 ctx       { rng, tolerance, limits, log(code, data) }
 ```
+- `config` is an explicit plain-JSON object. The kernel never reads the page: the 0.3.1 functions that read form elements directly are adapted by collecting those values into `config` once per run.
 
 ### 5.4 Stage contracts [F]
 
@@ -271,6 +292,8 @@ ctx       { rng, tolerance, limits, log(code, data) }
 | Adjust | `Patch` | The first Adjust handler sees the candidate in the Overlay. Handlers may move the candidate and existing units. |
 | Validate | `Verdict` | The kernel always runs unit-unit and unit-container validators via the geometry. Plugin validators add to them. |
 | Finalize | Metrics plus frozen snapshot | The one place the full state is frozen. |
+
+**Built-in stages for the default stack [P, confirm after Session 1C]:** `legacy_seed` (the `findTopSeed` scan), `legacy_propose` (formula evaluation), `legacy_circle_snap` (Adjust, step scope), `legacy_interstitial` (the generation-1 grid scan of `applyInterstitialStepDown`) and the kernel's own `kernel_validate`. Each is stateless and uses only the public API.
 
 ### 5.5 Patch [F]
 ```text
@@ -340,7 +363,7 @@ SolverMode {
 - A Fit bracket that never finds a feasible size stops at `limits.maxScaleFactor` with `INFEASIBLE`.
 - Fit assumes feasibility is monotone in size. After convergence the solver rechecks `s*` and `s*(1-eps)`. If the assumption is violated it falls back to a coarse scan and sets `monotone: 'violated'`.
 - `N = 0` completes with an empty result and `density: null`.
-- Winner keys compare lexicographically, with `attemptIndex` as the last tie-break. `selectWinner` always receives attempts sorted by `attemptIndex`, regardless of completion order. A `NaN` key ranks last and emits an event.
+- Winner keys compare lexicographically, with `attemptIndex` as the last tie-break. `selectWinner` always receives attempts sorted by `attemptIndex`, regardless of completion order. A `NaN` key ranks last and emits an event. **Manual driver tie rule [F, A6]:** the key is eta descending, then `attemptIndex` ascending. 0.3.1 instead reorders its sessions array in place (the incumbent leader wins exact ties), which depends on history and therefore on timing; the new rule differs only for bit-identical eta ties. Golden tests assert that no golden run has a tied maximum, and a synthetic tie test documents the rule. The UI's live leader display (green and red borders) keeps the legacy `updateLeaderPromotion` and is not part of the kernel.
 - Each attempt has its own state and rng, so concurrency cannot change the outcome.
 
 ---
@@ -562,7 +585,7 @@ hello { protocol: 'fdip-bridge@1', role: 'S' | 'E' | 'Q', languages,
         limits: { maxFrame, maxConcurrency, maxQuboVars, coefficientBits },
         deterministic: boolean, codeHash }
 ```
-A protocol-version mismatch is refused.
+A protocol-version mismatch is refused. `hello` may also carry `NodeCapabilities` (section 16.1).
 
 | Role | Receives | Returns | Host validation |
 |---|---|---|---|
@@ -676,13 +699,14 @@ Principle: software cannot stop a fork from lying, because the AGPL allows modif
 - *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. The code remains AGPL-3.0-or-later.
 - Descriptive attribution is explicitly permitted: compliant forks use `[Fork Name] — based on FDIP Engine`; plugins use `for PlayCED` or `FDIP-compatible`.
 - The legal wording belongs in `TRADEMARK.md` (ROADMAP L.3), drafted by the maintainer and ideally a lawyer. This document is not legal advice.
+- **Name forms:** the short form (logo, badge, window-title icon) is `PlayCED`. Wherever PlayCED is not just the logo or the short form, the full slogan `PlayCED - An FDIP Engine` is used. Product strings must come from one constant (`PRODUCT_NAME` plus `PRODUCT_DESCRIPTOR`).
 
 **Files**
 ```text
 brand.json    [P] { schemaVersion: 1, reservedMarks: ['PlayCED', 'FDIP Engine'],
                     reservedBadgeWords: ['Verified', 'Verified by Security Team', 'Official', 'Security Team'],
                     allowedPhrases: ['based on FDIP Engine', 'for PlayCED', 'FDIP-compatible'],
-                    displayTemplates, officialKeyIds }
+                    displayTemplates: { short: 'PlayCED', full: 'PlayCED - An FDIP Engine' }, officialKeyIds }
 branding.json [P] { schemaVersion: 1, name, sourceUrl }
                     // name must not contain a reserved mark after NFKC and confusable folding;
                     // an invalid file is ignored with a warning
@@ -706,7 +730,7 @@ BuildIdentity     { schemaVersion: 1, origin: { kind: 'official-release' | 'offi
 
 | `badgeState` | Condition | Shown as |
 |---|---|---|
-| `verified-playced` | Manifest signed by an official key, every file hash matches, official catalog | `PlayCED — an FDIP Engine` plus "Verified build" |
+| `verified-playced` | Manifest signed by an official key, every file hash matches, official catalog | `PlayCED - An FDIP Engine` plus "Verified build" |
 | `custom-build` | Official manifest but a file differs, or a valid `branding.json` without an official signature | `[Fork Name] — based on FDIP Engine`, or `Custom build — based on FDIP Engine` when no name is set |
 | `developer-build` | No manifest (git checkout) | `Developer build — based on FDIP Engine` |
 | `unverified-build` | Manifest unsigned, signature missing or key unknown | `Unverified build — based on FDIP Engine` |
@@ -743,7 +767,7 @@ BuildIdentity     { schemaVersion: 1, origin: { kind: 'official-release' | 'offi
 | `getContainerOutline()` | Shim over `Container` |
 | `stepSweep` | `runPipeline` plus the Manual driver |
 | `evalCustomFormula`, seed placement | Propose plugin |
-| `snapToTangent` | Built-in Adjust(step) calling `snapToContact` |
+| `snapToTangent` | Built-in Adjust(step) stage `legacy_circle_snap` |
 | `overlapsExisting`, `containsCircle` | Built-in Validate via `isSeparated` / `containerClearance` |
 | `applyInterstitialStepDown` | Default proposer's `onReject` (circle-aware, but a plugin, not kernel) |
 | `computeEnclosingRadius`, `findTopSeed` | `ContainerKind.enclose` for `disk`, and the default Seed handler |
@@ -756,7 +780,7 @@ BuildIdentity     { schemaVersion: 1, origin: { kind: 'official-release' | 'offi
 
 ## 12. Codes named in the design sessions
 
-`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
+`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`, `CROSSCHECK_MISMATCH`, `PAIR_BUDGET`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
 Further codes will be added here as they are implemented.
 
 ---
@@ -765,24 +789,332 @@ Further codes will be added here as they are implemented.
 
 | Parameter | Used by |
 |---|---|
-| `limits.maxUnits` default | Fill mode, memory guard |
-| `limits.maxRetriesPerStep` default | `onReject` ladder |
-| `limits.maxScaleFactor` | Fit bracketing |
-| `limits.maxPairChecks` | Brute-force and kd-tree broadphase budget |
-| Ops-per-patch cap relative to N | Patch validation |
 | `limits.maxQuboVars` | QUBO compiler |
 | Event-log size caps per level | EventLog |
-| Exact batch-method signatures | Section 3.6 |
 | Bridge limits: default `maxFrame`, timeouts, Role S displacement cap | Section 9.4 |
 | Signature format (spike K-P0) and official key ids | Section 10.11 |
 | `brand.json` and `branding.json` final field set | Section 10.11 |
-| 0.3.1 facts to record | See `HANDOFF_PASSOFF.md`, "Record these 0.3.1 facts" |
+| IR limits (nodes per macro, depth, instantiations, bytes, `iter` bound) and the cost budget | Section 14.4 |
+| Algebra `dim` cap, `maxPoints` for sweeps, parity-probe definition | Section 14.8 |
+| Lesson size limits; LAN classroom sync decision (loopback exception) | Sections 15.2 and 16.4 |
+| Scheduler: checkpoint blob size cap, calibration job, default policy values | Section 16.1 |
+| Streaming: JSON versus binary quantized frames, optional built-in TLS | Section 16.3 |
+| Post and attachment size limits | Section 17.2 |
+| 0.3.1 facts 11 to 14 (`hw.maxSteps`, page reads, container definitions, call sites) | Session 1C, see `HANDOFF_PASSOFF.md` |
 
 ---
 
+### 13.1 Decided values [F, approved 2026-12-05]
+| Parameter | Value | Why |
+|---|---|---|
+| `limits.maxUnits` | 20,000 default; hard ceiling 100,000 | Equals the Scene primitive cap. Check against the `hw.maxSteps` presets (fact 11) |
+| `limits.maxRetriesPerStep` | 8; ceiling 64; the default stack uses 0 | 0.9^8 is about 0.43, so eight shrink-by-10% retries are plenty. 0.3.1 has no retry ladder |
+| `limits.maxScaleFactor` | 256 (8 doublings); ceiling 4,096 | The theoretical-radius guess is usually within 2x, and each bracket step costs a full run |
+| `limits.maxPairChecks` | 50,000,000 per run | A brute-force pass at N = 10,000 is 49,995,000 pairs. Measure on the Steam Deck and tune to 2 to 5 seconds. Exceeding it raises `PAIR_BUDGET` |
+| Ops per patch | `min(200,000, max(1,000, 2 x unit count))` | A settle patch may update every unit once |
+| `limits.maxQuboVars`, event-log caps | Decided in K2 | Not part of K1 |
+
+---
+
+## 14. Block IR `fdip.blocks` (K7.1-K7.8)
+
+Blocks are a small pure language with no I/O ops. A trusted host-side compiler turns the IR into an ordinary plugin, so strangers can share IR instead of JavaScript. Approved 2026-12-03. Numeric limits are [P].
+
+### 14.1 Schema [F]
+```text
+BlocksDoc { schemaVersion: 1, kind: 'fdip.blocks',
+            portability: 'exact' | 'portable' | 'engine',      // derived: the lowest op tier used; validated
+            geometry?:  { id, dim, shapes: { [name]: { params: string[] } },
+                          roots: { [rootName]: macroId | 'unbounded' } },
+            solver?:    { id, roots: { [rootName]: macroId } },
+            projector?: { id, accepts, controls, roots: { [rootName]: macroId } },
+            algebras?:  { [algebraId]: Algebra },
+            macros: { [macroId]: Macro },
+            meta: { names, layout, notes } }                   // never hashed
+
+Macro { in: Type[], params: string[], out: Type[], nodes: Node[], ret: Ref[] }
+Node  = [ op, ...Arg ]
+Arg   = number | Ref | { p: paramName }
+Ref   = "i<k>"  (macro input k)  |  "n<k>"  (earlier node k)
+Type  = 'num' | 'bool' | 'vec<N>' | 'unit' | 'orient' | 'patch' | 'prim' | 'elem<algebraId>'
+        // [P] reserved: an optional dimension annotation on 'num' (for example 'num:L1.T-1'); ignored by the v1 validator, enforced from K10.4
+Algebra { id, dim: int (<= 16) [P], basis: string[dim], table: number[dim][dim][dim] }
+        // e_i * e_j = sum over k of table[i][j][k] * e_k
+```
+- Nodes are SSA and reference earlier nodes by position, so renaming never changes a hash.
+- **Macros are content-addressed.** A macro's id is the SHA-256 of its canonical body, and the body contains its callees' ids, so a cycle would need a hash fixed point: **recursion is unrepresentable.** While editing, macros are referenced by name. Sealing resolves names to hashes bottom-up and fails on a name cycle.
+- Editing a macro makes a new hash. Callers keep the old version until the user upgrades them.
+- `meta` (names, layout, notes) is never hashed.
+- The IR is stored as plain JSON in the Blueprint (`geometry.params.irHash` in the recipe, the IR itself in `ext`). `PackBuffer` carries unit data to compiled kernels, not the IR.
+
+### 14.2 Roots (frozen names) [F]
+Roots are per-unit or per-pair kernels. The kernel does all the looping, so users never write unbounded loops.
+
+| Root | Maps to | Signature |
+|---|---|---|
+| `containerClearance` | `Geometry.containerClearance` | unit, container to num (0 or more means inside) |
+| `clearance` | `Geometry.clearance` | unit, unit to num (the kernel tests it against tolerance) |
+| `snapToContact` | `Geometry.snapToContact` | candidate, neighbours to coords |
+| `bounds` | `Geometry.bounds` | unit, margin to min and max vectors |
+| `measure`, `logMeasure` | `Geometry.measure` | unit to num |
+| `section`, `shadow` | `Geometry.section` / `shadow` | unit, plane or axes to primitives |
+| `project` | `ViewProjector.project` | per-unit kernel to primitives |
+| `adjust`, `shouldContinue` | Adjust stage, solver stop rule | read-only view to `Patch`, or to bool |
+| `pairEnergy`, `unitEnergy` | `ConstraintTerm` | num |
+| `metric` | optional distance for probes | vec, vec to num |
+
+Editor labels from earlier drafts map as: contains to `containerClearance`, intersects to `clearance`, projectToBoundary to `snapToContact`, measureBounds to `bounds`, to2D to `project`.
+- A `patch` value is write-only: blocks add ops (`emit.update` and so on) but cannot read them back.
+- The compiler emits the **batch** forms (`clearanceBatch`, `pairEnergyBatch`) that isolated plugins require.
+- `"unbounded"` for `bounds` makes the kernel use brute-force broadphase. This is honest for indefinite metrics, where the interaction region can be unbounded.
+
+### 14.3 Determinism: op tiers [F]
+| Tier | Ops | Guarantee |
+|---|---|---|
+| Exact | add, sub, mul, div, sqrt, neg, abs, min, max, floor, ceil, comparisons | IEEE-754 correctly rounded: bit-identical on every engine |
+| Portable | sin, cos, tan, atan2, exp, log, pow | Kernel-shipped, built only from Exact ops with a fixed algorithm: identical bits on every engine |
+| Native | the engine's own `Math.*` | `portability: 'engine'`; compared within epsilon |
+
+- ECMAScript does not contract `a*b+c` into a fused multiply-add. A cross-engine test (K7.1 acceptance) verifies the Exact and Portable claims.
+- No reassociation or algebraic rewriting. `x+0` can change `-0`, `x*0` is not 0 for NaN or Infinity, and `x-x` is not 0 for Infinity. Constant folding runs only on Exact ops.
+- `algebra.mul` sums in fixed order (`i` outer, `j` inner). Fold and iteration order are canonical.
+- **Constants (facts verified against 0.3.1 by audit; alias rule approved 2026-12-05 as A7):** the 0.3.1 formula engine defines `TAU = 2 * Math.PI` and `PHI = (1 + Math.sqrt(5)) / 2` and passes **lowercase** `pi`, `tau` and `phi` into `js-legacy` formulas, together with `n`, `k`, `r_step`, `r0`, `R`, `offset` and the functions `sin`, `cos`, `tan`, `sqrt`, `log`, `exp`, `abs`, `floor`, `ceil` (the same names must exist in `fdip-expr@1`); uppercase names are not passed. v0.4.0 keeps the lowercase names unchanged and adds uppercase aliases `PI`, `TAU`, `PHI` with the same values. `fdip.blocks` and `fdip-expr@1` use only the uppercase names, emitted as literals, never computed at run time: `PI` = 3.141592653589793, `TAU` = 6.283185307179586 (exactly `2*PI`), `PHI` = 1.618033988749895. These literals equal the 0.3.1 computed values (checked numerically).
+- Control flow: no `while`. Only `iter(n, body)` with a literal bound, and `fold` over kernel-provided finite lists (neighbours, vertices). `if` exists only as `select(cond, a, b)`, so domain-guard blocks are required for `sqrt`, `div` and `log`.
+- Output ports are checked for finiteness at run time. A failure is a plugin error, never silent data.
+
+### 14.4 Static validation (before any execution) [F]
+Schema and type check; `hash(body) == id`; macro depth and expansion caps; instantiation cap; cost model (every loop has a literal bound, total cost is the sum of calls times body cost, compared with a budget); numeric lint; op allowlist; finite literals only; strings only in `meta` and never evaluated.
+Limits [P]: nodes per macro at most 512; macro depth at most 16; instantiations at most 256; IR at most 256 KB; `iter` bound at most 1024; cost budget value set after benchmarking.
+
+### 14.5 Compiler and AD [F]
+- **Compiler (K7.3):** host-side and deterministic (stable ordering, no timestamps). Macro calls become functions, not inline copies, so code size stays linear. Static params give one instantiation per `(macro hash, params hash)`. Vectors with literal length compile to scalar locals. The output uses only constructs the K4.2 gate accepts. `codeHash = sha256(compiler version, IR hash, specialization)`, and the compiler version is part of `hashes.engine`.
+- **Forward-mode AD:** a source-to-source transform driven by the `deriv` column of the op table derives `clearanceGradient`, `containerGradient` and `pairGradient`. Non-differentiable ops (`abs`, `min`, `max`, `floor`) use declared subgradient rules and are flagged `piecewise`. The existing registration gradient check (relative error under 1e-4) validates the result.
+- **Run location:** compiled output is an ordinary plugin. For IR from outside the project it runs in the isolated runner (tier `unverified`, or `verified` if hub-listed). Because IR has no I/O, recompute-verify of an IR-only recipe may run without the `js-legacy` confirmation.
+
+### 14.6 Probes, projector, editor [F]
+- **Probes (K7.5):** the kernel's registration probes (symmetry, finiteness, gradient check, bounds soundness, scale law) re-run while editing.
+- **Auto-projector (K7.6):** from `section` and `shadow` roots, with a slider per hidden axis above 3D. Parity and branch-cut views use `Primitive.tag` (section 4.2).
+- **Editor (K7.4):** the canvas is a view of the IR: plain SVG regenerated from it, one `<g>` per node, one `<path>` per edge, event delegation on the root. Layout is automatic (left to right by dependency depth), and positions are optional `meta`. Interaction is tap-first: tap a palette entry to add, tap an output port then an input port to wire, long-press for a menu, pinch to zoom via `viewBox`. "Make block" infers typed ports from a selected subgraph. Macros drill in with a breadcrumb; undo is IR snapshots; a read-only text view shows the IR. A per-macro node cap keeps SVG fast. It is an `official`-tier in-page plugin in `openPluginModal`, and a single op table drives palette, checker, compiler, AD and docs. Spike K7-S0 measures a 400 to 500 node graph on the Steam Deck browser.
+
+### 14.7 Atlas `fdip.atlas@1` (K7.7) [F]
+```text
+AtlasIndex { schemaVersion: 1, kind: 'fdip.atlas', entries: AtlasEntry[] }
+AtlasEntry { id, title, topic, difficulty: 1..3,
+             blocks: BlocksDoc | { ref, sha256 },
+             controls: [{ param, label, min, max, step, default }],
+             analogy: { text, caveat, refs: [{ title, url, doi, note }] },
+             golden: { reference: { kind: 'hand-written' | 'closed-form', id },
+                       points: [paramBinding], tolerance } }
+```
+- Presets are data only. Planned topics: split-complex numbers (`j*j = +1`), Cayley-Dickson algebras (complex, quaternion non-commutative, octonion non-associative, sedenion with zero divisors), nested fibre bundles (the fibre metric depends on base coordinates), fractional (Hausdorff-style) dimension (`measure` scales like `r^D`), multifractal measures, and branch-cut parity.
+- Real-world analogies are labelled as analogies with a caveat. Any numeric real-world claim needs a cited source (the roadmap 3.13 rule).
+- **Golden check:** each entry at each golden point must equal its hand-written reference rule: byte-equal for `exact` and `portable`, within epsilon for `engine`.
+
+### 14.8 Axiom sweep (K7.8) [F]
+```text
+SweepSpec { schemaVersion: 1,
+            target: { kind: 'algebra' | 'metric' | 'param', ref },
+            axes: [{ path, values?: number[], range?: { from, to, steps } }],
+            mode: 'grid' | 'random' | 'oat', maxPoints, seed,
+            probes: ('commutativity' | 'associativity' | 'triangle' | 'parity' | 'identity' | 'zero-divisors')[],
+            probeSamples: int, lawTolerance: number }          // relative tolerance
+AxiomReport { pointIndex, binding,
+              laws: { [law]: { holds: boolean, worst: number, scale: number, violations: int, examples: tuple[] } },
+              structure: { density, minDist, neighbourHist, symmetryEstimate: { order, confidence } | null },
+              nonFinite: int }
+```
+- **Mapping:** `SolverMode 'axiom_sweep'` has `free: 'none'` and `parallelism: 'independent'`. Each sweep point is one `AttemptSpec` whose `overrides: { irParams: binding }` is recorded in the recipe, so sweeps ride `BatchExecutor` and stay reproducible. The report table lands in `metrics.plugins.axiom_sweep`. `selectWinner` ranks by a user-chosen key.
+- **Probes:** operand tuples come from the seeded `ctx.rng` stream for `(seed, pointIndex)`. `lawTolerance` is relative to operand scale, so float noise is not reported as a broken law; `worst` is still reported raw. The triangle probe needs a `metric` root and is skipped without one. The parity probe [P] samples closed loops and reports the net orientation flip.
+- **Honesty:** `symmetryEstimate` is a heuristic and the UI says "candidate". The report never claims "quasicrystal" as fact.
+- `maxPoints` caps the grid (value set at implementation).
+
+### 14.9 Edge cases and guards [F]
+| Case | Guard |
+|---|---|
+| Hostile IR (cycles, size bombs, unknown ops, `NaN` literals, huge `iter`) | Rejected by the validator before any execution |
+| Exponential expansion | Functions not inlining; expansion and instantiation caps |
+| Indefinite metrics (`dx*dx - dy*dy`) | `sqrt` needs a domain guard or a safe variant; `bounds` may be `unbounded` |
+| Contract violations | `clearance` is auto-symmetrized (`min` of both orders); bounds soundness probe |
+| Transcendental drift | Op tiers (section 14.3) |
+| Compiler drift | Compiler version in `hashes.engine`; golden compile test |
+
+---
+
+## 15. Lessons `fdip.lesson@1` (K7.9)
+
+The classroom is a separate system from the community exchange (section 17): its own document kind, importer, trust root and UI.
+
+### 15.1 Schema [F]
+```text
+Lesson { schemaVersion: 1, kind: 'fdip.lesson', id, title, language,
+         authors: [{ name, keyId? }], license,
+         requires: { engine, features: string[] },
+         steps: Step[],
+         assets: { [name]: { mime: 'image/png' | 'image/jpeg' | 'image/webp', bytes, dataBase64 } },   // no SVG
+         signature?: { keyId, alg: 'ed25519', sig } }             // the teacher's own key; over canonical JSON minus signature
+Step   { id, title, markdown: string,                              // restricted subset, see below
+         setup: { blueprint?: Blueprint | { hash }, blocks?: BlocksDoc | { hash }, atlasEntry?: id,
+                  projector: { id, controls: [{ id, value, locked: boolean, min?, max? }] } },
+         task?: { prompt, checks: Check[], hints: string[], attempts?: int },
+         milestone?: { label } }
+Check  = { kind: 'verify', mode: 'fold' | 'recompute', epsilon? }
+       | { kind: 'metric', key, op: '>=' | '<=' | '==', value, tolerance? }
+       | { kind: 'recipe-match', fields: string[] }
+       | { kind: 'invariant', law, holds: boolean }                // via the K7.8 probes on the submitted IR
+GradeReport { lessonId, stepId, checks: [{ kind, pass, detail }], engine, blueprintHash }   // local only
+```
+Correction to an earlier brief: `Blueprint.verify` belongs to the Blueprint API (K2.1 and K2.4, section 8.4), not K2.2.
+
+### 15.2 Rules [F]
+- **Recording:** teacher mode captures the current Blueprint, blocks and projector control values into a Step. Export is canonical, so the same lesson gives the same bytes.
+- **Grading order:** a submitted Blueprint is imported with `mode: 'view'`; `verify` with `fold` always runs (no code); `recompute` runs only for IR-only recipes and official hash-matched plugins, never `js-legacy`.
+- **Metric checks** recompute the metric from the submitted `finalUnits` via the geometry's `measure` and `freeMeasure`, never from the submitted `metrics`.
+- A check needing a missing plugin reports `PLUGIN_MISSING` and the step is ungradable, not failed.
+- **Markdown subset:** headings, paragraphs, emphasis, lists, code. No raw HTML. URLs are plain text, not clickable. Images only from `assets`. Rendering builds DOM nodes with `textContent`.
+- A locked slider is a UX constraint, not a security boundary.
+- **Trust:** a lesson is data. A signature means "signed by key `<fingerprint>`", never "Verified". The app never fetches lessons from the network and never uploads anything from the classroom.
+- Posts from the community exchange may attach a lesson, but import goes through the classroom importer with its own confirmation.
+- **Limits [P]:** lesson at most 20 MB, at most 200 steps, at most 50 assets.
+- **LAN sync (optional, later, decision pending):** serving lessons to a classroom over a local network means listening beyond loopback, an exception to the 127.0.0.1-only rule (see section 16.4). The default is file-based distribution (zip, USB, download).
+
+---
+
+## 16. Distributed scheduling and streaming (K8.1-K8.2)
+
+### 16.1 Scheduler schemas (K8.1) [F]
+```text
+hello gains an optional field (additive, K1.9):
+NodeCapabilities { cores, memoryMB, simd: string[],
+                   gpu: { api: 'cuda' | 'wgpu' | 'metal' | 'other', tier: 0..3, memoryMB } | null,
+                   precision: ('f64' | 'f32')[], roles: ('S' | 'E' | 'Q')[],
+                   deterministic: boolean, power?: 'mains' | 'battery' }       // self-reported hints only
+Measured { latencyMs, throughputScore, calibrationHash }    // measured by the coordinator with a calibration job; never self-reported
+
+ScheduledJob { schemaVersion: 1, jobId, batch: BatchJob,
+               class: 'interactive' | 'normal' | 'background', priority: 0..9,
+               requires: { roles?, precisionMin?, dimMax?, deterministic?, gpu? },
+               preemptible: boolean, crossCheck?: 0 | 1 | 2, resume?: CheckpointBlob }
+CheckpointBlob { schemaVersion: 1, jobId, attemptIndex, epoch, seq, step, unitsHash,
+                 units: PackBuffer (wire form) | Unit[], unitMeta, skipped }   // taken only at step boundaries
+SchedulerPolicy { aging: { afterMs, boost }, maxConcurrentPerNode,
+                  preemption: 'checkpoint' | 'none', routing: 'fastest' | 'balanced' | 'locality' }
+Bridge methods: sched.offer, sched.preempt { attempt, graceMs }, sched.checkpoint { blob }, sched.resume, sched.done, sched.cancel, sched.ping
+```
+
+### 16.2 Rules [F]
+1. **Results are independent of routing.** Each attempt's rng derives from `(baseSeed, index)` and handlers are stateless, so the same recipe gives the same attempt result on any deterministic executor of the same precision class. Cross-precision results are flagged, never silently mixed, and the winner is chosen from host-recomputed metrics.
+2. **Resumable means stateless.** A step boundary's whole state is units, meta and the step counter, because per-handler rng streams derive from the step. A plugin that keeps state across calls declares `meta.stateful`, which forces `preemptible: false` for any job whose stack contains it.
+3. **Resume correctness:** an interrupted-then-resumed run must end with the same `unitsHash` as an uninterrupted run (byte-equal within one engine). This is a conformance vector. The host verifies a blob's `unitsHash` before accepting it.
+4. **Checkpoints** occur every 500 commits (the event-log cadence) and at any step boundary after a `sched.preempt`.
+5. **At-least-once with fencing.** Execution is idempotent by `(recipeHash, attemptIndex)`. Every assignment carries an `epoch` that increments on reassignment, and results with a stale epoch are discarded.
+6. **Node loss:** a timeout reassigns the attempt from its last checkpoint with `epoch + 1`.
+7. **Capabilities are untrusted hints.** The coordinator calibrates with a deterministic micro-job. A node whose results fail host revalidation earns strikes and is dropped for the session.
+8. **Cross-check:** `crossCheck: k` runs an attempt on k extra nodes. A `unitsHash` mismatch within one engine and precision class raises `CROSSCHECK_MISMATCH`. Host revalidation still decides.
+9. **Priority:** classes plus aging prevent starvation. Only `background` jobs are preempted by `interactive` ones. Scheduling order never affects results.
+10. **Endpoints** are only those in the user's `bridge.json`, with the K6 per-run consent. There is no network discovery.
+11. **Quantum endpoints** serve role Q jobs only, are non-preemptible, and are `deterministic: false`.
+12. **Persistence:** the queue and checkpoint blobs are stored locally, so a coordinator restart resumes. Blob size is capped.
+13. **Privacy:** layouts leave the machine only to consented endpoints. No telemetry.
+
+### 16.3 Streaming schemas (K8.2) [F, wire details P]
+```text
+StreamProfile { schemaVersion: 1, maxFrameBytes: 262144, targetFps: 1..60, maxBitrateKbps: int,
+                coordQuant: 'f64' | 'q16' | 'q32', lod: 'full' | 'auto' }
+StreamHello   { protocol: 'fdip-stream@1', token, scope: 'view' | 'control', profile, client: { width, height, dpr } }
+StreamFrame   { schemaVersion: 1, seq, t, kind: 'key' | 'delta',
+                scene?: Scene,                                        // key frames
+                delta?: { upsert: Primitive[], remove: int[], bounds? },   // keyed by (unitId, role)
+                q?: { min: number[], max: number[] },                 // quantization frame for q16 or q32
+                stats: { bytes, droppedFrames, lod: boolean } }
+StreamControl { seq, kind: 'set-control' | 'pause' | 'resume' | 'seek' | 'request-key', id?, value? }
+```
+- The projector runs on the server. The thin client only draws primitives, and `Scene` is the contract boundary.
+- **Bandwidth is the real limit.** 256 KB at 60 fps is about 15.4 MB/s, roughly 123 Mbit/s. So `maxFrameBytes` is a ceiling, not a target. The server picks fps and detail from `maxBitrateKbps` (frame budget = bitrate / 8 / fps): delta frames, then quantized coordinates, then `lod: 'auto'`. Any reduced-detail frame sets `stats.lod: true` and the viewer shows it.
+- **Delta keying:** delta frames cover unit primitives only. A streamed projector must emit at most one primitive per `(unitId, role)`, otherwise the server sends key frames only. Container, hole, guide and label primitives change rarely and travel in key frames.
+- **Transport:** NDJSON over HTTP streaming (`fetch` plus `ReadableStream`), which Python's standard library can serve. Controls go by `POST`. WebSocket is optional later, because the standard library has no server for it.
+- **Replay:** the same frames can be produced from an `EventLog` fold (section 8.3), so `seek` works on recorded runs.
+- Frames are never hashed, and `t` is stream-local. A stream cannot affect a Blueprint.
+
+### 16.4 Security rules for remote streaming [F]
+- **Non-loopback listening is an exception to the 127.0.0.1-only rule.** It is off by default and enabled only by an explicit `--listen ADDR`. It requires a random token of at least 128 bits shown in the launcher, a `Host` header allowlist (against DNS rebinding), an `Origin` check, a connection cap, idle timeouts and rate limits, with an optional client IP allowlist.
+- Tokens are scoped. `view` is the default; `control` is a separate token that may only set the projector's declared controls and pause or seek, never install plugins or run code.
+- Anything beyond a trusted LAN should use an SSH tunnel or a TLS reverse proxy. Built-in TLS [P] works only if the user supplies a certificate (standard-library `ssl`).
+- **The viewer treats every frame as untrusted data.** It enforces the byte cap before parsing, JSON depth, the primitive cap (20000), finite numbers, kind and role allowlists, text via `textContent` with a length cap, and no images, URLs or HTML. Unknown fields are ignored, tags map to the host palette, a non-monotonic `seq` triggers a rate-limited `request-key`.
+- **Runtime requirement:** the kernel is JavaScript, so a streaming host needs a JS runtime: Node (already optional for the tests) or a headless Chromium. This is an optional dependency of server nodes only, and the core app stays zero-dependency. The launcher must detect it and report clearly. How the 0.3.1 headless sweep runs JavaScript is still to be confirmed (`HANDOFF_PASSOFF.md`).
+
+---
+
+## 17. Community exchange `fdip.post@1` (K9.1)
+
+Separate from the classroom (section 15): different document kind, importer and trust root. The forum never grades and the classroom never uses the network.
+
+### 17.1 Schemas [F]
+```text
+Post  { schemaVersion: 1, kind: 'fdip.post', id, title, author: { name, keyId? }, license (SPDX), tags: string[],
+        body: markdown subset,
+        attachments: [{ kind: 'blueprint' | 'blocks' | 'lesson' | 'atlas-entry' | 'bundle', name, sha256, bytes, data? }],
+        signature?: { keyId, alg: 'ed25519', sig } }
+Index { schemaVersion: 1, kind: 'fdip.index', publisher: { name, keyId },
+        posts: [{ id, title, tags, sha256, bytes, path }], signature }
+```
+
+### 17.2 Rules [F]
+- The exchange is read-mostly: signed static JSON indexes (Git-backed repositories or any static host) plus links to GitHub Discussions (ROADMAP 4.6). The app has no accounts and no uploads. A user posts through their browser, or opens a pull request with an exported bundle.
+- **Import is `mode: 'view'`:** schema validation, size caps, and a hash check against the index. No JavaScript is auto-run.
+- An IR attachment may be compiled and run only after an explicit "Run", using the local compiler. A `js-legacy` attachment is shown as text with its hash and runs only through the normal plugin install flow.
+- **Labels:** `Community`, and "Signed by key `<fingerprint>`". Never "Verified".
+- Subscribing to an index is a user action with a fingerprint confirmation, like adding a custom catalog (section 10.11). Fetching is user-initiated: no phone-home and no auto-update. Local copies work offline.
+- Moderation is delegated to the hosting platform and to ROADMAP 4.6. Reporting uses ROADMAP 4.5.
+- Attachments are de-duplicated by `sha256`.
+- **Limits [P]:** post at most 5 MB, attachments at most 20 MB in total.
+
+---
+
+## 18. v1.0.0 compatibility guarantees and extension points
+
+### 18.1 Document kinds
+| `kind` | `schemaVersion` | Section |
+|---|---|---|
+| `fdip.blueprint` | 1 | 8 |
+| `fdip.blocks` | 1 | 14 |
+| `fdip.atlas` | 1 | 14.7 |
+| `fdip.lesson` | 1 | 15 |
+| `fdip.post`, `fdip.index` | 1 | 17 |
+| `fdip.bundle` (K10.3) | reserved | ROADMAP K10.3 |
+| MANIFEST, `bridge.json`, `brand.json`, `branding.json` | 1 | 10.11, 9.4 |
+
+Every JSON document starts with `{ schemaVersion, kind }`, so any importer can route and reject by those two fields before reading anything else.
+
+### 18.2 Guarantees from v1.0.0 [F]
+- Every `schemaVersion: 1` document remains importable by all 1.x releases. Changes are additive only until 2.0.
+- Deprecations need at least two minor releases of notice, listed in `CHANGELOG.md`. The legacy 0.3.1 plugin API shims are frozen and listed. A `migrate` plus a test vector accompanies any schema version bump.
+- Blueprints exported by v0.4.x to v0.9.x are kept as golden fixtures, and 1.0 must import and `verify` them.
+
+### 18.3 Extension points v0.4.0 must leave open [F]
+| Point | Why |
+|---|---|
+| `Primitive.tag?` accepted by the Scene validator, unknown tags tolerated | Parity and branch-cut views (K7.6) |
+| `AttemptSpec.overrides` free-form JSON, recorded in the recipe | Axiom sweeps (K7.8) |
+| `hello.capabilities` open object | `NodeCapabilities` (K8.1) |
+| Handlers stateless by contract; `meta.stateful` flag reserved | Checkpoint and resume (K8.1) |
+| Event-log checkpoints at step boundaries carry `unitsHash` | `CheckpointBlob` (K8.1) |
+| Scenes with at most one primitive per `(unitId, role)` possible | Delta streaming (K8.2) |
+| Type grammar reserving a `num` dimension annotation | Units of measure (K10.4) |
+| `{ schemaVersion, kind }` header on every document | Routing (18.1) |
+
+### 18.4 `Primitive.tag` [F, approved 2026-12-03]
+```text
+Primitive.tag?: string       // optional, kernel-opaque
+  grammar: /^[a-z][a-z0-9._:-]{0,31}$/
+  conventional values: 'parity:+', 'parity:-', 'branch:<k>', 'cut', 'null'
+  the host maps tags to a fixed colour-blind-safe palette AND a pattern (hatch, dash or marker);
+  an unknown tag gets a palette slot from hash(tag); plugins cannot supply colours;
+  at most 16 distinct tags per Scene, extras collapse to 'other'
+```
+
 ## Integrated deltas
 
-- **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01.
+- **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.
 
 ## Change log
 
@@ -790,3 +1122,5 @@ Further codes will be added here as they are implemented.
 |---|---|
 | 2026-12-01 | Sessions 1-4 compiled. Amendments approved: `UnitMeta.anchor`, `Geometry.snapToContact`, frozen `Progress`/`AttemptSpec`/`Verdict`/`Patch`, `UnitMeta.moved`, `RunResult.blueprint`, batch methods, `ConstraintTerm.range`, `adjustTarget` array form, plugin `meta` fields |
 | 2026-12-01 | D1 and D2 approved and integrated. Naming decision: *PlayCED* and *FDIP Engine* are both reserved marks; descriptive attribution (`[Fork Name] — based on FDIP Engine`, `for PlayCED`, `FDIP-compatible`) is permitted. Added `stamp.build`, `config.executor`, `QuboSamples`, bridge `hello` and roles, `BuildIdentity`, `MANIFEST`, codes `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE` |
+| 2026-12-03 | `Primitive.tag` approved. Added sections 14 to 18: `fdip.blocks` IR with AD and editor, `fdip.atlas@1`, axiom-sweep, `fdip.lesson@1`, `NodeCapabilities`/`ScheduledJob`/`CheckpointBlob`, `fdip-stream@1`, `fdip.post@1`, v1.0.0 compatibility guarantees. Code `CROSSCHECK_MISMATCH` |
+| 2026-12-05 | Amendments A1 to A8 approved: epsilons inside the geometry's predicates (`isSeparated`, `isContained`, `epsilon`), `legacy_circle_snap` stage, `StateView.recent(k)`, lower-attempt-index tie rule, uppercase constant aliases, decided section 13 values, batch signatures, code `PAIR_BUDGET`. The v1.0.0 triage, the opt-in non-loopback exception and `LICENSE`/`TRADEMARK.md` in the signed manifest from 1.0 were also approved |
