@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-FDIP Control Center Launcher (fdip_launcher.py)
+PlayCED - An FDIP Engine: Control Center Launcher (fdip_launcher.py)
 -----------------------------------------------
 Zero-dependency mission control hub for launching the FDIP Simulator Host,
 Safe-Mode Host, Module Sandbox, Release Bundler, and Headless Solver.
@@ -23,7 +23,10 @@ from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.3.1"
+VERSION = "0.3.2"
+PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
+PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
+PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 
 # --- Local-only request guard -------------------------------------------------
 # These servers only ever talk to the page they serve on 127.0.0.1. Rejecting any
@@ -193,7 +196,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>FDIP Control Center Launcher</title>
+<title>@@PRODUCT_FULL@@: Control Center Launcher</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -218,7 +221,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
 <body>
   <div class="header">
     <div>
-      <h1>FDIP Control Center &mdash; &tau; = 2&pi; Packing Suite</h1>
+      <h1>@@PRODUCT_NAME@@ Control Center</h1>
       <div class="sub" id="envMeta">Scanning workspace...</div>
       <div class="sub"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
     </div>
@@ -230,7 +233,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
   <div class="grid">
     <div class="card">
       <div class="card-hdr">
-        <strong style="color:#22c55e;font-size:15px;">1. FDIP Simulator Host</strong>
+        <strong style="color:#22c55e;font-size:15px;">1. @@PRODUCT_NAME@@ Simulator Host</strong>
         <span id="hostPill" class="pill">OFFLINE</span>
       </div>
       <div class="desc">Full multi-viewport adaptive packing workspace with all active plugins, results graphs, and slow-motion replay.</div>
@@ -468,7 +471,7 @@ async function refreshStatus() {
     const res = await fetch("/api/status");
     const st = await res.json();
     document.getElementById("envMeta").textContent =
-      `FDIP v${st.version} | Python ${st.python} | Host Plugins: ${st.host_plugins} | Sandbox Modules: ${st.sandbox_plugins} | Path: ${st.base_dir}`;
+      `@@PRODUCT_NAME@@ v${st.version} | Python ${st.python} | Host Plugins: ${st.host_plugins} | Sandbox Modules: ${st.sandbox_plugins} | Path: ${st.base_dir}`;
 
     const hPill = document.getElementById("hostPill");
     if (st.procs.host.running) {
@@ -645,7 +648,7 @@ def run_headless_sweep(params):
 # --- About dialog (license notice, source link, credits) --------------------------------------
 # Shown from a small link in every FDIP web page. Deployers who run a modified version for others
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
-SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/FDIP-Engine")
+SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
 ABOUT_JS = r"""
 (function () {
@@ -686,7 +689,7 @@ ABOUT_JS = r"""
     const card = add(wrap, "div", "background:#1e293b;border:1px solid #475569;border-radius:10px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f8fafc;font:13px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;");
     const head = add(card, "div", "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;");
     const titles = add(head, "div");
-    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About FDIP Engine");
+    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About " + (cfg.product || "PlayCED - An FDIP Engine"));
     add(titles, "div", "color:#94a3b8;", cfg.app + " \u00b7 version " + cfg.version + (build ? " \u00b7 build " + build : ""));
     const x = add(head, "button", "", "Close"); x.onclick = close;
     add(card, "div", "color:#cbd5e1;", "A zero-dependency, plugin-based engine for formula-driven layouts and packing (\u03c4 = 2\u03c0).");
@@ -736,7 +739,8 @@ ABOUT_JS = r"""
 
 
 def inject_about(page, app_name):
-    cfg = json.dumps({"app": app_name, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
+    page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
     block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
     return page.replace("</body>", block + "</body>", 1)
 
@@ -778,7 +782,7 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         if path == "/api/status":
             return self._send_json(get_workspace_status())
         if path in ("/", "/index.html"):
-            return self._send_bytes(200, inject_about(LAUNCHER_HTML, "FDIP Control Center").encode("utf-8"), "text/html; charset=utf-8")
+            return self._send_bytes(200, inject_about(LAUNCHER_HTML, PRODUCT_NAME + " Control Center").encode("utf-8"), "text/html; charset=utf-8")
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
     def do_POST(self):
@@ -805,12 +809,12 @@ def main():
     with socketserver.TCPServer(("127.0.0.1", 0), LauncherHandler) as httpd:
         port = httpd.server_address[1]
         url = f"http://127.0.0.1:{port}"
-        print(f"FDIP Control Center v{VERSION} running at {url}")
+        print(f"{PRODUCT_NAME} Control Center v{VERSION} running at {url}")
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\nShutting down FDIP Control Center.")
+            print(f"\nShutting down {PRODUCT_NAME} Control Center.")
             for k in ("host", "sandbox"):
                 stop_managed_app(k)
 

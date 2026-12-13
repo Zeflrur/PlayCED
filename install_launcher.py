@@ -13,8 +13,8 @@ def install_linux_steamos():
     desktop_content = f"""[Desktop Entry]
 Version=1.0
 Type=Application
-Name=FDIP Control Center
-Comment=Launch FDIP Simulator Host, Module Sandbox, Bundler & Headless Solver
+Name=PlayCED Control Center
+Comment=Launch PlayCED Simulator Host, Module Sandbox, Bundler & Headless Solver
 Exec="{PYTHON_EXE}" "{LAUNCHER_SCRIPT}"
 Path={BASE_DIR}
 Icon=applications-science

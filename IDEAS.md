@@ -1,4 +1,4 @@
-# FDIP Engine - Ideas Backlog
+# PlayCED - An FDIP Engine: Ideas Backlog
 
 **Author & Maintainer:** Zeflrur. Brainstormed 2026-11-29 with Claude (Anthropic) as a development aid.
 

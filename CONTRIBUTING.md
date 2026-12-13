@@ -24,4 +24,4 @@ Assisted-by: Claude (Anthropic)
 (`Assisted-by:` credits a tool without presenting it as a co-author or owner.)
 
 ## Regenerating the README images
-Developer-only (FDIP itself stays zero-dependency): `pip install playwright pillow`, `python3 -m playwright install chromium`, then `python3 tools/make_screenshots.py`. Commit the updated `docs/images/` when the interface changes noticeably.
+Developer-only (PlayCED itself stays zero-dependency): `pip install playwright pillow`, `python3 -m playwright install chromium`, then `python3 tools/make_screenshots.py`. Commit the updated `docs/images/` when the interface changes noticeably.

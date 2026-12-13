@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-FDIP Modular Host & Live Software Updater (fdip_host.py)
+PlayCED - An FDIP Engine: Modular Host & Live Software Updater (fdip_host.py)
 --------------------------------------------------------
 Zero-dependency Python 3 host that runs the core FDIP Multi-Viewport Simulator
 and dynamically loads modular plugins from a local `./plugins/` folder (or via
@@ -22,7 +22,10 @@ from urllib.parse import urlparse
 
 PLUGIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.3.1"
+VERSION = "0.3.2"
+PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
+PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
+PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 SAFE_MODE = bool(os.environ.get("FDIP_SAFE_MODE"))
 
 # --- Local-only request guard -------------------------------------------------
@@ -57,7 +60,7 @@ HTML_APP = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FDIP Modular Host &amp; Software Updater (tau = 2pi)</title>
+<title>@@PRODUCT_FULL@@: Modular Host &amp; Software Updater (tau = 2pi)</title>
 <style>
   :root {
     --bg: #0f172a; --panel: #1e293b; --border: #334155;
@@ -144,7 +147,7 @@ HTML_APP = r"""<!DOCTYPE html>
 
 <div id="sidebar">
   <div>
-    <h1>FDIP Modular Host</h1>
+    <h1>@@PRODUCT_NAME@@ Modular Host</h1>
     <div class="hint">Core Engine + Live Plugin Updater (&tau; = 2&pi;)</div>
     <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
   </div>
@@ -322,7 +325,7 @@ HTML_APP = r"""<!DOCTYPE html>
 <div id="updaterModal" class="modal-backdrop">
   <div class="modal">
     <div class="row">
-      <h2 style="margin:0; font-size:15px; color:var(--amber);">FDIP Modular Software Updater &amp; Feature Drop-In</h2>
+      <h2 style="margin:0; font-size:15px; color:var(--amber);">@@PRODUCT_NAME@@ Modular Software Updater &amp; Feature Drop-In</h2>
       <button id="closeUpdaterBtn">Close</button>
     </div>
     <div class="hint">
@@ -1139,7 +1142,7 @@ fetchAndLoadPlugins();
 # --- About dialog (license notice, source link, credits) --------------------------------------
 # Shown from a small link in every FDIP web page. Deployers who run a modified version for others
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
-SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/FDIP-Engine")
+SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
 ABOUT_JS = r"""
 (function () {
@@ -1180,7 +1183,7 @@ ABOUT_JS = r"""
     const card = add(wrap, "div", "background:#1e293b;border:1px solid #475569;border-radius:10px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f8fafc;font:13px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;");
     const head = add(card, "div", "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;");
     const titles = add(head, "div");
-    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About FDIP Engine");
+    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About " + (cfg.product || "PlayCED - An FDIP Engine"));
     add(titles, "div", "color:#94a3b8;", cfg.app + " \u00b7 version " + cfg.version + (build ? " \u00b7 build " + build : ""));
     const x = add(head, "button", "", "Close"); x.onclick = close;
     add(card, "div", "color:#cbd5e1;", "A zero-dependency, plugin-based engine for formula-driven layouts and packing (\u03c4 = 2\u03c0).");
@@ -1230,7 +1233,8 @@ ABOUT_JS = r"""
 
 
 def inject_about(page, app_name):
-    cfg = json.dumps({"app": app_name, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
+    page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
     block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
     return page.replace("</body>", block + "</body>", 1)
 
@@ -1294,7 +1298,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                           "background:#78350f;color:#fde68a;padding:2px 12px;font:700 11px system-ui;border-radius:0 0 6px 6px;';"
                           "document.body.appendChild(b);});</script>")
                 page = page.replace("</head>", banner + "</head>", 1)
-            page = inject_about(page, "FDIP Modular Host")
+            page = inject_about(page, PRODUCT_NAME + " Modular Host")
             return self._send_bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
@@ -1336,7 +1340,7 @@ def main():
     with httpd:
         port = httpd.server_address[1]
         url = f"http://127.0.0.1:{port}"
-        print(f"FDIP Modular Host v{VERSION} running at {url}")
+        print(f"{PRODUCT_NAME} Modular Host v{VERSION} running at {url}")
         print(f"Plugin directory: {PLUGIN_DIR}")
         if SAFE_MODE:
             print("SAFE MODE: plugins are disabled.")
@@ -1345,7 +1349,7 @@ def main():
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\nShutting down FDIP Modular Host.")
+            print(f"\nShutting down {PRODUCT_NAME} Modular Host.")
 
 
 if __name__ == "__main__":

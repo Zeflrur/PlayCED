@@ -337,6 +337,19 @@ class TestDocs(unittest.TestCase):
                     continue
                 self.assertTrue(os.path.exists(os.path.join(ROOT, target)), f"{name} links to a missing path: {target}")
 
+    def test_product_names_agree(self):
+        """PRODUCT_NAME / PRODUCT_DESCRIPTOR are defined once per server and must be identical in all three."""
+        import re
+        seen = {}
+        for name in ("fdip_host.py", "fdip_sandbox.py", "fdip_launcher.py"):
+            src = read_text(os.path.join(ROOT, name))
+            pn = re.search(r'^PRODUCT_NAME = "([^"]+)"', src, re.M)
+            pd = re.search(r'^PRODUCT_DESCRIPTOR = "([^"]+)"', src, re.M)
+            self.assertTrue(pn and pd, name + " must define PRODUCT_NAME and PRODUCT_DESCRIPTOR")
+            seen[name] = (pn.group(1), pd.group(1))
+        self.assertEqual(len(set(seen.values())), 1, seen)
+        self.assertEqual(list(seen.values())[0], ("PlayCED", "An FDIP Engine"))
+
     def test_versions_agree(self):
         import re
         versions = {fn: re.search(r'^VERSION = "([^"]+)"', read_text(os.path.join(ROOT, fn)), re.M).group(1)
@@ -376,7 +389,7 @@ class TestAbout(unittest.TestCase):
         self._procs.append(proc)
         return re.search(r"http://127\.0\.0\.1:\d+", proc.stdout.readline()).group(0)
 
-    def check_about(self, script, extra_env=None, expect_source="https://github.com/Zeflrur/FDIP-Engine"):
+    def check_about(self, script, extra_env=None, expect_source="https://github.com/Zeflrur/PlayCED"):
         url = self.serve(script, extra_env)
         pg = self._browser.new_page(viewport={"width": 1280, "height": 800})
         errors = []

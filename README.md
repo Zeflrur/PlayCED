@@ -134,7 +134,7 @@ Paste your plugin into the Sandbox to validate it, then use **Push to FDIP Host*
 
 ## About dialog and source code
 
-Every FDIP page has an **About** link (license notice, no-warranty statement, link to the source code, credits, and a *Copy version info* button that copies only versions, browser and plugin names). If you run a modified copy for other people, the AGPL asks you to offer them your source: point the dialog at it with `FDIP_SOURCE_URL=https://example.org/your-fork python3 fdip_host.py`.
+Every PlayCED page has an **About** link (license notice, no-warranty statement, link to the source code, credits, and a *Copy version info* button that copies only versions, browser and plugin names). If you run a modified copy for other people, the AGPL asks you to offer them your source: point the dialog at it with `FDIP_SOURCE_URL=https://example.org/your-fork python3 fdip_host.py`.
 
 ## Known issues
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.2 - 2026-12-06
+
+### Changed
+- **Product name: the apps now present as PlayCED.** Page titles, headers, the About dialog (now "About PlayCED - An FDIP Engine"), the terminal start-up line and the desktop shortcut use the new name. The full form is **PlayCED - An FDIP Engine** (`PRODUCT_NAME` and `PRODUCT_DESCRIPTOR`, defined once in each of the three servers and checked by a test). Technical names are unchanged: the `FDIP` object plugins receive, `FDIP_*` environment variables, `fdip_*.py` file names and the `#fdip...` element ids.
+- The default source link in the About dialog is now `https://github.com/Zeflrur/PlayCED` (override with `FDIP_SOURCE_URL` as before).
+
+### Added
+- **Golden record of the 0.3.1 engine** for the upcoming kernel rewrite: `tools/golden_harness.py` (runs a whole sweep deterministically in headless Chromium), `tools/record_golden.py`, `tests/fixtures/golden_0_3_1.json` (310 KB) and `tests/test_kernel_golden.py`. These need the developer tools `playwright` and Chromium and are skipped without them.
+- Test that `PRODUCT_NAME` and `PRODUCT_DESCRIPTOR` agree in the host, sandbox and launcher.
+
+### Removed
+- A stray test file with a broken name (`tests/test#U2044__init__.py`) and a duplicate copy of the contracts at the repository root (the document lives in `docs/KERNEL_CONTRACTS.md`).
+
 ## 0.3.1 - 2026-11-30
 
 ### Added
