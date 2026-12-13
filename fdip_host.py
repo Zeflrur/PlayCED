@@ -1738,6 +1738,180 @@ window.FDIP.kernel = (function () {
   }
   const tick = () => new Promise(r => (typeof setTimeout === "function" ? setTimeout(r, 0) : r()));
 
+  // K4.5 Stage 1: Unsigned BuildIdentity & manifestHash
+  function computeManifestHash(manifest) {
+    if (!isPlain(manifest)) return null;
+    const unsigned = Object.assign({}, manifest);
+    delete unsigned.signature;
+    return hashCanonical(unsigned);
+  }
+
+  function computeBuildIdentity(manifest, branding) {
+    const hasManifest = isPlain(manifest);
+    const manifestHash = hasManifest ? computeManifestHash(manifest) : null;
+    const hasValidBranding = isPlain(branding) && typeof branding.name === "string" && branding.name.trim().length > 0;
+    let badgeState = "developer-build";
+    let originKind = "official-dev";
+    if (hasManifest) {
+      badgeState = "unverified-build";
+      originKind = "custom";
+    } else if (hasValidBranding) {
+      badgeState = "custom-build";
+      originKind = "custom";
+    }
+    const buildMeta = (hasManifest && isPlain(manifest.build)) ? manifest.build : {};
+    const catMeta = (hasManifest && isPlain(manifest.catalog)) ? manifest.catalog : {};
+    return {
+      schemaVersion: 1,
+      origin: {
+        kind: originKind,
+        source: typeof buildMeta.source === "string" ? buildMeta.source : (hasValidBranding && typeof branding.sourceUrl === "string" ? branding.sourceUrl : null),
+        commit: typeof buildMeta.commit === "string" ? buildMeta.commit : null
+      },
+      manifestHash: manifestHash,
+      catalog: { id: typeof catMeta.id === "string" ? catMeta.id : null, trust: "none" },
+      modified: false,
+      badgeState: badgeState
+    };
+  }
+
+  function getBuildIdentity() {
+    const gObj = typeof window !== "undefined" ? window : globalThis;
+    const manifest = (gObj && isPlain(gObj.FDIP_MANIFEST)) ? gObj.FDIP_MANIFEST : null;
+    const branding = (gObj && isPlain(gObj.FDIP_BRANDING)) ? gObj.FDIP_BRANDING : null;
+    return computeBuildIdentity(manifest, branding);
+  }
+
+  // K2.1 Distilled Solution Blueprint (schemaVersion: 1)
+  let lastBlueprint = null;
+
+  function buildBlueprint(params) {
+    const g = params.geometry;
+    const mode = params.solverMode;
+    const cfg = params.config || {};
+    const snap = params.stackSnapshot || { seed: Array.of(), propose: Array.of(), adjust: Array.of(), validate: Array.of(), finalize: Array.of() };
+    const attempts = params.attempts || Array.of();
+    const winnerInfo = params.winner || null;
+    const status = params.status || "complete";
+    const engineVersion = (typeof VERSION !== "undefined") ? VERSION : "0.4.0";
+
+    const geomHash = hashCanonical({ id: g.id, apiVersion: g.apiVersion, dim: g.dim, shapes: g.shapes });
+    const modeHash = hashCanonical({ id: mode.id, apiVersion: mode.apiVersion, free: mode.free, parallelism: mode.parallelism });
+
+    const constraintStack = Array.of();
+    for (const role of STAGE_NAMES) {
+      const list = snap[role] || Array.of();
+      for (let i = 0; i < list.length; i++) {
+        const entry = list.at(i);
+        constraintStack.push({
+          role: role,
+          id: entry.id,
+          version: (entry.meta && entry.meta.version) || "1.0.0",
+          apiVersion: entry.apiVersion || KERNEL_API,
+          codeHash: sha256(String(entry.handler)),
+          order: entry.order,
+          scope: role === "adjust" ? (entry.scope || "step") : null,
+          params: isPlainJson(entry.meta && entry.meta.params) ? jsonClone(entry.meta.params) : {}
+        });
+      }
+    }
+
+    const legacyCfg = isPlain(cfg.legacy) ? cfg.legacy : {};
+    const seedExpression = {
+      formulaId: typeof cfg.formulaId === "string" ? cfg.formulaId : "custom",
+      language: typeof cfg.seedLanguage === "string" ? cfg.seedLanguage : "js-legacy",
+      form: typeof cfg.seedForm === "string" ? cfg.seedForm : "polar2",
+      terms: Array.of(
+        { name: "r", source: typeof legacyCfg.rExpr === "string" ? legacyCfg.rExpr : "" },
+        { name: "theta", source: typeof legacyCfg.tExpr === "string" ? legacyCfg.tExpr : "" }
+      ),
+      vars: { r0: isNum(legacyCfg.r0) ? legacyCfg.r0 : null, R: isNum(legacyCfg.R) ? legacyCfg.R : null, r_step: isNum(legacyCfg.rStep) ? legacyCfg.rStep : null }
+    };
+
+    const recipeObj = {
+      space: { dim: g.dim, axes: jsonClone(g.axes) },
+      geometry: { id: g.id, apiVersion: g.apiVersion, codeHash: geomHash, params: isPlainJson(cfg.geometryParams) ? jsonClone(cfg.geometryParams) : {} },
+      container: params.container ? jsonClone(params.container) : null,
+      config: {
+        seed: (cfg.seed | 0),
+        tolerance: isNum(cfg.tolerance) ? cfg.tolerance : 0,
+        count: isInt(cfg.targetN) ? cfg.targetN : null,
+        unitDefaults: isPlainJson(cfg.unitDefaults) ? jsonClone(cfg.unitDefaults) : { shape: Object.keys(g.shapes).at(0) || "disk", params: isNum(legacyCfg.r0) ? { r: legacyCfg.r0 } : {} },
+        solveMode: { id: mode.id, apiVersion: mode.apiVersion, codeHash: modeHash, params: isPlainJson(cfg.solveModeParams) ? jsonClone(cfg.solveModeParams) : {} },
+        settle: { mode: (cfg.settle && cfg.settle.mode === "energy") ? "energy" : "sequential" },
+        limits: Object.assign({}, DEFAULT_LIMITS, isPlain(params.limits) ? params.limits : {})
+      },
+      seedExpression: seedExpression,
+      constraintStack: constraintStack
+    };
+    if (isPlain(cfg.executor)) recipeObj.config.executor = jsonClone(cfg.executor);
+
+    const winAttempt = winnerInfo && winnerInfo.winnerId != null
+      ? (attempts.find(a => a.index === winnerInfo.winnerId) || attempts.at(0) || null)
+      : (attempts.at(0) || null);
+    const winRank = (winnerInfo && Array.isArray(winnerInfo.ranking) && winAttempt)
+      ? winnerInfo.ranking.find(r => r.attemptId === winAttempt.index)
+      : null;
+
+    const attemptSummaries = attempts.map(a => ({
+      index: a.index, label: a.label, spec: jsonClone(a.spec), status: a.status,
+      placed: a.placed, skipped: a.skipped, metrics: jsonClone(a.metrics), unitsHash: a.unitsHash
+    }));
+
+    const finalUnits = winAttempt ? winAttempt.units.map(u => ({ id: u.id, coords: Array.from(u.coords), orientation: u.orientation ? Array.from(u.orientation) : null, shape: u.shape, params: Object.assign({}, u.params) })) : Array.of();
+    const unitMeta = winAttempt ? winAttempt.unitMeta.map(m => Object.assign({}, m, { anchor: m.anchor ? Array.from(m.anchor) : null, moved: Object.assign({}, m.moved) })) : Array.of();
+    const freeMeasure = (winAttempt && winAttempt.spec && winAttempt.spec.container) ? g.containers[winAttempt.spec.container.kind].freeMeasure(winAttempt.spec.container) : null;
+
+    const resultObj = {
+      status: status,
+      attempts: attemptSummaries,
+      winner: winAttempt ? {
+        attemptIndex: winAttempt.index,
+        key: winRank ? Array.from(winRank.key) : Array.of(isNum(winAttempt.eta) ? winAttempt.eta : -Infinity),
+        container: winAttempt.spec ? jsonClone(winAttempt.spec.container) : null,
+        free: null
+      } : null,
+      finalUnits: finalUnits,
+      unitMeta: unitMeta,
+      skipped: Array.of(),
+      effectiveFit: null,
+      metrics: {
+        core: { density: winAttempt ? winAttempt.eta : null, placed: winAttempt ? winAttempt.count : 0, requested: isInt(cfg.targetN) ? cfg.targetN : null, freeMeasure: freeMeasure, rEff: winAttempt ? winAttempt.rEff : null },
+        plugins: {}
+      }
+    };
+
+    const engineHash = hashCanonical({
+      engineVersion: engineVersion, kernelApi: KERNEL_API, geometry: geomHash, solveMode: modeHash,
+      stack: constraintStack.map(s => ({ id: s.id, role: s.role, codeHash: s.codeHash }))
+    });
+    const recipeHash = hashCanonical(recipeObj);
+    const resultHash = hashCanonical(resultObj);
+    const buildId = getBuildIdentity();
+
+    const bp = Object.assign(
+      {
+        schemaVersion: 1,
+        kind: "fdip.blueprint",
+        stamp: {
+          engineVersion: engineVersion, kernelApi: KERNEL_API, createdAt: new Date().toISOString(),
+          tool: typeof window !== "undefined" ? "host" : "cli",
+          build: { badgeState: buildId.badgeState, manifestHash: buildId.manifestHash, originKind: buildId.origin.kind, catalogId: buildId.catalog.id, commit: buildId.origin.commit }
+        }
+      },
+      recipeObj,
+      resultObj,
+      {
+        hashes: { engine: engineHash, recipe: recipeHash, result: resultHash, eventLog: null },
+        eventLog: { embedded: false, count: 0, level: "minimal", complete: false },
+        diagnostics: { timingMs: isNum(params.timingMs) ? params.timingMs : 0, warnings: Array.of() },
+        ext: {}
+      }
+    );
+    lastBlueprint = bp;
+    return bp;
+  }
+
   // runPipeline(request) -> { cancel(), progress, result: Promise }. Cooperative cancel at step boundaries.
   function runPipeline(request) {
     const req = request || {};
@@ -1764,9 +1938,24 @@ window.FDIP.kernel = (function () {
         const next = mode.adjustTarget(res, attempts, ctx);
         if (next) queue.push(...(Array.isArray(next) ? next : [next]));
       }
+      const t0 = Date.now();
       const winner = attempts.length && typeof mode.selectWinner === "function" ? mode.selectWinner(attempts, ctx) : null;
-      handle.progress = { attempt: attempts.length, status: cancelled ? "cancelled" : "complete" };
-      return { status: cancelled ? "cancelled" : "complete", attempts, winner, blueprint: null };
+      const runStatus = cancelled ? "cancelled" : "complete";
+      const resolvedStack = req.stack === "legacy" ? legacyStack(cfg.legacy || {}) : req.stack;
+      const blueprint = buildBlueprint({
+        geometry: g,
+        solverMode: mode,
+        container: first && !Array.isArray(first) ? first.container : (attempts.at(0) ? attempts.at(0).spec.container : null),
+        config: cfg,
+        stackSnapshot: snapshotRegistry(resolvedStack),
+        limits: req.limits,
+        attempts: attempts,
+        winner: winner,
+        status: runStatus,
+        timingMs: Date.now() - t0
+      });
+      handle.progress = { attempt: attempts.length, status: runStatus };
+      return { status: runStatus, attempts, winner, blueprint: blueprint };
     })();
     return handle;
   }
@@ -1933,6 +2122,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, buildBlueprint, getLastBlueprint: () => lastBlueprint,
     makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -1943,6 +2133,7 @@ window.FDIP.registerStage = window.FDIP.kernel.registerStage;
 window.FDIP.registerSolverMode = window.FDIP.kernel.registerSolverMode;
 window.FDIP.runPipeline = window.FDIP.kernel.runPipeline;
 window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
+  get: () => window.FDIP.kernel.getLastBlueprint(),
   canonicalize: window.FDIP.kernel.canonicalJson,
   hash: window.FDIP.kernel.hashCanonical,
 });
@@ -2666,10 +2857,29 @@ ABOUT_JS = r"""
 """
 
 
+def _load_optional_json(rel_path):
+    full = os.path.join(os.path.dirname(os.path.abspath(__file__)), rel_path)
+    if not os.path.isfile(full):
+        return None
+    try:
+        with open(full, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
 def inject_about(page, app_name):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
     cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
-    block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
+    manifest_obj = _load_optional_json("MANIFEST.json")
+    branding_obj = _load_optional_json("branding.json")
+    extra_globals = ""
+    if manifest_obj is not None:
+        extra_globals += "window.FDIP_MANIFEST = " + json.dumps(manifest_obj).replace("</", "<\\/") + ";"
+    if branding_obj is not None:
+        extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
+    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + ABOUT_JS + "</script>\n"
     return page.replace("</body>", block + "</body>", 1)
 
 

@@ -241,7 +241,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         RunState: function () {},
         GridIndex: function () {},
         computeEta: () => 0,
-        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64),
+        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), buildBlueprint: () => null, getLastBlueprint: () => null,
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
         containerFor: (shape, R, vertices) => ({ kind: shape === "circle" ? "disk" : "polygon", dim: 2, params: { R, preset: shape, vertices: vertices || null }, holes: [], inset: 0 }),
@@ -257,7 +257,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     registerStage: (s, fn, opts) => api.kernel.registerStage(s, fn, opts),
     registerSolverMode: (m) => api.kernel.registerSolverMode(m),
     runPipeline: (req) => api.kernel.runPipeline(req),
-    blueprint: { canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v) },
+    blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v) },
     registerSkeleton: (mod) => { api._captured = mod; }
   };
   return api;

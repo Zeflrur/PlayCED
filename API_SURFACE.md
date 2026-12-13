@@ -73,6 +73,11 @@
 | FDIP.kernel.sha256 | Yes | Yes |
 | FDIP.kernel.hashCanonical | Yes | Yes |
 | FDIP.kernel.makeRng | Yes | Yes |
+| FDIP.kernel.computeManifestHash | Yes | Yes |
+| FDIP.kernel.computeBuildIdentity | Yes | Yes |
+| FDIP.kernel.getBuildIdentity | Yes | Yes |
+| FDIP.kernel.buildBlueprint | Yes | Yes |
+| FDIP.kernel.getLastBlueprint | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |
 | FDIP.kernel.containerFor | Yes | Yes |
 | FDIP.kernel.legacyUnitToUnit | Yes | Yes |
