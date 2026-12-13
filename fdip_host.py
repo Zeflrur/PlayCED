@@ -1850,6 +1850,134 @@ window.FDIP.registerSolverMode = window.FDIP.kernel.registerSolverMode;
 window.FDIP.runPipeline = window.FDIP.kernel.runPipeline;
 // ==== KERNEL v0.4 END ====
 
+// --- Kernel v2 Page Adapter (reads DOM controls; keeps kernel pure) --------
+function collectLegacyConfig(jitter) {
+  const hw = HARDWARE[document.getElementById("hardwarePreset").value];
+  const r0 = parseFloat(document.getElementById("innerRNum").value) || 16;
+  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
+  const targetN = parseInt(document.getElementById("targetNNum").value) || 55;
+  const overlapUnits = getAllowedOverlapUnits(r0);
+  const mode = document.getElementById("placementMode").value;
+  const bounded = document.getElementById("enforceBoundaryCheck").checked;
+  const shape = document.getElementById("shapeSelect").value;
+  const rStep = Math.max(0.5, (2 * r0) - overlapUnits);
+  const verts = shape === "circle" ? null : getContainerVertices(shape, R);
+  const container = bounded ? window.FDIP.kernel.containerFor(shape, R, verts) : null;
+
+  return {
+    hw, r0, R, targetN, overlapUnits, container,
+    kernelCfg: {
+      tolerance: -overlapUnits,
+      fillerTolerance: -(overlapUnits * 0.15),
+      targetN,
+      maxSteps: hw.maxSteps,
+      validateSettle: false,
+      legacy: {
+        R, r0, mode, bounded,
+        topSeedCheck: document.getElementById("topSeedCheck").checked,
+        stepDown: document.getElementById("stepDownCheck").checked,
+        rExpr: document.getElementById("rExprInput").value,
+        tExpr: document.getElementById("thetaExprInput").value,
+        rStep, offset: 0, breach: 1.45
+      }
+    }
+  };
+}
+
+function syncKernelUnitsMirror(sess) {
+  const kUnits = sess._runner.units();
+  const kMetas = sess._runner.metas();
+  const g = sess._runner.geometry;
+  const out = new Array(kUnits.length);
+  for (let i = 0; i < kUnits.length; i++) {
+    const u = kUnits[i];
+    const m = kMetas[i] || {};
+    const item = {
+      x: u.coords[0],
+      y: u.coords[1],
+      r: u.params.r,
+      gen: m.gen || 0,
+      step: m.n != null ? m.n : 0
+    };
+    if (item.gen === 0 && item.step > 0 && m.formula) {
+      item.rad = m.formula.rad;
+      item.ang = m.formula.ang;
+    }
+    out[i] = item;
+  }
+  sess.units = out;
+  sess.stepK = sess._runner.n();
+  const rEff = sess._runner.rEff();
+  sess.rEff = rEff != null ? rEff : sess.r0;
+  const eta = window.FDIP.kernel.computeEta(g, kUnits, sess._runner.container);
+  sess.eta = eta != null ? eta : 0;
+}
+
+function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
+  const snap = collectLegacyConfig(0);
+  const cfg = Object.assign({}, snap.kernelCfg, {
+    legacy: Object.assign({}, snap.kernelCfg.legacy, { offset: offsetVal })
+  });
+  const runner = window.FDIP.kernel.createAttemptRunner({
+    geometry: "default_circle_geometry",
+    container: snap.container,
+    config: cfg,
+    stack: "legacy",
+    attemptIndex: attemptIdx
+  });
+  runner.seed();
+  const sess = {
+    id: attemptIdx,
+    offset: offsetVal,
+    r0,
+    units: new Array(),
+    stepK: 1,
+    done: false,
+    eta: 0,
+    rEff: r0,
+    status: "testing",
+    outcome: "Running...",
+    rExpr: cfg.legacy.rExpr,
+    thetaExpr: cfg.legacy.tExpr,
+    _runner: runner,
+    _targetN: snap.targetN,
+    _maxSteps: snap.hw.maxSteps
+  };
+  syncKernelUnitsMirror(sess);
+  return sess;
+}
+
+function kernelAdvanceSession(sess, batchSize) {
+  const runner = sess._runner;
+  for (let b = 0; b < batchSize; b++) {
+    if (runner.count() >= sess._targetN || runner.n() > sess._maxSteps) {
+      sess.done = true;
+      sess.outcome = runner.count() >= sess._targetN ? "Target Reached" : "Step Cap Reached";
+      runner.finish();
+      syncKernelUnitsMirror(sess);
+      return { halted: false, completed: true };
+    }
+    const res = runner.step();
+    if (res.outcome === "halt") {
+      return { halted: true, message: res.message || "Formula Error" };
+    }
+    if (res.outcome === "terminal") {
+      sess.done = true;
+      sess.outcome = res.message || "Outer Boundary Breach";
+      syncKernelUnitsMirror(sess);
+      return { halted: false, completed: true };
+    }
+  }
+  syncKernelUnitsMirror(sess);
+  return { halted: false, completed: false };
+}
+
+function kernelFinalizeLeader() {
+  if (sessions.length > 0 && sessions.at(0)._runner) {
+    syncKernelUnitsMirror(sessions.at(0));
+  }
+}
+
 function createAttemptSession(attemptIdx, offsetVal, r0) {
   let seed = [0, 0];
   const bounded = document.getElementById("enforceBoundaryCheck").checked;
@@ -2145,9 +2273,11 @@ function stepSweep() {
   const activeCount = sessions.filter(s => !s.done).length;
   if (activeCount < maxConcurrent && nextAttemptIdx <= totalAttempts) {
     const toSpawn = Math.min(maxConcurrent - activeCount, totalAttempts - nextAttemptIdx + 1);
+    const useV2 = window.FDIP.kernel.getEngine() === "v2";
     for (let i = 0; i < toSpawn; i++) {
       const idx = nextAttemptIdx++;
-      sessions.push(createAttemptSession(idx, (idx - 1) * jitter, r0));
+      const off = (idx - 1) * jitter;
+      sessions.push(useV2 ? createAttemptSessionKernel(idx, off, r0) : createAttemptSession(idx, off, r0));
     }
   }
 
@@ -2155,6 +2285,7 @@ function stepSweep() {
   if (activeSessions.length === 0 && nextAttemptIdx > totalAttempts) {
     running = false;
     updateLeaderPromotion();
+    kernelFinalizeLeader();
     renderAllViewports();
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
@@ -2169,6 +2300,22 @@ function stepSweep() {
   }
 
   for (const sess of activeSessions) {
+    if (sess._runner) {
+      const adv = kernelAdvanceSession(sess, hw.batchSize);
+      if (adv.halted) {
+        running = false;
+        document.getElementById("statusBanner").textContent = "Auto-Halted: Formula Error - " + adv.message;
+        return;
+      }
+      if (adv.completed) {
+        checkpoints.unshift({
+          attempt: sess.id, offset: Number(sess.offset.toFixed(4)), placed: sess.units.length,
+          r_eff: Number(sess.rEff.toFixed(2)), efficiency_pct: Number((sess.eta * 100).toFixed(2)), outcome: sess.outcome
+        });
+        document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
+      }
+      continue;
+    }
     for (let b = 0; b < hw.batchSize; b++) {
       if (sess.units.length >= targetN || sess.stepK > hw.maxSteps) {
         sess.done = true;
@@ -2288,6 +2435,36 @@ document.getElementById("installPluginBtn").addEventListener("click", async () =
     document.getElementById("updaterStatus").textContent = "Error: " + out.error;
   }
 });
+
+function updateEngineBadge() {
+  const isV2 = window.FDIP.kernel.getEngine() === "v2";
+  const baseTitle = document.title.replace(/ [KERNEL v2]$/, "");
+  document.title = isV2 ? baseTitle + " [KERNEL v2]" : baseTitle;
+  const h1 = document.querySelector("#sidebar h1");
+  if (h1) {
+    let badge = document.getElementById("kernelEngineBadge");
+    if (isV2 && !badge) {
+      badge = document.createElement("span");
+      badge.id = "kernelEngineBadge";
+      badge.textContent = "KERNEL v2";
+      badge.style.cssText = "margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:#0284c7;color:#f8fafc;vertical-align:middle;";
+      h1.appendChild(badge);
+    } else if (!isV2 && badge) {
+      badge.remove();
+    }
+  }
+}
+
+const _origSetEngine = window.FDIP.kernel.setEngine;
+window.FDIP.kernel.setEngine = function (v) {
+  const res = _origSetEngine(v);
+  updateEngineBadge();
+  return res;
+};
+
+if (new URLSearchParams(window.location.search).get("engine") === "v2") {
+  window.FDIP.kernel.setEngine("v2");
+}
 
 syncOverlapLimits();
 buildIdleViewports();
