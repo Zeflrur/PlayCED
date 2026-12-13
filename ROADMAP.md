@@ -1,6 +1,6 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.4.0 Phase K1 microkernel released; v0.4.5 Phase K2 next). License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.4.5 Phase K2 + K4.5 stage 1 released; v0.5.0 Phase K3 next). License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
@@ -43,7 +43,7 @@ Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches 
 | Rename to PlayCED, version 0.3.2 -> 0.4.0 | **Done** | tests, About dialog |
 | `TRADEMARK.md` (L.3) | **Written**; a lawyer's read is still advised | `TRADEMARK.md` |
 | Phase K1 (K1.1-K1.9): v0.4.0 microkernel, `default_circle_geometry`, `Overlay`, `InlineExecutor`, `PackBuffer`, `?engine=v2`, Sandbox mock, `API_SURFACE.md`, JSON Schemas, conformance vectors, alien tests | **Done (0.4.0)** | `fdip_host.py`, `fdip_sandbox.py`, `API_SURFACE.md`, `docs/schemas/`, `tests/test_kernel_*.py` (47 tests green) |
-| Phase K2 (K2.1-K2.5) + K4.5 stage 1 (v0.4.5): Distilled Solution Blueprint, effective-fit analyzer, event log, QUBO/energy terms, unsigned `BuildIdentity` | **Next up** | `docs/KERNEL_CONTRACTS.md` |
+| Phase K2 (K2.1-K2.5) + K4.5 stage 1 (v0.4.5): Distilled Solution Blueprint, effective-fit analyzer, event log, QUBO/energy terms, unsigned `BuildIdentity` | **Done (0.4.5)** | `fdip_host.py`, `tests/test_blueprint_crypto.py`, `tests/test_kernel_blueprint.py`, `tests/test_kernel_qubo.py` |
 | Phases K3 to K10, Tiers 2 to 6, the v1.0.0 gate | Not started | |
 
 Two findings from the golden record changed the contracts: exact efficiency ties between attempts are structural (so the winner rule is tested explicitly), and the ops-per-patch cap needed a higher floor.

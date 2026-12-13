@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.5 - 2026-12-13
+
+### Added
+- **Distilled Solution Blueprint (`schemaVersion: 1`)** (`K2.1`) with RFC 8785 JSON Canonicalization (`canonicalJson`), bundled pure-JS SHA-256 (`sha256`, `hashCanonical`), flat recipe/result keys, and unhashed `stamp`.
+- **Unsigned `BuildIdentity` & `manifestHash`** (`K4.5 stage 1`) with automatic `developer-build` / `unverified-build` / `custom-build` detection.
+- **Post-settlement effective-fit analyzer** (`K2.2`, `analyzeEffectiveFit` / `FDIP.blueprint.analyzeFit`) across `polar2`, `spherical3`, `hyper`, `cartesian`, and `custom` forms with wrapped angular deltas and per-stage `UnitMeta.moved` tracking.
+- **Deterministic event log & Blueprint verification** (`K2.4`, `foldEventLog` / `verifyBlueprint` / `FDIP.blueprint.verify`) supporting both `fold` and `recompute` verification modes.
+- **Unified constraint energy & QUBO adapter** (`K2.3` / `K2.5`, `registerConstraintTerm`, `energy_settle`, `compileQUBO`, `decodeQUBO`, `scoreQuboSamples`) with finite-difference gradient verification.
+
 ## 0.4.0 - 2026-12-13
 
 ### Added
