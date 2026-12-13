@@ -235,6 +235,39 @@
         session.eta = hullArea > 0 ? Math.min(0.999, areaSum / hullArea) : session.eta;
       }
 
+            if (typeof api.registerConstraintTerm === "function") {
+        api.registerConstraintTerm({
+          id: "tc_inward_gravity", apiVersion: 1, kind: "soft", weight: 1,
+          unitEnergy(u) {
+            if (!(state.clumpStrength > 0)) return 0;
+            const c = u.coords;
+            return 0.5 * state.clumpStrength * (c.at(0) * c.at(0) + c.at(1) * c.at(1));
+          },
+          unitGradient(u) {
+            if (!(state.clumpStrength > 0)) return Array.of(0, 0);
+            const c = u.coords;
+            return Array.of(state.clumpStrength * c.at(0), state.clumpStrength * c.at(1));
+          }
+        });
+      }
+      if (typeof api.registerStage === "function") {
+        api.registerStage("adjust", function(view) {
+          const ops = Array.of();
+          if (!view.candidate && view.count >= 2 && (state.clumpStrength > 0 || Math.abs(state.tolerance) >= 1e-6)) {
+            const ids = view.recent(view.count).reverse();
+            const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r }; });
+            const sess = { units: sim };
+            compactSession(sess);
+            for (let i = 0; i < sim.length; i++) {
+              const orig = view.unit(sim.at(i).id);
+              if (orig.coords.at(0) !== sim.at(i).x || orig.coords.at(1) !== sim.at(i).y) {
+                ops.push({ op: "update", id: sim.at(i).id, set: { coords: Array.of(sim.at(i).x, sim.at(i).y) } });
+              }
+            }
+          }
+          return { schemaVersion: 1, ops };
+        }, { id: "tc_clump_settle", scope: "settle", order: 70 });
+      }
       api.onSweepComplete((winner, allSessions) => {
         (allSessions || []).forEach(compactSession);
       });

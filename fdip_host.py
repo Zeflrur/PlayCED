@@ -159,6 +159,14 @@ HTML_APP = r"""<!DOCTYPE html>
       <input type="number" id="viewportCountNum" value="1" min="1" max="16" step="1" />
     </div>
     <div class="row">
+      <label>Solve Mode</label>
+      <select id="solveModeSelect">
+        <option value="manual" selected>Manual (Fixed R, r0, N)</option>
+        <option value="fill">Fill Container (Max Units)</option>
+        <option value="fit">Fit Units (Smallest Container)</option>
+      </select>
+    </div>
+    <div class="row">
       <label>Execution Mode</label>
       <select id="execModeSelect">
         <option value="sequential">Sequential (One After Another)</option>
@@ -399,6 +407,7 @@ window.FDIP = {
     targetN: parseInt(document.getElementById("targetNNum").value) || 55,
     bounded: document.getElementById("enforceBoundaryCheck").checked,
     shape: document.getElementById("shapeSelect").value,
+    solveMode: (document.getElementById("solveModeSelect") || {}).value || "manual",
     rExpr: document.getElementById("rExprInput").value,
     thetaExpr: document.getElementById("thetaExprInput").value,
     customPolygon
@@ -3312,7 +3321,7 @@ window.FDIP.kernel = (function () {
   // ------------------------------------------------------------------------------------------
   // Public surface. The engine switch lets the page use this kernel for sweeps ("v2") or the 0.3.1 code ("v1").
   // ------------------------------------------------------------------------------------------
-  let engine = "v1";
+  let engine = "v2";
   const kernelApi = {
     apiVersion: KERNEL_API, limits: DEFAULT_LIMITS,
     getEngine: () => engine, setEngine: (v) => { engine = (v === "v2") ? "v2" : "v1"; return engine; },
@@ -3405,14 +3414,19 @@ function syncKernelUnitsMirror(sess) {
   sess.eta = eta != null ? eta : 0;
 }
 
-function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
+function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer, overrideScale) {
   const snap = collectLegacyConfig(0);
+  const sMode = (document.getElementById("solveModeSelect") || {}).value || "manual";
+  const sc = overrideScale || 1.0;
+  const activeC = overrideContainer !== undefined ? overrideContainer : snap.container;
   const cfg = Object.assign({}, snap.kernelCfg, {
-    legacy: Object.assign({}, snap.kernelCfg.legacy, { offset: offsetVal })
+    solveMode: sMode,
+    container: activeC,
+    legacy: Object.assign({}, snap.kernelCfg.legacy, { R: snap.R * sc, offset: offsetVal })
   });
   const runner = window.FDIP.kernel.createAttemptRunner({
     geometry: "default_circle_geometry",
-    container: snap.container,
+    container: activeC,
     config: cfg,
     stack: "legacy",
     attemptIndex: attemptIdx
@@ -3441,11 +3455,14 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
 
 function kernelAdvanceSession(sess, batchSize) {
   const runner = sess._runner;
+  const modeId = (runner.config && runner.config.solveMode) || "manual";
+  const mode = window.FDIP.kernel.getSolverMode(modeId);
   for (let b = 0; b < batchSize; b++) {
-    if (runner.count() >= sess._targetN || runner.n() > sess._maxSteps) {
+    const sc = mode.shouldContinue(runner.progress(), { config: runner.config, limits: window.FDIP.kernel.limits });
+    if (!sc.continue) {
       sess.done = true;
-      sess.outcome = runner.count() >= sess._targetN ? "Target Reached" : "Step Cap Reached";
-      runner.finish();
+      sess.outcome = sc.reason || "Complete";
+      if (!sc.terminal) runner.finish();
       syncKernelUnitsMirror(sess);
       return { halted: false, completed: true };
     }
@@ -3954,9 +3971,8 @@ window.FDIP.kernel.setEngine = function (v) {
   return res;
 };
 
-if (new URLSearchParams(window.location.search).get("engine") === "v2") {
-  window.FDIP.kernel.setEngine("v2");
-}
+const _engParam = new URLSearchParams(window.location.search).get("engine");
+window.FDIP.kernel.setEngine(_engParam === "v1" ? "v1" : "v2");
 
 syncOverlapLimits();
 buildIdleViewports();

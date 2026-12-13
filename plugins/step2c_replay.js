@@ -115,11 +115,18 @@
           const turnsTau = ang / (Math.PI * 2);
           const genTag = (activeUnit.gen || 0) === 0 ? "Primary (Gen 0)" : "Interstitial (Gen 1)";
 
+          let fitLine = "";
+          if (api.kernel && typeof api.kernel.analyzeEffectiveFit === "function" && w._runner) {
+            const fit = api.kernel.analyzeEffectiveFit({ dim: 2, units: w._runner.units(), unitMeta: w._runner.metas() });
+            const smp = fit.samples.find(s => s.n === stepN);
+            if (smp) fitLine = `<div><span style="color:#c084fc;">Effective Fit &Delta;:</span> &Delta;r = <b>${Number(smp.delta.at(0) || 0).toFixed(2)}</b>, &Delta;&theta; = <b>${Number(smp.delta.at(1) || 0).toFixed(3)} rad</b>, disp = <b>${smp.displacement.toFixed(2)}</b></div>`;
+          }
           readout.innerHTML =
             `<div><span style="color:#fbbf24;font-weight:700;">Step ${count} / ${total}</span> &bull; n = <b>${stepN}</b> &bull; offset = <b>${offVal}</b> &bull; <span style="color:#38bdf8;">${genTag}</span></div>` +
-            `<div style="margin-top:3px;"><span style="color:#86efac;">r(${stepN})</span> = <code>${rExpr}</code> &rarr; <b>${distR.toFixed(2)}</b> units</div>` +
-            `<div><span style="color:#86efac;">&theta;(${stepN})</span> = <code>${thetaExpr}</code> &rarr; <b>${ang.toFixed(3)} rad</b> (${turnsTau.toFixed(3)} &tau;)</div>` +
-            `<div><span style="color:#94a3b8;">Snapped Pos:</span> (x = <b>${activeUnit.x.toFixed(2)}</b>, y = <b>${activeUnit.y.toFixed(2)}</b>, r = <b>${activeUnit.r.toFixed(1)}</b>)</div>`;
+            `<div style="margin-top:3px;"><span style="color:#86efac;">Formula:</span> r(${stepN}) = <code>${rExpr}</code>, &theta;(${stepN}) = <code>${thetaExpr}</code></div>` +
+            `<div><span style="color:#38bdf8;">Solved Polar:</span> r = <b>${distR.toFixed(2)}</b> units, &theta; = <b>${ang.toFixed(3)} rad</b> (${turnsTau.toFixed(3)} &tau;)</div>` +
+            fitLine +
+            `<div><span style="color:#94a3b8;">Solved Coords:</span> (x = <b>${activeUnit.x.toFixed(2)}</b>, y = <b>${activeUnit.y.toFixed(2)}</b>, r = <b>${activeUnit.r.toFixed(1)}</b>)</div>`;
         }
 
         function setStep(nextCount) {
