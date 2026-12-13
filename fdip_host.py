@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 
 PLUGIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.4.5"
+VERSION = "0.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR

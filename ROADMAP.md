@@ -1,6 +1,6 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.4.5 Phase K2 + K4.5 stage 1 released; v0.5.0 Phase K3 next). License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.5.0 Phase K3 released; v0.5.5 Phase K4 next). License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 

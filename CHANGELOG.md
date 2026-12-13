@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-12-13
+
+### Added
+- **N-D Sphere Geometry & Container Primitives** (`K3.1`, `makeDefaultNdSphereGeometry` for `dim` 1..32, `default_nd_sphere_geometry`) supporting `hyperball`, `hyperbox`, `prism`, `simplex`, `mesh` / `sdf`, boolean CSG `holes` subtraction, and overflow-safe `logMeasure`.
+- **Fill & Fit Solver Modes** (`K3.2`) with container saturation stopping (`fill`) and two-phase halving/doubling + bisection container scaling (`fit`) including `EMPTY_FREE_SPACE` detection.
+- **Solve Mode UI & Replay Effective-Fit Readout** (`K3.4`, Roadmap 1.3) adding `#solveModeSelect` (`Manual`, `Fill Container`, `Fit Units`) and solved-coordinate / `analyzeEffectiveFit` deltas in slow-motion replay.
+
+### Changed
+- **Default Engine Promoted to `v2`** (`K3.3`) with `?engine=v1` preserved as an explicit legacy fallback, and `plugins/tolerance_and_clumping.js` migrated to register `tc_inward_gravity` and `tc_clump_settle` on the kernel.
+
 ## 0.4.5 - 2026-12-13
 
 ### Added

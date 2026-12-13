@@ -1,4 +1,4 @@
-# PlayCED - An FDIP Engine: Handoff (v0.4.5, Phase K2 + K4.5 stage 1 shipped 2026-12-13)
+# PlayCED - An FDIP Engine: Handoff (v0.5.0, Phase K3 shipped 2026-12-13)
 
 Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic). Plan of record: `ROADMAP.md`. Frozen schemas and contracts: `docs/KERNEL_CONTRACTS.md` (K1.8). Reasoning/ideas: `IDEAS.md`.
 
@@ -19,7 +19,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 ## Architecture
 Stdlib Python servers (127.0.0.1 only; reject foreign Host/Origin) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (`window.SANDBOX`, mock host API), launcher (starts/stops, bundler, headless sweep). Bundler bakes plugins into single-file builds (`V1.0N`, N = plugin count). Host plugin API: `getLeader/getSessions/getConfig`, `registerFormula`, `addToolbarButton`/`addCompletionAction` (replace by label), `onSweepComplete(fn,key)`, `openPluginModal`, `theoreticalMinRadius`/`theoreticalRadiusFor`, rendering: `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas`, `layoutPrefs`, plus v0.4 microkernel APIs (`window.FDIP.kernel`, `registerGeometry`, `registerStage`, `registerSolverMode`, `runPipeline`). The sandbox mock in `fdip_sandbox.py` mirrors every API addition (`test_api_surface.py` enforces zero drift).
 
-## NEXT: v0.5.0 - Phase K3 (N-D containers/geometries, Fill/Fit solver modes, plugin migration, UI switch)
+## NEXT: v0.5.5 - Phase K4 (Showcase presets: laser scrap nesting, turbine-wake arrays, 3D sintering slices, 4D corridors, N-D codebooks)
 Implement **K2.1 Distilled Solution Blueprint (`schemaVersion: 1`)** (flat keys, RFC 8785 canonical JSON + pure-JS SHA-256), **K4.5 stage 1** (unsigned `BuildIdentity` and `stamp.build`), **K2.2 Post-settlement effective-fit analyzer** (fixes replay readout 1.3), **K2.4 Deterministic event log** (`fold` and `recompute` verify modes), and **K2.5 `compileQUBO()` / K2.3 `registerConstraintTerm`** (`settle.mode: 'energy'`). Spec: `docs/KERNEL_CONTRACTS.md` and `ROADMAP.md` Tier K.
 
 **Version map:** K1 = v0.4.0; K2 + K4.5 stage 1 (unsigned build identity) = v0.4.5; K3 = v0.5.0; K5 = v0.5.5; K4 + K4.5 stage 2 (signing) = v0.6.0; K6 = v0.7.0; K7 = v0.8.0; K8 + K9 = v0.9.0; release gate = v1.0.0 (K10 after 1.0).
