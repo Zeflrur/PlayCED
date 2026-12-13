@@ -76,6 +76,7 @@
 | FDIP.kernel.computeManifestHash | Yes | Yes |
 | FDIP.kernel.computeBuildIdentity | Yes | Yes |
 | FDIP.kernel.getBuildIdentity | Yes | Yes |
+| FDIP.kernel.analyzeEffectiveFit | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
 | FDIP.kernel.getLastBlueprint | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |

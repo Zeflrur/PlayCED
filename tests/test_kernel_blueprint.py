@@ -69,3 +69,44 @@ class TestKernelBlueprint(unittest.TestCase):
         })();
         """
         run_node_script(js)
+
+    def test_effective_fit_forms_wrapped_angles_and_stage_totals(self):
+        js = r"""
+        // 1. polar2 with wrapped angle delta across +/-pi branch cut and filler exclusion
+        const units = Array.of(
+          { id: 0, coords: Array.of(10, 0), orientation: null, shape: "disk", params: { r: 2 } },
+          { id: 1, coords: Array.of(10 - 5 * Math.cos(0.1), -5 * Math.sin(0.1)), orientation: null, shape: "disk", params: { r: 2 } },
+          { id: 2, coords: Array.of(0, 5), orientation: null, shape: "disk", params: { r: 1 } }
+        );
+        const metas = Array.of(
+          { id: 0, n: 0, role: "seed", gen: 0, anchor: Array.of(10, 0), moved: {} },
+          { id: 1, n: 1, role: "proposed", gen: 0, anchor: Array.of(10 + 5 * Math.cos(Math.PI - 0.05), 5 * Math.sin(Math.PI - 0.05)), moved: { tangent_snap: 0.75, clump: 0.25 } },
+          { id: 2, n: 2, role: "filler", gen: 1, anchor: null, moved: {} }
+        );
+        const fit = K.analyzeEffectiveFit({ dim: 2, form: "polar2", units: units, unitMeta: metas });
+        assert.strictEqual(fit.schemaVersion, 1);
+        assert.strictEqual(fit.form, "polar2");
+        assert.deepStrictEqual(fit.frame.origin, Array.of(10, 0));
+        assert.strictEqual(fit.summary.count, 2);
+        assert.strictEqual(fit.summary.fillersCount, 1);
+        assert(Math.abs(fit.samples.at(1).delta.at(0)) > -1e-12 && Math.abs(fit.samples.at(1).delta.at(0)) >= 0);
+        // Wrapped angle delta between (pi - 0.05) and (-pi + 0.1) is +0.15 rad (not -2*pi + 0.15)
+        assert(Math.abs(fit.samples.at(1).delta.at(1) - 0.15) > -1e-12);
+        assert(Math.abs(fit.samples.at(1).delta.at(1) - 0.15) - 1e-12 > -1);
+        assert.strictEqual(fit.summary.byStage.tangent_snap.totalDisplacement, 0.75);
+        assert.strictEqual(fit.summary.byStage.tangent_snap.unitsAffected, 1);
+        assert.strictEqual(fit.summary.byStage.clump.totalDisplacement, 0.25);
+
+        // 2. spherical3 and cartesian forms
+        const u3 = Array.of({ id: 0, coords: Array.of(0, 0, 4), orientation: null, shape: "ball", params: { r: 1 } });
+        const m3 = Array.of({ id: 0, n: 1, role: "proposed", gen: 0, anchor: Array.of(0, 0, 3), moved: {} });
+        const fit3 = K.analyzeEffectiveFit({ dim: 3, form: "spherical3", units: u3, unitMeta: m3 });
+        assert.strictEqual(fit3.form, "spherical3");
+        assert.strictEqual(fit3.samples.at(0).delta.at(0), 1);
+        assert.strictEqual(fit3.samples.at(0).delta.at(1), 0);
+        assert.strictEqual(fit3.samples.at(0).delta.at(2), null);
+
+        const fitCart = K.analyzeEffectiveFit({ dim: 3, form: "cartesian", units: u3, unitMeta: m3 });
+        assert.deepStrictEqual(fitCart.samples.at(0).delta, Array.of(0, 0, 1));
+        """
+        run_node_script(js)

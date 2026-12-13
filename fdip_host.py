@@ -1782,6 +1782,218 @@ window.FDIP.kernel = (function () {
     return computeBuildIdentity(manifest, branding);
   }
 
+  // K2.2 Post-settlement effective-fit analyzer (schemaVersion: 1)
+  function wrapAnglePi(a) {
+    if (!isNum(a)) return null;
+    const TWO_PI = 2 * Math.PI;
+    let w = (a + Math.PI) % TWO_PI;
+    if (w < 0) w += TWO_PI;
+    w -= Math.PI;
+    if (w <= -Math.PI) w += TWO_PI;
+    return zeroFix(w);
+  }
+
+  function inferEffectiveFitForm(dim, seedForm) {
+    if (seedForm === "polar2" || seedForm === "spherical3" || seedForm === "hyper" || seedForm === "cartesian" || seedForm === "custom") {
+      return seedForm;
+    }
+    if (dim === 2) return "polar2";
+    if (dim === 3) return "spherical3";
+    if (dim > 3) return "hyper";
+    return "cartesian";
+  }
+
+  function coordsToForm(pt, origin, form) {
+    const dim = pt.length;
+    const d = new Array(dim);
+    for (let i = 0; i < dim; i++) {
+      const o = (origin && isNum(origin.at(i))) ? origin.at(i) : 0;
+      d.splice(i, 1, pt.at(i) - o);
+    }
+    if (form === "cartesian" || form === "custom" || dim === 1) {
+      return d.map(zeroFix);
+    }
+    if (form === "polar2" && dim >= 2) {
+      const x = d.at(0), y = d.at(1);
+      const r = Math.hypot(x, y);
+      const theta = r === 0 ? null : zeroFix(Math.atan2(y, x));
+      return Array.of(zeroFix(r), theta);
+    }
+    if (form === "spherical3" && dim >= 3) {
+      const x = d.at(0), y = d.at(1), z = d.at(2);
+      const r = Math.hypot(x, y, z);
+      if (r === 0) return Array.of(0, null, null);
+      const cz = Math.max(-1, Math.min(1, z / r));
+      const theta = zeroFix(Math.acos(cz));
+      const phi = (x === 0 && y === 0) ? null : zeroFix(Math.atan2(y, x));
+      return Array.of(zeroFix(r), theta, phi);
+    }
+    let sumSq = 0;
+    for (let i = 0; i < dim; i++) sumSq += d.at(i) * d.at(i);
+    const r = Math.sqrt(sumSq);
+    if (r === 0) {
+      const out = Array.of(0);
+      for (let i = 1; i < dim; i++) out.push(null);
+      return out;
+    }
+    const out = Array.of(zeroFix(r));
+    for (let i = 0; i < dim - 1; i++) {
+      let remSq = 0;
+      for (let j = i; j < dim; j++) remSq += d.at(j) * d.at(j);
+      if (remSq === 0) {
+        out.push(null);
+      } else if (i === dim - 2) {
+        out.push(zeroFix(Math.atan2(d.at(dim - 1), d.at(dim - 2))));
+      } else {
+        const c = Math.max(-1, Math.min(1, d.at(i) / Math.sqrt(remSq)));
+        out.push(zeroFix(Math.acos(c)));
+      }
+    }
+    return out;
+  }
+
+  function formDelta(seedTerms, actualTerms, form) {
+    const len = seedTerms.length;
+    const delta = new Array(len);
+    for (let i = 0; i < len; i++) {
+      const s = seedTerms.at(i), a = actualTerms.at(i);
+      if (!isNum(s) || !isNum(a)) {
+        delta.splice(i, 1, null);
+        continue;
+      }
+      const isAngular =
+        (form === "polar2" && i === 1) ||
+        (form === "spherical3" && (i === 1 || i === 2)) ||
+        (form === "hyper" && i >= 1);
+      delta.splice(i, 1, isAngular ? wrapAnglePi(a - s) : zeroFix(a - s));
+    }
+    return delta;
+  }
+
+  function analyzeEffectiveFit(params) {
+    const p = params || {};
+    const units = Array.isArray(p.units) ? p.units : (Array.isArray(p.finalUnits) ? p.finalUnits : Array.of());
+    const metas = Array.isArray(p.unitMeta) ? p.unitMeta : Array.of();
+    const dim = isInt(p.dim) && p.dim >= 1 ? p.dim : (units.at(0) && Array.isArray(units.at(0).coords) ? units.at(0).coords.length : 2);
+    const seedForm = (p.seedExpression && p.seedExpression.form) || p.form || null;
+    const form = inferEffectiveFitForm(dim, seedForm);
+
+    const metaById = new Map();
+    for (let i = 0; i < metas.length; i++) {
+      const m = metas.at(i);
+      if (m && isInt(m.id)) metaById.set(m.id, m);
+    }
+
+    let origin = new Array(dim).fill(0);
+    for (let i = 0; i < metas.length; i++) {
+      const m = metas.at(i);
+      if (m && m.role === "seed") {
+        const su = units.find(u => u.id === m.id);
+        if (su && Array.isArray(su.coords) && su.coords.length === dim) {
+          origin = su.coords.map(zeroFix);
+          break;
+        }
+      }
+    }
+
+    const samples = Array.of();
+    const byStage = {};
+    let fillersCount = 0, movedCount = 0, totalDisp = 0, maxDisp = 0;
+
+    for (let i = 0; i < units.length; i++) {
+      const u = units.at(i);
+      const m = metaById.get(u.id) || {};
+      if (m.role === "filler" || (m.gen || 0) > 0) {
+        fillersCount++;
+        continue;
+      }
+      if (!Array.isArray(m.anchor) || m.anchor.length !== dim) continue;
+
+      let sq = 0;
+      for (let d = 0; d < dim; d++) {
+        const diff = u.coords.at(d) - m.anchor.at(d);
+        sq += diff * diff;
+      }
+      const disp = zeroFix(Math.sqrt(sq));
+      totalDisp += disp;
+      if (disp > maxDisp) maxDisp = disp;
+      if (disp > 1e-12) movedCount++;
+
+      const movedMap = {};
+      if (isPlain(m.moved)) {
+        const stageKeys = Object.keys(m.moved).sort();
+        for (let k = 0; k < stageKeys.length; k++) {
+          const sk = stageKeys.at(k);
+          const sv = m.moved[sk];
+          if (isNum(sv)) {
+            movedMap[sk] = zeroFix(sv);
+            if (!byStage[sk]) byStage[sk] = { totalDisplacement: 0, unitsAffected: 0 };
+            byStage[sk].totalDisplacement = zeroFix(byStage[sk].totalDisplacement + sv);
+            if (sv > 1e-12) byStage[sk].unitsAffected++;
+          }
+        }
+      }
+
+      const seedTerms = coordsToForm(m.anchor, origin, form);
+      const actualTerms = coordsToForm(u.coords, origin, form);
+      const deltaTerms = formDelta(seedTerms, actualTerms, form);
+
+      samples.push({
+        n: m.n === undefined ? null : m.n,
+        id: u.id,
+        seed: seedTerms,
+        actual: actualTerms,
+        delta: deltaTerms,
+        displacement: disp,
+        moved: movedMap
+      });
+    }
+
+    const termCount = samples.length ? samples.at(0).delta.length : dim;
+    const sumSq = new Array(termCount).fill(0);
+    const validCounts = new Array(termCount).fill(0);
+    const maxTerms = new Array(termCount).fill(0);
+
+    for (let i = 0; i < samples.length; i++) {
+      const d = samples.at(i).delta;
+      for (let t = 0; t < termCount; t++) {
+        const v = d.at(t);
+        if (isNum(v)) {
+          const av = Math.abs(v);
+          sumSq.splice(t, 1, sumSq.at(t) + v * v);
+          validCounts.splice(t, 1, validCounts.at(t) + 1);
+          if (av > maxTerms.at(t)) maxTerms.splice(t, 1, zeroFix(av));
+        }
+      }
+    }
+
+    const rms = new Array(termCount);
+    const maxArr = new Array(termCount);
+    for (let t = 0; t < termCount; t++) {
+      const vc = validCounts.at(t);
+      rms.splice(t, 1, vc > 0 ? zeroFix(Math.sqrt(sumSq.at(t) / vc)) : null);
+      maxArr.splice(t, 1, vc > 0 ? zeroFix(maxTerms.at(t)) : null);
+    }
+
+    return {
+      schemaVersion: 1,
+      form: form,
+      frame: { origin: origin, basis: null },
+      samples: samples,
+      summary: {
+        count: samples.length,
+        fillersCount: fillersCount,
+        rms: rms,
+        max: maxArr,
+        meanDisplacement: samples.length ? zeroFix(totalDisp / samples.length) : 0,
+        maxDisplacement: zeroFix(maxDisp),
+        fractionMoved: samples.length ? zeroFix(movedCount / samples.length) : 0,
+        byStage: byStage
+      },
+      fit: null
+    };
+  }
+
   // K2.1 Distilled Solution Blueprint (schemaVersion: 1)
   let lastBlueprint = null;
 
@@ -1874,7 +2086,7 @@ window.FDIP.kernel = (function () {
       finalUnits: finalUnits,
       unitMeta: unitMeta,
       skipped: Array.of(),
-      effectiveFit: null,
+      effectiveFit: analyzeEffectiveFit({ dim: g.dim, units: finalUnits, unitMeta: unitMeta, seedExpression: seedExpression }),
       metrics: {
         core: { density: winAttempt ? winAttempt.eta : null, placed: winAttempt ? winAttempt.count : 0, requested: isInt(cfg.targetN) ? cfg.targetN : null, freeMeasure: freeMeasure, rEff: winAttempt ? winAttempt.rEff : null },
         plugins: {}
@@ -2122,7 +2334,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, buildBlueprint, getLastBlueprint: () => lastBlueprint,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, buildBlueprint, getLastBlueprint: () => lastBlueprint,
     makeDefaultCircleGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -2136,6 +2348,7 @@ window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
   get: () => window.FDIP.kernel.getLastBlueprint(),
   canonicalize: window.FDIP.kernel.canonicalJson,
   hash: window.FDIP.kernel.hashCanonical,
+  analyzeFit: function (bp) { return window.FDIP.kernel.analyzeEffectiveFit(bp || window.FDIP.kernel.getLastBlueprint()); },
 });
 // ==== KERNEL v0.4 END ====
 

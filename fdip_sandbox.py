@@ -241,7 +241,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         RunState: function () {},
         GridIndex: function () {},
         computeEta: () => 0,
-        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), buildBlueprint: () => null, getLastBlueprint: () => null,
+        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), analyzeEffectiveFit: () => ({ schemaVersion: 1, form: "polar2", frame: { origin: Array.of(0, 0), basis: null }, samples: Array.of(), summary: { count: 0, fillersCount: 0, rms: Array.of(null, null), max: Array.of(null, null), meanDisplacement: 0, maxDisplacement: 0, fractionMoved: 0, byStage: {} }, fit: null }), buildBlueprint: () => null, getLastBlueprint: () => null,
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
         containerFor: (shape, R, vertices) => ({ kind: shape === "circle" ? "disk" : "polygon", dim: 2, params: { R, preset: shape, vertices: vertices || null }, holes: [], inset: 0 }),
@@ -257,7 +257,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     registerStage: (s, fn, opts) => api.kernel.registerStage(s, fn, opts),
     registerSolverMode: (m) => api.kernel.registerSolverMode(m),
     runPipeline: (req) => api.kernel.runPipeline(req),
-    blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v) },
+    blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v), analyzeFit: () => api.kernel.analyzeEffectiveFit() },
     registerSkeleton: (mod) => { api._captured = mod; }
   };
   return api;
