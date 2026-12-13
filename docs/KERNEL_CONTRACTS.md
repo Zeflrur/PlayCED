@@ -113,6 +113,8 @@ UnitMeta {
   role: 'seed' | 'filler' | 'fixed' | 'proposed',
   tags?: string[],
   anchor: number[] | null,           // formula target position; null for units with no formula position
+  n: int | null,                     // [additive, 2026-12-06] the step (formula index) at which the unit was placed
+  formula: { rad, ang } | null,      // [additive] the formula's polar result for primary units, kept for plugin compatibility
   moved: { [stageId]: number }       // kernel-owned and read-only: cumulative displacement per stage
 }
 ```
@@ -363,7 +365,7 @@ SolverMode {
 - A Fit bracket that never finds a feasible size stops at `limits.maxScaleFactor` with `INFEASIBLE`.
 - Fit assumes feasibility is monotone in size. After convergence the solver rechecks `s*` and `s*(1-eps)`. If the assumption is violated it falls back to a coarse scan and sets `monotone: 'violated'`.
 - `N = 0` completes with an empty result and `density: null`.
-- Winner keys compare lexicographically, with `attemptIndex` as the last tie-break. `selectWinner` always receives attempts sorted by `attemptIndex`, regardless of completion order. A `NaN` key ranks last and emits an event. **Manual driver tie rule [F, A6]:** the key is eta descending, then `attemptIndex` ascending. 0.3.1 instead reorders its sessions array in place (the incumbent leader wins exact ties), which depends on history and therefore on timing; the new rule differs only for bit-identical eta ties. Golden tests assert that no golden run has a tied maximum, and a synthetic tie test documents the rule. The UI's live leader display (green and red borders) keeps the legacy `updateLeaderPromotion` and is not part of the kernel.
+- Winner keys compare lexicographically, with `attemptIndex` as the last tie-break. `selectWinner` always receives attempts sorted by `attemptIndex`, regardless of completion order. A `NaN` key ranks last and emits an event. **Manual driver tie rule [F, A6]:** the key is eta descending, then `attemptIndex` ascending. 0.3.1 instead reorders its sessions array in place (the incumbent leader wins exact ties), which depends on history and on the hardware preset's batch size; the new rule differs only for bit-identical eta ties. **In 0.3.1 exact ties are structural, not rare:** eta depends only on how many units were placed, so two attempts with the same unit count tie bit for bit (attempts 2 and 3 do in the documented default run, and attempts 1 and 2 in the step-cap run). The golden tests therefore assert that the legacy winner equals the lower-index rule in every recorded sequential run, and a synthetic tie test documents the rule. The UI's live leader display (green and red borders) keeps the legacy `updateLeaderPromotion` and is not part of the kernel.
 - Each attempt has its own state and rng, so concurrency cannot change the outcome.
 
 ---
@@ -811,7 +813,7 @@ Further codes will be added here as they are implemented.
 | `limits.maxRetriesPerStep` | 8; ceiling 64; the default stack uses 0 | 0.9^8 is about 0.43, so eight shrink-by-10% retries are plenty. 0.3.1 has no retry ladder |
 | `limits.maxScaleFactor` | 256 (8 doublings); ceiling 4,096 | The theoretical-radius guess is usually within 2x, and each bracket step costs a full run |
 | `limits.maxPairChecks` | 50,000,000 per run | A brute-force pass at N = 10,000 is 49,995,000 pairs. Measure on the Steam Deck and tune to 2 to 5 seconds. Exceeding it raises `PAIR_BUDGET` |
-| Ops per patch | `min(200,000, max(1,000, 2 x unit count))` | A settle patch may update every unit once |
+| Ops per patch | `min(200,000, max(limits.maxUnits, 2 x unit count))` | A settle patch may update every unit once, and the 0.3.1 interstitial fill adds about 1,200 units in one patch, which the earlier floor of 1,000 would have rejected (found while building the pipeline, 2026-12-06) |
 | `limits.maxQuboVars`, event-log caps | Decided in K2 | Not part of K1 |
 
 ---
