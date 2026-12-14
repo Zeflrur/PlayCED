@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed (UI backlog, session 1)
+- Removed the old step labels and "tau = 2pi"; headings now say what each panel is.
+- Replay starts at the first step, and the results picture keeps showing the finished layout until you use the replay.
+- The graph's "Median" is now the median of your attempts (it was a fixed formula), and the 90.69% line is named as the equal-circle limit.
+- "Open full results" is disabled, with the reason, until a sweep has run.
+- The achieved radius is labelled as the farthest unit edge. Number fields use dark arrows with more space.
+- Planned the results window, exports and reload, and a "What's new" window in `docs/UI_BACKLOG.md`.
+- Added `tests/test_ui_layouts.py`: checks on-screen layouts with plugins on, by plain geometry.
+
 ### Fixed
 - **Clumping plugin:** it now keeps the host's gap or overlap setting, never pushes a unit out of the container, and leaves container efficiency alone (it used to replace it with an enclosing-circle figure). Present since before 0.4.0.
 - **Fit mode:** the page's Run button now really resizes the container; gap fillers no longer count toward N; infeasible, `N = 0`, grown-container and empty-size cases no longer crash or mis-seed.

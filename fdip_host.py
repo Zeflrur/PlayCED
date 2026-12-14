@@ -60,7 +60,7 @@ HTML_APP = r"""<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>@@PRODUCT_FULL@@: Modular Host &amp; Software Updater (tau = 2pi)</title>
+<title>@@PRODUCT_FULL@@: Modular Host &amp; Software Updater</title>
 <style>
   :root {
     --bg: #0f172a; --panel: #1e293b; --border: #334155;
@@ -82,7 +82,8 @@ HTML_APP = r"""<!DOCTYPE html>
     background: #0f172a; color: var(--text); border: 1px solid var(--border);
     border-radius: 5px; padding: 4px 7px; font-size: 12px;
   }
-  input[type="number"] { width: 72px; text-align: right; }
+  input[type="number"] { width: 84px; text-align: right; color-scheme: dark; }
+  input[type="number"]::-webkit-inner-spin-button { margin-left: 10px; }
   input[type="text"], textarea { width: 100%; font-family: monospace; }
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
   button {
@@ -148,7 +149,7 @@ HTML_APP = r"""<!DOCTYPE html>
 <div id="sidebar">
   <div>
     <h1>@@PRODUCT_NAME@@ Modular Host</h1>
-    <div class="hint">Core Engine + Live Plugin Updater (&tau; = 2&pi;)</div>
+    <div class="hint">Offline packing engine with live plugins</div>
     <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
   </div>
 
@@ -3821,7 +3822,7 @@ function finishSweep(headline) {
   const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
   document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
   document.getElementById("promptSummaryText").textContent =
-    "Leader: Attempt #" + (winner ? winner.id : 1) + " | Efficiency: " + bestPct + "% | Radius: " + (winner ? winner.rEff.toFixed(1) : "0.0");
+    "Leader: Attempt #" + (winner ? winner.id : 1) + " | Efficiency: " + bestPct + "% | Farthest unit edge: " + (winner ? winner.rEff.toFixed(1) : "0.0");
   document.getElementById("completionPrompt").classList.add("show");
   pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
 }

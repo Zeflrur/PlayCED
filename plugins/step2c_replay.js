@@ -39,7 +39,7 @@
         return `
           <div id="${prefix}Box" style="margin-top:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;text-align:left;font-size:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-              <strong style="color:#f59e0b;font-size:11px;text-transform:uppercase;">Step 2C &mdash; Slow-Motion Formula Replay</strong>
+              <strong style="color:#f59e0b;font-size:11px;text-transform:uppercase;">Slow-motion formula replay</strong>
               <div style="display:flex;gap:5px;align-items:center;">
                 <button id="${prefix}PlayBtn" style="background:#22c55e;color:#052e16;border:none;padding:4px 10px;font-size:11px;">Play</button>
                 <button id="${prefix}StepBtn" style="padding:4px 8px;font-size:11px;">+1 Step</button>
@@ -80,8 +80,8 @@
         const offVal = Number(w.offset || 0).toFixed(4);
 
         scrub.max = total;
-        scrub.value = total;
-        let currentCount = total;
+        scrub.value = 1;
+        let currentCount = 1;
 
         const outline = api.getContainerOutline();
         const isCircle = outline.shape === "circle";
@@ -131,7 +131,11 @@
             `<div><span style="color:#94a3b8;">Solved Coords:</span> (x = <b>${activeUnit.x.toFixed(2)}</b>, y = <b>${activeUnit.y.toFixed(2)}</b>, r = <b>${activeUnit.r.toFixed(1)}</b>)</div>`;
         }
 
+        // The docked replay shares the results picture, so it leaves the finished layout alone until you use it.
+        let touched = canvasId !== "step2aCanvas";
+        const redraw = () => drawFrame(currentCount);
         function setStep(nextCount) {
+          if (!touched) { touched = true; api.watchCanvas(cvs, redraw); }
           currentCount = Math.max(1, Math.min(total, nextCount));
           scrub.value = currentCount;
           drawFrame(currentCount);
@@ -143,6 +147,7 @@
             playBtn.textContent = "Play";
             return;
           }
+          if (!touched) setStep(1);
           if (currentCount >= total) currentCount = 0;
           playBtn.textContent = "Pause";
           const delay = parseInt(speedSel.value, 10) || 220;
@@ -159,7 +164,7 @@
         stepBtn.onclick = () => {
           stopTimer();
           playBtn.textContent = "Play";
-          setStep(currentCount >= total ? 1 : currentCount + 1);
+          setStep(!touched || currentCount >= total ? 1 : currentCount + 1);
         };
 
         resetBtn.onclick = () => {
@@ -181,8 +186,8 @@
           setStep(parseInt(scrub.value, 10));
         };
 
-        api.watchCanvas(cvs, () => drawFrame(currentCount));
-        drawFrame(currentCount);
+        if (touched) { api.watchCanvas(cvs, redraw); drawFrame(currentCount); }
+        else readout.textContent = "Showing the finished layout. Press Play to watch it being built from step 1.";
       }
 
       // Auto-dock into Step 2A's left canvas column whenever the Results Modal opens
@@ -201,7 +206,7 @@
         stopTimer();
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#f59e0b;font-size:15px;">Step 2C &mdash; Slow-Motion Formula Replay</h3>
+            <h3 style="margin:0;color:#f59e0b;font-size:15px;">Slow-motion formula replay</h3>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           <div style="text-align:center;background:#090d16;border:1px solid #334155;border-radius:8px;padding:10px;">

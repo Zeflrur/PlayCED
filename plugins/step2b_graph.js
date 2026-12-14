@@ -1,5 +1,5 @@
 // @visualTitle: Step2b Graph
-// Plugin: step2b_graph.js — FDIP Ideal, Sawtooth Median & Sweep Attempt Efficiency Graph
+// Plugin: step2b_graph.js — Sweep attempt efficiency graph
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
@@ -29,11 +29,9 @@
       const IDEAL_2D = ((Math.PI) / Math.sqrt(12)) * 100; // ~90.69%
 
       // Sawtooth-acknowledged median efficiency curve as a function of unit count N
-      function sawtoothMedianPct(N) {
-        const nSafe = Math.max(1, N);
-        const boundaryDrag = 18.5 / Math.sqrt(nSafe + 1.2);
-        const sawtoothRipple = 2.4 * Math.sin(Math.sqrt(nSafe) * Math.PI);
-        return Math.max(45.0, Math.min(IDEAL_2D - 1.5, IDEAL_2D - boundaryDrag + sawtoothRipple));
+      function medianOf(values) {
+        const v = values.slice().sort((a, b) => a - b), m = Math.floor(v.length / 2);
+        return v.length % 2 ? v.at(m) : (v.at(m - 1) + v.at(m)) / 2;
       }
 
       function renderChartCanvas(canvasId) {
@@ -52,7 +50,7 @@
         const plotH = H - padT - padB;
 
         const etas = sessions.map(s => (s.eta || 0) * 100);
-        const medians = sessions.map(s => sawtoothMedianPct((s.units && s.units.length) || 1));
+        const medians = sessions.map(() => medianOf(etas));
         const minY = Math.max(0, Math.floor((Math.min(...etas, ...medians) - 8) / 5) * 5);
         const maxY = 100;
 
@@ -91,9 +89,9 @@
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#fbbf24";
-        ctx.fillText("FDIP Ideal (90.69%)", padL + 6, yIdeal - 5);
+        ctx.fillText("Equal-circle limit (90.69%)", padL + 6, yIdeal - 5);
 
-        // 2. Sawtooth-Acknowledged Median Curve (Dashed Cyan)
+        // 2. Median of these attempts (Dashed Cyan)
         ctx.save();
         ctx.setLineDash(new Array(4, 3));
         ctx.strokeStyle = "#38bdf8";
@@ -160,10 +158,10 @@
         return `
           <div id="step2bGraphCard" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="color:#38bdf8;font-size:11px;font-weight:700;text-transform:uppercase;">Sweep Efficiency vs. FDIP Ideal &amp; Median</span>
+              <span style="color:#38bdf8;font-size:11px;font-weight:700;text-transform:uppercase;">Efficiency by attempt</span>
               <span style="font-size:10px;color:#94a3b8;">
-                <span style="color:#f59e0b;">-- Ideal</span> &nbsp;
-                <span style="color:#38bdf8;">-- Median</span> &nbsp;
+                <span style="color:#f59e0b;">-- Equal-circle limit</span> &nbsp;
+                <span style="color:#38bdf8;">-- Median of attempts</span> &nbsp;
                 <span style="color:#22c55e;">&#9679; Winner</span>
               </span>
             </div>
@@ -186,7 +184,7 @@
       api.addToolbarButton("Efficiency Graph", () => {
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Step 2B &mdash; Sweep Efficiency Comparison</h3>
+            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Efficiency by attempt</h3>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           ${buildGraphCardHtml("step2bStandaloneCanvas")}

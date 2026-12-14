@@ -1,0 +1,118 @@
+# Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""What the user sees, plugins on, judged by plain geometry. Browser tests skip without playwright."""
+import glob
+import math
+import os
+import re
+import socketserver
+import threading
+import unittest
+
+from tests._kernel_test_util import ROOT
+
+ELL = [[-140, -140], [0, -140], [0, 0], [140, 0], [140, 140], [-140, 140]]
+STAR = [[0, -150], [35, -45], [150, -45], [55, 20], [95, 140], [0, 65], [-95, 140], [-55, 20], [-150, -45], [-35, -45]]
+RUN = """([shape, poly, gap]) => {
+  const set = (id, v) => { const e = document.getElementById(id); if (e.type === 'checkbox') e.checked = v; else e.value = v;
+    e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); };
+  set('maxAttemptsNum', 1); set('shapeSelect', shape); set('targetNNum', 16);
+  if (gap) { set('strictOverlap', false); set('overlapNum', -0.15); }
+  if (poly) customPolygon = poly;
+  document.getElementById('toggleRunBtn').click(); }"""
+
+
+def outside_by(u, shape, R, poly):
+    x, y, r = u["x"], u["y"], u["r"]
+    if shape == "circle":
+        return math.hypot(x, y) + r - R
+    if shape == "square":
+        poly = [[-R, -R], [R, -R], [R, R], [-R, R]]
+    if shape == "hexagon":
+        poly = [[R * math.cos(k * math.pi / 3), R * math.sin(k * math.pi / 3)] for k in range(6)]
+    inside, edge = False, float("inf")
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        if (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]:
+            inside = not inside
+        vx, vy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((x - a[0]) * vx + (y - a[1]) * vy) / (vx * vx + vy * vy)))
+        edge = min(edge, math.hypot(x - a[0] - t * vx, y - a[1] - t * vy))
+    return r - edge if inside else r + edge
+
+
+class TestLabels(unittest.TestCase):
+    def test_no_old_step_labels_or_invented_median(self):
+        for path in [os.path.join(ROOT, "fdip_host.py")] + glob.glob(os.path.join(ROOT, "plugins", "*.js")):
+            with open(path, encoding="utf-8") as f:
+                found = re.findall(r"Steps? [23][ABC]?\b(?= &mdash;| \+)|tau = 2pi|&tau; = 2&pi;|sawtoothMedian", f.read())
+            self.assertEqual(found, [], path)
+
+
+class TestScreen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            from playwright.sync_api import sync_playwright
+            cls.pw = sync_playwright().start()
+            cls.browser = cls.pw.chromium.launch()
+        except Exception as exc:
+            raise unittest.SkipTest("playwright/chromium unavailable: %s" % exc)
+        import fdip_host
+        cls.httpd = socketserver.TCPServer(("127.0.0.1", 0), fdip_host.ModularHandler)
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+        cls.url = "http://127.0.0.1:%d/" % cls.httpd.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.browser.close()
+        cls.pw.stop()
+
+    def sweep(self, shape, poly=None, gap=False):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        page.goto(self.url)
+        page.wait_for_timeout(1200)
+        page.evaluate(RUN, [shape, poly, gap])
+        page.wait_for_selector("#completionPrompt.show", timeout=120000)
+        return page
+
+    def test_layouts_stay_inside_and_keep_spacing(self):
+        for shape, poly, gap in (("circle", None, False), ("circle", None, True), ("square", None, False),
+                                 ("hexagon", None, True), ("custom", ELL, False), ("custom", STAR, False)):
+            page = self.sweep(shape, poly, gap)
+            d = page.evaluate("() => ({u: window.FDIP.getLeader().units, R: +document.getElementById('outerRNum').value,"
+                              " allow: getAllowedOverlapUnits(+document.getElementById('innerRNum').value)})")
+            page.close()
+            with self.subTest(shape=shape, gap=gap):
+                self.assertGreater(len(d["u"]), 1)
+                self.assertLessEqual(max(outside_by(u, shape, d["R"], poly) for u in d["u"]), 0.01)
+                short = 0.0
+                for i, a in enumerate(d["u"]):
+                    for b in d["u"][i + 1:]:
+                        need = a["r"] + b["r"] - d["allow"] * (0.15 if a.get("gen") or b.get("gen") else 1)
+                        short = max(short, need - math.hypot(a["x"] - b["x"], a["y"] - b["y"]))
+                self.assertLessEqual(short, 0.01)
+
+    def test_results_open_with_plain_titles_and_replay_at_step_one(self):
+        page = self.browser.new_page()
+        page.goto(self.url)
+        page.wait_for_timeout(1200)
+        page.get_by_role("button", name="Results & Analysis", exact=True).click()
+        page.wait_for_timeout(300)
+        self.assertTrue(page.is_disabled("#launchFullResultsSuiteBtn"))
+        page.close()
+        page = self.sweep("circle")
+        page.get_by_role("button", name="View Test Results & Analysis").first.click()
+        page.wait_for_timeout(1200)
+        self.assertNotRegex(page.inner_text("body"), r"(?i)step 2[abc]|step 3 —|tau = 2pi")
+        self.assertEqual(page.evaluate("document.querySelector('[id$=Scrub]').value"), "1")
+        self.assertIn("finished layout", page.inner_text("#step2cModalCalcReadout"))
+        page.click("#step2cModalStepBtn")
+        self.assertIn("Step 1 /", page.inner_text("#step2cModalCalcReadout"))
+        page.screenshot(path=os.environ.get("FDIP_SHOT", os.devnull + ".png")) if os.environ.get("FDIP_SHOT") else None
+        page.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -57,7 +57,7 @@
         const legend = isCircle
           ? `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
              <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
-             <span style="color:#22c55e;">&#9675; Achieved R_eff</span>
+             <span style="color:#22c55e;">&#9675; Farthest unit edge (R_eff)</span>
              <div style="margin-top:4px;"><label style="color:#f59e0b;cursor:pointer;"><input id="step2aShowTheo" type="checkbox" /> show R_theo ring (dashed)</label></div>`
           : `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
              <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
@@ -65,7 +65,7 @@
 
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h2 style="margin:0;font-size:16px;color:#22c55e;">Step 2A &mdash; Winning Geometry &amp; Formula Analysis</h2>
+            <h2 style="margin:0;font-size:16px;color:#22c55e;">Winning layout and formula</h2>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           <div id="step2aLayoutGrid" style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start;">
@@ -77,7 +77,7 @@
               <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">
                 <div style="color:#94a3b8;font-size:11px;text-transform:uppercase;margin-bottom:6px;">Achieved Packing Metrics</div>
                 <div><b>Packing Efficiency (&eta;):</b> <span style="color:#22c55e;font-size:14px;">${(w.eta * 100).toFixed(2)}%</span></div>
-                <div><b>Achieved Radius (R_eff):</b> ${w.rEff.toFixed(2)} units</div>
+                <div><b>Farthest unit edge from center (R_eff):</b> ${w.rEff.toFixed(2)} units</div>
                 ${containerRows}
                 <div><b>Units Placed:</b> ${w.units.length} total (${gen0Count} primary, ${gen1Count} Gen-1)</div>
                 <div><b>Winning Sweep Offset:</b> ${Number(w.offset || 0).toFixed(4)}</div>

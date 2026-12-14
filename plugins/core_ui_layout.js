@@ -160,13 +160,17 @@
           '<h3 style="margin:0;color:#22c55e;font-size:15px;">Test Results &amp; Analysis Suite</h3>' +
           '<button onclick="FDIP.closePluginModal()">Close</button></div>' +
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
-          '<button id="launchFullResultsSuiteBtn" style="background:#16a34a;color:#fff;border:none;padding:10px;font-size:13px;font-weight:700;">Open Full Results Dashboard (Steps 2A + 2B + 2C + 3)</button>' +
+          '<button id="launchFullResultsSuiteBtn" style="background:#16a34a;color:#fff;border:none;padding:10px;font-size:13px;font-weight:700;">Open full results</button>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">' + linksHtml + '</div></div>'
         );
 
         setTimeout(function() {
           const fullBtn = document.getElementById("launchFullResultsSuiteBtn");
           if (fullBtn) fullBtn.onclick = function() { if (primaryBtn) primaryBtn.click(); };
+          if (fullBtn && !(api.getSessions() || []).some(function(s) { return s.units && s.units.length; })) {
+            fullBtn.disabled = true; fullBtn.style.opacity = "0.5"; fullBtn.style.cursor = "default";
+            fullBtn.textContent = "Run a sweep to open full results";
+          }
           document.querySelectorAll("button[data-res-idx]").forEach(function(b) {
             b.onclick = function() {
               const t = resultBtns.at(parseInt(b.getAttribute("data-res-idx"), 10));

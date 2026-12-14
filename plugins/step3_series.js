@@ -152,7 +152,7 @@
 
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Step 3 &mdash; Multi-Formula Comparative Series Benchmark</h3>
+            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Formula comparison</h3>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
