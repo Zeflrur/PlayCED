@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Clumping plugin:** it now keeps the host's gap or overlap setting, never pushes a unit out of the container, and leaves container efficiency alone (it used to replace it with an enclosing-circle figure). Present since before 0.4.0.
+- **Fit mode:** the page's Run button now really resizes the container; gap fillers no longer count toward N; infeasible, `N = 0`, grown-container and empty-size cases no longer crash or mis-seed.
+- **Energy settle** pushed overlapping units together instead of apart.
+- **Blueprint verification:** false failures for Fit, gap and non-default settings; `recompute` no longer runs an imported formula without consent; lone surrogates are rejected.
+- **Containers:** N-D hole `center` is honoured, malformed regions reject instead of accepting, circle free area is net of holes.
+- `?engine=v1` disables the solve-mode selector; the engine badge no longer repeats; a stray test file was removed again.
+
+### Added
+- `FDIP.containsCircle`, `FDIP.getAllowedOverlapUnits`; `tests/test_kernel_audit.py` (judged by independent geometry) and the missing `tests/_kernel_test_util.py`.
+
 ## 0.5.0 - 2026-12-13
 
 ### Added

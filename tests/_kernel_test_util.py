@@ -1,0 +1,64 @@
+# Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOST_PATH = os.path.join(ROOT, "fdip_host.py")
+GOLDEN_PATH = os.path.join(ROOT, "tests", "fixtures", "golden_0_3_1.json")
+
+
+def has_node():
+    return shutil.which("node") is not None
+
+
+def extract_kernel_js():
+    with open(HOST_PATH, "r", encoding="utf-8") as f:
+        src = f.read()
+    m = re.search(
+        r"// ==== KERNEL v0\.4 BEGIN ====\n(.*?)\n// ==== KERNEL v0\.4 END ====",
+        src,
+        re.DOTALL,
+    )
+    if not m:
+        raise RuntimeError("Could not find KERNEL v0.4 markers in fdip_host.py")
+    return m.group(1)
+
+
+def run_node_script(js_body, payload=None):
+    kernel_js = extract_kernel_js()
+    prelude = (
+        "const assert = require('assert');\n"
+        "const TAU = 2 * Math.PI;\n"
+        "const PHI = (1 + Math.sqrt(5)) / 2;\n"
+        "global.window = { FDIP: {} };\n"
+        + kernel_js
+        + "\nconst K = window.FDIP.kernel;\n"
+        + "const PAYLOAD = "
+        + json.dumps(payload)
+        + ";\n"
+    )
+    fd, tmp_path = tempfile.mkstemp(suffix=".js", prefix="fdip_ktest_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(prelude + "\n" + js_body)
+        proc = subprocess.run(
+            ("node", tmp_path),
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if proc.returncode != 0:
+            raise AssertionError(
+                f"Node test failed (exit {proc.returncode}):\nSTDERR:\n{proc.stderr}\nSTDOUT:\n{proc.stdout}"
+            )
+        return proc.stdout
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)

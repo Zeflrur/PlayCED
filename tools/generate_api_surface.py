@@ -25,7 +25,7 @@ const hostKeys = Array.of(
   "getContainerOutline", "renderLayout", "fitCanvas", "watchCanvas", "layoutPrefs",
   "getConfig", "registerFormula", "addToolbarButton", "addCompletionAction",
   "onSweepComplete", "openPluginModal", "closePluginModal",
-  "theoreticalMinRadius", "theoreticalRadiusFor",
+  "theoreticalMinRadius", "theoreticalRadiusFor", "containsCircle", "getAllowedOverlapUnits",
   "kernel", "registerGeometry", "registerStage", "registerSolverMode", "runPipeline", "registerConstraintTerm", "blueprint"
 );
 

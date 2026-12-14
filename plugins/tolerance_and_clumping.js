@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "tolerance_and_clumping",
-      version: "1.1.1",
+      version: "1.2.0",
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -42,7 +42,7 @@
       // Rigid Gauss-Seidel projection: for every pair closer than its allowed distance, move the two
       // circles apart along the line between their centres, one pair after another (so later pairs
       // see earlier corrections). Neighbour lookup uses a uniform grid so large N stays fast.
-      function projectOnce(units, pinned, scale, cell) {
+      function projectOnce(units, pinned, pairTarget, cell) {
         const grid = new Map();
         for (let i = 0; i < units.length; i++) {
           const key = Math.floor(units[i].x / cell) + "," + Math.floor(units[i].y / cell);
@@ -61,7 +61,7 @@
                 const j = bucket[k];
                 if (j <= i) continue;
                 const b = units[j];
-                const target = (a.r + b.r) * scale;
+                const target = pairTarget(a, b);
                 let dx = b.x - a.x, dy = b.y - a.y;
                 let d = Math.hypot(dx, dy);
                 if (d >= target) continue;
@@ -84,7 +84,7 @@
       }
 
       // Largest overlap between any pair (read-only check, grid-accelerated).
-      function maxViolation(units, scale, cell) {
+      function maxViolation(units, pairTarget, cell) {
         const grid = new Map();
         for (let i = 0; i < units.length; i++) {
           const key = Math.floor(units[i].x / cell) + "," + Math.floor(units[i].y / cell);
@@ -103,7 +103,7 @@
                 const j = bucket[k];
                 if (j <= i) continue;
                 const b = units[j];
-                const gap = (a.r + b.r) * scale - Math.hypot(b.x - a.x, b.y - a.y);
+                const gap = pairTarget(a, b) - Math.hypot(b.x - a.x, b.y - a.y);
                 if (gap > worst) worst = gap;
               }
             }
@@ -115,7 +115,7 @@
       // Inward "gravity" pass: each unit slides straight toward the target point, stopping the
       // instant it would come closer than its allowed distance to any neighbour. A valid layout
       // therefore stays valid by construction (no overlap can be created), even in jammed packings.
-      function slideInward(units, pinned, scale, cell, tx, ty, maxStep, deadline) {
+      function slideInward(units, pinned, pairTarget, cell, tx, ty, maxStep, deadline, inside) {
         const grid = new Map();
         const cellKey = (u) => Math.floor(u.x / cell) + "," + Math.floor(u.y / cell);
         for (let i = 0; i < units.length; i++) {
@@ -148,7 +148,7 @@
                 if (j === i) continue;
                 const q = units[j];
                 const wx = u.x - q.x, wy = u.y - q.y;
-                const target = (u.r + q.r) * scale;
+                const target = pairTarget(u, q);
                 const dw = dx * wx + dy * wy;                // < 0 means we are heading toward q
                 if (dw >= 0) continue;
                 const disc = dw * dw - (wx * wx + wy * wy - target * target);
@@ -159,6 +159,7 @@
             }
           }
           if (limit <= 1e-9) continue;
+          if (inside(u.x, u.y, u.r) && !inside(u.x + dx * limit, u.y + dy * limit, u.r)) continue;
           const oldKey = cellKey(u);
           u.x += dx * limit; u.y += dy * limit;
           moved += limit;
@@ -173,23 +174,30 @@
         return moved;
       }
 
-      function compactSession(session) {
+      // opts.deterministic (kernel stage): no wall-clock budget, so the same input gives the same output.
+      function compactSession(session, opts) {
         if (!session || !session.units || session.units.length < 2) return;
         const cfg = api.getConfig();
         const units = session.units;
         const r0 = units.at(0).r || cfg.r0 || 10;
-        const minDist = getEffectiveSpacing(r0);
-        const scale = minDist / (2 * r0);            // pair target = (ri + rj) * scale
+        const scale = getEffectiveSpacing(r0) / (2 * r0);
+        // Slider at 0 means "no override": keep the host's overlap or gap, including its 0.15 filler rule.
+        const hostAllow = (state.tolerance === 0 && typeof api.getAllowedOverlapUnits === "function") ? api.getAllowedOverlapUnits(r0) : null;
+        const pairTarget = hostAllow === null
+          ? (a, b) => (a.r + b.r) * scale
+          : (a, b) => a.r + b.r - hostAllow * ((a.gen || b.gen) ? 0.15 : 1);
+        const inside = typeof api.containsCircle === "function" ? api.containsCircle : () => true;
+        const wasInside = units.map(u => inside(u.x, u.y, u.r));
         const passes = Math.round(state.clumpStrength * 35);
         if (passes <= 0 && Math.abs(state.tolerance) < 1e-6) return;
 
         // Snapshot so a failed compaction can never leave the user with a worse, invalid layout.
         const snapshot = units.map(u => ({ x: u.x, y: u.y }));
         const maxR = units.reduce((m, u) => Math.max(m, u.r), r0);
-        const cell = Math.max(1e-6, 2 * maxR * Math.max(scale, 1));
+        const cell = Math.max(1e-6, 2 * maxR * Math.max(scale, 1) + Math.max(0, -(hostAllow || 0)));
         const pinned = state.pinSeed;
         const t0 = Date.now();
-        const BUDGET_MS = 500;
+        const BUDGET_MS = (opts && opts.deterministic === true) ? Infinity : 500;
         const tol = 2e-5 * r0;
         const revert = (why) => {
           units.forEach((u, i) => { u.x = snapshot[i].x; u.y = snapshot[i].y; });
@@ -197,13 +205,13 @@
         };
 
         // Step 1 - make the starting layout valid for the chosen tolerance (rigid Gauss-Seidel projection).
-        let residual = maxViolation(units, scale, cell);
+        let residual = maxViolation(units, pairTarget, cell);
         let iters = 0;
         while (residual >= tol && iters < 150 && Date.now() - t0 < BUDGET_MS * 0.4) {
-          residual = projectOnce(units, pinned, scale, cell);
+          residual = projectOnce(units, pinned, pairTarget, cell);
           iters++;
         }
-        if (residual >= tol) residual = maxViolation(units, scale, cell);
+        if (residual >= tol) residual = maxViolation(units, pairTarget, cell);
         if (residual >= tol * 50) return revert("could not reach a valid non-overlapping start");
 
         // Step 2 - inward radial clumping toward the seed (or centroid).
@@ -213,17 +221,18 @@
         const maxStep = r0 * (0.2 + 0.8 * state.clumpStrength);
         let passCount = 0;
         for (let p = 0; p < passes && Date.now() - t0 < BUDGET_MS; p++) {
-          const moved = slideInward(units, pinned, scale, cell, tx, ty, maxStep, t0 + BUDGET_MS);
+          const moved = slideInward(units, pinned, pairTarget, cell, tx, ty, maxStep, t0 + BUDGET_MS, inside);
           passCount++;
           if (moved < 1e-3 * r0) break;               // nothing left to gain
         }
 
         // Step 3 - verify. Sliding cannot create overlaps, but never trust, always check.
-        residual = maxViolation(units, scale, cell);
+        residual = maxViolation(units, pairTarget, cell);
         if (residual >= tol * 50) return revert("final overlap check failed");
+        if (units.some((u, i) => wasInside[i] && !inside(u.x, u.y, u.r))) return revert("would push units outside the container");
         session.compaction = { reverted: false, residual: residual, iterations: iters + passCount, ms: Date.now() - t0 };
 
-        // Recompute achieved enclosing radius & efficiency from the validated layout
+        // Recompute the achieved radius from the validated layout
         let outerR = 0;
         let areaSum = 0;
         units.forEach(u => {
@@ -231,6 +240,8 @@
           areaSum += Math.PI * u.r * u.r;
         });
         session.rEff = outerR;
+        // Inside a container, efficiency is area / container area and moving units cannot change it.
+        if (cfg.bounded) return;
         const hullArea = Math.PI * outerR * outerR;
         session.eta = hullArea > 0 ? Math.min(0.999, areaSum / hullArea) : session.eta;
       }
@@ -257,7 +268,7 @@
             const ids = view.recent(view.count).reverse();
             const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r }; });
             const sess = { units: sim };
-            compactSession(sess);
+            compactSession(sess, { deterministic: true });
             for (let i = 0; i < sim.length; i++) {
               const orig = view.unit(sim.at(i).id);
               if (orig.coords.at(0) !== sim.at(i).x || orig.coords.at(1) !== sim.at(i).y) {

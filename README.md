@@ -19,8 +19,8 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep an offset across many viewports at 
 - **Formula engine:** editable `r(n)` / `θ(n)` expressions with presets and built-in constants (`pi`, `tau` = 2π, `phi`); top-anchored tangent snapping or raw formula coordinates; bounded or unbounded mode; PNG/JPG silhouette tracing; Gen-1 interstitial step-down placement; hardware throttling presets.
 - **Results & analysis:** enlarged winner geometry, efficiency vs. ideal/median chart, slow-motion formula replay, blueprint storage/export and a head-to-head series benchmark.
 - **Shape-blind N-D microkernel (dim 1 to 32):** pluggable `default_circle_geometry` and `default_nd_sphere_geometry` with `hyperball`, `hyperbox`, `prism`, `simplex`, and `mesh`/`sdf` containers plus boolean CSG keep-out holes.
-- **Solve Modes:** **Manual** (fixed R, r0, N), **Fill Container** (pack until saturated), and **Fit Units** (halving/doubling + bisection search for the smallest container).
-- **Distilled Solution Blueprint (`schemaVersion: 1`):** RFC 8785 canonical JSON, pure-JS SHA-256 hashing, deterministic event-log verification (`fold` and `recompute` modes), post-settlement effective-fit analysis, and unsigned `BuildIdentity` provenance.
+- **Solve Modes:** **Manual** (fixed R, r0, N), **Fill Container** (pack until saturated), and **Fit Units** (halving/doubling + bisection search for the smallest container this placement method can fill; it is a heuristic, not a proven optimum).
+- **Distilled Solution Blueprint (`schemaVersion: 1`):** RFC 8785 canonical JSON, pure-JS SHA-256 hashing, deterministic event-log verification (`fold` and `recompute` modes), post-settlement effective-fit analysis, and unsigned `BuildIdentity` provenance. Emitted by kernel runs (`runPipeline`, including Fit); Manual and Fill sweeps in the page do not emit one yet.
 - **Unified constraint energy & QUBO adapter:** register unit/pair energy terms with finite-difference gradient checks, energy-based settling, and `compileQUBO()` / `decodeQUBO()` adapters.
 - **Signed tolerance & clumping:** overlap / tangent / clearance control plus an inward compaction pass.
 - **Plugin system:** drop a `.js` file in `./plugins/` (or hot-reload it) to add toolbars, formulas and analyses without touching the core.
@@ -142,6 +142,9 @@ Every PlayCED page has an **About** link (license notice, no-warranty statement,
 
 ## Known issues
 
+- Placement is a fast heuristic. For 2 to 9 equal circles, Fit's radius is up to about 14% above the proven optimum.
+- With the clumping plugin installed, a Fit run's Blueprint records the layout before clumping.
+- The `v2` engine reproduces 0.3.1 placement; the golden record detects changes and does not prove correctness.
 - The R_theo reference is still a rough estimate, looser than best-known packings at small N (roadmap 2.2).
 - Inward clumping slides units straight toward the centre only, so it will not rearrange a layout sideways to squeeze out more space.
 

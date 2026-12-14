@@ -162,6 +162,8 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     getCheckpoints: () => Array.of({ attempt: 2, offset: 0.15, placed: 36, r_eff: 138.0, efficiency_pct: 83.5, outcome: "Target Reached" }),
     getConfig: () => ({ R: 150, r0: 14, targetN: 36, bounded: true, shape: "circle", rExpr: MOCK_SESSIONS.at(0).rExpr, thetaExpr: MOCK_SESSIONS.at(0).thetaExpr }),
     theoreticalMinRadius: (N, r0) => r0 * (Math.sqrt(N / ((TAU / 2) / Math.sqrt(12))) + 0.5),
+    containsCircle: (x, y, r) => Math.hypot(x, y) + r <= 150 + 1e-6,
+    getAllowedOverlapUnits: () => 0,
     theoreticalRadiusFor: (units) => api.theoreticalMinRadius((units || []).length, ((units || [])[0] || { r: 10 }).r),
     registerFormula: (k, label) => { const d = document.createElement("div"); d.textContent = "+ Formula: " + label; stageEl.appendChild(d); },
     addToolbarButton: (label, fn) => {

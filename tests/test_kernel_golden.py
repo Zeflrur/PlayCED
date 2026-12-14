@@ -6,6 +6,9 @@ The fixture tests/fixtures/golden_0_3_1.json was recorded from the legacy engine
 These tests replay every run in headless Chromium and compare, bit for bit: each attempt's eta, outcome, step
 counter, primary units, a hash of all units, the leader and the order of sessions, and the whole stream of
 overlapsExisting / containsCircle calls. They protect the legacy path while the new kernel is added beside it.
+This is a change detector, NOT a correctness oracle: it was recorded with plugins off and locks in whatever
+0.3.1 did, good or bad. Correctness is judged by independent geometry (tests/test_kernel_audit.py). If a
+deliberate improvement changes these results, re-record the fixture and say why in CHANGELOG.md.
 Skipped when playwright + Chromium are not installed (it is a developer tool, not a runtime dependency).
 """
 import json

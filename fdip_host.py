@@ -461,6 +461,8 @@ window.FDIP = {
   closePluginModal: () => {
     document.getElementById("pluginModalBackdrop").classList.remove("open");
   },
+  containsCircle: (x, y, r) => containsCircle(x, y, r),          // current container, boundary rule included
+  getAllowedOverlapUnits: (r0) => getAllowedOverlapUnits(r0),    // > 0 overlap allowed, < 0 gap required
   theoreticalMinRadius: (N, r0) => r0 * (Math.sqrt(N / ((TAU / 2) / Math.sqrt(12))) + 0.5),
   // R_theo for a finished layout. Gen-1 interstitial units are much smaller than the primary units, so
   // counting every unit as full-size wildly overestimates the radius; use the area-equivalent count of
@@ -736,6 +738,12 @@ window.FDIP.kernel = (function () {
   function jsonClone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   function zeroFix(n) { return n === 0 ? 0 : n; }   // -0 becomes 0
 
+  const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+  function jcsString(v) {
+    if (LONE_SURROGATE.test(v)) throw new KernelError("BAD_STRING", "canonicalJson forbids lone surrogates");
+    return JSON.stringify(v);
+  }
+
   // RFC 8785 JSON Canonicalization Scheme (JCS). Rejects NaN/Infinity; maps -0 to 0.
   function canonicalJson(val) {
     if (val === null) return "null";
@@ -745,7 +753,7 @@ window.FDIP.kernel = (function () {
       if (!Number.isFinite(val)) throw new KernelError("NON_FINITE", "canonicalJson forbids NaN and Infinity");
       return Object.is(val, -0) ? "0" : String(val);
     }
-    if (t === "string") return JSON.stringify(val);
+    if (t === "string") return jcsString(val);
     if (Array.isArray(val)) {
       const items = new Array(val.length);
       for (let i = 0; i < val.length; i++) items.splice(i, 1, val.at(i) === undefined ? "null" : canonicalJson(val.at(i)));
@@ -757,7 +765,7 @@ window.FDIP.kernel = (function () {
       const parts = new Array();
       for (let i = 0; i < keys.length; i++) {
         const k = keys.at(i);
-        parts.push(JSON.stringify(k) + ":" + canonicalJson(Reflect.get(val, k)));
+        parts.push(jcsString(k) + ":" + canonicalJson(Reflect.get(val, k)));
       }
       return "{" + parts.join(",") + "}";
     }
@@ -895,9 +903,19 @@ window.FDIP.kernel = (function () {
         const h = holes[i];
         if (h.kind !== "disk") throw new KernelError("UNSUPPORTED_CONTAINER", "default_circle_geometry supports disk holes only");
         const cx = h.params.center[0], cy = h.params.center[1], hr = h.params.R, m = h.margin || 0;
+        if (!isNum(cx) || !isNum(cy) || !isNum(hr) || !isNum(m)) throw new KernelError("BAD_CONTAINER", "disk hole needs finite center, R and margin");
         if (hyp(x - cx, y - cy) < r + hr + m) return false;
       }
       return true;
+    }
+
+    function holeArea(c) {                     // holes are disjoint and inside by contract; wholly outside ones are ignored
+      let a = 0;
+      for (const h of c.holes || []) {
+        if (c.kind === "disk" && hyp(h.params.center[0], h.params.center[1]) >= c.params.R + h.params.R) continue;
+        a += Math.PI * h.params.R * h.params.R;
+      }
+      return a;
     }
 
     const geometry = {
@@ -977,7 +995,7 @@ window.FDIP.kernel = (function () {
         disk: {
           paramsSchema: { R: "number>0" },
           bounds(c) { const R = c.params.R; return { min: [-R, -R], max: [R, R] }; },
-          freeMeasure(c) { return 0.5 * KTAU * c.params.R * c.params.R; },
+          freeMeasure(c) { return Math.max(0, 0.5 * KTAU * c.params.R * c.params.R - holeArea(c)); },
           scale(c, s) { return Object.assign({}, c, { params: Object.assign({}, c.params, { R: c.params.R * s }) }); },
         },
         polygon: {
@@ -989,14 +1007,15 @@ window.FDIP.kernel = (function () {
             for (const p of v) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
             return { min: [x0, y0], max: [x1, y1] };
           },
-          freeMeasure(c) {                           // port of containerArea()
+          freeMeasure(c) {                           // port of containerArea(), net of holes
+            const net = (a) => Math.max(0, a - holeArea(c));
             const R = c.params.R;
-            if (c.params.preset === "square") return 4 * R * R;
+            if (c.params.preset === "square") return net(4 * R * R);
             const verts = vertsOf(c);
-            if (!verts) return 0.5 * KTAU * R * R;
+            if (!verts) return net(0.5 * KTAU * R * R);
             let s = 0;
             for (let i = 0; i < verts.length; i++) { const a = verts[i], b = verts[(i + 1) % verts.length]; s += a[0] * b[1] - b[0] * a[1]; }
-            return Math.abs(s) * 0.5;
+            return net(Math.abs(s) * 0.5);
           },
           scale(c, s) {
             const p = Object.assign({}, c.params, { R: c.params.R * s });
@@ -1164,6 +1183,9 @@ window.FDIP.kernel = (function () {
     function sdfSample(pt, r, p) {
       const d = pt.length, grid = p.sdf, dims = p.dims, origin = p.origin, sp = p.spacing;
       if (!Array.isArray(grid) || !Array.isArray(dims) || !Array.isArray(origin) || !isNum(sp) || sp <= 0) return -Infinity;
+      let cells = 1;
+      for (let k = 0; k < d; k++) { if (!(Number.isInteger(dims.at(k)) && dims.at(k) >= 2)) return -Infinity; cells *= dims.at(k); }
+      if (grid.length !== cells) return -Infinity;
       const idx = new Array(d), frac = new Array(d);
       for (let k = 0; k < d; k++) {
         const u = (pt.at(k) - origin.at(k)) / sp;
@@ -1328,11 +1350,13 @@ window.FDIP.kernel = (function () {
         let s = regionClearance(u.coords, rEff, c.kind, c.params);
         if (Array.isArray(c.holes)) {
           for (const h of c.holes) {
-            const hClear = regionClearance(u.coords, 0, h.kind, h.params);
+            const at = h.params.center;                 // optional translation of the hole
+            const rel = Array.isArray(at) ? u.coords.map((x, k) => x - at.at(k)) : u.coords;
+            const hClear = regionClearance(rel, 0, h.kind, h.params);
             s = Math.min(s, -hClear - u.params.r - (h.margin || 0));
           }
         }
-        return s;
+        return Number.isNaN(s) ? -Infinity : s;        // malformed params must never accept
       },
       isContained(u, c) { return !c ? true : !(this.containerClearance(u, c) < -EPS_CONT); },
       measure(u) { return ndBallVol(dim, u.params.r); },
@@ -1915,6 +1939,7 @@ window.FDIP.kernel = (function () {
 
   function legacySeed(view) {              // the findTopSeed scan, then the first unit
     const L = view.config.legacy, I = view.internal, g = I.g, c = I.container, r0 = L.r0;
+    if (view.config.overrides && view.config.overrides.empty) return patchOf([]);
     let sx = 0, sy = 0;
     if (L.bounded && L.topSeedCheck && c) {
       const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } };
@@ -2079,6 +2104,8 @@ window.FDIP.kernel = (function () {
   };
   registerSolverMode(fillMode);
 
+  // Requested units only: gap fillers never count toward Fit's N.
+  const primaryCount = (a) => a.unitMeta.filter(m => m.role !== "filler").length;
   function fitScaledSpec(idx, scale, config, g) {
     const base = config.container;
     if (!base) throw new KernelError("BAD_CONTAINER", "fit mode requires a bounded container");
@@ -2095,7 +2122,10 @@ window.FDIP.kernel = (function () {
       const g = (config.geometry && typeof config.geometry === "object") ? config.geometry : getGeometry(config.geometry || "default_circle_geometry");
       const cfgWithC = Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null });
       const targetN = isInt(cfgWithC.targetN) ? cfgWithC.targetN : 0;
-      if (targetN === 0) return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0 } };
+      if (targetN === 0) {
+        ctx._fit = { g, cfg: cfgWithC, done: true };
+        return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0, empty: true } };
+      }
       ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, rechecked: false, monotone: "ok", g, cfg: cfgWithC };
       return fitScaledSpec(1, 1.0, cfgWithC, g);
     },
@@ -2108,10 +2138,10 @@ window.FDIP.kernel = (function () {
     },
     adjustTarget(result, history, ctx) {
       const c = (ctx._fit && ctx._fit.cfg) || ctx.config, lim = ctx.limits || DEFAULT_LIMITS, st = ctx._fit;
-      if (!st) return null;
+      if (!st || st.done) return null;
       const idx = history.length + 1, targetN = c.targetN | 0, curS = result.spec.overrides.scale;
       const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
-      const feas = result.status === "complete" && result.count >= targetN;
+      const feas = result.status === "complete" && primaryCount(result) >= targetN;
       if (st.rechecked) { if (feas) st.monotone = "violated"; return null; }
       if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
       if (idx > (isInt(c.maxFitIters) ? c.maxFitIters : 24)) return null;
@@ -2128,28 +2158,27 @@ window.FDIP.kernel = (function () {
         } else { nextS = 0.5 * (st.lo + st.hi); }
       }
       if (nextS > lim.maxScaleFactor || nextS < 1 / lim.maxScaleFactor) return null;
-      try { return fitScaledSpec(idx, nextS, c, st.g); }
-      catch (e) {
-        if (e && e.code === "EMPTY_FREE_SPACE") {
-          st.lo = Math.max(st.lo, nextS);
-          if (!Number.isFinite(st.hi)) throw e;
-          if ((st.hi - st.lo) / st.hi > tol) return fitScaledSpec(idx, 0.5 * (st.lo + st.hi), c, st.g);
-          return null;
+      for (;;) {                                  // an empty size is a lower bound: move up until one has room
+        try { return fitScaledSpec(idx, nextS, c, st.g); }
+        catch (e) {
+          if (!e || e.code !== "EMPTY_FREE_SPACE" || !Number.isFinite(st.hi)) throw e;
+          st.lo = Math.max(st.lo, nextS); st.phase = "bisect";
+          if ((st.hi - st.lo) / st.hi <= tol) return null;
+          nextS = 0.5 * (st.lo + st.hi);
         }
-        throw e;
       }
     },
     selectWinner(attempts, ctx) {
       const targetN = (ctx && ctx.config && ctx.config.targetN) | 0;
       const g = (ctx && ctx._fit && ctx._fit.g) || getGeometry("default_circle_geometry");
       const ranking = attempts.slice().sort((a, b) => a.index - b.index).map(a => {
-        const feas = a.status === "complete" && a.count >= targetN;
+        const feas = a.status === "complete" && primaryCount(a) >= targetN;
         const m = (feas && a.spec.container) ? g.containers[a.spec.container.kind].freeMeasure(a.spec.container) : Infinity;
         return { attemptId: a.index, key: [feas ? 0 : 1, m, a.index], scale: a.spec.overrides.scale, measure: m, feasible: feas };
       });
       ranking.sort((a, b) => (a.key[0] - b.key[0]) || (a.key[1] - b.key[1]) || (a.attemptId - b.attemptId));
       const win = ranking.find(r => r.feasible) || ranking[0] || null;
-      return { winnerId: win ? win.attemptId : null, ranking, events: [] };
+      return { winnerId: win ? win.attemptId : null, ranking, events: [], infeasible: !!win && !win.feasible };
     },
     describeResult(w) {
       const s = w && w.spec && w.spec.overrides ? w.spec.overrides.scale : 1;
@@ -2171,6 +2200,7 @@ window.FDIP.kernel = (function () {
     if (spec.countLimit !== null && spec.countLimit !== undefined) cfg.targetN = spec.countLimit;
     cfg.overrides = spec.overrides;
     if (cfg.legacy && isNum(spec.overrides.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: spec.overrides.offset });
+    if (cfg.legacy && isNum(spec.overrides.scale)) cfg.legacy = Object.assign({}, cfg.legacy, { R: cfg.legacy.R * spec.overrides.scale });
     const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
     runner.seed();
     let status = "complete", reason = null, terminal = false, k = 0;
@@ -2297,18 +2327,18 @@ window.FDIP.kernel = (function () {
         }
       }
       for (let i = 0; i < curUnits.length; i++) {
-        if (fixed.at(i)) continue;
         for (let j = i + 1; j < curUnits.length; j++) {
+          if (fixed.at(i) && fixed.at(j)) continue;
           const cl = g.clearance(curUnits.at(i), curUnits.at(j));
           if (cl < tol) {
             const pen = kHard * (tol - cl);
             let dist = 0;
             for (let d = 0; d < dim; d++) dist += Math.pow(pos.at(j).at(d) - pos.at(i).at(d), 2);
-            dist = Math.sqrt(dist) || 1e-6;
-            for (let d = 0; d < dim; d++) {
-              const dir = (pos.at(j).at(d) - pos.at(i).at(d)) / dist;
-              grad.at(i).splice(d, 1, grad.at(i).at(d) - pen * dir);
-              if (!fixed.at(j)) grad.at(j).splice(d, 1, grad.at(j).at(d) + pen * dir);
+            dist = Math.sqrt(dist);
+            for (let d = 0; d < dim; d++) {            // dE/dp_i = +pen * unit(i -> j)
+              const dir = dist > 0 ? (pos.at(j).at(d) - pos.at(i).at(d)) / dist : (d === 0 ? 1 : 0);
+              if (!fixed.at(i)) grad.at(i).splice(d, 1, grad.at(i).at(d) + pen * dir);
+              if (!fixed.at(j)) grad.at(j).splice(d, 1, grad.at(j).at(d) - pen * dir);
             }
           }
         }
@@ -2351,7 +2381,8 @@ window.FDIP.kernel = (function () {
     const diag = new Float64Array(n);
     const pairMap = new Map();
     const addQ = (i, j, v) => {
-      if (!isNum(v) || v === 0) return;
+      if (!isNum(v)) throw new KernelError("NON_FINITE", "QUBO coefficient is not finite");
+      if (v === 0) return;
       if (i === j) { diag[i] += v; return; }
       const a = i < j ? i : j, b = i < j ? j : i;
       const key = a + ":" + b;
@@ -2760,6 +2791,7 @@ window.FDIP.kernel = (function () {
 
   // K2.1 Distilled Solution Blueprint (schemaVersion: 1)
   let lastBlueprint = null;
+  const localBlueprints = new WeakSet();   // built in this page, so their formulas are already trusted
 
   function buildBlueprint(params) {
     const g = params.geometry;
@@ -2820,6 +2852,11 @@ window.FDIP.kernel = (function () {
       seedExpression: seedExpression,
       constraintStack: constraintStack
     };
+    for (const k of ["maxSteps", "jitter", "totalAttempts", "patience", "fitTolerance", "maxFitIters", "validateSettle"])
+      if (cfg[k] !== undefined && isPlainJson(cfg[k])) recipeObj.config[k] = jsonClone(cfg[k]);
+    if (isPlain(cfg.legacy) && isPlainJson(cfg.legacy)) recipeObj.config.legacy = jsonClone(cfg.legacy);
+    if (isNum(cfg.fillerTolerance)) recipeObj.config.fillerTolerance = cfg.fillerTolerance;
+    else if (constraintStack.some(e => e.id === "legacy_interstitial")) recipeObj.config.fillerTolerance = zeroFix((isNum(cfg.tolerance) ? cfg.tolerance : 0) * 0.15);
     if (isPlain(cfg.executor)) recipeObj.config.executor = jsonClone(cfg.executor);
 
     const winAttempt = winnerInfo && winnerInfo.winnerId != null
@@ -2843,7 +2880,7 @@ window.FDIP.kernel = (function () {
       attempts: attemptSummaries,
       winner: winAttempt ? {
         attemptIndex: winAttempt.index,
-        key: winRank ? Array.from(winRank.key) : Array.of(isNum(winAttempt.eta) ? winAttempt.eta : -Infinity),
+        key: (winRank ? Array.from(winRank.key) : Array.of(winAttempt.eta)).map(k => isNum(k) ? k : null),
         container: winAttempt.spec ? jsonClone(winAttempt.spec.container) : null,
         free: null
       } : null,
@@ -2852,7 +2889,7 @@ window.FDIP.kernel = (function () {
       skipped: Array.of(),
       effectiveFit: analyzeEffectiveFit({ dim: g.dim, units: finalUnits, unitMeta: unitMeta, seedExpression: seedExpression }),
       metrics: {
-        core: { density: winAttempt ? winAttempt.eta : null, placed: winAttempt ? winAttempt.count : 0, requested: isInt(cfg.targetN) ? cfg.targetN : null, freeMeasure: freeMeasure, rEff: winAttempt ? winAttempt.rEff : null },
+        core: { density: winAttempt && !(winAttempt.count === 0 && cfg.targetN === 0) ? winAttempt.eta : null, placed: winAttempt ? winAttempt.count : 0, requested: isInt(cfg.targetN) ? cfg.targetN : null, freeMeasure: freeMeasure, rEff: winAttempt ? winAttempt.rEff : null },
         plugins: {}
       }
     };
@@ -2895,6 +2932,7 @@ window.FDIP.kernel = (function () {
       }
     );
     lastBlueprint = bp;
+    localBlueprints.add(bp);
     return bp;
   }
 
@@ -2993,16 +3031,18 @@ window.FDIP.kernel = (function () {
     const roleOf = new Map();
     if (Array.isArray(bp.unitMeta)) for (let i = 0; i < bp.unitMeta.length; i++) roleOf.set(bp.unitMeta.at(i).id, bp.unitMeta.at(i).role);
     const units = Array.isArray(bp.finalUnits) ? bp.finalUnits : Array.of();
+    const winContainer = (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
+    const winAtt = (bp.winner && Array.isArray(bp.attempts)) ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
+    if (winAtt && winAtt.spec && canonicalJson(winContainer) !== canonicalJson(winAtt.spec.container)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "winner.container", reason: "CONTAINER_MISMATCH" }, warnings };
     for (let i = 0; i < units.length; i++) {
       const u = units.at(i);
-      if (bp.container && !contained(g, u, bp.container)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id }, warnings };
+      if (winContainer && !contained(g, u, winContainer)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id }, warnings };
       for (let j = i + 1; j < units.length; j++) {
         const v = units.at(j);
         const t = (roleOf.get(u.id) === "filler" || roleOf.get(v.id) === "filler") ? tolF : tol;
         if (!separated(g, u, v, t)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OVERLAP", ids: Array.of(u.id, v.id) }, warnings };
       }
     }
-    const winContainer = (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
     const recomputedEta = computeEta(g, units, winContainer);
     const claimedEta = bp.metrics && bp.metrics.core ? bp.metrics.core.density : null;
     let maxDelta = 0;
@@ -3039,6 +3079,11 @@ window.FDIP.kernel = (function () {
       warnings.push("NONREPRODUCIBLE_SOURCE");
       return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: null, warnings };
     }
+    const hasCode = !!(bp.seedExpression && Array.isArray(bp.seedExpression.terms) && bp.seedExpression.terms.some(t => t && t.source));
+    if (hasCode && !localBlueprints.has(bp) && o.allowSeedCode !== true) {
+      warnings.push("SEED_CODE_NOT_CONFIRMED");
+      return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: null, warnings };
+    }
     const smId = bp.config && bp.config.solveMode && bp.config.solveMode.id;
     if (!smId || !solverModes.has(smId)) {
       warnings.push("PLUGIN_MISSING");
@@ -3061,9 +3106,11 @@ window.FDIP.kernel = (function () {
     const rTerm = terms.find(t => t.name === "r");
     const tTerm = terms.find(t => t.name === "theta");
     const unitR = (bp.config && bp.config.unitDefaults && bp.config.unitDefaults.params && isNum(bp.config.unitDefaults.params.r)) ? bp.config.unitDefaults.params.r : seedVars.r0;
+    const stored = (bp.config && isPlain(bp.config.legacy)) ? bp.config.legacy : null;   // absent in 0.5.0 blueprints
     const recomputeCfg = {
       seed: bp.config ? (bp.config.seed | 0) : 0, tolerance: tol, targetN: bp.config ? bp.config.count : null,
-      maxSteps: (bp.config && bp.config.limits && bp.config.limits.maxSteps) || 3500,
+      maxSteps: (bp.config && (bp.config.maxSteps || (bp.config.limits && bp.config.limits.maxSteps))) || 3500,
+      patience: bp.config ? bp.config.patience : undefined, validateSettle: bp.config ? bp.config.validateSettle : undefined,
       legacy: {
         R: isNum(seedVars.R) ? seedVars.R : (bp.container && bp.container.params ? bp.container.params.R : 160),
         r0: isNum(unitR) ? unitR : 16,
@@ -3075,6 +3122,7 @@ window.FDIP.kernel = (function () {
         offset: 0, breach: 1.45
       }
     };
+    if (stored) recomputeCfg.legacy = Object.assign({}, stored, { rExpr: recomputeCfg.legacy.rExpr, tExpr: recomputeCfg.legacy.tExpr });
     const rRecipe = { geometry: g, config: recomputeCfg, stack: stackObj, limits: bp.config ? bp.config.limits : undefined, solverMode: getSolverMode(smId) };
     const attList = Array.isArray(bp.attempts) ? bp.attempts : Array.of();
     let winRes = null;
@@ -3133,7 +3181,7 @@ window.FDIP.kernel = (function () {
       }
       const t0 = Date.now();
       const winner = attempts.length && typeof mode.selectWinner === "function" ? mode.selectWinner(attempts, ctx) : null;
-      const runStatus = cancelled ? "cancelled" : "complete";
+      const runStatus = cancelled ? "cancelled" : (winner && winner.infeasible ? "infeasible" : "complete");
       const resolvedStack = req.stack === "legacy" ? legacyStack(cfg.legacy || {}) : req.stack;
       const blueprint = buildBlueprint({
         geometry: g,
@@ -3482,7 +3530,7 @@ function kernelAdvanceSession(sess, batchSize) {
 }
 
 function kernelFinalizeLeader() {
-  if (sessions.length > 0 && sessions.at(0)._runner) {
+  if (sessions.length > 0 && sessions.at(0)._runner && !sessions.at(0)._static) {
     syncKernelUnitsMirror(sessions.at(0));
   }
 }
@@ -3762,6 +3810,63 @@ function applyInterstitialStepDown(sess, r0, overlapUnits) {
   sess.eta = computeSessionEfficiency(sess.units);
 }
 
+function finishSweep(headline) {
+  running = false;
+  updateLeaderPromotion();
+  kernelFinalizeLeader();
+  renderAllViewports();
+  const btn = document.getElementById("toggleRunBtn");
+  btn.textContent = "Start Sweep"; btn.classList.remove("running");
+  const winner = sessions[0];
+  const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
+  document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
+  document.getElementById("promptSummaryText").textContent =
+    "Leader: Attempt #" + (winner ? winner.id : 1) + " | Efficiency: " + bestPct + "% | Radius: " + (winner ? winner.rEff.toFixed(1) : "0.0");
+  document.getElementById("completionPrompt").classList.add("show");
+  pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
+}
+
+// Fit mode (kernel v2): the kernel searches for the smallest container, then the page shows that answer.
+let fitHandle = null;
+function runFitSweep() {
+  const snap = collectLegacyConfig(0);
+  const status = document.getElementById("statusBanner");
+  const stop = (msg) => {
+    running = false; fitHandle = null;
+    const btn = document.getElementById("toggleRunBtn");
+    btn.textContent = "Start Sweep"; btn.classList.remove("running");
+    status.textContent = msg;
+  };
+  if (!snap.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
+  status.textContent = "Fitting the smallest container...";
+  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: snap.kernelCfg, container: snap.container });
+  fitHandle = handle;
+  handle.result.then(res => {
+    if (fitHandle !== handle) return;                    // stopped or replaced
+    fitHandle = null;
+    const win = res.winner && res.attempts.find(a => a.index === res.winner.winnerId);
+    if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
+    const c = win.spec.container;
+    document.getElementById("outerRNum").value = +c.params.R.toFixed(3);
+    document.getElementById("outerRSlider").value = c.params.R;
+    if (c.params.preset === "custom" && c.params.vertices) customPolygon = c.params.vertices.map(v => [v[0], v[1]]);
+    const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: snap.r0, done: true, status: "testing", outcome: "Fit Complete",
+      rExpr: snap.kernelCfg.legacy.rExpr, thetaExpr: snap.kernelCfg.legacy.tExpr, stepK: win.placed + win.skipped + 1,
+      eta: win.eta, rEff: win.rEff != null ? win.rEff : snap.r0,
+      units: win.units.map((u, i) => {
+        const m = win.unitMeta[i], o = { x: u.coords[0], y: u.coords[1], r: u.params.r, gen: m.gen || 0, step: m.n != null ? m.n : 0 };
+        if (m.formula) { o.rad = m.formula.rad; o.ang = m.formula.ang; }
+        return o;
+      }),
+      _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true };
+    sessions = [sess]; leaderSessionId = null;
+    checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
+    document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
+    document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length;
+    finishSweep("Fit Complete! Smallest container R = " + c.params.R.toFixed(2));
+  }).catch(e => { if (fitHandle === handle) stop("Fit failed: " + e.message); });
+}
+
 function stepSweep() {
   if (!running) return;
   const hw = HARDWARE[document.getElementById("hardwarePreset").value];
@@ -3792,19 +3897,7 @@ function stepSweep() {
 
   const activeSessions = sessions.filter(s => !s.done);
   if (activeSessions.length === 0 && nextAttemptIdx > totalAttempts) {
-    running = false;
-    updateLeaderPromotion();
-    kernelFinalizeLeader();
-    renderAllViewports();
-    const btn = document.getElementById("toggleRunBtn");
-    btn.textContent = "Start Sweep"; btn.classList.remove("running");
-    const winner = sessions[0];
-    const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
-    document.getElementById("statusBanner").textContent = "Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)";
-    document.getElementById("promptSummaryText").textContent =
-      "Leader: Attempt #" + (winner ? winner.id : 1) + " | Efficiency: " + bestPct + "% | Radius: " + (winner ? winner.rEff.toFixed(1) : "0.0");
-    document.getElementById("completionPrompt").classList.add("show");
-    pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
+    finishSweep();
     return;
   }
 
@@ -3879,6 +3972,7 @@ function stepSweep() {
 document.getElementById("toggleRunBtn").addEventListener("click", () => {
   if (running) {
     running = false; if (timerId) clearTimeout(timerId);
+    if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
     document.getElementById("statusBanner").textContent = "Stopped by User.";
@@ -3889,7 +3983,8 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
-  stepSweep();
+  if (window.FDIP.kernel.getEngine() === "v2" && document.getElementById("solveModeSelect").value === "fit") runFitSweep();
+  else stepSweep();
 });
 
 document.getElementById("dismissPromptBtn").addEventListener("click", () => document.getElementById("completionPrompt").classList.remove("show"));
@@ -3947,7 +4042,9 @@ document.getElementById("installPluginBtn").addEventListener("click", async () =
 
 function updateEngineBadge() {
   const isV2 = window.FDIP.kernel.getEngine() === "v2";
-  const baseTitle = document.title.replace(/ [KERNEL v2]$/, "");
+  const baseTitle = document.title.replace(/( \[KERNEL v2\])+$/, "");
+  const solveSel = document.getElementById("solveModeSelect");
+  if (solveSel) { solveSel.disabled = !isV2; if (!isV2) solveSel.value = "manual"; }
   document.title = isV2 ? baseTitle + " [KERNEL v2]" : baseTitle;
   const h1 = document.querySelector("#sidebar h1");
   if (h1) {

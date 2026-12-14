@@ -89,10 +89,9 @@ class TestKernelBlueprint(unittest.TestCase):
         assert.deepStrictEqual(fit.frame.origin, Array.of(10, 0));
         assert.strictEqual(fit.summary.count, 2);
         assert.strictEqual(fit.summary.fillersCount, 1);
-        assert(Math.abs(fit.samples.at(1).delta.at(0)) > -1e-12 && Math.abs(fit.samples.at(1).delta.at(0)) >= 0);
+        assert(Math.abs(fit.samples.at(1).delta.at(0)) < 1e-9);
         // Wrapped angle delta between (pi - 0.05) and (-pi + 0.1) is +0.15 rad (not -2*pi + 0.15)
-        assert(Math.abs(fit.samples.at(1).delta.at(1) - 0.15) > -1e-12);
-        assert(Math.abs(fit.samples.at(1).delta.at(1) - 0.15) - 1e-12 > -1);
+        assert(Math.abs(fit.samples.at(1).delta.at(1) - 0.15) < 1e-9);
         assert.strictEqual(fit.summary.byStage.tangent_snap.totalDisplacement, 0.75);
         assert.strictEqual(fit.summary.byStage.tangent_snap.unitsAffected, 1);
         assert.strictEqual(fit.summary.byStage.clump.totalDisplacement, 0.25);
@@ -140,7 +139,7 @@ class TestKernelBlueprint(unittest.TestCase):
           // 2. Recompute verification passes within epsilon
           const vRec = K.verifyBlueprint(bp, { mode: "recompute", epsilon: 1e-9 });
           assert.strictEqual(vRec.ok, true);
-          assert(vRec.maxDelta >= 0 && vRec.maxDelta - 1e-9 > -1);
+          assert(vRec.maxDelta >= 0 && vRec.maxDelta <= 1e-9);
 
           // 3. Tamper detection catches modified coordinates
           const tampered = JSON.parse(JSON.stringify(bp));

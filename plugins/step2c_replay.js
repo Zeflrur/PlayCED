@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "step2c_replay",
-      version: "1.1.0",
+      version: "1.1.1",
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 
@@ -117,7 +117,9 @@
 
           let fitLine = "";
           if (api.kernel && typeof api.kernel.analyzeEffectiveFit === "function" && w._runner) {
-            const fit = api.kernel.analyzeEffectiveFit({ dim: 2, units: w._runner.units(), unitMeta: w._runner.metas() });
+            // Measure the layout on screen (post-clumping), not the kernel's pre-clumping copy.
+            const shown = w._runner.units().map((u, i) => w.units[i] ? Object.assign({}, u, { coords: new Array(w.units[i].x, w.units[i].y) }) : u);
+            const fit = api.kernel.analyzeEffectiveFit({ dim: 2, units: shown, unitMeta: w._runner.metas() });
             const smp = fit.samples.find(s => s.n === stepN);
             if (smp) fitLine = `<div><span style="color:#c084fc;">Effective Fit &Delta;:</span> &Delta;r = <b>${Number(smp.delta.at(0) || 0).toFixed(2)}</b>, &Delta;&theta; = <b>${Number(smp.delta.at(1) || 0).toFixed(3)} rad</b>, disp = <b>${smp.displacement.toFixed(2)}</b></div>`;
           }

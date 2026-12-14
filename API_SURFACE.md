@@ -28,6 +28,8 @@
 | FDIP.closePluginModal | Yes | Yes |
 | FDIP.theoreticalMinRadius | Yes | Yes |
 | FDIP.theoreticalRadiusFor | Yes | Yes |
+| FDIP.containsCircle | Yes | Yes |
+| FDIP.getAllowedOverlapUnits | Yes | Yes |
 | FDIP.kernel | Yes | Yes |
 | FDIP.registerGeometry | Yes | Yes |
 | FDIP.registerStage | Yes | Yes |

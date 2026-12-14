@@ -46,9 +46,6 @@ class TestKernelSolverModes(unittest.TestCase):
         js = r'''
         (async () => {
           const c = { kind: "disk", dim: 2, params: { R: 20 }, holes: [{ kind: "disk", params: { center: [0, 0], R: 25 }, margin: 0 }], inset: 0 };
-          const g = K.getGeometry("default_circle_geometry");
-          const origFM = g.containers.disk.freeMeasure;
-          g.containers.disk.freeMeasure = (cnt) => origFM(cnt) - (cnt.holes || []).reduce((s, h) => s + Math.PI * h.params.R * h.params.R, 0);
           let errCode = null;
           try {
             await K.runPipeline({ solverMode: "fit", stack: "legacy",

@@ -78,7 +78,10 @@ def main():
     text = json.dumps(data, indent=1, sort_keys=True) + "\n"
     if "--check" in sys.argv:
         with open(FIXTURE, encoding="utf-8") as f:
-            same = f.read() == text
+            old = json.load(f)
+        new = json.loads(text)
+        old.pop("runtime", None), new.pop("runtime", None)   # browser version is not engine behaviour
+        same = old == new
         print("fixture identical on re-record" if same else "FIXTURE DIFFERS")
         sys.exit(0 if same else 1)
     os.makedirs(os.path.dirname(FIXTURE), exist_ok=True)

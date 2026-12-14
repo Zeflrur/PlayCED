@@ -1,12 +1,27 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.5.0 Phase K3 released; v0.5.5 Phase K4 next). License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-13 (v0.5.0 Phase K3 released; pre-showcase audit; v0.5.5 Phase K5 next). License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
 **Idea credits.** Every item without a mark comes from Zeflrur's own goals, requests and design decisions. Items marked **✦** were brainstormed by **Claude (Anthropic)** on 2026-11-29 (full list with reasoning in [IDEAS.md](IDEAS.md)) and adopted by the maintainer. Where the maintainer shaped a brainstormed idea, the notes say so. The **kernel and security architecture plan (Tier K)** was supplied by the maintainer on 2026-11-30 and merged here from `KERNEL_ROADMAP.md`; its notes and risks are marked *(note)*. The N-dimensional geometry contract, blueprint schema, scale-out interfaces, isolation contracts, build provenance, the polyglot bridge and the Phase K5 showcase were specified in a maintainer-led design series on 2026-12-01, with Claude (Anthropic) assisting. The maintainer approved every schema decision; the frozen schemas live in `docs/KERNEL_CONTRACTS.md`.
 
 Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches the core, delivered in phases. Every item ships with a test or a browser check where possible.
+
+## Tester feedback log (2026-12-13)
+
+Details and acceptance criteria: [docs/UI_BACKLOG.md](docs/UI_BACKLOG.md). All are **open**.
+
+| Note | Where it went |
+|---|---|
+| Old roadmap labels (2A, 2C, "Steps 2A + 2B + 2C + 3", tau = 2pi) still show | **Backlog session 1** |
+| Replay starts at the end | **Session 1** |
+| Number arrows overlap digits and are hard to see | **Session 1**, themes in **session 6** |
+| Changing the container shape redraws old results | **Session 2** (a run keeps its container; Clear sweep results) |
+| Solve modes do not show units, size or material achieved | **Session 3** |
+| Symbols for container and unit beside Run; confirm custom borders | **Session 4** (custom unit shapes need engine work) |
+| Results & Analysis should work without a sweep and offer a large replay | **Session 5** |
+| Light and dark themes, adjustable | **Session 6** |
 
 ## Tester feedback log (2026-11-29)
 
@@ -44,7 +59,8 @@ Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches 
 | `TRADEMARK.md` (L.3) | **Written**; a lawyer's read is still advised | `TRADEMARK.md` |
 | Phase K1 (K1.1-K1.9): v0.4.0 microkernel, `default_circle_geometry`, `Overlay`, `InlineExecutor`, `PackBuffer`, `?engine=v2`, Sandbox mock, `API_SURFACE.md`, JSON Schemas, conformance vectors, alien tests | **Done (0.4.0)** | `fdip_host.py`, `fdip_sandbox.py`, `API_SURFACE.md`, `docs/schemas/`, `tests/test_kernel_*.py` (47 tests green) |
 | Phase K2 (K2.1-K2.5) + K4.5 stage 1 (v0.4.5): Distilled Solution Blueprint, effective-fit analyzer, event log, QUBO/energy terms, unsigned `BuildIdentity` | **Done (0.4.5)** | `fdip_host.py`, `tests/test_blueprint_crypto.py`, `tests/test_kernel_blueprint.py`, `tests/test_kernel_qubo.py` |
-| Phases K3 to K10, Tiers 2 to 6, the v1.0.0 gate | Not started | |
+| Phase K3 (v0.5.0) | **Partial.** Shipped: N-D containers, Fill/Fit, default `v2`. Still open from the K3.1-K3.5 list below: review of the alien suite, hot-reload leak guard, full plugin migration, shared Python/JS canonicalization vectors | `tests/test_kernel_nd_containers.py`, `tests/test_kernel_solver_modes.py`, `tests/test_kernel_audit.py` |
+| Phases K4 to K10, Tiers 2 to 6, the v1.0.0 gate | Not started | |
 
 Two findings from the golden record changed the contracts: exact efficiency ties between attempts are structural (so the winner rule is tested explicitly), and the ops-per-patch cap needed a higher floor.
 
