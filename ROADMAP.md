@@ -1,76 +1,106 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-14 (v0.5.0 released; audit fixes and UI session 1 unreleased; v0.5.5 Phase K5 next). License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-14. License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
-**Idea credits.** Every item without a mark comes from Zeflrur's own goals, requests and design decisions. Items marked **✦** were brainstormed by **Claude (Anthropic)** on 2026-11-29 (full list with reasoning in [IDEAS.md](IDEAS.md)) and adopted by the maintainer. Where the maintainer shaped a brainstormed idea, the notes say so. The **kernel and security architecture plan (Tier K)** was supplied by the maintainer on 2026-11-30 and merged here from `KERNEL_ROADMAP.md`; its notes and risks are marked *(note)*. The N-dimensional geometry contract, blueprint schema, scale-out interfaces, isolation contracts, build provenance, the polyglot bridge and the Phase K5 showcase were specified in a maintainer-led design series on 2026-12-01, with Claude (Anthropic) assisting. The maintainer approved every schema decision; the frozen schemas live in `docs/KERNEL_CONTRACTS.md`.
+**The shape we are building toward:** a *core* that does the math with no screen attached (a request goes in, a result record comes out), and a *face* made of small swappable parts (controls, readouts, views) on top of it. The current face is one for packing, visual simulation and the classroom; a calculator face or an N-dimensional face should be able to use the same core. See [Tier F](#tier-f---core-and-face).
+
+## How to read this roadmap
+
+1. **The work queue** says what happens next, in order, and its status. Status of open work is recorded only there.
+2. **The item catalogue** below it describes every item by ID (tiers F, U, A, 1 to 6 and K).
+3. **The release gate** says what must be true for v1.0.0.
+
+Session-level detail and "done when" checks are in [docs/SESSIONS.md](docs/SESSIONS.md). Release history is in [CHANGELOG.md](CHANGELOG.md). Earlier logs and finished phase tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md).
+
+**Idea credits.** Every item without a mark comes from Zeflrur's own goals, requests and design decisions. Items marked **✦** were brainstormed by **Claude (Anthropic)** on 2026-11-29 (full list with reasoning in [IDEAS.md](IDEAS.md)) and adopted by the maintainer. Where the maintainer shaped a brainstormed idea, the notes say so. The **kernel and security architecture plan (Tier K)** was supplied by the maintainer on 2026-11-30 and merged here from `KERNEL_ROADMAP.md`; its notes and risks are marked *(note)*. The N-dimensional geometry contract, blueprint schema, scale-out interfaces, isolation contracts, build provenance, the polyglot bridge and the Phase K5 showcase were specified in a maintainer-led design series on 2026-12-01, with Claude (Anthropic) assisting. The maintainer approved every schema decision; the frozen schemas live in `docs/KERNEL_CONTRACTS.md`. The core-and-face direction and the interface items in Tiers F and U came from the maintainer's testing and design notes of 2026-12-13 and 14, with Claude (Anthropic) assisting.
 
 Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches the core, delivered in phases. Every item ships with a test or a browser check where possible.
 
-## Tester feedback log (2026-12-13 and 2026-12-14)
+## Work queue
 
-Details and acceptance criteria: [docs/UI_BACKLOG.md](docs/UI_BACKLOG.md). Order of open sessions: 2, 3, 5, 7, 4, 6, 8.
+A row can take more than one chat session. Everything discussed with the maintainer is scheduled before v1.0.0.
 
-| Note | Status |
-|---|---|
-| Old roadmap labels (2A, 2B, 2C, 3, tau = 2pi) still show | **Done** (session 1) |
-| Replay starts at the end; finished layout should still show on opening | **Done** (session 1) |
-| Number arrows overlap digits and are hard to see | **Done** (session 1); themes in session 6 |
-| "Median" line was a fixed formula; dashboard button did nothing before a sweep | **Done** (session 1) |
-| Changing the container shape redraws old results | Open: session 2 (a run keeps its container; Clear sweep results) |
-| Solve modes do not show units, size or material achieved | Open: session 3 |
-| Results window layout: finished layout left, replay right, wide views, works without a sweep | Open: session 5 |
-| Exports at the bottom; cut files; formula only; reload a run after restart | Open: session 7 |
-| Symbols for container and unit beside Run; confirm custom borders | Open: session 4 (custom unit shapes need engine work) |
-| Light and dark themes, adjustable | Open: session 6 |
-| "What's new" window for plugins and updates | Open: session 8 |
+| # | Work | Items | Release | Status |
+|---|---|---|---|---|
+| 0 | Audit fixes ([record](docs/audits/2026-12-13.md)) | A.1 | 0.5.1 | Done |
+| 1 | Honest labels and quick fixes | U.1 | 0.5.1 | Done |
+| 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
+| 3 | The engine in its own file | F.1 | 0.5.2 | **Next** |
+| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Planned |
+| 5 | Engine and test loose ends | A.2 to A.4, A.6, 2.2 | 0.5.2 | Planned |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3 | 0.5.3 | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5 | 0.5.3 | Planned |
+| 8 | Results window | U.4 | 0.5.4 | Planned |
+| 9 | Run files, reload, compare | U.5 | 0.5.4 | Planned |
+| 10 | Trustworthy output and cut files | U.6 | 0.5.4 | Planned |
+| 11 | Shapes and borders | U.7 | 0.5.5 | Planned |
+| 12 | Showcase examples | K5 | 0.5.5 | Planned |
+| 13 | Themes, accessibility, Deck ergonomics | U.8 | 0.5.6 | Planned |
+| 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.5.6 | Planned |
+| 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.5.6 | Planned |
+| 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | 0.6.0 | Planned |
+| 17 | Server and quantum bridge | K6 | 0.7.0 | Planned |
+| 18 | Block builder, math atlas, classroom | K7 | 0.8.0 | Planned |
+| 19 | Scheduler, thin client, community exchange | K8, K9 | 0.9.0 | Planned |
+| 20 | Release gate | see [Release gate](#release-gate-v100) | 1.0.0 | Planned |
 
-## Tester feedback log (2026-11-29)
-
-| Note | Where it went |
-|---|---|
-| Sidebar tab showed through the Results popup | **Fixed in 0.2.1** (regression test added) |
-| Replay only works with circle containers | **1.2 - fixed in 0.3.0** |
-| Choose either "container size -> fit as many units as possible" or "number of units -> smallest container" | **2.1 Solve Mode** |
-| Circles drawn as ovals | **1.1 - fixed in 0.3.0** |
-| Plugin hub must never serve unverified code; previews, badges, security team | **Tier 4** (maintainer's design) |
-| MIT could be used to close the software | **Switched to AGPL-3.0-or-later (0.2.2)**; follow-ups in section "Licensing & policy" |
-
-## Done
-
-| Release | Highlights |
-|---|---|
-| 0.1.0 | Repo, docs, test harness, server hardening (local-only requests, launcher script/expression whitelists), bundler hardening, corrupted/missing plugin recovery |
-| 0.2.0 | Launcher buttons fixed, free-port fallback, menus no longer grow, sidebar tab, real `#sidebar` lookup, sandbox override/loose-plugin buttons, **overlap-free clumping solver**, real-browser tests |
-| 0.2.1 | Sidebar tab no longer draws over popups |
-| 0.2.2 | **AGPL-3.0-or-later** headers everywhere (tests enforce them); bundler summary bug fixed |
-| 0.3.0 | **Rendering foundation (1.1 + 1.2):** round circles at any size and on HiDPI, real outlines for hexagon/square/custom containers in viewports, results and replay, shared renderer API for plugins, R_theo no longer inflated by Gen-1 fillers, accurate polygon clicking |
-| 0.3.1 | **About dialog (1.6)** in all three apps (license notice, no-warranty, source link, credits, `FDIP_SOURCE_URL` for forks); **README screenshots + replay animation (1.5)** generated by `tools/make_screenshots.py`; fix for a stretched first viewport when several viewports are shown; `tests/__init__.py`; 47 tests |
-| 0.3.2 | **Rename to PlayCED - An FDIP Engine** (page titles, About dialog, start-up line, default source link `https://github.com/Zeflrur/PlayCED`; `PRODUCT_NAME`/`PRODUCT_DESCRIPTOR` defined once per server and tested; technical names such as the `FDIP` object and `fdip_*.py` unchanged); **golden record of the 0.3.1 engine** (`tools/golden_harness.py`, `tools/record_golden.py`, `tests/fixtures/golden_0_3_1.json`, `tests/test_kernel_golden.py`: seven recorded sweeps replayed bit for bit); `TRADEMARK.md`; design contracts, roadmap and handoff brought up to date |
-| Unreleased | Pre-showcase audit fixes ([record](docs/audits/2026-12-13.md)) and UI backlog session 1 |
-| 0.4.0 | **Phase K1 shape-blind v0.4 microkernel** embedded in `fdip_host.py` (`window.FDIP.kernel` and top-level `registerGeometry`, `registerStage`, `registerSolverMode`, `runPipeline`), `?engine=v2` opt-in switch and `KERNEL v2` badge (`v1` stays default); `default_circle_geometry` (400,000-case parity fuzz, 1,220-filler golden parity); transactional `RunState`/`Overlay`, `GridIndex`, `InlineExecutor`, `PackBuffer`; Sandbox mock mirror (`fdip_sandbox.py`); `API_SURFACE.md` generator (`tools/generate_api_surface.py`), JSON Schemas (`docs/schemas/*.schema.json`), conformance vectors (`tests/conformance/*.json`), and 1D/2D/3D alien geometry tests |
-
-
-## Progress snapshot (2026-12-13)
-
-| Item | Status | Evidence or where |
-|---|---|---|
-| Design: contracts K1 to K10, release gate, naming and provenance rules | **Done** | `docs/KERNEL_CONTRACTS.md`, this roadmap |
-| Read-only facts about the 0.3.1 code (14 items) | **Done** | `HANDOFF_PASSOFF.md`, "Facts recorded" |
-| Golden record of the 0.3.1 engine | **Done (0.3.2)** | `tests/test_kernel_golden.py`; `python3 tools/record_golden.py --check` |
-| Rename to PlayCED, version 0.3.2 -> 0.4.0 | **Done** | tests, About dialog |
-| `TRADEMARK.md` (L.3) | **Written**; a lawyer's read is still advised | `TRADEMARK.md` |
-| Phase K1 (K1.1-K1.9): v0.4.0 microkernel, `default_circle_geometry`, `Overlay`, `InlineExecutor`, `PackBuffer`, `?engine=v2`, Sandbox mock, `API_SURFACE.md`, JSON Schemas, conformance vectors, alien tests | **Done (0.4.0)** | `fdip_host.py`, `fdip_sandbox.py`, `API_SURFACE.md`, `docs/schemas/`, `tests/test_kernel_*.py` (47 tests green) |
-| Phase K2 (K2.1-K2.5) + K4.5 stage 1 (v0.4.5): Distilled Solution Blueprint, effective-fit analyzer, event log, QUBO/energy terms, unsigned `BuildIdentity` | **Done (0.4.5)** | `fdip_host.py`, `tests/test_blueprint_crypto.py`, `tests/test_kernel_blueprint.py`, `tests/test_kernel_qubo.py` |
-| Phase K3 (v0.5.0) | **Partial.** Shipped: N-D containers, Fill/Fit, default `v2`. Still open from the K3.1-K3.5 list below: review of the alien suite, hot-reload leak guard, full plugin migration, shared Python/JS canonicalization vectors | `tests/test_kernel_nd_containers.py`, `tests/test_kernel_solver_modes.py`, `tests/test_kernel_audit.py` |
-| Phases K4 to K10, Tiers 2 to 6, the v1.0.0 gate | Not started | |
-
-Two findings from the golden record changed the contracts: exact efficiency ties between attempts are structural (so the winner rule is tested explicitly), and the ops-per-patch cap needed a higher floor.
+Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kernel, K1), 0.4.5 (Blueprint, K2), 0.5.0 (N-D containers, Fill and Fit, K3 core).
 
 ---
 
-## Tier 1 - Rendering foundation (1.1, 1.2, 1.5, 1.6 done; 1.3 and 1.4 open)
+## Tier F - Core and face
+
+**Goal:** "a computer without makeup", plus a face that can be stripped, swapped and replaced part by part.
+
+**Rules**
+1. The core never touches the page. It takes a plain-data request and returns a plain-data result record.
+2. A part sees only the request and the record. Parts never read each other's elements.
+3. A face is a list of parts and where each goes. A "suite" is a face, not one large hook.
+4. New screen work is built as parts, so it is not written twice.
+
+```
+Controls --- request ---> CORE
+Views    <-- record  ---- CORE
+Readouts <-- record  ---- CORE
+Face = which parts go where
+```
+
+| # | Item | Size | Notes |
+|---|---|---|---|
+| F.1 | **Engine in its own file** | M | No behaviour change. The host serves it, the bundler inlines it, tests load it with no page |
+| F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
+| F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0) |
+| F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules) |
+| F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished |
+
+## Tier U - Interface (from tester feedback)
+
+| # | Item | Size | Notes |
+|---|---|---|---|
+| U.1 | Plain headings, replay from step 1, honest median, clearer number fields | S | |
+| U.2 | A finished run keeps its container; **Clear sweep results** | M | |
+| U.3 | Units, size and material achieved for each solve mode | M | |
+| U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
+| U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, gap to best-known | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
+| U.7 | Container and unit symbols beside Run, "is this your border?", keep-out drawing, custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
+| U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
+| U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
+
+## Tier A - Audit follow-ups
+
+| # | Item | Size |
+|---|---|---|
+| A.1 | Clumping, Fit, energy settle, verification and container fixes (done) | M |
+| A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Fit coarse scan (6.3), rollback when an adjust handler fails (5.9), Blueprint export, import and diff, `MEASURE_OVERFLOW` | L |
+| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2), Python and JavaScript canonicalization vectors (K3.4) | M |
+| A.4 | The sandbox mock's `verify` always passes; "Disable" in version history does nothing | S |
+| A.5 | The kernel clumping stage never runs in page sweeps; the installed gravity term changes default QUBO energies; a clumped Fit layout differs from its Blueprint | M |
+| A.6 | Close files in tests to silence `ResourceWarning` lines | S |
+
+## Tier 1 - Rendering foundation
 
 Everything later (Solve Mode, non-circle units, README screenshots) is drawn by this code, so it comes first.
 
@@ -83,9 +113,11 @@ Everything later (Solve Mode, non-circle units, README screenshots) is drawn by 
 | 1.5 | **DONE (0.3.1)** - **README screenshots and replay animation** ✦, regenerated by `tools/make_screenshots.py` | S | |
 | 1.6 | **DONE (0.3.1)** - **About dialog** ✦: version, license (AGPL-3.0-or-later), link to the source repository, credits and acknowledgments | S | Keeps attribution visible and gives network users an obvious source link |
 
-## Tier K - Microkernel & security architecture (next milestone: v0.4.0)
+Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 
-**Goal:** a frozen, assumption-free core that accepts any geometry, solver strategy or physical constraint without core rewrites, runs untrusted community code inside strict capability boundaries, and emits one complete mathematical solution record. **New feature work is paused while Phase K1 lands.** Tiers 2-4 below are then built as plugins on these contracts: Solve Mode (2.1) = a solver mode (K1.3), Interior Shapes (3.1) = a geometry provider (K1.2), Forces and clumping (3.2) = Adjust-stage plugins (K1.1). The hub (Tier 4) opens only after Phase K4.
+## Tier K - Microkernel & security architecture
+
+**Goal:** a frozen, assumption-free core that accepts any geometry, solver strategy or physical constraint without core rewrites, runs untrusted community code inside strict capability boundaries, and emits one complete mathematical solution record. Tiers 2-4 below are then built as plugins on these contracts: Solve Mode (2.1) = a solver mode (K1.3), Interior Shapes (3.1) = a geometry provider (K1.2), Forces and clumping (3.2) = Adjust-stage plugins (K1.1). The hub (Tier 4) opens only after Phase K4.
 
 **Frozen contract principles** *(note)*
 1. The kernel knows only dimension `d`, opaque units and providers; all metric questions go to the active geometry.
@@ -100,35 +132,8 @@ Everything later (Solve Mode, non-circle units, README screenshots) is drawn by 
 10. Native, remote and quantum back ends are untrusted: the host revalidates every returned result in f64 and recomputes every number it can.
 11. Imported documents (blocks, lessons, posts, bundles) are data: schema-validated, size-capped, hash-checked and never auto-executed.
 
-### Phase K1 - The shape-blind, N-dimensional microkernel (v0.4.0)
-*Status 2026-12-06: pre-work done (facts, golden record, rename). Kernel code is written on branch `kernel-wip` but not yet part of the app. See the Progress snapshot above.*
-
-Strip circle math, fixed-N loops and DOM assumptions out of `fdip_host.py` (today concentrated in `stepSweep`, `snapToTangent`, `overlapsExisting`, `containsCircle`, `applyInterstitialStepDown`, `findTopSeed`, `computeEnclosingRadius`, `computeSessionEfficiency`, `createAttemptSession`, `updateLeaderPromotion`, `evalCustomFormula`) so the core is a pure state runner that works in any dimension 1..32 while the default stays 2D.
-
-| # | Item | Size | Deliverable and guarantee |
-|---|---|---|---|
-| K1.1 | **Pure pipeline (`runPipeline`, `registerStage`)** | M | Seed, then per step Propose, Adjust(step), Validate, then Adjust(settle), Validate, Finalize. Handlers get a read-only `StateView` (copy-on-read units, kernel `neighbors()` broadphase) and return an atomic `Patch` (`add`/`update`/`remove`/`note`/`metric`; `shape` immutable; fixed units protected). Steps are transactional (commit or rollback) with an `onReject` retry ladder. Ordered by `(order, id)`, replace-by-id, registry snapshotted per run, cooperative cancel, per-plugin seeded rng streams. The 0.3.1 behaviour is reproduced by the built-in stages `legacy_seed`, `legacy_propose`, `legacy_circle_snap` and `legacy_interstitial` |
-| K1.2 | **N-D geometry, container and projector contract** | L | `Unit{id, coords[d], orientation or null, shape, params}` with a `UnitMeta` sidecar (`index`, `gen`, `role`, `anchor`, `moved`); `Space{dim, axes}`; `Container{kind, dim, params, holes[], inset}`; `Geometry` (required: `validateUnit`, `canonicalize`, `bounds(u, margin)`, `clearance(a, b, ctx)`, `containerClearance`, `measure`; optional: `isSeparated`, `isContained`, `epsilon`, gradients, `snapToContact` (generic geometries only; the default circle snap is the built-in stage `legacy_circle_snap`), `section`/`shadow`, `clearanceBatch`, `logMeasure`, `packSchema`); `ContainerKind` (`bounds`, `freeMeasure`, `scale`, `enclose?`, `periods?`); pure `ViewProjector` producing a role-tagged `Scene`. Default `default_circle_geometry` is a bit-for-bit port of the 0.3.1 predicates; `getContainerOutline()` becomes a shim. Hot-path rule: an isolated (K4.1) geometry must implement the batch methods |
-| K1.3 | **Pluggable solver driver (`registerSolverMode`)** | M | `SolverMode{controls, free, parallelism, capabilities, begin, shouldContinue, adjustTarget, selectWinner, describeResult}`. Manual is built in; Fill and Fit are plugins gated by `ContainerKind.scale`/`enclose`. `adjustTarget` may return an `AttemptSpec[]` (speculative batches). Winner keys compare lexicographically ending in `attemptIndex` (the 0.3.1 in-place reordering is not copied: exact eta ties go to the lower attempt index); attempts are always sorted before selection |
-| K1.4 | **Read-only vs. write phase isolation** | S | Frozen state for read hooks; freeze once at Finalize, never deep-freeze per hook call |
-| K1.5 | **Auto-generated `API_SURFACE.md`** | S | Hook signatures and JSDoc extracted by a test script; a zero-drift contract for AI assistants (complements 4.1) |
-| K1.6 | **`BatchExecutor` interface** | S | Async interface that distributes `AttemptSpec[]` across worker pools, a server, accelerators or a native bridge endpoint (`transport`: `inline`, `worker`, `process`, `remote`, `bridge`). Ships with the serial `InlineExecutor` (today's behaviour) only. Executors receive pure-JSON recipes, never live state; results are re-ordered by `index`; the host revalidates returned units in f64 and recomputes metrics and hashes. `AttemptResult.executor` records transport, language, hardware and determinism, and the recipe records `config.executor`. Executors are a separate trust class (see K4.1) and remote ones need per-use consent |
-| K1.7 | **`PackBuffer` flat view** | S | One `Float64Array` structure-of-arrays snapshot (`ids`, `shapeIndex`, `active`, `coords`, `orientation`, `params`, `anchor`, `fixed` planes, capacity padded to a multiple of 4) for SIMD, WASM and GPU settle steps. `pack` copies; `unpack` returns a normal `Patch` through the same atomic validation. Never hashed, never an alias of live state. Over the bridge it travels as little-endian float64 plus a JSON header (K1.9) |
-| K1.8 | **`docs/KERNEL_CONTRACTS.md`** | S | Hand-written reference of every frozen schema (Unit through Scene, Patch, Blueprint, EventLog, envelopes, bridge messages, build identity), versioned per `schemaVersion`, plus a generated JSON Schema export (`docs/schemas/*.schema.json`) for non-JavaScript implementers |
-| K1.9 | **Bridge protocol spec `fdip-bridge@1`** | S | Specification only, no runtime code: envelope reuse, stdio / IPC / HTTP framing, binary frames, `hello` and the three roles (S settle or provider batch, E native executor, Q QUBO or quantum), `QuboSamples`, host validation rules, and golden conformance vectors in `tests/conformance/` (default-geometry per-pair decisions, `PackBuffer` round trip, QUBO energy parity). Implemented by Phase K6 |
-
-*Acceptance for v0.4.0 (K1.1-K1.3, K1.6, K1.7, and the K1.9 vectors generated from the golden record). Execution is organised as sessions Build 1 to Build 5 in `IMPLEMENTATION_GUIDE.md`. A parity fuzz (200,000 pairs including exact-threshold cases) must show the new predicates equal the 0.3.1 ones:* `tests/test_kernel_alien.py` (new; the existing `tests/test_kernel_contract.py` is a Node reference-microkernel prototype that never loads `fdip_host.py`, and it stays untouched) mounts alien plugins through the public API only: a non-circular 2D geometry, a **1D** interval geometry, a **3D** ball-in-box geometry, a custom stopping rule and a patch-returning Adjust stage. A default sweep gives the **same leader and efficiency as 0.3.1** (golden: circle, R=160, r0=16, N=40, defaults gave Attempt #2, eta 69.53%), **and the same per-pair accept/reject decisions**, so tangent-snapped units cannot flip on a 1-ulp difference. `InlineExecutor` output equals a direct run (same recipe and result hashes). A `pack`/`unpack` round trip changes nothing. All 47 existing tests stay green and the sandbox mock mirrors every new API.
-*(note)* Before writing code, record the 0.3.1 facts listed in `HANDOFF_PASSOFF.md` (see `HANDOFF_PASSOFF.md`, "Record these 0.3.1 facts").
-
-### Phase K2 - The distilled solution engine (v0.4.5)
-
-| # | Item | Size | Deliverable and guarantee |
-|---|---|---|---|
-| K2.1 | **Distilled Solution Blueprint (`schemaVersion: 1`)** | M | Flat keys. Recipe: `space`, `geometry`, `container`, `config` (including `config.executor` when a non-inline executor ran attempts), `seedExpression`, `constraintStack`. Result: `status`, `attempts`, `winner`, `finalUnits`, `unitMeta`, `skipped`, `effectiveFit`, `metrics`. Plus `hashes{engine, recipe, result, eventLog}`; `stamp` (now with `build`: `badgeState`, `manifestHash`, `originKind`, `catalogId`, `commit`; informational, never proof), `diagnostics` and `ext` are never hashed. RFC 8785 canonical JSON + SHA-256 with a bundled pure-JS implementation. Absorbs 3.17 |
-| K2.2 | **Post-settlement effective-fit analyzer** | M | Per anchored unit: seed vs actual position in `polar2`, `spherical3`, `hyper`, `cartesian` or `custom` form, wrapped deltas, per-stage displacement (`UnitMeta.moved`), summary statistics. Fillers are counted, not sampled. `fit` is reserved as `null`. Fixes the replay-readout mismatch (1.3) |
-| K2.3 | **Unified constraint energy (`registerConstraintTerm`)** | L | Terms give `unitEnergy`/`pairEnergy`/`globalEnergy` with optional gradients, an interaction `range` and `pairEnergyBatch`. Runs only in `settle.mode: 'energy'` (default `'sequential'`, which keeps the golden check). Kernel-owned optimizer; gradients are finite-difference checked at registration; the final Validate stays authoritative. *(note)* research-grade; ship K2.1, K2.2, K2.4 first |
-| K2.4 | **Deterministic event log** | M | Three levels (`minimal`/`standard`/`verbose`), a fold invariant (events fold to each attempt's `unitsHash`), checkpoints every 500 commits, size caps with `complete:false`. `FDIP.blueprint.verify` has `fold` and `recompute` modes (epsilon 1e-9); `diff`, headless CLI and HTML export read the same data. Imported blueprints are untrusted data and never auto-run code |
-| K2.5 | **`compileQUBO()` adapter** | S-M | Adapter over K2.3 terms for annealers and QUBO solvers. A `Discretizer` supplies candidate placements; the result is a `QUBOProblem` (binary variables, sparse upper-triangular COO, offset, penalty weights, stats, hashes) plus `decodeQUBO()` returning a normal `Patch` with optional deterministic repair. Solver output comes back as `QuboSamples` (K1.9), and the host recomputes every sample's energy in f64. Rejects global terms (`NOT_QUADRATIC`) and unbounded ranges. Decoded results pass the normal Validate stage |
+### Phases K1 and K2 (done: v0.4.0 and v0.4.5)
+The N-dimensional microkernel, then the Blueprint, effective-fit analyzer, event log and QUBO terms. Full tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md); the contracts are in `docs/KERNEL_CONTRACTS.md`.
 
 ### Phase K3 - Alien-plugin stress tests and contract probes (v0.5.0)
 
@@ -139,6 +144,8 @@ Strip circle math, fixed-N loops and DOM assumptions out of `fdip_host.py` (toda
 | K3.3 | **One-time legacy plugin migration** | M | Move step2a/2b/2c, `tolerance_and_clumping` and `core_ui_layout` onto K1/K2, then lock `fdip_host.py` to additive, versioned API changes |
 | K3.4 | **Canonicalization test vectors** | S | `tests/fixtures/` vectors that the JavaScript and Python canonicalizers must both reproduce byte for byte |
 | K3.5 | **Float-parity golden** | S | Records per-pair accept/reject decisions and efficiency for the default geometry; any new epsilon or comparison form must reproduce them |
+
+As of 2026-12-14: K3.5 is done; K3.1 is done except a custom stop rule; K3.2 and K3.4 are open (A.3); K3.3 is now F.4.
 
 ### Phase K4 - Zero-trust runtime and anti-evasion verification (v0.6.0)
 Make bypassing static checks structurally useless at runtime. The same runner artifact and policy are used in production, CI and the sandbox, so there is no "test mode" for a plugin to detect.
@@ -187,6 +194,8 @@ Make bypassing static checks structurally useless at runtime. The same runner ar
 *Precedence (note):* verified first; then an official-key manifest with differences gives `custom-build`; then a valid `branding.json` gives `custom-build`; then no manifest gives `developer-build`; otherwise `unverified-build`. The reserved marks appear as a build's own name only in the verified state.
 
 ### Phase K5 - Showcase examples (`plugins/examples/`, v0.5.5)
+*Needs the custom shapes in U.7 and an N-D placement stage (not yet built) for K5.3 to K5.5.*
+
 Prepackaged presets that prove the contracts with real-world-shaped problems. Each example is a folder `plugins/examples/<name>/` with its plugin file(s), a `preset.json` recipe, a short `README.md` guide, and a test, and it uses the **public API only**. They can ship once K3.3 freezes the kernel; once K4 exists they also run through the K4 verification as dogfood. Engineering numbers (spacings, densities, tolerances) are **preset parameters that cite a source**, never claims from memory (see 3.13). These are layout demonstrations, not engineering sign-off tools.
 
 | # | Item | Size | Deliverable |
@@ -317,6 +326,8 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 
 (Update 0.3.0: a second, bigger cause of an exaggerated ring was found and fixed: the formula was given every unit including tiny Gen-1 fillers; it now uses the area-equivalent count of full-size units.) The fixed +0.5 overshoots at small N, so the ring is not a true minimum, and the right offset grows slowly with N. Solve Mode Fit (2.1 B) will give an actual measured minimum to calibrate against.
 
+Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is after 1.0. 2.2 is queue row 5. 2.4 is in F.4. 2.6 is in F.2.
+
 ## Tier 3 - Geometry, forces, export, host features
 
 | # | Item | Size | Notes |
@@ -338,6 +349,8 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 | 3.15 | `workstation_mode.js`: Steam Deck vs ultrawide defaults; hotkeys (Space run/pause, Esc close, 1-9 inspect attempt) plus **gamepad navigation, colour-blind-safe palettes, large-text mode, shipped Steam Input profile** ✦ | M | |
 | 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack |
 | 3.17 | **ABSORBED by K2.1** - `schemaVersion` in stored/exported blueprints; reproducibility stamp (engine version + all parameters) in every export ✦ | S | Delivered through the Blueprint `recipe` and `stamp` |
+
+Scheduled: 3.1 and the drawing part of 3.8 are in U.7; 3.5, 3.6, 3.9 (units and kerf) and 3.13 are in U.6; 3.11 is in U.5; palettes and large text from 3.15 are in U.8.
 
 ## Tier 4 - Trusted community platform (maintainer's design)
 
@@ -428,7 +441,7 @@ Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or lat
 
 ## Release gate: v1.0.0
 
-v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It ships only when every **Required** row below is verified. This triage was **approved on 2026-12-05** (you may still edit it): a 1.0 that needs every roadmap item is not realistic, so the rows say what blocks the release, what may ship labelled *Beta*, and what waits.
+v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It ships only when every **Required** row below is verified. This triage was **approved on 2026-12-05** and **extended on 2026-12-14** at the maintainer's direction: a 1.0 that needs every roadmap item is not realistic, so the rows say what blocks the release, what may ship labelled *Beta*, and what waits.
 
 | Area | Criterion | How it is checked |
 |---|---|---|
@@ -448,31 +461,21 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 
 | Class | Items |
 |---|---|
-| **Required** | Tier 1 (1.3 and 1.4 still open), Phases K1 to K5, K4.0 to K4.5 (stage 2), K6.1 to K6.4, K7.1 to K7.6 and K7.9, 2.1 (Solve Mode A and B), 2.2 (the R_theo estimate is a known inaccuracy), 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
+| **Required** | Tiers F, U and A; Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
-| **After 1.0** | K6.5, K10.1, K10.2 stage 2, K10.3, K10.4, the other Tier 3 and Tier 5 items, Tier 6 |
+| **After 1.0** | K6.5, K10.1, K10.2 stage 2, K10.3, K10.4, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6. None of these was part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 
-## Recommended order
-1. **(pre-work done 2026-12-06: golden record, rename to 0.3.2; kernel code in progress)** **v0.4.0: Phase K1 (K1.1-K1.3, K1.6, K1.7, the K1.8 doc and JSON Schemas, the K1.9 spec and vectors), feature work paused.** Start by recording the 0.3.1 golden facts; verified by `tests/test_kernel_alien.py`; then K1.4-K1.5. Run spike K4.1-S0 early, in parallel, because it can reshape K4.
-2. **v0.4.5: Phase K2** (K2.1 and K2.2 first, then K2.4, K2.5, and K2.3 last) together with **K4.5 stage 1** (unsigned `BuildIdentity`, `stamp.build`).
-3. **v0.5.0: K3.1-K3.5**, then freeze the core.
-4. **v0.5.5: Phase K5** examples (K5.1 and K5.2 first, then K5.3-K5.5), alongside Tier 2 / 3 as plugins: 2.1 Solve Mode (A+B), 3.2 forces and clumping, 3.1 interior shapes; then 1.3 replay (falls out of K2.2/K2.4) and 1.4 UI cleanup.
-5. **4.12 and 4.5** (repo hygiene, "Report a problem"), **L.1-L.3** decisions (L.3 now has a decided direction), **4.6** forum on GitHub Discussions (independent of the kernel). Run **spike K-P0** (signature format) before stage 2 of K4.5.
-6. **v0.6.0: K4.0-K4.4 and K4.5 stage 2** (signing, tier gating, signed catalog), then **4.3-4.4**, **4.7**, **4.8**, **4.9** hub, **4.10** formula packs.
-7. **v0.7.0: Phase K6** (K6.1 broker first, then K6.2 and K6.3, then K6.4; K6.5 only if wanted).
-8. **v0.8.0: Phase K7** (run spike K7-S0 first; then K7.1 and K7.2, K7.3, K7.5, K7.4, K7.6; then K7.7 and K7.8; K7.9 last).
-9. **v0.9.0: Phase K8** (K8.1 then K8.2; confirm the headless JS runtime first) and **Phase K9** (K9.1, separate from the classroom).
-10. **v1.0.0: the release gate** above. Everything not marked Required either ships as Beta or waits.
-11. **After 1.0:** Phase K10, then 2.3, the rest of Tiers 3 and 5, and Tier 6 as interest dictates.
-
 ## Working method
-- One feature per session. Provide the plugin(s), the current `fdip_host.py`, this file and `HANDOFF_PASSOFF.md`.
-- Commit after every working build, naming the plugin and version, with an `Assisted-by:` trailer where an AI tool helped.
-- Run `python3 -m unittest discover -s tests -t "." -v` before committing; regenerate `HANDOFF_PASSOFF.md` at the end of a session.
+- One queue row (or a clear slice of one) per session. Start from a fresh ZIP and the session handoff.
+- Reproduce a bug before fixing it. Test with plugins on. Take a screenshot before and after a screen change.
+- Deliver patches; apply with `git apply --index`, run `python3 -m unittest discover -s tests -t "." -v`, then commit and push.
+- At the end of a session update the work queue, `docs/SESSIONS.md`, `CHANGELOG.md` and the handoff.
+- The golden record detects change; it does not prove correctness.
+- Commit after every working build, with an `Assisted-by:` trailer where an AI tool helped.
 - **Contract freeze:** a schema listed in `docs/KERNEL_CONTRACTS.md` changes only additively; any breaking change bumps its `schemaVersion` and ships a `migrate` and a test vector.
-- **Spike before build:** anything that depends on browser security behaviour (K4.1) is proven in a throwaway spike across the target browsers before it is written into a plugin API.
+- **Spike before build:** anything that depends on browser security behaviour (K4.1) is proven in a throwaway spike first.
 - **Provenance is host-derived:** badges, build names and trust labels come from `BuildIdentity` and catalog data, never from plugin or blueprint text.
-- **Back ends are untrusted:** anything returned by an executor, bridge endpoint or annealer is revalidated and recomputed by the host before it is believed.
-- **Phases ship only when the previous phase's checks pass.** K7 compiles to K1 to K4, and K8 needs K6, so none of them can be built early.
+- **Back ends are untrusted:** anything returned by an executor, bridge endpoint or annealer is revalidated and recomputed by the host.
+- **Phases ship only when the previous phase's checks pass.** K7 compiles to K1 to K4, and K8 needs K6.

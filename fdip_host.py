@@ -313,7 +313,11 @@ HTML_APP = r"""<!DOCTYPE html>
     </div>
   </div>
 
-  <div id="viewportGrid"></div>
+  <div id="runBar" style="display:none; gap:12px; align-items:center; justify-content:flex-end; padding:8px 12px 0;">
+      <span id="staleNote" style="color:#f59e0b; font-size:13px;"></span>
+      <button type="button" id="clearResultsBtn">Clear sweep results</button>
+    </div>
+    <div id="viewportGrid"></div>
 </div>
 
 <!-- Attempt Ledger Modal -->
@@ -391,6 +395,36 @@ let totalAttempts = 6;
 
 // --- Public Plugin Extensibility API (window.FDIP) ---
 const pluginHooks = { onSweepComplete: [] };
+// The run being shown keeps the settings it was started with, so changing controls never redraws old results.
+const RUN_CONTROLS = ["shapeSelect", "outerRNum", "enforceBoundaryCheck", "innerRNum", "targetNNum", "solveModeSelect",
+  "strictOverlap", "overlapMode", "overlapNum", "rExprInput", "tExprInput"];
+let runRecord = null;
+function ctl(id) { return (runRecord && runRecord.controls[id]) || document.getElementById(id); }
+function shownPolygon() { return runRecord ? runRecord.polygon : customPolygon; }
+function liveSignature() {
+  return JSON.stringify([RUN_CONTROLS.map(id => { const e = document.getElementById(id); return e ? [e.value, !!e.checked] : null; }), customPolygon]);
+}
+function captureRun() {
+  const controls = {};
+  RUN_CONTROLS.forEach(id => { const e = document.getElementById(id); if (e) controls[id] = { value: e.value, checked: !!e.checked }; });
+  return { controls, polygon: customPolygon.map(v => v.slice()), asked: liveSignature() };
+}
+function refreshRunBar() {
+  document.getElementById("runBar").style.display = runRecord ? "flex" : "none";
+  document.getElementById("staleNote").textContent = runRecord && runRecord.asked !== liveSignature() ? "Showing last run. Settings changed." : "";
+}
+function clearResults(message) {
+  running = false; if (timerId) clearTimeout(timerId);
+  if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
+  runRecord = null; leaderSessionId = null;
+  const btn = document.getElementById("toggleRunBtn");
+  btn.textContent = "Start Sweep"; btn.classList.remove("running");
+  document.getElementById("completionPrompt").classList.remove("show");
+  document.getElementById("statusBanner").textContent = message || "Results cleared. Ready.";
+  document.getElementById("metricsBanner").textContent = "Best \u03b7: 0.00% | Completed: 0";
+  buildIdleViewports(); refreshRunBar();
+}
+
 window.FDIP = {
   TAU, PHI, PRESETS,
   getSessions: () => sessions,
@@ -403,15 +437,15 @@ window.FDIP = {
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
   layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional R_theo ring)
   getConfig: () => ({
-    R: parseFloat(document.getElementById("outerRNum").value) || 160,
-    r0: parseFloat(document.getElementById("innerRNum").value) || 16,
-    targetN: parseInt(document.getElementById("targetNNum").value) || 55,
-    bounded: document.getElementById("enforceBoundaryCheck").checked,
-    shape: document.getElementById("shapeSelect").value,
-    solveMode: (document.getElementById("solveModeSelect") || {}).value || "manual",
-    rExpr: document.getElementById("rExprInput").value,
+    R: parseFloat(ctl("outerRNum").value) || 160,
+    r0: parseFloat(ctl("innerRNum").value) || 16,
+    targetN: parseInt(ctl("targetNNum").value) || 55,
+    bounded: ctl("enforceBoundaryCheck").checked,
+    shape: ctl("shapeSelect").value,
+    solveMode: (ctl("solveModeSelect") || {}).value || "manual",
+    rExpr: ctl("rExprInput").value,
     thetaExpr: document.getElementById("thetaExprInput").value,
-    customPolygon
+    customPolygon: shownPolygon()
   }),
   registerFormula: (key, label, rExpr, thetaExpr) => {
     PRESETS[key] = [rExpr, thetaExpr];
@@ -562,14 +596,14 @@ document.getElementById("enforceBoundaryCheck").addEventListener("change", rende
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });
 
 function getAllowedOverlapUnits(r0) {
-  if (document.getElementById("strictOverlap").checked) return 0;
-  const mode = document.getElementById("overlapMode").value;
-  const val = parseFloat(document.getElementById("overlapNum").value) || 0;
+  if (ctl("strictOverlap").checked) return 0;
+  const mode = ctl("overlapMode").value;
+  const val = parseFloat(ctl("overlapNum").value) || 0;
   return mode === "ratio" ? Math.max(-2.0, Math.min(1.0, val)) * r0 : Math.max(-2.0 * r0, Math.min(r0, val));
 }
 
 function getContainerVertices(shape, R) {
-  if (shape === "custom" && customPolygon.length >= 3) return customPolygon;
+  if (shape === "custom" && shownPolygon().length >= 3) return shownPolygon();
   if (shape === "square") return [[-R, -R], [R, -R], [R, R], [-R, R]];
   if (shape === "hexagon") {
     const pts = [];
@@ -590,9 +624,9 @@ function distToSegment(px, py, ax, ay, bx, by) {
 }
 
 function containsCircle(x, y, unitR) {
-  if (!document.getElementById("enforceBoundaryCheck").checked) return true;
-  const shape = document.getElementById("shapeSelect").value;
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
+  if (!ctl("enforceBoundaryCheck").checked) return true;
+  const shape = ctl("shapeSelect").value;
+  const R = parseFloat(ctl("outerRNum").value) || 160;
   if (shape === "circle") return Math.hypot(x, y) + unitR <= R + 1e-6;
   if (shape === "square") return Math.abs(x) <= (R - unitR) + 1e-6 && Math.abs(y) <= (R - unitR) + 1e-6;
   const verts = getContainerVertices(shape, R);
@@ -611,8 +645,8 @@ function containsCircle(x, y, unitR) {
 }
 
 function containerArea() {
-  const shape = document.getElementById("shapeSelect").value;
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
+  const shape = ctl("shapeSelect").value;
+  const R = parseFloat(ctl("outerRNum").value) || 160;
   if (shape === "circle") return 0.5 * TAU * R * R;
   if (shape === "square") return 4 * R * R;
   const verts = getContainerVertices(shape, R);
@@ -636,7 +670,7 @@ function computeEnclosingRadius(units) {
 }
 
 function computeSessionEfficiency(units) {
-  const bounded = document.getElementById("enforceBoundaryCheck").checked;
+  const bounded = ctl("enforceBoundaryCheck").checked;
   let packed = 0;
   for (const u of units) packed += 0.5 * TAU * u.r * u.r;
   if (bounded) {
@@ -657,8 +691,8 @@ function overlapsExisting(units, x, y, r, overlapUnits) {
 }
 
 function findTopSeed(r0) {
-  if (!document.getElementById("enforceBoundaryCheck").checked) return [0, 0];
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
+  if (!ctl("enforceBoundaryCheck").checked) return [0, 0];
+  const R = parseFloat(ctl("outerRNum").value) || 160;
   for (let y = R - r0; y >= -R + r0; y -= 1.0) {
     if (containsCircle(0, y, r0)) return [0, y];
     for (let dx = 1.0; dx <= R; dx += 1.0) {
@@ -3403,13 +3437,13 @@ window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
 // --- Kernel v2 Page Adapter (reads DOM controls; keeps kernel pure) --------
 function collectLegacyConfig(jitter) {
   const hw = HARDWARE[document.getElementById("hardwarePreset").value];
-  const r0 = parseFloat(document.getElementById("innerRNum").value) || 16;
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
-  const targetN = parseInt(document.getElementById("targetNNum").value) || 55;
+  const r0 = parseFloat(ctl("innerRNum").value) || 16;
+  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const targetN = parseInt(ctl("targetNNum").value) || 55;
   const overlapUnits = getAllowedOverlapUnits(r0);
   const mode = document.getElementById("placementMode").value;
-  const bounded = document.getElementById("enforceBoundaryCheck").checked;
-  const shape = document.getElementById("shapeSelect").value;
+  const bounded = ctl("enforceBoundaryCheck").checked;
+  const shape = ctl("shapeSelect").value;
   const rStep = Math.max(0.5, (2 * r0) - overlapUnits);
   const verts = shape === "circle" ? null : getContainerVertices(shape, R);
   const container = bounded ? window.FDIP.kernel.containerFor(shape, R, verts) : null;
@@ -3426,7 +3460,7 @@ function collectLegacyConfig(jitter) {
         R, r0, mode, bounded,
         topSeedCheck: document.getElementById("topSeedCheck").checked,
         stepDown: document.getElementById("stepDownCheck").checked,
-        rExpr: document.getElementById("rExprInput").value,
+        rExpr: ctl("rExprInput").value,
         tExpr: document.getElementById("thetaExprInput").value,
         rStep, offset: 0, breach: 1.45
       }
@@ -3465,7 +3499,7 @@ function syncKernelUnitsMirror(sess) {
 
 function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer, overrideScale) {
   const snap = collectLegacyConfig(0);
-  const sMode = (document.getElementById("solveModeSelect") || {}).value || "manual";
+  const sMode = (ctl("solveModeSelect") || {}).value || "manual";
   const sc = overrideScale || 1.0;
   const activeC = overrideContainer !== undefined ? overrideContainer : snap.container;
   const cfg = Object.assign({}, snap.kernelCfg, {
@@ -3538,7 +3572,7 @@ function kernelFinalizeLeader() {
 
 function createAttemptSession(attemptIdx, offsetVal, r0) {
   let seed = [0, 0];
-  const bounded = document.getElementById("enforceBoundaryCheck").checked;
+  const bounded = ctl("enforceBoundaryCheck").checked;
   if (bounded && document.getElementById("topSeedCheck").checked) {
     const top = findTopSeed(r0);
     if (top) seed = top;
@@ -3547,7 +3581,7 @@ function createAttemptSession(attemptIdx, offsetVal, r0) {
   return {
     id: attemptIdx, offset: offsetVal, units, stepK: 1, done: false,
     eta: computeSessionEfficiency(units), rEff: r0, status: "testing", outcome: "Running...",
-    rExpr: document.getElementById("rExprInput").value,
+    rExpr: ctl("rExprInput").value,
     thetaExpr: document.getElementById("thetaExprInput").value
   };
 }
@@ -3605,15 +3639,15 @@ function watchCanvas(cvs, fn) {
 
 // Describes the container so plugins can draw it. Vertices are in math coordinates (y up).
 function getContainerOutline() {
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
-  const shapeValue = document.getElementById("shapeSelect").value;
+  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const shapeValue = ctl("shapeSelect").value;
   const verts = shapeValue === "circle" ? null : getContainerVertices(shapeValue, R);
   const polygon = !!(verts && verts.length >= 3);
   const extent = polygon ? verts.reduce((m, v) => Math.max(m, Math.hypot(v[0], v[1])), 0) : R;
   return {
     shape: polygon ? shapeValue : "circle",
     R: R,
-    bounded: document.getElementById("enforceBoundaryCheck").checked,
+    bounded: ctl("enforceBoundaryCheck").checked,
     vertices: polygon ? verts.map(v => [v[0], v[1]]) : null,
     extent: extent,
     area: containerArea()
@@ -3747,6 +3781,7 @@ function rebuildViewportDOM() {
     cvs.className = "attempt-canvas"; cvs._sess = sess;
     cvs.addEventListener("click", (e) => {
       if (!document.getElementById("drawToggle").checked || !cvs._viewScale) return;
+      if (runRecord) { document.getElementById("statusBanner").textContent = "Press Clear sweep results to draw a new border."; return; }
       const rect = cvs.getBoundingClientRect();           // CSS pixels == drawing units after the DPR transform
       customPolygon.push([((e.clientX - rect.left) - rect.width / 2) / cvs._viewScale, (rect.height / 2 - (e.clientY - rect.top)) / cvs._viewScale]);
       document.getElementById("shapeSelect").value = "custom";
@@ -3762,11 +3797,11 @@ function rebuildViewportDOM() {
 function drawSingleViewport(cvs, sess) {
   const outline = getContainerOutline();
   const R = outline.R;
-  const shapeValue = document.getElementById("shapeSelect").value;
+  const shapeValue = ctl("shapeSelect").value;
   const res = renderLayout(cvs, { units: sess && sess.units ? sess.units : [], outline: outline }, {
     // Never zoom below the nominal container size R: otherwise the view would jump while a custom polygon is being clicked out.
     extent: Math.max(outline.R, outline.extent, sess ? sess.rEff : 0, 80),
-    showOutline: !(shapeValue === "custom" && customPolygon.length < 3),   // while still clicking out a polygon, show only the dots
+    showOutline: !(shapeValue === "custom" && shownPolygon().length < 3),   // while still clicking out a polygon, show only the dots
     underlay: (ctx) => {
       if (!bgImage) return;
       ctx.save(); ctx.globalAlpha = parseFloat(document.getElementById("bgOpacity").value);
@@ -3775,9 +3810,9 @@ function drawSingleViewport(cvs, sess) {
       ctx.restore();
     },
     afterOutline: (ctx, scale) => {
-      if (customPolygon.length === 0) return;
+      if (shownPolygon().length === 0) return;
       ctx.fillStyle = "#f59e0b";
-      for (const pt of customPolygon) { ctx.beginPath(); ctx.arc(pt[0], -pt[1], 3.5 / scale, 0, TAU); ctx.fill(); }
+      for (const pt of shownPolygon()) { ctx.beginPath(); ctx.arc(pt[0], -pt[1], 3.5 / scale, 0, TAU); ctx.fill(); }
     }
   });
   cvs._viewScale = res.scale;
@@ -3786,6 +3821,7 @@ function drawSingleViewport(cvs, sess) {
 function renderAllViewports() { rebuildViewportDOM(); }
 
 function buildIdleViewports() {
+  if (runRecord) { rebuildViewportDOM(); return; }      // changing the view count keeps the results
   const nViews = Math.max(1, parseInt(document.getElementById("viewportCountNum").value) || 1);
   sessions = [];
   for (let i = 1; i <= nViews; i++) {
@@ -3798,8 +3834,8 @@ function applyInterstitialStepDown(sess, r0, overlapUnits) {
   if (!document.getElementById("stepDownCheck").checked) return;
   const r1 = r0 * 0.154701;
   if (r1 < 1.5) return;
-  const bounded = document.getElementById("enforceBoundaryCheck").checked;
-  const scanR = bounded ? (parseFloat(document.getElementById("outerRNum").value) || 160) : computeEnclosingRadius(sess.units);
+  const bounded = ctl("enforceBoundaryCheck").checked;
+  const scanR = bounded ? (parseFloat(ctl("outerRNum").value) || 160) : computeEnclosingRadius(sess.units);
   const step = Math.max(r1 * 1.15, 2.5);
   for (let y = -scanR; y <= scanR; y += step) {
     for (let x = -scanR; x <= scanR; x += step) {
@@ -3821,10 +3857,13 @@ function finishSweep(headline) {
   const winner = sessions[0];
   const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
   document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
-  document.getElementById("promptSummaryText").textContent =
-    "Leader: Attempt #" + (winner ? winner.id : 1) + " | Efficiency: " + bestPct + "% | Farthest unit edge: " + (winner ? winner.rEff.toFixed(1) : "0.0");
   document.getElementById("completionPrompt").classList.add("show");
   pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
+  renderAllViewports();    // plugins may move units (clumping): draw the layout they left
+  // Written last, from the units themselves, so it matches the picture.
+  const reach = winner ? winner.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0) : 0;
+  document.getElementById("promptSummaryText").textContent = "Leader: Attempt #" + (winner ? winner.id : 1) +
+    " | Efficiency: " + (winner ? (winner.eta * 100).toFixed(2) : "0.00") + "% | Farthest unit edge: " + reach.toFixed(1);
 }
 
 // Fit mode (kernel v2): the kernel searches for the smallest container, then the page shows that answer.
@@ -3836,7 +3875,7 @@ function runFitSweep() {
     running = false; fitHandle = null;
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
-    status.textContent = msg;
+    clearResults(msg);
   };
   if (!snap.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
   status.textContent = "Fitting the smallest container...";
@@ -3848,9 +3887,8 @@ function runFitSweep() {
     const win = res.winner && res.attempts.find(a => a.index === res.winner.winnerId);
     if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
     const c = win.spec.container;
-    document.getElementById("outerRNum").value = +c.params.R.toFixed(3);
-    document.getElementById("outerRSlider").value = c.params.R;
-    if (c.params.preset === "custom" && c.params.vertices) customPolygon = c.params.vertices.map(v => [v[0], v[1]]);
+    if (runRecord) runRecord.controls.outerRNum.value = String(+c.params.R.toFixed(3));   // the run keeps its fitted size
+    if (runRecord && c.params.preset === "custom" && c.params.vertices) runRecord.polygon = c.params.vertices.map(v => [v[0], v[1]]);
     const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: snap.r0, done: true, status: "testing", outcome: "Fit Complete",
       rExpr: snap.kernelCfg.legacy.rExpr, thetaExpr: snap.kernelCfg.legacy.tExpr, stepK: win.placed + win.skipped + 1,
       eta: win.eta, rEff: win.rEff != null ? win.rEff : snap.r0,
@@ -3871,17 +3909,17 @@ function runFitSweep() {
 function stepSweep() {
   if (!running) return;
   const hw = HARDWARE[document.getElementById("hardwarePreset").value];
-  const r0 = parseFloat(document.getElementById("innerRNum").value) || 16;
-  const R = parseFloat(document.getElementById("outerRNum").value) || 160;
-  const targetN = parseInt(document.getElementById("targetNNum").value) || 55;
+  const r0 = parseFloat(ctl("innerRNum").value) || 16;
+  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const targetN = parseInt(ctl("targetNNum").value) || 55;
   const overlapUnits = getAllowedOverlapUnits(r0);
   const mode = document.getElementById("placementMode").value;
-  const bounded = document.getElementById("enforceBoundaryCheck").checked;
+  const bounded = ctl("enforceBoundaryCheck").checked;
   const execMode = document.getElementById("execModeSelect").value;
   const nViews = Math.max(1, parseInt(document.getElementById("viewportCountNum").value) || 1);
   const jitter = parseFloat(document.getElementById("offsetStepNum").value) || 0.18;
   const rStep = Math.max(0.5, (2 * r0) - overlapUnits);
-  const rExpr = document.getElementById("rExprInput").value;
+  const rExpr = ctl("rExprInput").value;
   const tExpr = document.getElementById("thetaExprInput").value;
 
   const maxConcurrent = execMode === "parallel" ? nViews : 1;
@@ -3977,16 +4015,22 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
     document.getElementById("statusBanner").textContent = "Stopped by User.";
+    if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped by User.");
     return;
   }
   document.getElementById("completionPrompt").classList.remove("show");
   totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
+  runRecord = null; runRecord = captureRun(); refreshRunBar();
   sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
   if (window.FDIP.kernel.getEngine() === "v2" && document.getElementById("solveModeSelect").value === "fit") runFitSweep();
   else stepSweep();
 });
+
+document.getElementById("clearResultsBtn").className = document.getElementById("openLogBtn").className;
+document.getElementById("clearResultsBtn").addEventListener("click", () => clearResults());
+["input", "change", "click"].forEach(type => document.addEventListener(type, refreshRunBar));
 
 document.getElementById("dismissPromptBtn").addEventListener("click", () => document.getElementById("completionPrompt").classList.remove("show"));
 document.getElementById("openLogBtn").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));

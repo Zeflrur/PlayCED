@@ -313,7 +313,7 @@ class TestDocs(unittest.TestCase):
     def test_readme_images_exist_and_are_valid(self):
         import re
         readme = read_text(os.path.join(ROOT, "README.md"))
-        refs = set(re.findall(r"\]\((docs/[^)\s]+)\)", readme)) | set(re.findall(r'src="(docs/[^"]+)"', readme))
+        refs = set(re.findall(r"!\[[^\]]*\]\((docs/[^)\s]+)\)", readme)) | set(re.findall(r'src="(docs/[^"]+)"', readme))
         self.assertTrue(refs, "README references no images")
         for ref in refs:
             path = os.path.join(ROOT, ref)

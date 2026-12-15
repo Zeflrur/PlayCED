@@ -102,10 +102,6 @@ def main():
             # 2. Results + analysis + slow-motion replay, circle container
             pg.click("button:has-text('View Test Results')")
             pg.wait_for_timeout(900)
-            pg.click("#step2cModalResetBtn")
-            pg.click("#step2cModalStepBtn")
-            pg.click("#step2cModalStepBtn")
-            pg.wait_for_timeout(300)
             save_png(Image, pg.screenshot(), "results-circle.png")
             pg.close()
 
@@ -116,8 +112,6 @@ def main():
             run_sweep(pg, "hexagon", 30, 1)
             pg.click("button:has-text('View Test Results')")
             pg.wait_for_timeout(900)
-            pg.evaluate("document.getElementById('step2cModalScrub').value = 3; document.getElementById('step2cModalScrub').dispatchEvent(new Event('input'))")
-            pg.wait_for_timeout(300)
             save_png(Image, pg.screenshot(), "results-hexagon.png")
 
             primary = pg.evaluate("() => FDIP.getLeader().units.filter(u => (u.gen || 0) === 0).length")

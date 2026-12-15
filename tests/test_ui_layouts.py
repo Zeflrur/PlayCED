@@ -113,6 +113,28 @@ class TestScreen(unittest.TestCase):
         page.screenshot(path=os.environ.get("FDIP_SHOT", os.devnull + ".png")) if os.environ.get("FDIP_SHOT") else None
         page.close()
 
+    def test_a_finished_run_keeps_its_container_until_cleared(self):
+        page = self.sweep("circle")
+        page.wait_for_timeout(500)
+        shot = "document.querySelector('#viewportGrid canvas').toDataURL()"
+        outline = "[getContainerOutline().shape, getContainerOutline().R, window.FDIP.getConfig().r0]"
+        before = page.evaluate(shot), page.evaluate(outline)
+        self.assertLessEqual(float(page.inner_text("#promptSummaryText").split(":")[-1]), 160.05)
+        page.select_option("#shapeSelect", "square")
+        page.fill("#outerRNum", "90")
+        page.fill("#innerRNum", "9")
+        page.fill("#viewportCountNum", "2")
+        page.fill("#viewportCountNum", "1")
+        page.wait_for_timeout(500)
+        self.assertEqual(page.evaluate(outline), before[1])
+        self.assertEqual(page.evaluate(shot), before[0])
+        self.assertIn("Settings changed", page.inner_text("#runBar"))
+        page.click("#clearResultsBtn")
+        self.assertEqual(page.evaluate(outline), ["square", 90, 9])
+        self.assertEqual(page.evaluate("window.FDIP.getLeader().units.length"), 0)
+        self.assertFalse(page.is_visible("#runBar"))
+        page.close()
+
 
 if __name__ == "__main__":
     unittest.main()

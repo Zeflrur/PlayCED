@@ -212,7 +212,7 @@ class TestAuditBrowser(unittest.TestCase):
         page.fill("#targetNNum", "8")
         page.click("#toggleRunBtn")
         page.wait_for_selector("#completionPrompt.show", timeout=90000)
-        self.assertLess(float(page.input_value("#outerRNum")), 120)
+        self.assertLess(page.evaluate("getContainerOutline().R"), 120)
         self.assertTrue(page.evaluate("window.FDIP.blueprint.get() !== null"))
         page.evaluate("window.FDIP.kernel.setEngine('v2')")
         self.assertEqual(page.title().count("[KERNEL v2]"), 1)

@@ -1,6 +1,6 @@
 # FDIP Kernel Contracts (K1.8)
 
-**Status:** design-approved 2026-12-01 (design Sessions 1-4). Nothing in this document is implemented in 0.3.1. Targets: K1 plus K1.6/K1.7 in v0.4.0, K2 in v0.4.5, K3 in v0.5.0, K5 in v0.5.5, K4 in v0.6.0.
+**Status:** design-approved 2026-12-01 (design Sessions 1-4). Nothing in this document was implemented in 0.3.1; much of it has been since 0.4.0, and open gaps are item A.2 in `ROADMAP.md`. Targets: K1 plus K1.6/K1.7 in v0.4.0, K2 in v0.4.5, K3 in v0.5.0, K5 in v0.5.5, K4 in v0.6.0.
 **Maintainer:** Zeflrur. **Assistance:** Claude (Anthropic). **Plan of record:** `ROADMAP.md`.
 
 This is a schema and contract reference. It contains data shapes and rules only, no implementation code. Schemas are written in TypeScript-flavoured pseudo-types for readability.

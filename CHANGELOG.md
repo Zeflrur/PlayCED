@@ -2,13 +2,24 @@
 
 ## Unreleased
 
+### Docs
+- The roadmap now has one work queue linked to one item catalogue, with new tiers for the core and face split (F), the interface (U) and audit follow-ups (A). History moved to `docs/history/`.
+- `docs/UI_BACKLOG.md` became `docs/SESSIONS.md`, numbered to match the queue.
+- Shorter README; the plugin guide moved to `docs/PLUGINS.md`, the project layout to `CONTRIBUTING.md`, the skeleton template into `docs/`.
+
+### Changed (UI backlog, session 2)
+- A finished sweep keeps its own container, border and settings. Changing controls no longer redraws it, and the page says the settings changed.
+- New **Clear sweep results** button shows the empty container you have selected. Changing the viewport count keeps results.
+- Fit no longer overwrites the radius you typed.
+- The main picture is redrawn after clumping; it used to show the layout from before clumping until something else redrew it.
+
 ### Changed (UI backlog, session 1)
 - Removed the old step labels and "tau = 2pi"; headings now say what each panel is.
 - Replay starts at the first step, and the results picture keeps showing the finished layout until you use the replay.
 - The graph's "Median" is now the median of your attempts (it was a fixed formula), and the 90.69% line is named as the equal-circle limit.
 - "Open full results" is disabled, with the reason, until a sweep has run.
 - The achieved radius is labelled as the farthest unit edge. Number fields use dark arrows with more space.
-- Planned the results window, exports and reload, and a "What's new" window in `docs/UI_BACKLOG.md`.
+- Planned the results window, exports and reload, and a "What's new" window in the session guide.
 - Added `tests/test_ui_layouts.py`: checks on-screen layouts with plugins on, by plain geometry.
 
 ### Fixed
