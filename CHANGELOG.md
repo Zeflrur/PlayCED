@@ -2,9 +2,6 @@
 
 ## Unreleased
 
-### Fixed (row 4, part 2)
-- Fit mode: clumping now runs inside the engine, before the gap fill, so the screen matches the Blueprint. Fit sizes can differ from earlier builds when the clumping plugin is on.
-
 ### Added (row 4, part 1)
 - The engine has `run(request)`: one call that returns the winning layout and its Blueprint in a single record. The page does not use it yet.
 

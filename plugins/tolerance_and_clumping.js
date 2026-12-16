@@ -186,7 +186,7 @@
         const pairTarget = hostAllow === null
           ? (a, b) => (a.r + b.r) * scale
           : (a, b) => a.r + b.r - hostAllow * ((a.gen || b.gen) ? 0.15 : 1);
-        const inside = (opts && opts.inside) || (typeof api.containsCircle === "function" ? api.containsCircle : () => true);
+        const inside = typeof api.containsCircle === "function" ? api.containsCircle : () => true;
         const wasInside = units.map(u => inside(u.x, u.y, u.r));
         const passes = Math.round(state.clumpStrength * 35);
         if (passes <= 0 && Math.abs(state.tolerance) < 1e-6) return;
@@ -268,9 +268,7 @@
             const ids = view.recent(view.count).reverse();
             const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r }; });
             const sess = { units: sim };
-            // Check the attempt's own container, which in Fit differs from the one on screen.
-            const inside = view.contains && ((x, y, r) => view.contains({ id: -1, coords: [x, y], shape: "disk", params: { r } }));
-            compactSession(sess, { deterministic: true, inside });
+            compactSession(sess, { deterministic: true });
             for (let i = 0; i < sim.length; i++) {
               const orig = view.unit(sim.at(i).id);
               if (orig.coords.at(0) !== sim.at(i).x || orig.coords.at(1) !== sim.at(i).y) {
@@ -282,8 +280,7 @@
         }, { id: "tc_clump_settle", scope: "settle", order: 70 });
       }
       api.onSweepComplete((winner, allSessions) => {
-        // Sessions the engine already settled must not move again, or the screen leaves the record.
-        (allSessions || []).filter(s => !s.settled).forEach(s => compactSession(s));
+        (allSessions || []).forEach(compactSession);
       });
 
       api.addToolbarButton("Tolerance & Clumping", () => {

@@ -1195,7 +1195,7 @@ function runFitSweep() {
   };
   if (!snap.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
   status.textContent = "Fitting the smallest container...";
-  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: Object.assign({}, snap.kernelCfg, { legacy: Object.assign({}, snap.kernelCfg.legacy, { settlePlugins: true }) }), container: snap.container });
+  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: snap.kernelCfg, container: snap.container });
   fitHandle = handle;
   handle.result.then(res => {
     if (fitHandle !== handle) return;                    // stopped or replaced
@@ -1213,8 +1213,7 @@ function runFitSweep() {
         if (m.formula) { o.rad = m.formula.rad; o.ang = m.formula.ang; }
         return o;
       }),
-      _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true, settled: true };
-    sess.rEff = sess.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
+      _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true };
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
     document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
