@@ -25,6 +25,7 @@ import subprocess
 import tempfile
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+KERNEL_LINE = "KERNEL_JS = read_kernel_js(KERNEL_PATH)  # __FDIP_KERNEL_SOURCE__"
 VERSION_TOKEN = "__FDIP_VERSION__"   # optional: replaced inside the source if present
 
 
@@ -189,6 +190,16 @@ def bundle_target(root, src_name, plugin_folder, out_name, hook_call, api_arg, v
 
     if hook_call not in src:
         raise RuntimeError(f"Hook '{hook_call}' not found in {src_name}")
+
+    if KERNEL_LINE in src:       # the engine is a separate file; a standalone build carries it inside
+        core_path = os.path.join(root, "core", "fdip_kernel.js")
+        if not os.path.exists(core_path):
+            raise RuntimeError("core/fdip_kernel.js not found next to " + src_name)
+        with open(core_path, "r", encoding="utf-8") as f:
+            core = f.read()
+        first = core.index("// ==== KERNEL v0.4 BEGIN ====")
+        core = core[first:core.index("// ==== KERNEL v0.4 END ====", first) + len("// ==== KERNEL v0.4 END ====")]
+        src = src.replace(KERNEL_LINE, "KERNEL_JS = " + repr(core))
 
     n_mods = len(plugins)
     version_tag = f"V1.{n_mods:02d}"

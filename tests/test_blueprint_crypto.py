@@ -16,10 +16,10 @@ NODE = shutil.which("node")
 
 
 def extract_kernel_js():
-    with open(os.path.join(ROOT, "fdip_host.py"), "r", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "core", "fdip_kernel.js"), "r", encoding="utf-8") as f:
         src = f.read()
     m = re.search(r"// ==== KERNEL v0\.4 BEGIN ====\n(.*?)\n// ==== KERNEL v0\.4 END ====", src, re.S)
-    assert m, "Kernel marker block not found in fdip_host.py"
+    assert m, "Kernel marker block not found in core/fdip_kernel.js"
     return m.group(1)
 
 

@@ -27,8 +27,8 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 0 | Audit fixes ([record](docs/audits/2026-12-13.md)) | A.1 | 0.5.1 | Done |
 | 1 | Honest labels and quick fixes | U.1 | 0.5.1 | Done |
 | 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
-| 3 | The engine in its own file | F.1 | 0.5.2 | **Next** |
-| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Planned |
+| 3 | The engine in its own file | F.1 | 0.5.2 | Done |
+| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | **Next** |
 | 5 | Engine and test loose ends | A.2 to A.4, A.6, 2.2 | 0.5.2 | Planned |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3 | 0.5.3 | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5 | 0.5.3 | Planned |

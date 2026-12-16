@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HOST_PATH = os.path.join(ROOT, "fdip_host.py")
+HOST_PATH = os.path.join(ROOT, "core", "fdip_kernel.js")   # the engine file
 GOLDEN_PATH = os.path.join(ROOT, "tests", "fixtures", "golden_0_3_1.json")
 
 
@@ -26,7 +26,7 @@ def extract_kernel_js():
         re.DOTALL,
     )
     if not m:
-        raise RuntimeError("Could not find KERNEL v0.4 markers in fdip_host.py")
+        raise RuntimeError("Could not find KERNEL v0.4 markers in core/fdip_kernel.js")
     return m.group(1)
 
 

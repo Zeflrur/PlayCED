@@ -47,7 +47,7 @@ console.log(JSON.stringify({
 """
 
 def build_doc():
-    out = subprocess.check_output([NODE, "-e", JS_PROBE, os.path.join(ROOT, "fdip_host.py"), os.path.join(ROOT, "fdip_sandbox.py")], text=True)
+    out = subprocess.check_output([NODE, "-e", JS_PROBE, os.path.join(ROOT, "core", "fdip_kernel.js"), os.path.join(ROOT, "fdip_sandbox.py")], text=True)
     info = json.loads(out)
     sb_h, sb_k = set(info["sbHostKeys"]), set(info["sbKernelKeys"])
     lines = [

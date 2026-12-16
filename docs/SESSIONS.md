@@ -35,7 +35,7 @@ container of the newly selected shape, as the pre-sweep stage.
 
 Done when: change shape, size or unit radius after a sweep, and the old picture and numbers are pixel-for-pixel unchanged.
 
-## 3. The engine in its own file (F.1)
+## 3. The engine in its own file (F.1) (done)
 
 - Move the kernel block out of `fdip_host.py` into its own file. **No behaviour change.**
 - The host serves it, `bundle_fdip.py` inlines it (standalone builds stay single files), tests load it directly.

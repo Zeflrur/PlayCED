@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed (core and face, row 3)
+- The engine moved out of `fdip_host.py` into `core/fdip_kernel.js`. No behaviour change: the page the server sends is byte for byte the same as before, the golden record is identical, and standalone builds still need only one file.
+
 ### Docs
 - The roadmap now has one work queue linked to one item catalogue, with new tiers for the core and face split (F), the interface (U) and audit follow-ups (A). History moved to `docs/history/`.
 - `docs/UI_BACKLOG.md` became `docs/SESSIONS.md`, numbered to match the queue.

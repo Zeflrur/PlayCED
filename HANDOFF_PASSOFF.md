@@ -16,10 +16,10 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 
 ## State
 - Version 0.5.0. Unreleased: audit fixes, honest labels, and finished runs keeping their own container.
-- Next: queue row 3, moving the engine into its own file.
+- Next: queue row 4, one call with a request in and a record out.
 
 ## Architecture
-Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is embedded in `fdip_host.py` between the `KERNEL v0.4 BEGIN/END` markers and runs without a page. The page still has its own sweep loop and geometry; Tier F in the roadmap removes that split. The sandbox mock mirrors every API addition (`test_api_surface.py`).
+Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page still has its own sweep loop and geometry; Tier F in the roadmap removes that split. The sandbox mock mirrors every API addition (`test_api_surface.py`).
 
 ## Rules
 Additive, versioned API; plugins return patches and never mutate live state; bump `VERSION` in all three servers and `CHANGELOG.md` together. Hashes are byte-exact only within one engine build.

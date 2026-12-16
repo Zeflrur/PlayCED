@@ -10,6 +10,7 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 | `fdip_sandbox.py` | Plugin validation sandbox |
 | `fdip_launcher.py`, `install_launcher.py` | Control Center and desktop shortcut installer |
 | `bundle_fdip.py` | Builds `fdip_standalone.py` / `fdip_host_V1.0N.py` (N = number of bundled plugins) and the sandbox equivalents |
+| `core/fdip_kernel.js` | The engine: no page needed; the host inlines it |
 | `plugins/` | Host plugins (see `docs/PLUGINS.md`) |
 | `sandbox_plugins/` | Upgrades for the sandbox itself |
 | `tests/` | `python3 -m unittest discover -s tests -t "." -v` |
