@@ -84,7 +84,7 @@ Face = which parts go where
 | U.3 | Units, size and material achieved for each solve mode | M | |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
-| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, gap to best-known | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", keep-out drawing, custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |

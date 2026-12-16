@@ -92,7 +92,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 - Manual and Fill sweeps do not produce a Blueprint yet.
 - With the clumping plugin on, a Fit run's Blueprint records the layout from before clumping.
 - The theoretical-minimum ring is a rough estimate at small counts.
-- Clumping only slides units straight toward the centre.
+- Clumping slides units toward the seed (or the centre of mass if the seed pin is off) after gap filling, so it can open gaps that nothing refills.
 
 ## Safety and your source
 

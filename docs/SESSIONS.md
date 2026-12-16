@@ -48,6 +48,8 @@ Done when: all tests pass, the golden record is identical, a standalone build ru
 - The page runs every sweep through it, so every sweep has a Blueprint.
 - Clumping becomes a deterministic core stage, so the screen matches the record.
 - The launcher's headless sweep uses the same core.
+- Run the gap fill after clumping. Measured on a default run: the engine alone leaves 0.15% of the container where
+  a filler still fits; with clumping on it is 3.17%, because clumping moves units after the fill and nothing refills.
 - Decide first (maintainer): remove the old `?engine=v1` page loop, or keep it behind the flag for one release.
 
 Done when: after any sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
@@ -146,7 +148,13 @@ Done when: a run file saved before a restart reloads to the same units and passe
 - **Check this layout:** an independent geometry check on the result, shown as "no overlaps, all inside".
 - **Real units:** set 1 px = x mm and a kerf; report sizes, offcut area and material cost.
 - SVG, then DXF, of the border and units. A layout that fails the check is not written as a cut file.
-- Gap to best-known, from a sourced data file (no numbers from memory).
+- **Reference lines for the efficiency graph.** Replace the single "equal-circle limit" line with sourced pieces:
+  the best-known layout for this count in this container (source named) and the proven limit above it where one
+  exists; and the ceiling for the filler rounds in use (equal circles 90.69%; one round of fillers in a hexagonal
+  layout about 95.0%; each further round higher, toward 100%). Show the gap between the result and the best-known.
+  Best-known tables exist for circles in a circle; other containers show only the filler ceiling. The data is an
+  offline file with its source named, never typed from memory. The best density also rises and falls with the
+  number of units (it peaks at certain counts), which is the honest version of the old "median" curve.
 
 Done when: an exported SVG and DXF have the stated sizes in mm, and a deliberately broken layout is refused.
 
