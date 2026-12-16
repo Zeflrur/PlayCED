@@ -89,6 +89,7 @@
 | FDIP.kernel.verifyBlueprint | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
 | FDIP.kernel.getLastBlueprint | Yes | Yes |
+| FDIP.kernel.run | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |
 | FDIP.kernel.makeDefaultNdSphereGeometry | Yes | Yes |
 | FDIP.kernel.containerFor | Yes | Yes |

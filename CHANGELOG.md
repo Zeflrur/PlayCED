@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added (row 4, part 1)
+- The engine has `run(request)`: one call that returns the winning layout and its Blueprint in a single record. The page does not use it yet.
+
 ### Changed (core and face, row 3)
 - The engine moved out of `fdip_host.py` into `core/fdip_kernel.js`. No behaviour change: the page the server sends is byte for byte the same as before, the golden record is identical, and standalone builds still need only one file.
 

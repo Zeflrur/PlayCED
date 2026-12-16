@@ -2520,6 +2520,20 @@ window.FDIP.kernel = (function () {
     return handle;
   }
 
+  // run(request) -> Promise of one result record (F.2). Same request as runPipeline.
+  // units, eta and count are the winning attempt's, so views need nothing else.
+  function run(request) {
+    return runPipeline(request).result.then(out => {
+      const id = out.winner ? out.winner.winnerId : null;
+      const w = out.attempts.find(a => a.index === id) || null;
+      return {
+        status: out.status, winnerId: id, blueprint: out.blueprint, attempts: out.attempts,
+        units: w ? w.units : [], count: w ? w.count : 0, eta: w ? w.eta : null,
+        rEff: w ? w.rEff : null, unitsHash: w ? w.unitsHash : null
+      };
+    });
+  }
+
   // ------------------------------------------------------------------------------------------
   // BatchExecutor (contracts 9.1): InlineExecutor runs attempts one after another in this page. Executors get a
   // pure-JSON recipe, never live state; results come back in index order. verifyAttemptResult is the host's
@@ -2682,7 +2696,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };

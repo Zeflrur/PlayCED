@@ -216,6 +216,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         listStages: () => ({ seed: [], propose: [], adjust: [], validate: [], finalize: [] }),
         registerSolverMode: (m) => { _modes.set(m.id, m); return m.id; },
         getSolverMode: (id) => _modes.get(id),
+        run: () => Promise.resolve({ status: "complete", winnerId: null, blueprint: null, attempts: [], units: [], count: 0, eta: null, rEff: null, unitsHash: null }),
         runPipeline: () => ({
           cancel: () => {},
           progress: { attempt: 1, status: "complete" },
