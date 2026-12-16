@@ -1063,7 +1063,7 @@ window.FDIP.kernel = (function () {
     }
     function mkView(stepN, ov, candId, trusted) {
       const v = {
-        dim: g.dim, container: container, config: cfg, step: stepN, attemptIndex: attemptIndex, count: state.alive, geometry: g,
+        dim: g.dim, container: container, contains: u => contained(g, u, container), config: cfg, step: stepN, attemptIndex: attemptIndex, count: state.alive, geometry: g,
         unit: (id) => { const u = ov ? ov.unit(id) : state.unit(id); return u ? copyU(u) : undefined; },
         meta: (id) => { const m = ov ? ov.meta(id) : state.meta(id); return m ? copyM(m) : undefined; },
         neighbors: (u, mg) => state.grid.query(g.bounds(u, mg || 0)).filter(id => id !== candId),
@@ -1329,7 +1329,8 @@ window.FDIP.kernel = (function () {
   }
   function legacyStack(L) {
     return { seed: ["legacy_seed"], propose: ["legacy_propose"],
-      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : []),
+      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : [])
+        .concat(L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle").map(e => e.id) : []),
       validate: ["legacy_breach"], finalize: [] };
   }
   registerStageImpl("seed", legacySeed, { id: "legacy_seed" }, true);

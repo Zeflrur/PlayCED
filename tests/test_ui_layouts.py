@@ -77,6 +77,19 @@ class TestScreen(unittest.TestCase):
         page.wait_for_selector("#completionPrompt.show", timeout=120000)
         return page
 
+    def test_fit_screen_matches_blueprint(self):
+        page = self.browser.new_page()
+        page.goto(self.url)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => { const e = document.getElementById('solveModeSelect'); e.value = 'fit';"
+                      " e.dispatchEvent(new Event('change')); }")
+        page.evaluate(RUN, ["circle", None, False])
+        page.wait_for_selector("#completionPrompt.show", timeout=120000)
+        a, b = page.evaluate("() => [FDIP.getLeader().units.map(u => [u.x, u.y]),"
+                             " FDIP.kernel.getLastBlueprint().finalUnits.map(u => u.coords)]")
+        page.close()
+        self.assertEqual(a, b)
+
     def test_layouts_stay_inside_and_keep_spacing(self):
         for shape, poly, gap in (("circle", None, False), ("circle", None, True), ("square", None, False),
                                  ("hexagon", None, True), ("custom", ELL, False), ("custom", STAR, False)):
