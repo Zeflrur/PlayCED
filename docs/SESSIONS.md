@@ -56,10 +56,7 @@ Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no
 
 Done when: after any finished sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 
-## 5. No-go zones, then engine and test loose ends (U.10, A.2 to A.6, 2.2)
-
-No-go zones first: the engine already takes round holes in a circle container, so start there, then other shapes.
-Done when: no unit enters a zone in any mode, and the Blueprint records the zones.
+## 5. Engine and test loose ends (A.2 to A.4, A.6, 2.2)
 
 See the Tier A table in the roadmap and the [audit record](audits/2026-12-13.md). Includes the R_theo calibration.
 
@@ -176,7 +173,9 @@ Done when: an exported SVG and DXF have the stated sizes in mm, and a deliberate
   collision, rotation and a new placer (see ROADMAP, K5 laser nesting). Do not show a custom unit symbol that the
   engine will silently replace with a circle.
 
-Also: draw keep-out regions, and custom unit shapes (3.1), which may take several sessions.
+No-go zones (3.8) are built here and nowhere earlier; see item 3.8 for the rules. The layout check and cut files from row 10 must accept zones.
+
+Also: and custom unit shapes (3.1), which may take several sessions.
 
 ## 12. Showcase examples (K5)
 

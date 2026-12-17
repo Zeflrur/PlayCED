@@ -29,8 +29,8 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
 | 3 | The engine in its own file | F.1 | 0.5.2 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Done |
-| 5 | No-go zones, then engine and test loose ends | U.10, A.2 to A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.11 to U.13, W.1, W.4 | 0.5.3 | Planned |
+| 5 | Engine and test loose ends | A.2 to A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.11, U.12, W.1, W.4 | 0.5.3 | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
 | 8 | Results window | U.4 | 0.5.4 | Planned |
 | 9 | Run files, reload, compare | U.5 | 0.5.4 | Planned |
@@ -82,13 +82,11 @@ Face = which parts go where
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
-| U.7 | Container and unit symbols beside Run, "is this your border?", custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
+| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
-| U.10 | **No-go zones:** draw areas units may not enter | M-L | The way to run on only part of a container. Every mode, the record and the cut files respect them |
 | U.11 | **Pause and resume** a long sweep | S-M | A paused sweep is still unfinished: nothing to save until it ends |
 | U.12 | **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
-| U.13 | **Report a problem:** copy settings, formula, plugin list and last error | S | For the person who stops a sweep because something looks wrong. Holds the recipe, not a half layout |
 
 ## Tier A - Audit follow-ups
 
@@ -347,7 +345,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is a
 | 3.5 | **Export: SVG and CSV** | S-M | |
 | 3.6 | **DXF export** ✦ (plain-text format read by laser cutters and CNC software) | S-M | |
 | 3.7 | **Interactive HTML export** ✦: one self-contained file with the final layout and slow-motion replay, no server needed | M | Teaching, forum posts, papers |
-| 3.8 | **Keep-out zones / holes** ✦: draw regions units may not enter (bolt holes, wood knots, sheet defects) | M | **Absorbed by `Container.holes` (K1.2)** and demonstrated by K5.1; the drawing UI remains open. Essential for real nesting |
+| 3.8 | **No-go (keep-out) zones** ✦: areas units may not enter (bolt holes, wood knots, sheet defects, or a part of the container to leave empty) | M | Built in row 11 as part of U.7, before the showcases that use it. The engine holds zones as `Container.holes` (K1.2); today the circle container takes round holes only, and there is no drawing control. Every solve mode, the Blueprint, the layout check and the cut files respect zones. Until then, to use only one part of a space, draw that part as a custom border |
 | 3.9 | **Real-world units and product presets** ✦: millimetres/inches; coins, washers, bottle caps, pipes, rods; kerf and clearance | M | Extended by K10.1 (sourced material and stock library) |
 | 3.10 | **Robustness score** ✦: jitter sizes/positions by +/- x % many times and report how efficiency degrades | M | Tells engineers if a layout survives real tolerances |
 | 3.11 | **A/B compare with diff** ✦; **session autosave, undo/redo** ✦ | M | |
@@ -398,7 +396,7 @@ Scheduled: 3.1 and the drawing part of 3.8 are in U.7; 3.5, 3.6, 3.9 (units and 
 | 4.2 | **Sandbox contract tests + permission scanner** ✦ | M | The duplicate-button bugs fixed in 0.2.0 are what this catches |
 | 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Formulas currently run as JavaScript; required before sharing formulas, and a speed-up. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint |
 | 4.4 | **Recipes + Verify** ✦: one text string describes a run; a button recomputes and confirms the claimed efficiency | S-M | Trust by recomputation; the recipe is the Blueprint `recipe` hash and Verify uses `recompute` mode |
-| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery" | S | Right after the repo is public |
+| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout | S | Right after the repo is public |
 
 ### Platform
 
