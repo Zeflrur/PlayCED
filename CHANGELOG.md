@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed (row 4, part 4)
+- The launcher's headless sweep now runs on the engine in your browser, so it follows the same placement rules as the app. Results can differ from the old Python sweep.
+
 ### Fixed (engine)
 - Each final stage now sees what the one before it changed. Before, the gap fill could place circles on top of ones that clumping had moved.
 

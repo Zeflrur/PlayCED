@@ -389,7 +389,7 @@ async function apiPost(endpoint, payload) {
       <strong style="color:#a855f7;font-size:15px;">4. Headless Batch Sweep &amp; Data Exporter (Zero-Browser CPU Mode)</strong>
       <span class="pill" style="background:#3b0764;color:#e9d5ff;">PURE MATH</span>
     </div>
-    <div class="desc">Run rapid &tau; = 2&pi; offset sweeps directly in Python without rendering overhead, rank the top offsets, and export coordinates.</div>
+    <div class="desc">Run rapid &tau; = 2&pi; offset sweeps on the app's engine without drawing them, rank the top offsets, and export coordinates.</div>
     <div class="row">
       <label style="font-size:11px;color:#94a3b8;">Target N: <input id="hlN" type="number" value="42" min="2" max="5000" style="width:68px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
       <label style="font-size:11px;color:#94a3b8;">Unit r0: <input id="hlR0" type="number" value="12" step="0.5" style="width:60px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
@@ -412,10 +412,43 @@ async function apiPost(endpoint, payload) {
 
   let lastWinner = null;
 
+  // The sweep runs on the same engine file as the app, one attempt per offset.
+  const loadEngine = () => new Promise((ok, bad) => {
+    if (window.FDIP && window.FDIP.kernel) return ok(window.FDIP.kernel);
+    window.FDIP = window.FDIP || {};
+    const s = document.createElement("script");
+    s.src = "/core/fdip_kernel.js";
+    s.onload = () => ok(window.FDIP.kernel);
+    s.onerror = () => { s.remove(); bad(new Error("engine file did not load")); };
+    document.head.appendChild(s);
+  });
+  async function engineSweep(p) {
+    const K = await loadEngine();
+    const n = Math.max(1, Math.min(500, p.target_n)), steps = Math.max(1, Math.min(400, p.steps));
+    const container = p.bounded ? K.containerFor("circle", p.R, null) : null;
+    // One engine run covers every offset: attempt k uses offset (k - 1) * jitter.
+    const legacy = { R: p.R, r0: p.r0, mode: "raw", bounded: p.bounded, topSeedCheck: false, stepDown: false,
+      rExpr: p.r_expr, tExpr: p.theta_expr, rStep: 2 * p.r0, offset: 0, breach: 1.45 };
+    const rec = await K.run({ solverMode: "manual", stack: "legacy", container: container,
+      config: { seed: 42, tolerance: 0, targetN: n, maxSteps: n * 4, totalAttempts: steps, jitter: p.step_size, container: container, legacy: legacy } });
+    if (rec.status !== "complete" || rec.attempts.length !== steps) throw new Error("sweep " + rec.status + " after " + rec.attempts.length);
+    const rows = [];
+    for (const att of rec.attempts) {
+      const offset = Math.round((att.index - 1) * p.step_size * 1e6) / 1e6;
+      const units = att.units.map(u => ({ x: +u.coords[0].toFixed(4), y: +u.coords[1].toFixed(4), r: u.params.r }));
+      const reach = units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
+      const ref = p.bounded ? p.R : Math.max(reach, p.r0);
+      rows.push({ offset: offset, placed: units.length, r_eff: +reach.toFixed(3),
+        eta_pct: +(100 * units.length * p.r0 * p.r0 / (ref * ref)).toFixed(2), units: units });
+    }
+    rows.sort((a, b) => b.eta_pct - a.eta_pct || b.placed - a.placed);
+    return { ok: rows[0].placed > 0, top5: rows.slice(0, 5), winner: rows.slice(0, 1) };
+  }
+
   document.getElementById("hlRunBtn").onclick = async () => {
     const resBox = document.getElementById("hlResultsBox");
     resBox.style.color = "#d8b4fe";
-    resBox.textContent = "Computing pure-math sweep across offsets...";
+    resBox.textContent = "Computing sweep across offsets...";
 
     const payload = {
       target_n: parseInt(document.getElementById("hlN").value, 10) || 42,
@@ -428,7 +461,7 @@ async function apiPost(endpoint, payload) {
       theta_expr: document.getElementById("hlTExpr").value.trim()
     };
 
-    const out = await apiPost("/api/headless_sweep", payload);
+    const out = await engineSweep(payload).catch(e => ({ ok: false, error: e.message }));
     if (!out.ok || !out.top5 || !out.top5.length) {
       resBox.style.color = "#fca5a5";
       resBox.textContent = "Sweep failed or returned zero valid placements. Check formula syntax.";
@@ -781,6 +814,9 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/status":
             return self._send_json(get_workspace_status())
+        if path == "/core/fdip_kernel.js":
+            with open(os.path.join(BASE_DIR, "core", "fdip_kernel.js"), "rb") as f:
+                return self._send_bytes(200, f.read(), "application/javascript; charset=utf-8")
         if path in ("/", "/index.html"):
             return self._send_bytes(200, inject_about(LAUNCHER_HTML, PRODUCT_NAME + " Control Center").encode("utf-8"), "text/html; charset=utf-8")
         self._send_json({"ok": False, "error": "Not found"}, 404)
