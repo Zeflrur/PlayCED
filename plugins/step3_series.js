@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "step3_series",
-      version: "1.0.1",
+      version: "1.0.2",
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal")
     },
 
@@ -83,6 +83,7 @@
         const cfg = api.getConfig();
         if (!w || !w.units || !w.units.length) return null;
 
+        if (w.stopped) { alert("This sweep was stopped. Run it to the end to save it."); return null; }
         const r0 = w.units.at(0).r || cfg.r0 || 10;
         const bp = {
           id: "BP-" + Date.now().toString(36).toUpperCase(),

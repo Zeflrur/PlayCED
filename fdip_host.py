@@ -428,6 +428,7 @@ function clearResults(message) {
   running = false; if (timerId) clearTimeout(timerId);
   if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
   runRecord = null; leaderSessionId = null;
+  window.FDIP.kernel.clearLastBlueprint();
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   document.getElementById("completionPrompt").classList.remove("show");
@@ -1350,13 +1351,15 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
-    document.getElementById("statusBanner").textContent = "Stopped by User.";
+    document.getElementById("statusBanner").textContent = "Stopped by User. Nothing to save: run it to the end.";
+    sessions.forEach(x => { x.stopped = true; });
     if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped by User.");
     return;
   }
   document.getElementById("completionPrompt").classList.remove("show");
   totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
   runRecord = null; runRecord = captureRun(); refreshRunBar();
+  window.FDIP.kernel.clearLastBlueprint();
   sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");

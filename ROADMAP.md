@@ -28,9 +28,9 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 1 | Honest labels and quick fixes | U.1 | 0.5.1 | Done |
 | 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
 | 3 | The engine in its own file | F.1 | 0.5.2 | Done |
-| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | **Next** |
-| 5 | Engine and test loose ends | A.2 to A.4, A.6, 2.2, W.3, W.5 | 0.5.2 | Planned |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 | 0.5.3 | Planned |
+| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Done |
+| 5 | No-go zones, then engine and test loose ends | U.10, A.2 to A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.11 to U.13, W.1, W.4 | 0.5.3 | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
 | 8 | Results window | U.4 | 0.5.4 | Planned |
 | 9 | Run files, reload, compare | U.5 | 0.5.4 | Planned |
@@ -82,9 +82,13 @@ Face = which parts go where
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
-| U.7 | Container and unit symbols beside Run, "is this your border?", keep-out drawing, custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
+| U.7 | Container and unit symbols beside Run, "is this your border?", custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
+| U.10 | **No-go zones:** draw areas units may not enter | M-L | The way to run on only part of a container. Every mode, the record and the cut files respect them |
+| U.11 | **Pause and resume** a long sweep | S-M | A paused sweep is still unfinished: nothing to save until it ends |
+| U.12 | **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
+| U.13 | **Report a problem:** copy settings, formula, plugin list and last error | S | For the person who stops a sweep because something looks wrong. Holds the recipe, not a half layout |
 
 ## Tier A - Audit follow-ups
 

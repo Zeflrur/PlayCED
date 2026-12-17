@@ -23,6 +23,7 @@ What works today, listed once each. Planned work is in the [roadmap](ROADMAP.md)
 - About window with version, licence, source link and credits.
 
 ## Records and verification
+- Only finished sweeps can be saved; stopping one leaves no record.
 - Every Manual, Fill and Fit sweep on the main engine that runs to the end writes a Blueprint.
 - Blueprints use canonical JSON and SHA-256, and can be replayed to check them.
 

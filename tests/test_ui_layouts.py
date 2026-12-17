@@ -97,6 +97,24 @@ class TestScreen(unittest.TestCase):
                     self.assertLessEqual(worst, 0.01, "overlap " + query)
                 self.assertGreaterEqual(counts[1], 0.95 * counts[0])
 
+    def test_stopped_sweep_leaves_no_record(self):
+        for mode in ("manual", "fill", "fit"):
+            with self.subTest(mode=mode):
+                page = self.browser.new_page()
+                page.goto(self.url)
+                page.wait_for_timeout(1200)
+                page.evaluate(RUN, ["circle", None, False])
+                page.wait_for_selector("#completionPrompt.show", timeout=120000)
+                left = page.evaluate("""async (mode) => {
+                  const e = document.getElementById('solveModeSelect'); e.value = mode; e.dispatchEvent(new Event('change'));
+                  const b = document.getElementById('toggleRunBtn'); b.click(); b.click();
+                  await new Promise(r => setTimeout(r, 1500));
+                  const w = FDIP.getLeader();
+                  return [!!FDIP.kernel.getLastBlueprint(), !w || !w.units.length || !!w.stopped];
+                }""", mode)
+                page.close()
+                self.assertEqual(left, [False, True])
+
     def test_screen_matches_blueprint(self):
         for mode in ("manual", "fill", "fit"):
             with self.subTest(mode=mode):

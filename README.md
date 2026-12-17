@@ -90,7 +90,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 ## Known issues
 
-Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). The main one today: stopping a sweep partway leaves the previous run’s Blueprint in place.
+Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). A stopped sweep saves nothing: run it to the end to keep a result.
 
 ## Safety and your source
 

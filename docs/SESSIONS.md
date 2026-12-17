@@ -42,7 +42,7 @@ Done when: change shape, size or unit radius after a sweep, and the old picture 
 
 Done when: all tests pass, the golden record is identical, a standalone build runs, and Node loads the file with no page.
 
-## 4. One call, request in and record out (F.2, A.5)
+## 4. One call, request in and record out (F.2, A.5) (done)
 
 - `run(request)` returns one result record holding the Blueprint and what the views need.
 - The page runs every sweep through it, so every sweep has a Blueprint.
@@ -52,11 +52,14 @@ Done when: all tests pass, the golden record is identical, a standalone build ru
   a filler still fits; with clumping on it is 3.17%, because clumping moves units after the fill and nothing refills.
 - Decide first (maintainer): remove the old `?engine=v1` page loop, or keep it behind the flag for one release.
 
-Left to do: a stopped sweep keeps the previous Blueprint (KI-1). The maintainer chose to keep `?engine=v1` for the first release.
+Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no record.
 
-Done when: after any sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
+Done when: after any finished sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 
-## 5. Engine and test loose ends (A.2 to A.4, A.6, 2.2)
+## 5. No-go zones, then engine and test loose ends (U.10, A.2 to A.6, 2.2)
+
+No-go zones first: the engine already takes round holes in a circle container, so start there, then other shapes.
+Done when: no unit enters a zone in any mode, and the Blueprint records the zones.
 
 See the Tier A table in the roadmap and the [audit record](audits/2026-12-13.md). Includes the R_theo calibration.
 

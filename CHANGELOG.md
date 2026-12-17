@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed (row 4, last part)
+- A stopped sweep leaves no Blueprint and cannot be saved, so anything exported comes from a finished run. Fixes KI-1.
+
 ### Docs and tests
 - New `FEATURES.md` and `KNOWN_ISSUES.md`; finished items left the roadmap; wishes added as Tier W; a doc-update checklist in `CONTRIBUTING.md`.
 - Tests now check the backup engine’s layouts, and that no issue marked fixed is still listed as open.
