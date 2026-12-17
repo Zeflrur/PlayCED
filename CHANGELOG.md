@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed (engine)
+- Each final stage now sees what the one before it changed. Before, the gap fill could place circles on top of ones that clumping had moved.
+
+### Added (row 4, part 3)
+- Manual and Fill sweeps now write a Blueprint from the attempts on screen. Clumping runs before the gap fill there too, so layouts can differ from earlier builds.
+
+### Fixed (row 4, part 2)
+- Fit mode: clumping now runs inside the engine, before the gap fill, so the screen matches the Blueprint. Fit sizes can differ from earlier builds when the clumping plugin is on.
+
 ### Added (row 4, part 1)
 - The engine has `run(request)`: one call that returns the winning layout and its Blueprint in a single record. The page does not use it yet.
 

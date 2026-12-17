@@ -821,14 +821,15 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer
   const cfg = Object.assign({}, snap.kernelCfg, {
     solveMode: sMode,
     container: activeC,
-    legacy: Object.assign({}, snap.kernelCfg.legacy, { R: snap.R * sc, offset: offsetVal })
+    legacy: Object.assign({}, snap.kernelCfg.legacy, { R: snap.R * sc, offset: offsetVal, settlePlugins: true })
   });
   const runner = window.FDIP.kernel.createAttemptRunner({
     geometry: "default_circle_geometry",
     container: activeC,
     config: cfg,
     stack: "legacy",
-    attemptIndex: attemptIdx
+    attemptIndex: attemptIdx,
+    recordEvents: true
   });
   runner.seed();
   const sess = {
@@ -878,6 +879,23 @@ function kernelAdvanceSession(sess, batchSize) {
   }
   syncKernelUnitsMirror(sess);
   return { halted: false, completed: false };
+}
+
+// Settle every stepped attempt inside the engine, then write the Blueprint from those same attempts.
+function recordSweep() {
+  const ran = sessions.filter(s => s._runner && !s._static).sort((a, b) => a.id - b.id);
+  if (!ran.length) return;
+  ran.forEach(s => {
+    s._runner.finish();
+    syncKernelUnitsMirror(s);
+    s.rEff = s.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
+    s.settled = true;
+  });
+  updateLeaderPromotion();
+  const cfg = ran[0]._runner.config;
+  window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
+    ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
+    .result.catch(e => console.error("Blueprint not written:", e));
 }
 
 function kernelFinalizeLeader() {
@@ -1167,6 +1185,7 @@ function finishSweep(headline) {
   running = false;
   updateLeaderPromotion();
   kernelFinalizeLeader();
+  recordSweep();
   renderAllViewports();
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
@@ -1195,7 +1214,7 @@ function runFitSweep() {
   };
   if (!snap.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
   status.textContent = "Fitting the smallest container...";
-  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: snap.kernelCfg, container: snap.container });
+  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: Object.assign({}, snap.kernelCfg, { legacy: Object.assign({}, snap.kernelCfg.legacy, { settlePlugins: true }) }), container: snap.container });
   fitHandle = handle;
   handle.result.then(res => {
     if (fitHandle !== handle) return;                    // stopped or replaced
@@ -1213,7 +1232,8 @@ function runFitSweep() {
         if (m.formula) { o.rad = m.formula.rad; o.ang = m.formula.ang; }
         return o;
       }),
-      _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true };
+      _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true, settled: true };
+    sess.rEff = sess.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
     document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);

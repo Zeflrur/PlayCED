@@ -77,6 +77,30 @@ class TestScreen(unittest.TestCase):
         page.wait_for_selector("#completionPrompt.show", timeout=120000)
         return page
 
+    def test_screen_matches_blueprint(self):
+        for mode in ("manual", "fill", "fit"):
+            with self.subTest(mode=mode):
+                self.check_record(mode)
+
+    def check_record(self, mode):
+        page = self.browser.new_page()
+        page.goto(self.url)
+        page.wait_for_timeout(1200)
+        page.evaluate("() => { const e = document.getElementById('solveModeSelect'); e.value = '%s';"
+                      " e.dispatchEvent(new Event('change')); }" % mode)
+        page.evaluate(RUN, ["circle", None, False])
+        page.wait_for_selector("#completionPrompt.show", timeout=120000)
+        a, b = page.evaluate("() => [FDIP.getLeader().units.map(u => [u.x, u.y]),"
+                             " FDIP.kernel.getLastBlueprint().finalUnits.map(u => u.coords)]")
+        worst = page.evaluate("() => { const u = FDIP.getLeader().units, al = getAllowedOverlapUnits("
+                              "+document.getElementById('innerRNum').value); let w = 0;"
+                              " for (let i = 0; i < u.length; i++) for (let j = 0; j < i; j++) { const p = u[i], q = u[j];"
+                              " w = Math.max(w, p.r + q.r - al * ((p.gen || q.gen) ? 0.15 : 1) - Math.hypot(p.x - q.x, p.y - q.y)); }"
+                              " return w; }")
+        self.assertLessEqual(worst, 0.01, "circles overlap")
+        page.close()
+        self.assertEqual(a, b)
+
     def test_layouts_stay_inside_and_keep_spacing(self):
         for shape, poly, gap in (("circle", None, False), ("circle", None, True), ("square", None, False),
                                  ("hexagon", None, True), ("custom", ELL, False), ("custom", STAR, False)):

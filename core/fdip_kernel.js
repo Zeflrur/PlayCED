@@ -1063,7 +1063,7 @@ window.FDIP.kernel = (function () {
     }
     function mkView(stepN, ov, candId, trusted) {
       const v = {
-        dim: g.dim, container: container, config: cfg, step: stepN, attemptIndex: attemptIndex, count: state.alive, geometry: g,
+        dim: g.dim, container: container, contains: u => contained(g, u, container), config: cfg, step: stepN, attemptIndex: attemptIndex, count: state.alive, geometry: g,
         unit: (id) => { const u = ov ? ov.unit(id) : state.unit(id); return u ? copyU(u) : undefined; },
         meta: (id) => { const m = ov ? ov.meta(id) : state.meta(id); return m ? copyM(m) : undefined; },
         neighbors: (u, mg) => state.grid.query(g.bounds(u, mg || 0)).filter(id => id !== candId),
@@ -1188,19 +1188,20 @@ window.FDIP.kernel = (function () {
     }
     function finish() {
       if (finished) return { added: 0 };
-      const ov = new Overlay(state);
-      const settleEvs = Array.of();
+      const settleEvs = Array.of(), sum = { added: [], updated: [], notes: [] };
       for (const e of snap.adjust) {
         if (e.scope !== "settle") continue;
+        // One overlay per stage: a later stage (the gap fill) must see where an earlier one (clumping) moved units.
+        const ov = new Overlay(state);
         const r = call(e, mkView(n, ov, null, e.trusted), mkCtx(e, n));
-        if (r.value) {
-          const res = ov.apply(r.value, e.id);
-          if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); settleEvs.length = 0; break; }
-          if (recEv) settleEvs.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value), iter: 0 });
-        }
+        if (!r.value) continue;
+        const res = ov.apply(r.value, e.id);
+        if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); continue; }
+        if (recEv) settleEvs.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value), iter: 0 });
+        const c = ov.commit();
+        sum.added.push(...c.added); sum.updated.push(...c.updated); sum.notes.push(...(c.notes || []));
       }
       for (let i = 0; i < settleEvs.length; i++) emitEv("settle.patch", n, settleEvs.at(i));
-      const sum = ov.commit();
       if (cfg.validateSettle !== false) {
         for (const id of sum.added.concat(sum.updated)) {
           const u = state.unit(id); if (!u) continue;
@@ -1329,7 +1330,8 @@ window.FDIP.kernel = (function () {
   }
   function legacyStack(L) {
     return { seed: ["legacy_seed"], propose: ["legacy_propose"],
-      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : []),
+      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : [])
+        .concat(L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle").map(e => e.id) : []),
       validate: ["legacy_breach"], finalize: [] };
   }
   registerStageImpl("seed", legacySeed, { id: "legacy_seed" }, true);
@@ -2468,7 +2470,14 @@ window.FDIP.kernel = (function () {
       const baseContainer = req.container !== undefined ? req.container : (cfg.container || null);
     const attempts = [], queue = [], ctx = { config: cfg, container: baseContainer, limits: Object.assign({}, DEFAULT_LIMITS, req.limits || {}) };
       const first = mode.begin(cfg, ctx);
-      if (first) queue.push(...(Array.isArray(first) ? first : [first]));
+      // req.ran: attempts the caller already stepped (the page's animated sweep). Record them, don't rerun.
+      (req.ran || []).forEach(o => {
+        const r = o.runner, fin = r.finalize();
+        attempts.push({ index: o.index, label: "attempt " + o.index, spec: { label: "attempt " + o.index, overrides: { offset: o.offset }, container: r.container },
+          status: "complete", outcome: o.outcome, placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
+          metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, events: fin.events });
+      });
+      if (first && !req.ran) queue.push(...(Array.isArray(first) ? first : [first]));
       while (queue.length && !cancelled) {
         const spec = queue.shift(), v = validateAttemptSpec(spec, g.dim);
         if (!v.ok) throw new KernelError("BAD_ATTEMPT_SPEC", "attempt spec rejected: " + v.errors[0].code + " " + v.errors[0].message, v.errors);
