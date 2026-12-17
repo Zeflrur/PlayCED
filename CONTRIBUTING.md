@@ -27,6 +27,29 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 - Keep filenames lowercase with underscores; never two files that differ only by case.
 - Version-bump a plugin's `meta.version` when you change it, and add a line to `CHANGELOG.md`.
 
+## Release numbers
+
+`MAJOR.FEATURE.SMALL.FIX`. Every delivered change that alters behaviour gets one; the biggest kind of change decides,
+and the parts to its right go back to 0.
+
+| Change | Part that goes up | Example |
+|---|---|---|
+| fixes only | FIX | 0.7.0.0 to 0.7.0.1 |
+| a small feature or an improvement to one | SMALL | 0.7.0.1 to 0.7.1.0 |
+| a major feature | FEATURE | 0.7.1.0 to 0.8.0.0 |
+| docs or tests only | none | |
+| the release gate | 1.0.0.0 | only when the roadmap's gate passes |
+| after 1.0.0.0, a suite-wide rework or breaking change | MAJOR | 1.4.2.0 to 2.0.0.0 |
+
+Any part may run to two, three or more digits: parts are compared as numbers, so 0.10.0.0 comes after 0.9.0.0.
+Before 1.0.0.0 a rework or breaking change raises FEATURE, with "Breaking:" in the changelog. 0.6.0 counts as 0.6.0.0.
+
+**Release sooner rather than later.** A long list of unreleased changes, or a part reaching 100, means releases are
+waiting too long. The tests print a reminder at 10 unreleased entries or a part of 100.
+
+To release: set `VERSION` in the three `fdip_*.py` apps, date the changelog entry, update the README status line, then
+tag it (`git tag v0.7.0.0`). Plugins keep their own version numbers.
+
 ## Keep the docs current
 
 Before finishing any change or session, go down the **whole** list, not only the file nearest the change.

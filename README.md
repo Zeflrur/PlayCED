@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.5.0)**, with newer fixes listed under "Unreleased" in the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.6.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -114,5 +114,7 @@ Versions released before 0.2.2 (0.1.0 - 0.2.1) were published under the MIT Lice
 **Names and badges.** *PlayCED* and *FDIP Engine* are project marks, and the "Verified" badges are reserved to official builds and the official plugin catalog. The AGPL covers the code, not the names. Descriptive attribution is welcome: a fork may call itself "*Your Name* — based on FDIP Engine", and a plugin may say "for PlayCED" or "FDIP-compatible". The full policy is in [TRADEMARK.md](TRADEMARK.md); this is a summary, not legal advice. Wherever PlayCED is not just the logo or the short form, the full name is **PlayCED - An FDIP Engine**.
 
 ## Acknowledgments & authorship
+
+The December 2026 sessions that moved sweeps onto one engine, added the feature and issue lists and fixed plugin controls were done with **Claude (Anthropic)**; ideas it brainstormed are marked ✦ in the [roadmap](ROADMAP.md).
 
 Core geometric framework (FDIP / τ = 2π), system architecture, and feature specifications designed by **Zeflrur**. Code scaffolding and iterative modular implementation assisted by **Gemini (Google AI)** (Session Ref. FDIP-SANDBOX-PIPELINE-TAU) and **Claude (Anthropic)**. Roadmap and feature brainstorming ([IDEAS.md](IDEAS.md), marked with a star in the roadmap) by **Claude (Anthropic)**. These AI systems were used as development tools; they are credited here for transparency and are not authors, owners or licensors of this project.

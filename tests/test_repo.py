@@ -356,7 +356,7 @@ class TestDocs(unittest.TestCase):
         versions = {fn: re.search(r'^VERSION = "([^"]+)"', read_text(os.path.join(ROOT, fn)), re.M).group(1)
                     for fn in ("fdip_host.py", "fdip_sandbox.py", "fdip_launcher.py")}
         self.assertEqual(len(set(versions.values())), 1, versions)
-        newest = re.search(r"^## (\d+\.\d+\.\d+)", read_text(os.path.join(ROOT, "CHANGELOG.md")), re.M).group(1)
+        newest = re.search(r"^## (\d+(?:\.\d+)+)", read_text(os.path.join(ROOT, "CHANGELOG.md")), re.M).group(1)
         self.assertEqual(newest, next(iter(versions.values())), "CHANGELOG's newest entry must match the code version")
 
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-17
+
+### Added
+- History & Health says when a reload is needed, with a "Reload now" button.
+- A release numbering rule (see `CONTRIBUTING.md`).
+
 ### Fixed (row 5)
 - "Disable" in History & Health now stops that plugin loading, after a page reload. Fixes KI-7.
 - The sandbox no longer reports that a Blueprint passed verification when nothing was checked.

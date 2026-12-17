@@ -18,6 +18,13 @@
     localStorage.setItem(STATE_KEY, JSON.stringify([...set]));
   }
 
+  const offAtLoad = [...getDisabled()].sort().join();
+  function reloadNotice() {
+    if ([...getDisabled()].sort().join() === offAtLoad) return "";
+    return `<div class="card" role="alert" style="border:1px solid #f59e0b;">Reload the page to apply your change. Results on screen will be cleared.
+      <button id="fdipReloadNow" onclick="location.reload()">Reload now</button></div>`;
+  }
+
   function compressSummary(code) {
     const clean = code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
     const hooks = ["registerFormula", "addToolbarButton", "addCompletionAction", "onSweepComplete", "openPluginModal"]
@@ -97,6 +104,7 @@
         <h2 style="margin:0;font-size:15px;color:#38bdf8;">Compressed Version History &amp; Module Health</h2>
         <button onclick="FDIP.closePluginModal()">Close</button>
       </div>
+      ${reloadNotice()}
       <div class="card"><div class="card-title">Installed Modules &amp; Live Health Feedback</div>${modRows}</div>
       <div class="card"><div class="card-title">Compressed Change Log</div><div style="max-height:210px;overflow-y:auto;">${logRows}</div></div>
     `);

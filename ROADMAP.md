@@ -22,28 +22,30 @@ Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches 
 
 A row can take more than one chat session. Everything discussed with the maintainer is scheduled before v1.0.0.
 
+A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#release-numbers)).
+
 | # | Work | Items | Release | Status |
 |---|---|---|---|---|
-| 0 | Audit fixes ([record](docs/audits/2026-12-13.md)) | A.1 | 0.5.1 | Done |
-| 1 | Honest labels and quick fixes | U.1 | 0.5.1 | Done |
-| 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
-| 3 | The engine in its own file | F.1 | 0.5.2 | Done |
-| 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Done |
-| 5 | Engine and test loose ends | A.2, A.3, A.5, A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | 0.5.3 | Planned |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
-| 8 | Results window | U.4 | 0.5.4 | Planned |
-| 9 | Run files, reload, compare | U.5, U.14 | 0.5.4 | Planned |
-| 10 | Trustworthy output and cut files | U.6 | 0.5.4 | Planned |
-| 11 | Shapes and borders | U.7, U.15 | 0.5.5 | Planned |
-| 12 | Showcase examples | K5 | 0.5.5 | Planned |
-| 13 | Themes, accessibility, Deck ergonomics | U.8 | 0.5.6 | Planned |
-| 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.5.6 | Planned |
-| 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.5.6 | Planned |
-| 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | 0.6.0 | Planned |
-| 17 | Server and quantum bridge | K6 | 0.7.0 | Planned |
-| 18 | Block builder, math atlas, classroom | K7 | 0.8.0 | Planned |
-| 19 | Scheduler, thin client, community exchange | K8, K9 | 0.9.0 | Planned |
+| 0 | Audit fixes ([record](docs/audits/2026-12-13.md)) | A.1 | 0.6.0 | Done |
+| 1 | Honest labels and quick fixes | U.1 | 0.6.0 | Done |
+| 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
+| 3 | The engine in its own file | F.1 | 0.6.0 | Done |
+| 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
+| 5 | Engine and test loose ends | A.2, A.3, A.5, A.6, 2.2, W.3, W.5 | 0.6.0 | **Next** |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18 | next | Planned |
+| 8 | Results window | U.4 | next | Planned |
+| 9 | Run files, reload, compare | U.5, U.14 | next | Planned |
+| 10 | Trustworthy output and cut files | U.6 | next | Planned |
+| 11 | Shapes and borders | U.7, U.15 | next | Planned |
+| 12 | Showcase examples | K5 | next | Planned |
+| 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
+| 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
+| 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
+| 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
+| 17 | Server and quantum bridge | K6 | next | Planned |
+| 18 | Block builder, math atlas, classroom | K7 | next | Planned |
+| 19 | Scheduler, thin client, community exchange | K8, K9 | next | Planned |
 | 20 | Release gate | see [Release gate](#release-gate-v100) | 1.0.0 | Planned |
 
 Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kernel, K1), 0.4.5 (Blueprint, K2), 0.5.0 (N-D containers, Fill and Fit, K3 core).
@@ -85,9 +87,12 @@ Face = which parts go where
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
-| U.12 | **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
+| U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
 | U.14 | **Run history you can return to:** every run is kept, including stopped, paused and failed ones; click one to restore its settings or run it again | M | The Attempt Ledger grows into this, so there is one history. Survives a reload, "Clear" can be undone. Includes pause and resume, and the session autosave from 3.11. A stopped entry is a recipe, never a saveable layout. Design: IDEAS section 10 |
 | U.15 | **Shape studio:** a drawing window with layers, brush, erase, image import, shapes with sizes, select and lasso, undo | L | The one place for drawing: tracing, no-go zones (3.8) and the drawing part of U.7. First version 2D. Design: IDEAS section 9 |
+| U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
+| U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health |
+| U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
 
 ## Tier A - Audit follow-ups
 
@@ -100,7 +105,7 @@ Face = which parts go where
 
 ## Tier W - Wishes: one source for each thing
 
-Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16.
+Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-12-17.
 
 | # | Item | Size | Notes |
 |---|---|---|---|

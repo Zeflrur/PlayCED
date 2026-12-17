@@ -42,6 +42,27 @@ class PluginControlsTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_reload_notice_and_button(self):
+        server, url = serve(fdip_host.ModularHandler)
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto(url)
+                page.wait_for_timeout(1500)
+                page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
+                page.wait_for_timeout(800)
+                self.assertEqual(page.locator("#fdipReloadNow").count(), 0)
+                page.evaluate("() => window._fdipToggleMod('step3_series')")
+                with page.expect_navigation():
+                    page.click("#fdipReloadNow")
+                page.wait_for_timeout(1500)
+                self.assertEqual(page.locator("button[data-fdip-label='Series & Blueprints']").count(), 0)
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_sandbox_mock_never_reports_a_pass(self):
         server, url = serve(fdip_sandbox.SandboxHandler)
         try:

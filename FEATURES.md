@@ -54,7 +54,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
-**Steps:** "History & Health" lists modules; "Disable" switches one off from the next reload. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
+**Steps:** "History & Health" lists modules; "Disable" switches one off from the next reload, and a notice offers "Reload now". Run `python3 fdip_sandbox.py`, paste a plugin and test it.
 
 ![Module list](docs/images/history.png)
 ![Sandbox testing a plugin](docs/images/sandbox.png)
