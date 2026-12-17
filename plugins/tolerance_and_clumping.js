@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "tolerance_and_clumping",
-      version: "1.2.0",
+      version: "1.2.1",
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -248,7 +248,7 @@
 
             if (typeof api.registerConstraintTerm === "function") {
         api.registerConstraintTerm({
-          id: "tc_inward_gravity", apiVersion: 1, kind: "soft", weight: 1,
+          id: "tc_inward_gravity", apiVersion: 1, kind: "soft", weight: 1, optIn: true,
           unitEnergy(u) {
             if (!(state.clumpStrength > 0)) return 0;
             const c = u.coords;

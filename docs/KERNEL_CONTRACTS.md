@@ -1132,3 +1132,4 @@ Primitive.tag?: string       // optional, kernel-opaque
 - `clearLastBlueprint()`; a cancelled run leaves no last Blueprint.
 - `legacy.settlePlugins`: runs installed settle stages before the gap fill. Each settle stage sees the previous one's changes.
 - Stage views have `contains(unit)`.
+- A constraint term with `optIn: true` is left out unless a caller names it in `termIds`.

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.0.1 - 2026-12-17
+
+### Fixed
+- Loading the clumping plugin no longer changes default energy and QUBO results; name `tc_inward_gravity` to include it. Fixes KI-6.
+
 ## 0.6.0 - 2026-12-17
 
 ### Added

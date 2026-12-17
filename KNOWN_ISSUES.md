@@ -6,11 +6,6 @@ Every entry needs **Steps:** and either a picture or a **No picture:** reason.
 
 ## Bugs
 
-### KI-6 The gravity term changes default energies
-The installed term alters default QUBO energies.
-**Steps:** compare default energies with `tolerance_and_clumping` loaded and not loaded.
-**No picture:** numbers only, nothing on screen.
-
 ### KI-8 Two different things are called Blueprint
 The results window stores and exports its own file, separate from the engine's checked Blueprint.
 **Steps:** finish a sweep, open the results window, scroll to "Store Blueprint" and "Export JSON".

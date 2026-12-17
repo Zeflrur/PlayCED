@@ -1574,8 +1574,10 @@ window.FDIP.kernel = (function () {
     constraintTerms.set(term.id, entry);
     return term.id;
   }
+  // Terms used when a caller names none. An optIn term (a plugin's extra force) must be asked for by id.
+  function defaultTermIds() { return Array.from(constraintTerms.values()).filter(t => !t.optIn).map(t => t.id); }
   function evaluateEnergy(units, container, termIds, cfg) {
-    const ids = Array.isArray(termIds) ? termIds : Array.from(constraintTerms.keys());
+    const ids = Array.isArray(termIds) ? termIds : defaultTermIds();
     const ctx = { container: container || null, tolerance: (cfg && isNum(cfg.tolerance)) ? cfg.tolerance : 0 };
     let total = 0; const byTerm = {};
     for (let t = 0; t < ids.length; t++) {
@@ -1599,7 +1601,7 @@ window.FDIP.kernel = (function () {
   function energySettleStage(view, ctx) {
     const cfg = view.config || {};
     if (!cfg.settle || cfg.settle.mode !== "energy") return patchOf(Array.of());
-    const ids = Array.isArray(cfg.settle.termIds) ? cfg.settle.termIds : Array.from(constraintTerms.keys());
+    const ids = Array.isArray(cfg.settle.termIds) ? cfg.settle.termIds : defaultTermIds();
     const activeTerms = ids.map(id => constraintTerms.get(id)).filter(Boolean);
     if (!activeTerms.length) return patchOf(Array.of());
     const g = view.geometry, dim = g.dim, tol = ctx.tolerance || 0;
@@ -1680,7 +1682,7 @@ window.FDIP.kernel = (function () {
     const rawCands = Array.isArray(candidates) ? candidates : Array.of();
     const cands = rawCands.map((c, idx) => g.canonicalize(Object.assign({}, c, { id: idx })));
     const n = cands.length;
-    const termIds = Array.isArray(o.termIds) ? o.termIds : Array.from(constraintTerms.keys());
+    const termIds = Array.isArray(o.termIds) ? o.termIds : defaultTermIds();
     const eCtx = { container: container, tolerance: tol };
 
     const diag = new Float64Array(n);

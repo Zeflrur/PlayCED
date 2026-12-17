@@ -63,6 +63,26 @@ class PluginControlsTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_plugin_energy_term_is_not_a_default(self):
+        server, url = serve(fdip_host.ModularHandler)
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto(url)
+                page.wait_for_timeout(1500)
+                by_default, by_name = page.evaluate("""() => {
+                  const u = [{ id: 0, coords: [10, 0], params: { r: 1 } }], K = FDIP.kernel;
+                  return [Object.keys(K.evaluateEnergy(u, null).byTerm),
+                          K.evaluateEnergy(u, null, ["tc_inward_gravity"]).byTerm.tc_inward_gravity || 0];
+                }""")
+                browser.close()
+            self.assertNotIn("tc_inward_gravity", by_default)
+            self.assertGreater(by_name, 0)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_sandbox_mock_never_reports_a_pass(self):
         server, url = serve(fdip_sandbox.SandboxHandler)
         try:
