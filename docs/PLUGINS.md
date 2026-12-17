@@ -41,3 +41,7 @@ A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer cop
 
 **Coming change:** screen parts will get their own contract (queue row 6 in the [roadmap](../ROADMAP.md)), where a
 part sees only the request and the result record.
+
+## Settle stages
+A stage with scope `settle` runs in the app's sweeps after placement and before the gap fill, and sees what earlier settle
+stages changed. Check boundaries with `view.contains(unit)`, because an attempt's container can differ from the one on screen.

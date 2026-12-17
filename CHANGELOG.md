@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Docs
+- Steps and pictures for features and known issues (new KI-9, KI-10), a screenshot backlog, run history (U.14) and shape studio (U.15) on the roadmap, and a docs checklist covering every file.
+
 ### Fixed (row 4, last part)
 - A stopped sweep leaves no Blueprint and cannot be saved, so anything exported comes from a finished run. Fixes KI-1.
 

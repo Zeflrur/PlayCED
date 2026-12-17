@@ -30,12 +30,12 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 3 | The engine in its own file | F.1 | 0.5.2 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Done |
 | 5 | Engine and test loose ends | A.2 to A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.11, U.12, W.1, W.4 | 0.5.3 | Planned |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | 0.5.3 | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
 | 8 | Results window | U.4 | 0.5.4 | Planned |
-| 9 | Run files, reload, compare | U.5 | 0.5.4 | Planned |
+| 9 | Run files, reload, compare | U.5, U.14 | 0.5.4 | Planned |
 | 10 | Trustworthy output and cut files | U.6 | 0.5.4 | Planned |
-| 11 | Shapes and borders | U.7 | 0.5.5 | Planned |
+| 11 | Shapes and borders | U.7, U.15 | 0.5.5 | Planned |
 | 12 | Showcase examples | K5 | 0.5.5 | Planned |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | 0.5.6 | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.5.6 | Planned |
@@ -85,8 +85,9 @@ Face = which parts go where
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
-| U.11 | **Pause and resume** a long sweep | S-M | A paused sweep is still unfinished: nothing to save until it ends |
 | U.12 | **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
+| U.14 | **Run history you can return to:** every run is kept, including stopped, paused and failed ones; click one to restore its settings or run it again | M | The Attempt Ledger grows into this, so there is one history. Survives a reload, "Clear" can be undone. Includes pause and resume, and the session autosave from 3.11. A stopped entry is a recipe, never a saveable layout. Design: IDEAS section 10 |
+| U.15 | **Shape studio:** a drawing window with layers, brush, erase, image import, shapes with sizes, select and lasso, undo | L | The one place for drawing: tracing, no-go zones (3.8) and the drawing part of U.7. First version 2D. Design: IDEAS section 9 |
 
 ## Tier A - Audit follow-ups
 

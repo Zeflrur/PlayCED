@@ -29,16 +29,21 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 
 ## Keep the docs current
 
-Do this in the same commit as the change.
+Before finishing any change or session, go down the **whole** list, not only the file nearest the change.
 
-| When you | Update |
-|---|---|
-| change behaviour | `CHANGELOG.md`, under Unreleased |
-| find a bug or limit | `KNOWN_ISSUES.md`, with the next free KI number |
-| fix one | delete it there, write `Fixes KI-n` in the changelog, add a test |
-| ship a feature | `FEATURES.md` (merge it into an existing line where you can); remove its roadmap item |
-| have a wish or idea | `ROADMAP.md`, in a tier |
-| release | group the changelog under the version; check the README summary |
+| File | Holds | Update when |
+|---|---|---|
+| `README.md` | The short introduction | something a new person would notice changes |
+| `FEATURES.md` | What works today, with use, steps and picture | a feature ships or behaves differently; merge repeats |
+| `KNOWN_ISSUES.md` | Open bugs and limits, with steps and picture | found: add the next KI number. Fixed: delete, write `Fixes KI-n`, add a test |
+| `ROADMAP.md` | What will be built, in order | a wish arrives, plans move, or an item ships (remove it) |
+| `IDEAS.md` | Thinking behind roadmap items | there is brainstorming worth keeping |
+| `CHANGELOG.md` | What changed | every change in behaviour |
+| `docs/SESSIONS.md` | What each queue row involves | a row's scope or status changes |
+| `HANDOFF_PASSOFF.md` | Where things stand | end of every session |
+| `docs/SCREENSHOTS.md` and `docs/images/` | Picture backlog and pictures | the screen changes, or a picture is missing |
+| `docs/KERNEL_CONTRACTS.md`, `docs/PLUGINS.md`, `API_SURFACE.md` | Engine and plugin interfaces | an interface changes |
+| `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
 ## Commit conventions
 Short imperative subject, then why. When an AI tool helped write the change, say so with a trailer:

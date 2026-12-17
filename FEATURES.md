@@ -1,37 +1,76 @@
 # PlayCED - An FDIP Engine: Features
 
-What works today, listed once each. Planned work is in the [roadmap](ROADMAP.md), problems in
-[known issues](KNOWN_ISSUES.md), and the history of changes in the [changelog](CHANGELOG.md).
+What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), problems in
+[known issues](KNOWN_ISSUES.md), history in the [changelog](CHANGELOG.md). Missing pictures are listed in the
+[screenshot backlog](docs/SCREENSHOTS.md).
 
-## Sweeps and solve modes
-- **Sweeps:** several attempts, one after another or side by side, with the leader highlighted.
-- **Manual, Fill, Fit:** you set size and count; place until full; or find the smallest container this method can fill.
-- **Launcher sweep:** ranks many offsets without drawing them, on the same engine as the app.
+## Run a sweep
+**Use it to** pack a space and see which attempt does best.
+**Steps:** pick a shape and sizes, set the target count, press Start Sweep. Attempts run in turn or side by side.
 
-## Containers and formulas
-- **Containers:** circle, square, hexagon, click-to-draw polygon, or a traced PNG/JPG silhouette.
-- **Kept results:** a finished run keeps its container and settings until you clear it.
-- **Formulas:** editable `r(n)` and `θ(n)` with presets and `pi`, `tau`, `phi`.
+![Two attempts side by side, leader outlined](docs/images/host-sweep.png)
 
-## Spacing
-- Allow overlap or require a gap.
-- Clump units inward, then fill leftover space with small units.
+## Choose what to solve for
+**Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).
+**Steps:** choose Solve Mode, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
 
-## Results
-- Winning layout and formula, efficiency by attempt, step-by-step replay, formula comparison.
-- Container-shaped drawing that stays undistorted when resized.
-- About window with version, licence, source link and credits.
+![Fit result for five circles](docs/images/fit-five.png)
 
-## Records and verification
-- Only finished sweeps can be saved; stopping one leaves no record.
-- Every Manual, Fill and Fit sweep on the main engine that runs to the end writes a Blueprint.
-- Blueprints use canonical JSON and SHA-256, and can be replayed to check them.
+## Shape the container
+**Use it to** match a real outline: circle, square, hexagon or your own polygon.
+**Steps:** choose Container Shape. To draw one, tick "Click-to-Draw Polygon" and click the corners on a viewport. A PNG or JPG can sit behind as a guide that you click around.
+
+![Tracing a polygon](docs/images/trace-polygon.png)
+
+## Control growth and spacing
+**Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping, then gap filling.
+**Steps:** open "Overlap & Formula" in the sidebar, change values, run.
+
+## Read the results
+**Use it to** see the winner, efficiency by attempt and how the layout was built.
+**Steps:** press "View Test Results", then Play or +1 Step for the replay.
+
+![Results for a circle](docs/images/results-circle.png)
+![Results for a hexagon](docs/images/results-hexagon.png)
+![Replay](docs/images/replay.gif)
+
+## Save and verify
+**Use it to** keep a result. Only finished sweeps can be saved; stopping one leaves no record.
+**Steps:** in the results window press "Store Blueprint" or "Export JSON". The engine also writes its own checked Blueprint (canonical JSON, SHA-256, replayable) for finished sweeps on the main engine.
+
+![Store and export buttons](docs/images/save-export.png)
+
+## Compare formulas
+**Use it to** rank the preset formulas against your winner.
+**Steps:** press "Series & Blueprints" after a sweep.
+
+![Formula comparison](docs/images/series.png)
+
+## Attempt Ledger
+**Use it to** read what each finished attempt achieved.
+**Steps:** press "Attempt Ledger".
+
+![Attempt Ledger](docs/images/ledger.png)
+
+## Plugins
+**Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
+**Steps:** "History & Health" lists modules. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
+
+![Module list](docs/images/history.png)
+![Sandbox testing a plugin](docs/images/sandbox.png)
+
+## Control Center
+**Use it to** start the tools, build a single file, install shortcuts and rank many offsets without drawing them.
+**Steps:** run `python3 fdip_launcher.py`.
+
+![Control Center](docs/images/launcher.png)
+
+## Backup engine
+**Use it to** fall back if the main engine misbehaves. Manual mode only.
+**Steps:** add `?engine=v1` to the app address.
+
+![Backup engine](docs/images/backup-engine.png)
 
 ## For programmers
-- One engine file with no page needed (`core/fdip_kernel.js`), including `run(request)`.
-- Pluggable geometries and solve modes, checked in up to 32 dimensions (units are placed in 2D only).
-- Energy and QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).
-
-## Tools
-- Plugin system with hot reload, plugin test bench (Lite Sandbox), single-file bundler, Control Center, shortcut installer.
-- **Backup engine:** add `?engine=v1` to the app address. Manual mode only, no Blueprint.
+One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
+checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).

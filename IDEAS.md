@@ -152,3 +152,24 @@ Translations (a JSON string table, [M] to enable) / formula packs / reference da
 6. **Speed work** (3.10): compile once, grid overlap checks, workers.
 7. **DXF/SVG export + interactive HTML export** (3.2, 3.8).
 8. **Repo hygiene pack** (2.6): `CITATION.cff` + Zenodo DOI, code of conduct, issue templates.
+
+---
+
+## 9. Shape studio (design note for U.15)
+
+Brainstormed 2026-12-16: the maintainer's request, expanded by Claude (Anthropic).
+
+One window for making a container, so shape work has one home. A drawing is a stack of **layers, each with a role**:
+boundary, no-go, backdrop image, sketch. The role is what the engine reads, so later roles can be added without a new tool.
+
+- **First version:** sketch with brush size, erase, import PNG, basic shapes with their own dimensions, select and lasso, layers, undo.
+- **Soon after:** pick by colour from an imported image (auto-trace), snap and grid, mirror and radial symmetry, smoothing.
+- **For makers:** set real scale by clicking two points and typing the distance; import SVG and DXF; a saved shape library.
+- **Later roles:** density map (unit size varies by area), keyframes (one outline now, the next shape later), height or slope with its own gravity, extrusion to 3D.
+- **Problems to design for:** outlines that cross themselves, gaps in a traced edge, very small slivers, large images, touch and mouse.
+
+## 10. Run history (design note for U.14)
+
+Each entry is the recipe (settings, formula, shape, plugin versions) plus its outcome, in the same format as run files (U.5).
+Sweeps repeat exactly on the same build, so "resume" can rerun the recipe instead of saving half a layout.
+Keep entries through a reload, make "Clear" undoable, and star the ones to keep. If a plugin version has changed, say so before rerunning.

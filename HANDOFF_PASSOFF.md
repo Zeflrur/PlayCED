@@ -19,6 +19,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
+- At the end of a session, go through every file in the "Keep the docs current" table in [CONTRIBUTING.md](CONTRIBUTING.md), not only the one for the change.
+
 ## Architecture
 Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page animates its own loop over the engine’s attempt runners; the backup loop and its geometry remain behind `?engine=v1`. The sandbox mock mirrors every API addition (`test_api_surface.py`).
 

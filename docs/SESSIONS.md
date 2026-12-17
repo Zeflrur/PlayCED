@@ -135,6 +135,8 @@ Recommendations:
 
 ## 9. Run files, reload, compare (U.5)
 
+Also U.14 (run history). Use one format for history entries and run files.
+
 Needs row 4. Today only the series tool's "Export .JSON" exists; nothing loads it back.
 
 | Export | Use |
@@ -166,6 +168,8 @@ Done when: a run file saved before a restart reloads to the same units and passe
 Done when: an exported SVG and DXF have the stated sizes in mm, and a deliberately broken layout is refused.
 
 ## 11. Shapes and borders (U.7)
+
+Also U.15 (shape studio): build the window first, then put tracing, zones and symbols in it.
 
 - A small drawing of the selected container and unit beside **Start Sweep**, updating as controls change.
 - For a traced or drawn border: show its symbol and ask "Is this your border?" (Use it / Redo) before it is used.

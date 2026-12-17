@@ -43,7 +43,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 The full list is in [FEATURES.md](FEATURES.md).
 
-**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, clumping runs before the gap fill, and the launcher sweep uses the same engine. A backup of the older engine is at `?engine=v1`.
+**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, clumping runs before the gap fill, and the launcher sweep uses the same engine. A stopped sweep can no longer be saved. A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
 
@@ -79,7 +79,8 @@ In order (details in the [roadmap](ROADMAP.md)):
 | Read | For |
 |---|---|
 | [FEATURES.md](FEATURES.md) | What works today |
-| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits, with steps and pictures |
+| [IDEAS.md](IDEAS.md) | Design notes and brainstorming behind roadmap items; nothing there is promised |
 | [ROADMAP.md](ROADMAP.md) | The work queue, planned items and wishes |
 | [docs/SESSIONS.md](docs/SESSIONS.md) | What each upcoming piece of work involves |
 | [docs/PLUGINS.md](docs/PLUGINS.md) | Writing a plugin |
@@ -90,7 +91,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 ## Known issues
 
-Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). A stopped sweep saves nothing: run it to the end to keep a result.
+Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Most noticeable today: there is no proper space to trace a shape, and the Attempt Ledger cannot take you back to earlier settings. A stopped sweep saves nothing.
 
 ## Safety and your source
 

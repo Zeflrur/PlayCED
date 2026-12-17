@@ -1126,3 +1126,9 @@ Primitive.tag?: string       // optional, kernel-opaque
 | 2026-12-01 | D1 and D2 approved and integrated. Naming decision: *PlayCED* and *FDIP Engine* are both reserved marks; descriptive attribution (`[Fork Name] — based on FDIP Engine`, `for PlayCED`, `FDIP-compatible`) is permitted. Added `stamp.build`, `config.executor`, `QuboSamples`, bridge `hello` and roles, `BuildIdentity`, `MANIFEST`, codes `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE` |
 | 2026-12-03 | `Primitive.tag` approved. Added sections 14 to 18: `fdip.blocks` IR with AD and editor, `fdip.atlas@1`, axiom-sweep, `fdip.lesson@1`, `NodeCapabilities`/`ScheduledJob`/`CheckpointBlob`, `fdip-stream@1`, `fdip.post@1`, v1.0.0 compatibility guarantees. Code `CROSSCHECK_MISMATCH` |
 | 2026-12-05 | Amendments A1 to A8 approved: epsilons inside the geometry's predicates (`isSeparated`, `isContained`, `epsilon`), `legacy_circle_snap` stage, `StateView.recent(k)`, lower-attempt-index tie rule, uppercase constant aliases, decided section 13 values, batch signatures, code `PAIR_BUDGET`. The v1.0.0 triage, the opt-in non-loopback exception and `LICENSE`/`TRADEMARK.md` in the signed manifest from 1.0 were also approved |
+
+## Additions since the freeze (additive only)
+- `run(request)`: a promise of one record from `runPipeline`. `request.ran` records attempts the caller already stepped.
+- `clearLastBlueprint()`; a cancelled run leaves no last Blueprint.
+- `legacy.settlePlugins`: runs installed settle stages before the gap fill. Each settle stage sees the previous one's changes.
+- Stage views have `contains(unit)`.

@@ -78,6 +78,63 @@ def run_sweep(pg, shape="circle", units=40, viewports=2):
     sys.exit("sweep did not finish")
 
 
+def feature_and_issue_shots(browser, Image, host_url):
+    """Pictures used by FEATURES.md and KNOWN_ISSUES.md. Each starts from a fresh page."""
+    def fresh(query=""):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/" + query)
+        pg.wait_for_timeout(1500)
+        return pg
+
+    def shot(pg, name):
+        pg.wait_for_timeout(500)
+        save_png(Image, pg.screenshot(), name)
+        pg.close()
+
+    pg = fresh()
+    pg.select_option("#solveModeSelect", "fit")
+    run_sweep(pg, "circle", 5, 1)
+    shot(pg, "fit-five.png")
+
+    pg = fresh()
+    pg.check("#drawToggle")
+    for fx, fy in ((0.35, 0.3), (0.65, 0.35), (0.6, 0.7)):
+        box = pg.locator(".attempt-canvas").first.bounding_box()
+        pg.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+        pg.wait_for_timeout(300)
+    shot(pg, "trace-polygon.png")
+
+    pg = fresh()
+    run_sweep(pg, "circle", 5, 1)
+    pg.click("button:has-text('View Test Results')")
+    pg.wait_for_timeout(900)
+    pg.check("#step2aShowTheo")
+    shot(pg, "small-count.png")
+
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 1)
+    pg.click("button:has-text('View Test Results')")
+    pg.wait_for_timeout(900)
+    pg.locator("#step3ExportJsonBtn").scroll_into_view_if_needed()
+    shot(pg, "save-export.png")
+
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 2)
+    pg.click("#openLogBtn")
+    shot(pg, "ledger.png")
+
+    for label, name in (("Series & Blueprints", "series.png"), ("History & Health", "history.png")):
+        pg = fresh()
+        run_sweep(pg, "circle", 40, 1)
+        pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
+        pg.eval_on_selector("button[data-fdip-label='%s']" % label, "b => b.click()")   # sits in a closed drawer
+        shot(pg, name)
+
+    pg = fresh("?engine=v1")
+    run_sweep(pg, "circle", 40, 2)
+    shot(pg, "backup-engine.png")
+
+
 def main():
     pw = need("playwright.sync_api", "pip install playwright pillow && python3 -m playwright install chromium")
     pil = need("PIL.Image", "pip install pillow")
@@ -148,6 +205,9 @@ def main():
             pg.wait_for_timeout(700)
             save_png(Image, pg.screenshot(), "sandbox.png")
             pg.close()
+
+            # 6. Pictures for the feature and known-issue lists
+            feature_and_issue_shots(browser, Image, host_url)
 
             browser.close()
     finally:
