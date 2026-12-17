@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Docs and tests
+- New `FEATURES.md` and `KNOWN_ISSUES.md`; finished items left the roadmap; wishes added as Tier W; a doc-update checklist in `CONTRIBUTING.md`.
+- Tests now check the backup engine’s layouts, and that no issue marked fixed is still listed as open.
+
 ### Changed (row 4, part 4)
 - The launcher's headless sweep now runs on the engine in your browser, so it follows the same placement rules as the app. Results can differ from the old Python sweep.
 

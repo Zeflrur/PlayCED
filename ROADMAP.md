@@ -8,7 +8,7 @@
 
 ## How to read this roadmap
 
-1. **The work queue** says what happens next, in order, and its status. Status of open work is recorded only there.
+1. **The work queue** says what happens next, in order, and its status. Status of open work is recorded only there. Finished items leave the catalogue and are listed in [FEATURES.md](FEATURES.md); open bugs are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 2. **The item catalogue** below it describes every item by ID (tiers F, U, A, 1 to 6 and K).
 3. **The release gate** says what must be true for v1.0.0.
 
@@ -29,9 +29,9 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
 | 3 | The engine in its own file | F.1 | 0.5.2 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | **Next** |
-| 5 | Engine and test loose ends | A.2 to A.4, A.6, 2.2 | 0.5.2 | Planned |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3 | 0.5.3 | Planned |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5 | 0.5.3 | Planned |
+| 5 | Engine and test loose ends | A.2 to A.4, A.6, 2.2, W.3, W.5 | 0.5.2 | Planned |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 | 0.5.3 | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
 | 8 | Results window | U.4 | 0.5.4 | Planned |
 | 9 | Run files, reload, compare | U.5 | 0.5.4 | Planned |
 | 10 | Trustworthy output and cut files | U.6 | 0.5.4 | Planned |
@@ -69,7 +69,6 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| F.1 | **Engine in its own file** | M | No behaviour change. The host serves it, the bundler inlines it, tests load it with no page |
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
 | F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0) |
 | F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules) |
@@ -79,8 +78,6 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| U.1 | Plain headings, replay from step 1, honest median, clearer number fields | S | |
-| U.2 | A finished run keeps its container; **Clear sweep results** | M | |
 | U.3 | Units, size and material achieved for each solve mode | M | |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
@@ -93,12 +90,23 @@ Face = which parts go where
 
 | # | Item | Size |
 |---|---|---|
-| A.1 | Clumping, Fit, energy settle, verification and container fixes (done) | M |
 | A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Fit coarse scan (6.3), rollback when an adjust handler fails (5.9), Blueprint export, import and diff, `MEASURE_OVERFLOW` | L |
 | A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2), Python and JavaScript canonicalization vectors (K3.4) | M |
 | A.4 | The sandbox mock's `verify` always passes; "Disable" in version history does nothing | S |
-| A.5 | The kernel clumping stage never runs in page sweeps; the installed gravity term changes default QUBO energies; a clumped Fit layout differs from its Blueprint | M |
+| A.5 | The installed gravity term changes default QUBO energies (KI-6) | S |
 | A.6 | Close files in tests to silence `ResourceWarning` lines | S |
+
+## Tier W - Wishes: one source for each thing
+
+Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16.
+
+| # | Item | Size | Notes |
+|---|---|---|---|
+| W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check |
+| W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Duplicates are flagged in the sandbox. The backup engine is the agreed exception for the first release, guarded by a test |
+| W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date |
+| W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
+| W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does |
 
 ## Tier 1 - Rendering foundation
 
@@ -106,12 +114,8 @@ Everything later (Solve Mode, non-circle units, README screenshots) is drawn by 
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| 1.1 | **DONE (0.3.0)** - **Square, undistorted canvases.** `aspect_and_zoom_fix.js`: canvas pixel size follows its card via `ResizeObserver`; one uniform scale `min(W,H) / (2*maxR)`; replay zoom `1.15 * max(rEff, R)`; "Show R_theo" toggle, off by default | M | Ovals confirmed in a real screenshot at 1280x800 |
-| 1.2 | **DONE (0.3.0)** - **Container-aware rendering.** New host API `getContainerOutline()` returning `{shape, R, vertices}` (circle has no vertices; square / hexagon / custom polygon reuse `getContainerVertices`). Results, Replay and Graph draw the real outline; circular `R_eff` / `R_theo` rings are replaced for non-circle containers by area-based references the host already computes | M | Do together with 1.1 |
 | 1.3 | **OPEN** - **Replay from the final solved coordinates.** Read post-snap, post-clumping `(x, y, r)`; show measured distance/angle next to the formula; Gen 1+ speed slider and "Jump to Gen 1+" | M | Today the readout labels measured values with the formula text |
 | 1.4 | **OPEN** - **UI cleanup.** Merge `ui_drawer_toggle` into `core_ui_layout`; explicit button groups (`addToolbarButton(label, fn, {group})`) instead of label matching; dock Spacing & Compaction in the sidebar; remove "Step 2A/2B/2C/3" wording from user text | M | |
-| 1.5 | **DONE (0.3.1)** - **README screenshots and replay animation** ✦, regenerated by `tools/make_screenshots.py` | S | |
-| 1.6 | **DONE (0.3.1)** - **About dialog** ✦: version, license (AGPL-3.0-or-later), link to the source repository, credits and acknowledgments | S | Keeps attribution visible and gives network users an obvious source link |
 
 Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 

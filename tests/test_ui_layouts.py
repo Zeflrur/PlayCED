@@ -77,6 +77,26 @@ class TestScreen(unittest.TestCase):
         page.wait_for_selector("#completionPrompt.show", timeout=120000)
         return page
 
+    def test_backup_engine_stays_usable(self):
+        for shape, poly, gap in (("circle", None, True), ("square", None, False), ("custom", ELL, False)):
+            with self.subTest(shape=shape, gap=gap):
+                counts = []
+                for query in ("", "?engine=v1"):
+                    page = self.browser.new_page()
+                    page.goto(self.url.rstrip("/") + "/" + query)
+                    page.wait_for_timeout(1200)
+                    page.evaluate(RUN, [shape, poly, gap])
+                    page.wait_for_selector("#completionPrompt.show", timeout=120000)
+                    u, r, allow = page.evaluate("() => [FDIP.getLeader().units, +document.getElementById('outerRNum').value,"
+                                                " getAllowedOverlapUnits(+document.getElementById('innerRNum').value)]")
+                    page.close()
+                    counts.append(len(u))
+                    self.assertLessEqual(max(outside_by(a, shape, r, poly) for a in u), 0.01, "outside " + query)
+                    worst = max(a["r"] + b["r"] - allow * (0.15 if a.get("gen") or b.get("gen") else 1)
+                                - math.hypot(a["x"] - b["x"], a["y"] - b["y"]) for i, a in enumerate(u) for b in u[:i])
+                    self.assertLessEqual(worst, 0.01, "overlap " + query)
+                self.assertGreaterEqual(counts[1], 0.95 * counts[0])
+
     def test_screen_matches_blueprint(self):
         for mode in ("manual", "fill", "fit"):
             with self.subTest(mode=mode):

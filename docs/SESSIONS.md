@@ -52,11 +52,15 @@ Done when: all tests pass, the golden record is identical, a standalone build ru
   a filler still fits; with clumping on it is 3.17%, because clumping moves units after the fill and nothing refills.
 - Decide first (maintainer): remove the old `?engine=v1` page loop, or keep it behind the flag for one release.
 
+Left to do: a stopped sweep keeps the previous Blueprint (KI-1). The maintainer chose to keep `?engine=v1` for the first release.
+
 Done when: after any sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 
 ## 5. Engine and test loose ends (A.2 to A.4, A.6, 2.2)
 
 See the Tier A table in the roadmap and the [audit record](audits/2026-12-13.md). Includes the R_theo calibration.
+
+Also W.3 (checked docs) and W.5 (engine cross-check).
 
 Done when: each item has a test that failed before the fix, or a written decision to change the contract.
 
@@ -83,10 +87,13 @@ Also: hide or grey out inputs a mode ignores (Target N in Fill; the start size o
 
 Done when: the summary is a part that can be removed from the face list with no errors, and it reads no other part's elements.
 
+Also W.1 (plugins describe themselves) and W.4 (layout health line). Design the `meta` fields with the part contract.
+
 ## 7. Current face on parts; calculator face proof (F.4, F.5)
 
 - Move the current controls, viewports, results, replay and graph onto parts.
 - Include the old cleanup: merge `ui_drawer_toggle` into the layout, explicit button groups instead of label matching, and a hot-reload leak check.
+- Give each button, stage, hook and setting one owner (W.2).
 - Build a second face: a few number fields and a results table.
 
 Done when: the calculator face runs with none of the current face's code loaded, and the current face behaves as before.

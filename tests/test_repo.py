@@ -332,7 +332,7 @@ class TestDocs(unittest.TestCase):
 
     def test_local_markdown_links_resolve(self):
         import re
-        for name in ("README.md", "CONTRIBUTING.md", "ROADMAP.md", "IDEAS.md", "HANDOFF_PASSOFF.md"):
+        for name in ("README.md", "CONTRIBUTING.md", "ROADMAP.md", "IDEAS.md", "HANDOFF_PASSOFF.md", "FEATURES.md", "KNOWN_ISSUES.md"):
             for target in re.findall(r"\]\(([^)#\s]+)\)", read_text(os.path.join(ROOT, name))):
                 if target.startswith(("http://", "https://", "mailto:")) or target == "LICENSE":   # LICENSE is kept by the maintainer
                     continue

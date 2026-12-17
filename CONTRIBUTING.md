@@ -27,6 +27,19 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 - Keep filenames lowercase with underscores; never two files that differ only by case.
 - Version-bump a plugin's `meta.version` when you change it, and add a line to `CHANGELOG.md`.
 
+## Keep the docs current
+
+Do this in the same commit as the change.
+
+| When you | Update |
+|---|---|
+| change behaviour | `CHANGELOG.md`, under Unreleased |
+| find a bug or limit | `KNOWN_ISSUES.md`, with the next free KI number |
+| fix one | delete it there, write `Fixes KI-n` in the changelog, add a test |
+| ship a feature | `FEATURES.md` (merge it into an existing line where you can); remove its roadmap item |
+| have a wish or idea | `ROADMAP.md`, in a tier |
+| release | group the changelog under the version; check the README summary |
+
 ## Commit conventions
 Short imperative subject, then why. When an AI tool helped write the change, say so with a trailer:
 

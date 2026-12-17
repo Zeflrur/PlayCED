@@ -36,14 +36,14 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 ## Features
 
-- **Sweeps:** several attempts, one after another or side by side, with the leader highlighted.
-- **Solve modes:** **Manual** (you set size and count), **Fill** (place until full) and **Fit** (find the smallest container this placement method can fill).
-- **Containers:** circle, square, hexagon, click-to-draw polygon, or a traced PNG/JPG silhouette. A finished run keeps its own container until you clear it.
-- **Formulas:** editable `r(n)` and `θ(n)` with presets and the constants `pi`, `tau` and `phi`.
-- **Spacing:** allow overlap or require a gap, fill leftover space with small units, and clump inward.
-- **Results:** winning layout and formula, efficiency by attempt, step-by-step replay and a formula comparison.
-- **For programmers:** a shape-blind kernel with pluggable geometries and solve modes, verifiable Blueprints (canonical JSON and SHA-256; produced by Fit runs and `runPipeline`, not yet by every sweep), and energy/QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).
-- **Tools:** a plugin system, a plugin test bench (Lite Sandbox), a single-file bundler and a Control Center launcher.
+- Manual, Fill and Fit sweeps in circles, squares, hexagons and shapes you draw or trace, with replay and comparison.
+- Editable growth formulas, gap or overlap control, clumping and gap filling.
+- Runs that finish write a Blueprint: a record that can be replayed and checked.
+- A plugin system, a plugin test bench, a single-file bundler and a Control Center.
+
+The full list is in [FEATURES.md](FEATURES.md).
+
+**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, clumping runs before the gap fill, and the launcher sweep uses the same engine. A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
 
@@ -78,7 +78,9 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 | Read | For |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | The work queue and what each item is |
+| [FEATURES.md](FEATURES.md) | What works today |
+| [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits |
+| [ROADMAP.md](ROADMAP.md) | The work queue, planned items and wishes |
 | [docs/SESSIONS.md](docs/SESSIONS.md) | What each upcoming piece of work involves |
 | [docs/PLUGINS.md](docs/PLUGINS.md) | Writing a plugin |
 | [docs/KERNEL_CONTRACTS.md](docs/KERNEL_CONTRACTS.md) | Frozen data contracts |
@@ -88,11 +90,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 ## Known issues
 
-- Placement is a fast heuristic. For 2 to 9 equal circles, Fit's radius is up to about 14% above the proven optimum.
-- Manual and Fill sweeps do not produce a Blueprint yet.
-- With the clumping plugin on, a Fit run's Blueprint records the layout from before clumping.
-- The theoretical-minimum ring is a rough estimate at small counts.
-- Clumping slides units toward the seed (or the centre of mass if the seed pin is off) after gap filling, so it can open gaps that nothing refills.
+Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). The main one today: stopping a sweep partway leaves the previous run’s Blueprint in place.
 
 ## Safety and your source
 

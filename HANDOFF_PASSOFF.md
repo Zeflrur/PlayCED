@@ -15,11 +15,12 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.5.0. Unreleased: audit fixes, honest labels, and finished runs keeping their own container.
-- Next: queue row 4, one call with a request in and a record out.
+- Version 0.5.0. Unreleased: see the changelog.
+- Row 4 is nearly done. Left: KI-1 (a stopped sweep keeps the previous Blueprint). `?engine=v1` stays for the first release.
+- Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture
-Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page still has its own sweep loop and geometry; Tier F in the roadmap removes that split. The sandbox mock mirrors every API addition (`test_api_surface.py`).
+Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page animates its own loop over the engine’s attempt runners; the backup loop and its geometry remain behind `?engine=v1`. The sandbox mock mirrors every API addition (`test_api_surface.py`).
 
 ## Rules
 Additive, versioned API; plugins return patches and never mutate live state; bump `VERSION` in all three servers and `CHANGELOG.md` together. Hashes are byte-exact only within one engine build.
