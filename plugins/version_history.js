@@ -79,7 +79,7 @@
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #334155;">
         <span>${badge} <b>${m.name}</b> <small style="color:#94a3b8;">(${isOff ? "Disabled" : "Active"})</small></span>
         <div style="display:flex;gap:6px;">
-          <button onclick="window._fdipToggleMod('${m.name}')">${isOff ? "Enable" : "Disable"}</button>
+          ${m.name === "version_history" ? "" : `<button title="Takes effect after you reload the page" onclick="window._fdipToggleMod('${m.name}')">${isOff ? "Enable (then reload)" : "Disable (then reload)"}</button>`}
           <button style="background:#7f1d1d;" onclick="window._fdipRemoveMod('${m.name}')">Remove</button>
         </div>
       </div>`;

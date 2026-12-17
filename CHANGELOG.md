@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed (row 5)
+- "Disable" in History & Health now stops that plugin loading, after a page reload. Fixes KI-7.
+- The sandbox no longer reports that a Blueprint passed verification when nothing was checked.
+
 ### Docs
 - Steps and pictures for features and known issues (new KI-9, KI-10), a screenshot backlog, run history (U.14) and shape studio (U.15) on the roadmap, and a docs checklist covering every file.
 

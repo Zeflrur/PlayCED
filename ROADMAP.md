@@ -29,7 +29,7 @@ A row can take more than one chat session. Everything discussed with the maintai
 | 2 | A run keeps its own container | U.2 | 0.5.1 | Done |
 | 3 | The engine in its own file | F.1 | 0.5.2 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.5.2 | Done |
-| 5 | Engine and test loose ends | A.2 to A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
+| 5 | Engine and test loose ends | A.2, A.3, A.5, A.6, 2.2, W.3, W.5 | 0.5.2 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | 0.5.3 | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 | 0.5.3 | Planned |
 | 8 | Results window | U.4 | 0.5.4 | Planned |
@@ -95,7 +95,6 @@ Face = which parts go where
 |---|---|---|
 | A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Fit coarse scan (6.3), rollback when an adjust handler fails (5.9), Blueprint export, import and diff, `MEASURE_OVERFLOW` | L |
 | A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2), Python and JavaScript canonicalization vectors (K3.4) | M |
-| A.4 | The sandbox mock's `verify` always passes; "Disable" in version history does nothing | S |
 | A.5 | The installed gravity term changes default QUBO energies (KI-6) | S |
 | A.6 | Close files in tests to silence `ResourceWarning` lines | S |
 

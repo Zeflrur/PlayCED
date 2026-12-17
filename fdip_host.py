@@ -1379,12 +1379,19 @@ document.getElementById("clearLogBtn").addEventListener("click", () => { checkpo
 // --- Software Updater / Plugin Loader Logic ---
 const loadedPluginNames = new Set();
 
+// Plugins switched off in History & Health. That window can never be switched off: it holds "Enable".
+function isPluginDisabled(name) {
+  if (name === "version_history") return false;
+  try { return JSON.parse(localStorage.getItem("fdip_disabled_modules_v1") || "[]").includes(name); } catch (e) { return false; }
+}
+
 async function fetchAndLoadPlugins() {
+  window.FDIP.isPluginDisabled = isPluginDisabled;
   try {
     const res = await fetch("/api/plugins");
     const list = await res.json();
     list.forEach(p => {
-      if (!loadedPluginNames.has(p.name)) {
+      if (!loadedPluginNames.has(p.name) && !isPluginDisabled(p.name)) {
         try {
           new Function("FDIP", p.code)(window.FDIP);
           loadedPluginNames.add(p.name);

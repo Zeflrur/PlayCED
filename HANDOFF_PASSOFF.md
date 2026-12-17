@@ -16,6 +16,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 
 ## State
 - Version 0.5.0. Unreleased: see the changelog.
+- Row 5 is under way: KI-7 is fixed.
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 

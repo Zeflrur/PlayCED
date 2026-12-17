@@ -11,4 +11,3 @@ be retaken after any screen change. Remove a row when its picture is in place.
 | Image used as a tracing guide | Features: shape the container; KI-9 | Choose a PNG, click around it |
 | Launcher sweep results | Features: Control Center | Run the headless sweep card |
 | Stopped sweep | Features: save and verify | Start, then stop; show the banner |
-| Disable having no effect | KI-7 | Disable a module, show it still working |

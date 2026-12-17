@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "hot_reload_plugins",
-      version: "1.0.0",
+      version: "1.0.1",
       requires: new Array("addToolbarButton")
     },
 
@@ -39,6 +39,7 @@
           list.forEach(p => {
             if (!p || !p.code || p.code.trim().startsWith("// Deleted")) return;
             const nextHash = quickHash(p.code);
+            if (window.FDIP && window.FDIP.isPluginDisabled && window.FDIP.isPluginDisabled(p.name)) return;
             const prevHash = codeHashes.get(p.name);
 
             if (prevHash === undefined || prevHash !== nextHash) {

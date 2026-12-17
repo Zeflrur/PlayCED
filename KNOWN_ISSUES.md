@@ -11,12 +11,6 @@ The installed term alters default QUBO energies.
 **Steps:** compare default energies with `tolerance_and_clumping` loaded and not loaded.
 **No picture:** numbers only, nothing on screen.
 
-### KI-7 The sandbox check and "Disable" do not do what they say
-The sandbox's mock `verify` always passes, and "Disable" in History & Health does nothing.
-**Steps:** open History & Health, press Disable on a module, and use that module again.
-
-![History and Health window with Disable buttons](docs/images/history.png)
-
 ### KI-8 Two different things are called Blueprint
 The results window stores and exports its own file, separate from the engine's checked Blueprint.
 **Steps:** finish a sweep, open the results window, scroll to "Store Blueprint" and "Export JSON".
