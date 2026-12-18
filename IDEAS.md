@@ -197,3 +197,174 @@ Keep entries through a reload, make "Clear" undoable, and star the ones to keep.
 - **Guard against:** scope creep, broken outlines, wrong units, unsafe materials, false safety claims, small screens, old files, plugin trust.
 
 **A future example that shows the platform:** a garden planner with variables for expected plant growth, good and bad neighbours, and watering. Not a priority.
+
+---
+
+## 12. Packing as a design partner, and packings that move through time
+
+✦ Brainstormed 2026-12-17 by Claude (Anthropic), from two directions by the maintainer. Items marked **(yours)** are the
+maintainer's seeds; everything else is ✦. Nothing here is scheduled or promised, and the roadmap is untouched.
+Questions asked: rare features (12.4), editing (12.5), community and classroom (12.6), traps (12.7).
+
+### 12.1 One rule for everything live: ceiling, preview, receipt
+
+Live numbers beside a canvas are tempting and easy to get wrong. Show three kinds, clearly labelled:
+
+- **Ceiling:** a provable limit, cheap to compute. For equal circles in the plane no layout beats about 90.7% coverage (π/√12), so area gives a count nobody can exceed. "Headroom" is the gap between ceiling and preview.
+- **Preview:** a quick run with a fixed seed and a fixed step budget, labelled "estimate".
+- **Receipt:** a full run with a verified Blueprint, labelled with its age ("3 edits ago").
+
+Because runs are deterministic, previews can be cached by the hash of the sketch, so dragging a handle back to an earlier
+spot is instant. Budgets are counted in **steps, never seconds**: a wall-clock limit would make results differ by machine.
+
+### 12.2 Direction A: packing as a design partner
+
+**Live yield strip (yours).** Beyond count, yield, waste and Fit:
+- ceiling line and headroom (12.1);
+- for makers: total cut length and pierce count, because a layout with the same count can cost less to cut;
+- narrowest web (material left between neighbours) against a minimum the user sets;
+- one-number mode for small screens: a single coloured figure that expands on tap.
+
+**Ghost overlay (yours).** Several faint layers, each switchable:
+- the formula's placements;
+- *next unit*: where the rule puts one more, so a student sees the rule step by step;
+- *void map*: shade each empty spot by the largest unit that would fit there, which answers "why is there a gap";
+- anchored ghosts: drag one to pin it (see 12.5).
+
+**Pinch points and nudge to fit (yours).** Packing counts jump in steps, so a single "suggestion" hides the truth.
+- **Count landscape:** under any handle (a corner, a hole, a size), a small step graph of count against how far it moves. Flat stretches are room to spare; cliffs are danger.
+- **Robustness margin:** how far a size can drift before the count drops. Good for materials that vary by half a millimetre.
+- **Nudge:** the smallest move that gains a unit, shown as a ghost handle to accept or reject, undoable like any edit.
+- Expect jumps. Formula layouts are not smooth, so the graph is shown instead of promised monotone.
+
+**Offcut to stock (yours).** The empty space after a run becomes new containers.
+- Split into separate islands, drop slivers below a size the user sets, and say how many were dropped.
+- **Material genealogy:** each offcut records the hash of the run that made it, so a scrap's history (sheet, offcut, offcut of the offcut) can be verified.
+- Optional: remaining stock list with sizes, for a workshop's real shelf.
+
+**Pattern and perforation fill (yours).** Formulas inside any drawn shape for grilles, vents, inlays and pin arrays.
+- **Web width heat map** instead of only spacing, since the material between holes decides if a part holds together and cuts cleanly.
+- **Graded edge:** holes shrink near the border so a minimum web remains.
+- **Density field:** hole size follows a formula of position, for gradient grilles.
+- **Open-area ratio** shown. Airflow or heat are not simulated: report spacing and open area, and at most textbook one-line formulas, labelled as such.
+
+**Race my design (yours).**
+- **Photo finish:** efficiency against step for each formula, and the step where the lead changes.
+- **Shared seed:** someone else races the same shape and gets the same race.
+- **Verified leaderboard:** entries are Blueprints, checked by replay, so a score cannot be faked.
+- Synced slow-motion across viewports, with onion-skin trails.
+
+**Other ideas for the studio.**
+- **Variable sweep:** pick any variable (U.20), run ten values, and plot count against it. The sweep engine already does this for offsets.
+- **Trade-off view:** yield against cut length against narrowest web, showing which layouts beat all others on all three.
+- **Layout linter:** warnings such as "unit within 0.3 mm of the edge" or "this keep-out leaves an unreachable pocket".
+
+### 12.3 Direction B: packings with memory
+
+Three different things share the name, and it helps to keep them apart:
+
+| Kind | State depends on | Example |
+|---|---|---|
+| Chain | the previous unit | wire, hose, rope |
+| Space-time | the previous moment | drones, robots |
+| Settled loose packing | everything nearby, over iterations | grains, flow around obstacles |
+
+**Chains and paths.** A chain is units placed in order, with a *transition rule* between neighbours: step length, turn angle,
+bend radius, and clearance from non-neighbours. In N dimensions the same idea reads: the next point must lie in the
+*reachable set* of the last (a ball, a cone, a shell).
+- **Why blocked:** when a path gets stuck, show the candidates it tried and what stopped each one (curvature ×7, clearance ×5).
+- **What would it take:** for each limit, find by bisection the value at which the path would complete ("bend radius 7.1 mm or more works"). Deterministic, and it makes failure teachable.
+- Search with a fixed candidate order and a step cap. Stuck is an answer, not a hang.
+- The simplest teaching case is cutting a wire into pieces (1D cutting stock).
+
+**Space-time and configuration space.**
+- **Closest-approach map:** for two bodies moving in straight lines there is a closed form for when they are nearest (t = −Δp·Δv / |Δv|²). Show a table or heat map of the minimum separation for every pair, so crossing in a projection is not mistaken for a collision.
+- **Twin view:** a two-joint arm on the left, its configuration space on the right. The space is a torus (each angle wraps), obstacles become blobs, and dragging either side moves the other. A classic, and very clear.
+- **Wrap-around spaces** (torus, cylinder) as geometry plugins.
+- **Minimum-move transitions:** when the container changes between keyframes, match old and new units so total distance moved is smallest. A **stickiness** dial trades best packing per frame against calm motion, and prevents popping. Matching is costly for thousands of units, so large cases need a cheaper approximate match.
+
+**Overlays.**
+- **Curvature comb:** the CAD-style spikes along a curve whose length follows curvature, with a limit line.
+- **Strain margin:** for a round wire of diameter d bent to radius R, the outer-fibre strain is about (d/2)/R. Compare with a yield strain the user types in. Say plainly: elastic, small bend, no springback, a textbook estimate and not an approval.
+- **Clearance halos:** a translucent ring of the required clearance around each unit; overlapping rings are violations.
+- **Search-grid overlay:** show the cells the engine checks, a lovely lesson in how neighbours are found quickly.
+- Never use colour alone: add pattern, line weight or a number on hover, and keep a palette that works in glare on a handheld.
+
+**Flow settle (not "fluid"; we are not simulating fluids).**
+- **Vector-field settle:** the user writes a flow as formulas or blocks (inward, spiral inward along the formula's own arms, along the edge, away from a hole). Units follow it until they touch. This removes straight spokes, and is editable maths.
+- **Tilt and friction:** gravity as a direction and a friction number. A unit slides only if the slope is steep enough, like a block on a ramp. Real heaps are messier, so say so.
+- **Slide round obstacles:** follow the distance field's gradient along the obstacle edge. Distance grids grow too large above about three dimensions, so use exact distances to balls, boxes and holes there.
+- **Even-out relax:** move each unit toward the middle of its own neighbourhood. Good for spacing, different from compressing. Practical in 2D and 3D.
+- **Determinism recipe:** fixed iteration count, fixed unit order, integer-hash jitter (never random), and the settle **recorded as patches** in the event log, which already works this way. Replay copies the record, so it is exact, and an optional "deep verify" reruns the physics and accepts a small tolerance.
+- A **variation seed** dial: same by default, different but repeatable on request.
+
+### 12.4 Rare features: a short list (answers question 1)
+
+Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that none exist):
+1. Ceiling, preview and receipt side by side, each labelled (12.1).
+2. Count landscape and robustness margin under any handle.
+3. Material genealogy: offcuts that carry a verifiable history.
+4. "What would it take": the exact value of each limit at which a path starts to work.
+5. Why-blocked breakdown for stuck paths.
+6. Closest-approach map, so projections never fake a collision.
+7. Workspace and configuration-space twin view.
+8. Editable vector-field settling.
+9. Minimum-move transitions with a stickiness dial.
+10. Hand edits recorded as events, so verification survives manual tweaks (12.5).
+11. Wrap-around spaces as plugins.
+12. A verified leaderboard where entries are checked by replay.
+
+### 12.5 Editing without fighting the maths (answers question 2)
+
+- **Firmness switch per rule:** hard (never broken), soft (a cost, using the existing term weights), or advisory (a warning). Over-constrained paths become soft ones instead of dead ends.
+- **Pin and push:** drag a unit or waypoint; neighbours give way within a radius, like a rubber band.
+- **Hand edits are events.** A drag is saved as an explicit move in the record, so replay and verification still work. Edited units are tinted, and a "diff" shows the formula result against your changes. "Reset unit" and "keep as a rule" (anything within 5 mm of here stays pinned) are one tap.
+- **Stale overrides:** if the formula changes, unit numbers shift and an old pin may land on the wrong unit. Anchor by position and surroundings, and mark mismatches as stale for the user to confirm.
+- **Branches:** scrub back to any step and fork with a different setting. Because runs are recipes, a fork costs almost nothing, and the branches are the run history of U.14.
+- **Bend with handles:** a path as control points, with the curvature comb live under the cursor.
+- **Equation drawer:** the maths behind the current selection, beside the picture, updating as it is dragged.
+- Hit areas large enough for thumbs and a trackpad, and every handle reachable from the keyboard.
+
+### 12.6 Community and classroom (answers question 3)
+
+- **Failure playground:** curated designs that break, with a task: find the three pinch points, name the limit that stops the wire, fix it with one change. Answers are checked by replay.
+- **Packing golf:** a par for each puzzle; strokes are the number of hand edits. Quick to learn and fun to share.
+- **Offline marking:** a student hands in a Blueprint file, and the teacher's copy verifies it by replay, with no accounts and no network. An edited file fails verification.
+- **Predict, then reveal:** "which bend will glow first?" before the overlay shows.
+- **Content-addressed presets:** a preset's identity is the hash of its contents, so a name cannot quietly point at different data. Each shows "remixed from", plus a licence field.
+- **Share by QR:** a small preset (up to about 3 KB) as a QR code a phone can scan, so a classroom with no network can still swap designs. A small encoder can be written without any library.
+- **Record table:** best-known layouts for named cases, accepted only with a verifying Blueprint and a cited source.
+- **Paper-ready:** a figure with its hash in the caption and one command that verifies it offline.
+- **Makers:** a wire, hose and cable planner, the same chain maths with real units and bend limits.
+
+### 12.7 Traps and how to stay honest (answers question 4)
+
+| Trap | Why it bites | Plan |
+|---|---|---|
+| Over-constrained path never finishes | Every candidate is blocked | Fixed search order, step cap, why-blocked, what-would-it-take, soft rules |
+| Wall-clock limits | Different machines give different records | Count steps; a stopped run leaves no record (as now) |
+| Settle breaks determinism | Order, floating point, randomness | Recipe in 12.3; the record is the truth, re-simulation is a tolerance check |
+| Maths functions differ by browser | sin, cos, exp and pow may differ in the last digit between engines; + − × ÷ and sqrt do not | **Untested:** does a Blueprint made in one browser verify in another? Try this before relying on hashes across machines. Hash rounded coordinates if needed |
+| Neighbour search in N dimensions | Grids stop helping beyond about 4 or 5 dimensions | Respect the pair-check limit, show a budget, fall back to sampling with a fixed seed |
+| N-D picture turns to soup | Too many axes at once | One unusual view at a time; always show "you are looking at x–y at z = 3, t = 12"; a reset-view button; small multiples instead of a rotating blob |
+| Projection is not collision | Crossing tubes in 2D may never meet at the same time | Time slider plus closest-approach numbers |
+| Overlays read as approval | Strain colours look official | A permanent "model, not approval" label with the assumptions listed; no built-in material values unless sourced and dated |
+| Estimates mislead | A preview can differ from the real run | Always labelled, always show the receipt's age |
+| Stale overrides | Formula edits move unit numbers | See 12.5 |
+| Matching units between frames is slow | Exact matching grows steeply with count | Approximate matching above a size, and say so |
+| Scope creep into a physics engine | Fluids, robots and heat each swallow a team | Teaching-grade, honest models only; call it "settling", never simulation |
+| Large keyframe records | N-D paths over time get big | Store changes between frames, with a size cap and a warning |
+
+### 12.8 Smallest experiments before any commitment
+
+Each can be tried cheaply and thrown away.
+1. **Ceiling line only:** area bound beside today's count, no engine changes.
+2. **Count landscape for one handle** on a polygon, to see how jagged real curves are.
+3. **Cross-browser test:** make a Blueprint in Chromium and verify it in Firefox (needs a Firefox test run).
+4. **Closest-approach table** for a handful of straight-line movers.
+5. **Vector-field settle** with three presets on the current clumping, to see if spokes disappear.
+6. **Curvature comb and strain margin** on a hand-drawn wire, for the feel of it.
+7. **Hand edit as a recorded event** in a tiny run, to confirm verification survives.
+
+Likely homes if any are chosen later: the layout checker (W.4), variables (U.20), the Studio (U.15, U.19), run history
+(U.14), no-go zones (3.8), the force items (3.2 to 3.4) and the block builder (K7).
