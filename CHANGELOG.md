@@ -5,6 +5,11 @@
 ### Developer tools
 - Task cards (`tasks/`), a generated repo map, a card checker and an audit pack for working with several AI helpers. These change no behaviour, so they carry no release number.
 
+## 0.6.0.2 - 2026-12-17
+
+### Fixed
+- The desktop shortcut now starts the app with the system Python when there is one, because the Homebrew Python it used before never started from the Steam Deck icon. Fixes KI-11.
+
 ## 0.6.0.1 - 2026-12-17
 
 ### Fixed

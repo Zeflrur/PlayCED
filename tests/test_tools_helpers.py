@@ -7,6 +7,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, ROOT)
 
 import check_tasks  # noqa: E402
 
@@ -45,3 +46,15 @@ class HelperToolsTest(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         with open(os.path.join(ROOT, "audit_pack.txt"), encoding="utf-8") as f:
             self.assertIn("Auditor checklist", f.read())
+
+
+class ShortcutTest(unittest.TestCase):
+    def test_shortcut_prefers_the_system_python(self):
+        import install_launcher
+        chosen = install_launcher.linux_python()
+        if os.path.exists("/usr/bin/python3"):
+            self.assertEqual(chosen, "/usr/bin/python3")
+        else:
+            self.assertEqual(chosen, sys.executable)
+        entry = install_launcher.desktop_entry(chosen)
+        self.assertIn('Exec="%s" "%s"' % (chosen, install_launcher.LAUNCHER_SCRIPT), entry)

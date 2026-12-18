@@ -3,24 +3,43 @@
 import os
 import platform
 import stat
+import subprocess
 import sys
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 LAUNCHER_SCRIPT = os.path.join(BASE_DIR, "fdip_launcher.py")
 PYTHON_EXE = sys.executable
 
-def install_linux_steamos():
-    desktop_content = f"""[Desktop Entry]
+def linux_python():
+    """A desktop icon starts with a bare environment, so prefer the system Python.
+    A Homebrew Python started fine in a terminal but never started from the Steam Deck icon (KI-11)."""
+    system = "/usr/bin/python3"
+    if os.path.exists(system):
+        try:
+            ok = subprocess.run([system, "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)"],
+                                timeout=10).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if ok:
+            return system
+    return PYTHON_EXE
+
+def desktop_entry(python_exe):
+    return f"""[Desktop Entry]
 Version=1.0
 Type=Application
 Name=PlayCED Control Center
 Comment=Launch PlayCED Simulator Host, Module Sandbox, Bundler & Headless Solver
-Exec="{PYTHON_EXE}" "{LAUNCHER_SCRIPT}"
+Exec=\"{python_exe}\" \"{LAUNCHER_SCRIPT}\"
 Path={BASE_DIR}
 Icon=applications-science
 Terminal=false
 Categories=Science;Math;Development;
 """
+
+def install_linux_steamos():
+    python_exe = linux_python()
+    desktop_content = desktop_entry(python_exe)
     targets = [
         os.path.expanduser("~/Desktop/FDIP_Control_Center.desktop"),
         os.path.expanduser("~/.local/share/applications/FDIP_Control_Center.desktop"),
@@ -31,7 +50,7 @@ Categories=Science;Math;Development;
             f.write(desktop_content)
         st = os.stat(path)
         os.chmod(path, st.st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
-        print(f"Created executable launcher shortcut: {path}")
+        print(f"Created executable launcher shortcut: {path} (Python: {python_exe})")
 
 def install_windows():
     bat_path = os.path.expanduser("~/Desktop/FDIP_Control_Center.bat")
@@ -57,4 +76,5 @@ if __name__ == "__main__":
         install_macos()
     else:
         print(f"Unsupported OS ({sys_name}): run python3 fdip_launcher.py directly.")
+    print("If the icon does nothing, run: gio launch ~/Desktop/FDIP_Control_Center.desktop")
     print("Desktop integration complete! You will never need to type a terminal command to start FDIP.")

@@ -12,11 +12,6 @@ The results window stores and exports its own file, separate from the engine's c
 
 ![Store Blueprint and Export JSON buttons in the results window](docs/images/save-export.png)
 
-### KI-11 The desktop shortcut may not open the app
-Reported on Steam Deck. The cause is not known yet.
-**Steps:** run `install_launcher.py`, then open the desktop shortcut.
-**No picture:** nothing appears.
-
 ### KI-12 Turned-off plugins can come back
 The off list is stored per browser address, and the host picks another port when its usual one is busy. Found by reading the code, not yet reproduced.
 **Steps:** turn a plugin off, start a second host, open it.

@@ -231,7 +231,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js onKey(e)
 - js open()
 
-## install_launcher.py (61 lines)
+## install_launcher.py (81 lines)
+- linux_python()
+- desktop_entry(python_exe)
 - install_linux_steamos()
 - install_windows()
 - install_macos()
