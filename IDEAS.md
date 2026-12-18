@@ -173,3 +173,27 @@ boundary, no-go, backdrop image, sketch. The role is what the engine reads, so l
 Each entry is the recipe (settings, formula, shape, plugin versions) plus its outcome, in the same format as run files (U.5).
 Sweeps repeat exactly on the same build, so "resume" can rerun the recipe instead of saving half a layout.
 Keep entries through a reload, make "Clear" undoable, and star the ones to keep. If a plugin version has changed, say so before rerunning.
+
+---
+
+## 11. Design Studio: decisions and the approved idea pool (2026-12-17)
+
+**Decided by the maintainer**
+- PlayCED is a general, math-focused **design engine**: it calculates with variables and is built for people to add their own use cases. Packing is one use.
+- **Creators come before classrooms.** Classroom features get fitted to what a given class needs.
+- The **Design Studio is its own app**. The main app keeps a small canvas for quick tracing, with a way into the Studio.
+- A design made in the Studio can be sent to the placer when that makes sense.
+- The math and plugin **block builder** is available in the Studio too.
+- Real dimensions in px, mm or inches, so it works somewhat like CAD without the price.
+
+**Approved pool** ✦ (brainstormed by Claude, Anthropic; all approved; scheduled as each becomes concrete)
+- **Canvas:** layer roles, exact entry, snapping, boolean shapes, offset, fillet and chamfer, pattern tools, text, measuring.
+- **Objects:** custom and mixed units, parametric and formula shapes, constraints, components, variants.
+- **Solid and time:** extrude, revolve, stack, slice, unfold, keyframes and animation.
+- **Packages:** Studio Core, Measure and Units, Maker Output, Layout Checker, Parts and Stock, Pattern and Tiling, Shape Math, Classroom, Solid, Motion, Forces, Library and Sharing, Tactile and Access.
+- **Math that helps makers:** "why is there a gap", comparison with sourced best-known values, symmetry detection, size sensitivity, curve fitting, "one more unit", predict then run.
+- **Workflow:** photograph, set scale, trace, run, check, export, keep the leftover as stock.
+- **Later and wilder:** reverse design, projector overlay, pen plotter, sound, nature presets, print-and-play puzzles.
+- **Guard against:** scope creep, broken outlines, wrong units, unsafe materials, false safety claims, small screens, old files, plugin trust.
+
+**A future example that shows the platform:** a garden planner with variables for expected plant growth, good and bad neighbours, and watering. Not a priority.

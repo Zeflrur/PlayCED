@@ -24,6 +24,8 @@ A row can take more than one chat session. Everything discussed with the maintai
 
 A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#release-numbers)).
 
+**Direction (2026-12-17).** A general, math-focused design engine that people extend with their own use cases; packing is one use. Creator features come before classroom features.
+
 | # | Work | Items | Release | Status |
 |---|---|---|---|---|
 | 0 | Audit fixes ([record](docs/audits/2026-12-13.md)) | A.1 | 0.6.0 | Done |
@@ -33,10 +35,10 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.2, A.3, A.6, 2.2, W.3, W.5 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18 | next | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5, U.14 | next | Planned |
-| 10 | Trustworthy output and cut files | U.6 | next | Planned |
+| 10 | Trustworthy output and cut files | U.6, 3.9, U.20 | next | Planned |
 | 11 | Shapes and borders | U.7, U.15 | next | Planned |
 | 12 | Showcase examples | K5 | next | Planned |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
@@ -89,7 +91,9 @@ Face = which parts go where
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
 | U.14 | **Run history you can return to:** every run is kept, including stopped, paused and failed ones; click one to restore its settings or run it again | M | The Attempt Ledger grows into this, so there is one history. Survives a reload, "Clear" can be undone. Includes pause and resume, and the session autosave from 3.11. A stopped entry is a recipe, never a saveable layout. Design: IDEAS section 10 |
-| U.15 | **Shape studio:** a drawing window with layers, brush, erase, image import, shapes with sizes, select and lasso, undo | L | The one place for drawing: tracing, no-go zones (3.8) and the drawing part of U.7. First version 2D. Design: IDEAS section 9 |
+| U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. Design: IDEAS sections 9 and 11 |
+| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Replaces clicking on a viewport card (KI-9). Same design model as the Studio, so nothing is built twice |
+| U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
@@ -215,6 +219,7 @@ Prepackaged presets that prove the contracts with real-world-shaped problems. Ea
 | K5.3 | **3D sintering Z-slices** | M | 3D geometry (balls, optionally ellipsoids) in a cylinder or box build volume with a floor and a directional settle (gravity-style Adjust plugin until 3.2 lands); a `z-slice` `ViewProjector` with a slider using `geometry.section`, a top-down `shadow` view, and a declarative chart of density per slice. Compare against sourced reference densities |
 | K5.4 | **4D space-time drone corridors** | M | 4D geometry `[x, y, z, t]`; units are reservation bubbles with spatial and temporal separation, the temporal axis weighted to length-equivalents; corridor container with space-time `holes` (no-fly zones with time windows); `time-slice` and `x-t` projectors; Fill mode counts conflict-free reservations. A slot-allocation demo, not flight dynamics |
 | K5.5 | **N-D quasicrystal codebooks** | M | Dimensions 5 to 12 (cap 32), ball-in-box or torus container, a quasi-periodic Weyl-style seed formula versus random and lattice baselines; `logMeasure` for density at high `d`; metrics: minimum distance, density, neighbour counts. Showcases `PackBuffer` and `BatchExecutor` for the O(N squared) checks. Reference values from a sourced data file; makes no claim of beating known codes |
+| K5.6 | **Garden planner** (a later example, not part of row 12) | M | Variables for expected growth, good and bad plant neighbours, and watering, to show the engine as a calculator and design platform |
 
 *Shared acceptance:* each example loads in the Lite Sandbox mock, produces a Blueprint whose recipe hash is stable, passes `verify` in both modes, and ships a headless run recipe for the launcher.
 
