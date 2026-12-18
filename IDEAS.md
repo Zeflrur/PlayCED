@@ -382,7 +382,7 @@ starting another. A workflow note, not a feature; nothing here is scheduled.
 |---|---|---|
 | Claude | design, the engine, hard bugs, audits | anything, including `core/` |
 | A very-large-context model (such as Gemini) | long documents, reviewing many files at once, screenshots and docs | `docs/`, `README.md`, review notes |
-| Local model (slow, free, patient) | small isolated jobs run overnight | `plugins/`, `tools/`, added tests, presets, tables, docstrings |
+| Local model (later; slow, free, patient) | small isolated jobs run overnight | `plugins/`, `tools/`, added tests, presets, tables, docstrings |
 | Maintainer | referee and merger: runs the tests and applies patches | everything |
 
 **Mechanics**
@@ -397,5 +397,7 @@ starting another. A workflow note, not a feature; nothing here is scheduled.
 - **Credit:** each commit names the helper in its `Assisted-by:` trailer.
 
 **Traps:** weak tests that pass for the wrong reason (so a stronger helper writes or reviews them); style drift (a short style sheet in every pack); merge conflicts; the local model quietly changing the engine (keep `core/` out of its zone until audited); cards that grow too big for its context (split them).
+
+**Status 2026-12-17:** Claude and Gemini first; the local model comes later. The card template, repo map, card checker and audit pack exist (`tasks/`, `tools/`). Still to build for the local model: the pack builder and overnight runner.
 
 **Smallest experiment:** one card template, a script that builds a pack for a single small task, and one overnight run on something harmless, such as adding docstrings to a plugin.

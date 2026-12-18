@@ -27,6 +27,12 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 - Keep filenames lowercase with underscores; never two files that differ only by case.
 - Version-bump a plugin's `meta.version` when you change it, and add a line to `CHANGELOG.md`.
 
+## Working with AI helpers
+
+Jobs are small task cards in `tasks/`, one owner each, with the files it may change. See `tasks/README.md`.
+Give a helper the card, `docs/REPO_MAP.md` and only the files named in the card. Check cards with
+`python3 tools/check_tasks.py`; build a review bundle with `python3 tools/make_audit_pack.py`.
+
 ## Release numbers
 
 `SUITE.TIER.FEATURE.FIX`, for example `0.7.2.1`. Every delivered change that alters behaviour gets one. The biggest
@@ -79,6 +85,7 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `HANDOFF_PASSOFF.md` | Where things stand | end of every session |
 | `docs/SCREENSHOTS.md` and `docs/images/` | Picture backlog and pictures | the screen changes, or a picture is missing |
 | `docs/KERNEL_CONTRACTS.md`, `docs/PLUGINS.md`, `API_SURFACE.md` | Engine and plugin interfaces | an interface changes |
+| `docs/REPO_MAP.md` | Every function, one line each (generated) | code changes: run `python3 tools/make_repo_map.py` |
 | `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
 ## Commit conventions
