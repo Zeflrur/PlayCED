@@ -368,3 +368,34 @@ Each can be tried cheaply and thrown away.
 
 Likely homes if any are chosen later: the layout checker (W.4), variables (U.20), the Studio (U.15, U.19), run history
 (U.14), no-go zones (3.8), the force items (3.2 to 3.4) and the block builder (K7).
+
+---
+
+## 13. Working with several AI helpers at once
+
+✦ Brainstormed 2026-12-17 by Claude (Anthropic), from the maintainer's wish to stop waiting on one assistant before
+starting another. A workflow note, not a feature; nothing here is scheduled.
+
+**Idea:** split the work so each helper has its own stream, and let the tests decide, not the helper.
+
+| Helper | Good at | Safe zone |
+|---|---|---|
+| Claude | design, the engine, hard bugs, audits | anything, including `core/` |
+| A very-large-context model (such as Gemini) | long documents, reviewing many files at once, screenshots and docs | `docs/`, `README.md`, review notes |
+| Local model (slow, free, patient) | small isolated jobs run overnight | `plugins/`, `tools/`, added tests, presets, tables, docstrings |
+| Maintainer | referee and merger: runs the tests and applies patches | everything |
+
+**Mechanics**
+- **Task cards:** one small file per job with goal, files it may touch, tests that must pass, and done-when. `docs/SESSIONS.md` rows are already close to this.
+- **One branch per helper,** merged one at a time with the full test run after each.
+- **Ownership map:** two helpers never hold the same file at once, which avoids most conflicts.
+- **Context packs for the local model:** under about 6,000 tokens: the task card, one function or file slice, the exact test or failing output, signatures of neighbours (not whole files), a short style sheet and the output format. A generated "repo map" (file, then one line per function) replaces reading whole files. On a slow processor the time to *read* the prompt matters as much as the time to answer.
+- **Micro-steps:** one function per step. Tests come first, written by a stronger helper; the local model implements; a small loop runs generate, test, feed back failures, up to a set number of tries.
+- **Deep reasoning:** keep thinking on, take several candidates, keep the one that passes the tests, then ask the same model to review its own diff against a checklist.
+- **Overnight queue:** a standard-library script reads the cards, builds each pack, calls the local server over its OpenAI-style web address, runs the tests, and files results under done or failed with logs.
+- **Audit:** every so often Claude gets only the changes since the last audited tag, the cards and the test output, and returns findings as new cards. Tag each audit.
+- **Credit:** each commit names the helper in its `Assisted-by:` trailer.
+
+**Traps:** weak tests that pass for the wrong reason (so a stronger helper writes or reviews them); style drift (a short style sheet in every pack); merge conflicts; the local model quietly changing the engine (keep `core/` out of its zone until audited); cards that grow too big for its context (split them).
+
+**Smallest experiment:** one card template, a script that builds a pack for a single small task, and one overnight run on something harmless, such as adding docstrings to a plugin.

@@ -29,23 +29,36 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 
 ## Release numbers
 
-`MAJOR.FEATURE.SMALL.FIX`. Every delivered change that alters behaviour gets one; the biggest kind of change decides,
-and the parts to its right go back to 0.
+`SUITE.TIER.FEATURE.FIX`, for example `0.7.2.1`. Every delivered change that alters behaviour gets one. The biggest
+kind of change decides, and every part to its right goes back to 0.
 
-| Change | Part that goes up | Example |
+| Place | Goes up for | Example |
 |---|---|---|
-| fixes only | FIX | 0.7.0.0 to 0.7.0.1 |
-| a small feature or an improvement to one | SMALL | 0.7.0.1 to 0.7.1.0 |
-| a major feature | FEATURE | 0.7.1.0 to 0.8.0.0 |
-| docs or tests only | none | |
-| the release gate | 1.0.0.0 | only when the roadmap's gate passes |
-| after 1.0.0.0, a suite-wide rework or breaking change | MAJOR | 1.4.2.0 to 2.0.0.0 |
+| **SUITE** | a full release of the suite or its packages. `1.0.0.0` is the planned release gate; later, a suite-wide rework | 0.9.4.2 to 1.0.0.0 |
+| **TIER** | a tier-level update: a new section of the product, or a major step in one (see the sections below) | 0.6.3.0 to 0.7.0.0 |
+| **FEATURE** | things added, big or small, and larger changes made for efficiency | 0.7.0.0 to 0.7.1.0 |
+| **FIX** | bugs and issues found while using a feature, or in a part of a feature that is not finished yet | 0.7.1.0 to 0.7.1.1 |
+| none | docs or tests only | |
 
-Any part may run to two, three or more digits: parts are compared as numbers, so 0.10.0.0 comes after 0.9.0.0.
-Before 1.0.0.0 a rework or breaking change raises FEATURE, with "Breaking:" in the changelog. 0.6.0 counts as 0.6.0.0.
+Start the changelog entry of a TIER release with its section, for example `## 0.7.0.0 - 2026-12-20 - Tier: Studio`.
 
-**Release sooner rather than later.** A long list of unreleased changes, or a part reaching 100, means releases are
-waiting too long. The tests print a reminder at 10 unreleased entries or a part of 100.
+**Sections** (add a row when a new section is born; that is itself a TIER release):
+
+| Section | Covers |
+|---|---|
+| Kernel | the engine, records, verification, solve modes |
+| Input and output | files in and out, imports, exports, cut files |
+| Displays | screens, results, replay, charts |
+| Studio | drawing and design |
+| Examples | implementation examples such as gardening, drones, robot arms and wire |
+| Tools | plugins, sandbox, launcher, bundler |
+
+Any place may reach two, three or more digits: parts are compared as numbers, so 0.10.0.0 comes after 0.9.0.0.
+Before `1.0.0.0` a rework or breaking change raises TIER, with "Breaking:" in the changelog. Earlier numbers keep
+their numbers (0.6.0.1 stays 0.6.0.1) and are not renumbered.
+
+**Release sooner rather than later.** A long list of unreleased changes, or a place reaching 100, means releases are
+waiting too long. The tests print a reminder at 10 unreleased entries or a place of 100.
 
 To release: set `VERSION` in the three `fdip_*.py` apps, date the changelog entry, update the README status line, then
 tag it (`git tag v0.7.0.0`). Plugins keep their own version numbers.
