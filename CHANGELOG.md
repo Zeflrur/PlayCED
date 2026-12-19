@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Developer tools
+- Card Table stage 1 (`tools/card_table.py`): card bundles with a ready prompt, a status view, a session handoff built from the repo, and an audit meter.
 - Task cards (`tasks/`), a generated repo map, a card checker and an audit pack for working with several AI helpers. These change no behaviour, so they carry no release number.
 
 ## 0.6.0.2 - 2026-12-17

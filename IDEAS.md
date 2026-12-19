@@ -615,3 +615,13 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
 5. Receipts and the verify script. Only after these: buttons, pushing and points.
 
 **Questions for you:** who sits on the first dev team, and what is the minimum obligation? Should points ever be more than credit? Is level 1 (bundle and drag window) enough for a first version?
+
+### 15.12 Decisions and answers (2026-12-17, maintainer)
+
+- **Team:** the maintainer, and perhaps one more person, for a long time. **Points:** game or "internet" points only, like forum karma. **First style:** level 1 (bundle and drag), which is enough. No forum is needed: scores come from the repo's own commit trailers, and a forum stays optional for later.
+- **Priority (✦ advice):** a thin slice is worth doing now because it attacks the real bottleneck, handoffs and preparing files and prompts for helpers. Stage 1, the command line (`tools/card_table.py`), is built. Stage 2 would be a read-only stacks page with the audit meter. Then stop and use it for a couple of weeks before building more; time-box the tool so it does not become the project. Checks, receipts, points, the starter deck and class lessons come after that.
+- **Fairness of points when the maintainer does most of the work (✦):**
+  - Keep two separate things: **credit** (a factual page of who did what; never scored, never reset) and **points** (the game; may have seasons).
+  - Keep a separate **keeper track** for maintainer work (reviews, merges, releases), left off contributor boards by default, so the maintainer neither dominates nor is excluded.
+  - While there is one developer, there is no board: only personal progress and the audit meter. Decide the board and seasons when a second person joins.
+  - Write the scoring rules in a public `POINTS.md`. Rules change only between seasons, announced ahead; lifetime totals are never deleted. That way no rule change can be used against anyone, including the maintainer.

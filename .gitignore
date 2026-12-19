@@ -8,3 +8,5 @@ fdip_sandbox_standalone.py
 fdip_host_V1*.py
 fdip_sandbox_V1*.py
 audit_pack.txt
+bundles/
+handoffs/
