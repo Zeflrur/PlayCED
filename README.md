@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.6.0.2)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.6.0.3)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).

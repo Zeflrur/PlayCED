@@ -12,11 +12,6 @@ The results window stores and exports its own file, separate from the engine's c
 
 ![Store Blueprint and Export JSON buttons in the results window](docs/images/save-export.png)
 
-### KI-12 Turned-off plugins can come back
-The off list is stored per browser address, and the host picks another port when its usual one is busy. Found by reading the code, not yet reproduced.
-**Steps:** turn a plugin off, start a second host, open it.
-**No picture:** not reproduced yet.
-
 ## Limits
 
 ### KI-2 Fit is not optimal for a few circles

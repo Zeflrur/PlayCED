@@ -12,9 +12,11 @@
     localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 60)));
   }
   function getDisabled() {
+    if (window.FDIP && window.FDIP.getDisabledPlugins) return new Set(window.FDIP.getDisabledPlugins());
     try { return new Set(JSON.parse(localStorage.getItem(STATE_KEY) || "[]")); } catch { return new Set(); }
   }
   function saveDisabled(set) {
+    if (window.FDIP && window.FDIP.setDisabledPlugins) { window.FDIP.setDisabledPlugins([...set]); return; }
     localStorage.setItem(STATE_KEY, JSON.stringify([...set]));
   }
 

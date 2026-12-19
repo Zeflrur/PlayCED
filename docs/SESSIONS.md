@@ -56,7 +56,7 @@ Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no
 
 Done when: after any finished sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 
-## 5. Engine and test loose ends (A.2 to A.4, A.6, 2.2)
+## 5. Engine and test loose ends (A.2, A.3, 2.2)
 
 Also W.6, Card Table stage 2 (a read-only stacks page), time-boxed to two sessions.
 

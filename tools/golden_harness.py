@@ -126,6 +126,7 @@ class HostSession:
         finally:
             self.proc.terminate()
             self.proc.wait(timeout=10)
+            self.proc.stdout.close()
 
     @property
     def chromium_version(self):

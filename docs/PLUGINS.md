@@ -45,3 +45,8 @@ part sees only the request and the result record.
 ## Settle stages
 A stage with scope `settle` runs in the app's sweeps after placement and before the gap fill, and sees what earlier settle
 stages changed. Check boundaries with `view.contains(unit)`, because an attempt's container can differ from the one on screen.
+
+## Switching plugins off
+History & Health saves the list of switched-off plugins on the server (`.fdip_disabled.json`, or the file named by
+`FDIP_DISABLED_FILE`). A plugin can read or change it with `FDIP.getDisabledPlugins()` and
+`FDIP.setDisabledPlugins(names)`. `version_history` can never be switched off. Changes apply after a reload.

@@ -10,3 +10,4 @@ fdip_sandbox_V1*.py
 audit_pack.txt
 bundles/
 handoffs/
+.fdip_disabled.json

@@ -10,5 +10,6 @@ class TestApiSurface(unittest.TestCase):
     def test_api_surface_doc_and_sandbox_mirror_match_host(self):
         res = subprocess.run((sys.executable, os.path.join(ROOT, "tools", "generate_api_surface.py"), "--check"), capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stderr)
-        doc = open(os.path.join(ROOT, "API_SURFACE.md"), encoding="utf-8").read()
+        with open(os.path.join(ROOT, "API_SURFACE.md"), encoding="utf-8") as f:
+            doc = f.read()
         self.assertNotIn("| No |", doc)

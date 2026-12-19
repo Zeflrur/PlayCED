@@ -3,6 +3,11 @@
 import json, os, unittest
 from tests._kernel_test_util import has_node, run_node_script
 
+
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class TestConformanceAndSchemas(unittest.TestCase):
@@ -11,16 +16,16 @@ class TestConformanceAndSchemas(unittest.TestCase):
         files = sorted(f for f in os.listdir(sdir) if f.endswith(".schema.json"))
         self.assertEqual(len(files), 6)
         for fn in files:
-            data = json.load(open(os.path.join(sdir, fn), encoding="utf-8"))
+            data = load_json(os.path.join(sdir, fn))
             self.assertIn("$schema", data)
 
     @unittest.skipUnless(has_node(), "node not installed")
     def test_conformance_vectors_pass(self):
         vdir = os.path.join(ROOT, "tests", "conformance")
         payload = {
-            "patch": json.load(open(os.path.join(vdir, "patch_vectors.json"), encoding="utf-8")),
-            "verdict": json.load(open(os.path.join(vdir, "verdict_vectors.json"), encoding="utf-8")),
-            "geom": json.load(open(os.path.join(vdir, "geometry_vectors.json"), encoding="utf-8")),
+            "patch": load_json(os.path.join(vdir, "patch_vectors.json")),
+            "verdict": load_json(os.path.join(vdir, "verdict_vectors.json")),
+            "geom": load_json(os.path.join(vdir, "geometry_vectors.json")),
         }
         js = r"""
 const g = K.getGeometry("default_circle_geometry");

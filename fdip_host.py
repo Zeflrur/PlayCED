@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.0.2"
+VERSION = "0.6.0.3"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -53,6 +53,36 @@ def request_is_local(headers):
         return False
     origin = headers.get("Origin")
     return origin is None or origin == "http://" + host
+
+
+def disabled_file():
+    """Where the list of switched-off plugins lives: beside the install, shared by every host on this machine."""
+    return os.environ.get("FDIP_DISABLED_FILE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), ".fdip_disabled.json")
+
+
+def clean_disabled(names):
+    # version_history holds the "Enable" button, so it can never be switched off.
+    keep = {n for n in (names if isinstance(names, list) else []) if isinstance(n, str)
+            and re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", n) and n != "version_history"}
+    return sorted(keep)
+
+
+def read_disabled():
+    try:
+        with open(disabled_file(), "r", encoding="utf-8") as f:
+            return clean_disabled(json.load(f).get("disabled", []))
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def write_disabled(names):
+    cleaned = clean_disabled(names)
+    path = disabled_file()
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"disabled": cleaned}, f)
+    os.replace(tmp, path)
+    return cleaned
 
 
 def safe_plugin_name(raw):
@@ -1379,14 +1409,35 @@ document.getElementById("clearLogBtn").addEventListener("click", () => { checkpo
 // --- Software Updater / Plugin Loader Logic ---
 const loadedPluginNames = new Set();
 
-// Plugins switched off in History & Health. That window can never be switched off: it holds "Enable".
+// Plugins switched off in History & Health. The list is saved on the server, next to the install, so every
+// host on this machine shares it. History & Health can never be switched off: it holds "Enable".
+let disabledNames = new Set();
 function isPluginDisabled(name) {
-  if (name === "version_history") return false;
-  try { return JSON.parse(localStorage.getItem("fdip_disabled_modules_v1") || "[]").includes(name); } catch (e) { return false; }
+  return name !== "version_history" && disabledNames.has(name);
+}
+async function loadDisabledNames() {
+  try {
+    const data = await (await fetch("/api/disabled")).json();
+    disabledNames = new Set(data.disabled || []);
+    return;
+  } catch (e) { /* no server (a standalone file): use this browser's copy */ }
+  try { disabledNames = new Set(JSON.parse(localStorage.getItem("fdip_disabled_modules_v1") || "[]")); } catch (e) {}
+}
+function getDisabledPlugins() { return Array.from(disabledNames); }
+async function setDisabledPlugins(names) {
+  disabledNames = new Set(names.filter(n => n !== "version_history"));
+  try { localStorage.setItem("fdip_disabled_modules_v1", JSON.stringify(Array.from(disabledNames))); } catch (e) {}
+  try {
+    await fetch("/api/disabled", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ disabled: Array.from(disabledNames) }) });
+  } catch (e) { /* offline copy only */ }
 }
 
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
+  window.FDIP.getDisabledPlugins = getDisabledPlugins;
+  window.FDIP.setDisabledPlugins = setDisabledPlugins;
+  await loadDisabledNames();
   try {
     const res = await fetch("/api/plugins");
     const list = await res.json();
@@ -1642,6 +1693,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                             plugins.append({"name": fname[:-3], "code": code})
             return self._send_json(plugins)
 
+        if path == "/api/disabled":
+            return self._send_json({"disabled": read_disabled()})
+
         if path.startswith("/api/"):
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
 
@@ -1663,6 +1717,12 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
         if not request_is_local(self.headers):
             return self._send_json({"ok": False, "error": "Forbidden"}, 403)
         path = urlparse(self.path).path
+        if path == "/api/disabled":
+            try:
+                data = self._read_json()
+                return self._send_json({"ok": True, "disabled": write_disabled(data.get("disabled"))})
+            except Exception as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 400)
         if path != "/api/install_plugin":
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
         try:

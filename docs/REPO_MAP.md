@@ -122,9 +122,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
 
-## fdip_host.py (1713 lines)
+## fdip_host.py (1773 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
+- disabled_file()
+- clean_disabled(names)
+- read_disabled()
+- write_disabled(names)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - _load_optional_json(rel_path)
@@ -174,6 +178,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js runFitSweep()
 - js stepSweep()
 - js isPluginDisabled(name)
+- js loadDisabledNames()
+- js getDisabledPlugins()
+- js setDisabledPlugins(names)
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 - js add(parent, tag, css, text)
@@ -262,7 +269,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/ui_drawer_toggle.js (158 lines)
 - (no functions)
 
-## plugins/version_history.js (136 lines)
+## plugins/version_history.js (138 lines)
 - js getHistory()
 - js saveHistory(list)
 - js getDisabled()
@@ -294,7 +301,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build_doc()
 - main()
 
-## tools/golden_harness.py (159 lines)
+## tools/golden_harness.py (160 lines)
 - class HostSession: __init__, __enter__, __exit__, chromium_version, fresh_page, run, evaluate
 - canonical_sha256(obj)
 
