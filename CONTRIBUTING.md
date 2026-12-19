@@ -35,18 +35,26 @@ Give a helper the card, `docs/REPO_MAP.md` and only the files named in the card.
 
 ## Release numbers
 
-`SUITE.TIER.FEATURE.FIX`, for example `0.7.2.1`. Every delivered change that alters behaviour gets one. The biggest
-kind of change decides, and every part to its right goes back to 0.
+`SUITE.TIER.FEATURE.FIX`, for example `0.7.2.1`. **Every change to the repository gets a number**: features, fixes,
+tests, tools and docs alike. The biggest kind of change decides, and every place to its right goes back to 0.
+`python3 tools/bump_version.py KIND --label TEXT` does the bookkeeping.
 
 | Place | Goes up for | Example |
 |---|---|---|
 | **SUITE** | a full release of the suite or its packages. `1.0.0.0` is the planned release gate; later, a suite-wide rework | 0.9.4.2 to 1.0.0.0 |
 | **TIER** | a tier-level update: a new section of the product, or a major step in one (see the sections below) | 0.6.3.0 to 0.7.0.0 |
 | **FEATURE** | things added, big or small, and larger changes made for efficiency | 0.7.0.0 to 0.7.1.0 |
-| **FIX** | bugs and issues found while using a feature, or in a part of a feature that is not finished yet | 0.7.1.0 to 0.7.1.1 |
-| none | docs or tests only | |
+| **FIX** | everything else that changes the repository: bug fixes, tests, tools, docs and small corrections | 0.7.1.0 to 0.7.1.1 |
 
-Start the changelog entry of a TIER release with its section, for example `## 0.7.0.0 - 2026-12-20 - Tier: Studio`.
+The changelog heading says which kind: `## 0.7.1.4 - 2026-12-20 - Tests`, or `Fix`, `Tools`, `Docs`, or several
+(`Tools, tests`). A TIER heading names its section: `## 0.7.0.0 - 2026-12-20 - Tier: Studio`.
+
+### Tags and GitHub Releases
+
+- **Every number gets a git tag** (`git tag v0.7.1.4`). A tag is a marker, not a release.
+- **A GitHub Release is a milestone,** not every number. Publish one for each TIER or SUITE number, and for any other number worth announcing, with the standalone bundles from `bundle_fdip.py` attached.
+- **Before `1.0.0.0` every Release is marked "Pre-release"** (a checkbox on GitHub), so nobody takes it for the first full release. `1.0.0.0` is the first Release that is not, and the one GitHub shows as the latest.
+- Archiving services such as Zenodo can make a DOI for each published Release, so a Release for every number would make a great many.
 
 **Sections** (add a row when a new section is born; that is itself a TIER release):
 
@@ -63,11 +71,11 @@ Any place may reach two, three or more digits: parts are compared as numbers, so
 Before `1.0.0.0` a rework or breaking change raises TIER, with "Breaking:" in the changelog. Earlier numbers keep
 their numbers (0.6.0.1 stays 0.6.0.1) and are not renumbered.
 
-**Release sooner rather than later.** A long list of unreleased changes, or a place reaching 100, means releases are
-waiting too long. The tests print a reminder at 10 unreleased entries or a place of 100.
+**Publish a Release sooner rather than later.** The tests print a reminder after 12 numbered changes since the last
+TIER number, or when a place reaches 100.
 
-To release: set `VERSION` in the three `fdip_*.py` apps, date the changelog entry, update the README status line, then
-tag it (`git tag v0.7.0.0`). Plugins keep their own version numbers.
+To number a change: write its changelog entry under "Unreleased", run `bump_version.py`, run the tests, commit, tag.
+Plugins keep their own version numbers.
 
 ## Keep the docs current
 
@@ -80,7 +88,7 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `KNOWN_ISSUES.md` | Open bugs and limits, with steps and picture | found: add the next KI number. Fixed: delete, write `Fixes KI-n`, add a test |
 | `ROADMAP.md` | What will be built, in order | a wish arrives, plans move, or an item ships (remove it) |
 | `IDEAS.md` | Thinking behind roadmap items | there is brainstorming worth keeping |
-| `CHANGELOG.md` | What changed | every change in behaviour |
+| `CHANGELOG.md` | What changed | every change, under its number |
 | `docs/SESSIONS.md` | What each queue row involves | a row's scope or status changes |
 | `HANDOFF_PASSOFF.md` | Where things stand | end of every session |
 | `docs/SCREENSHOTS.md` and `docs/images/` | Picture backlog and pictures | the screen changes, or a picture is missing |

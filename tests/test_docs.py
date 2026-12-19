@@ -33,11 +33,15 @@ class DocsTest(unittest.TestCase):
 
     def test_remind_when_a_release_is_overdue(self):
         # A reminder, never a failure.
-        log = read("CHANGELOG.md")
-        waiting = len(re.findall(r"^- ", log.split("## Unreleased", 1)[1].split("\n## ", 1)[0], re.M))
-        newest = re.search(r"^## (\d+(?:\.\d+)+)", log, re.M).group(1)
-        if waiting >= 10 or max(int(n) for n in newest.split(".")) >= 100:
-            warnings.warn("Time to release: %d unreleased entries, newest is %s" % (waiting, newest))
+        versions = re.findall(r"^## (\d+(?:\.\d+)+)", read("CHANGELOG.md"), re.M)
+        since = 0
+        for number in versions:
+            parts = [int(p) for p in number.split(".")] + [0, 0, 0, 0]
+            if parts[2] == 0 and parts[3] == 0:     # a TIER or SUITE number: a Release milestone
+                break
+            since += 1
+        if since >= 12 or max(int(p) for p in versions[0].split(".")) >= 100:
+            warnings.warn("Time to publish a GitHub Release: %d numbered changes since the last tier release" % since)
 
     def test_pictures_exist(self):
         for name in ("README.md", "FEATURES.md", "KNOWN_ISSUES.md"):

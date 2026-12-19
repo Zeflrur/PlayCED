@@ -2,11 +2,14 @@
 
 ## Unreleased
 
+## 0.6.0.4 - 2026-12-19 - Tools, tests, docs
+
 ### Developer tools
+- Every change to the repository now gets a release number, including tools, tests and docs (CONTRIBUTING, "Release numbers"). `tools/bump_version.py` sets the version everywhere and files the changelog entry. Tags are for every number; GitHub Releases are for milestones and are marked Pre-release until 1.0.0.0.
 - Card Table stage 1 (`tools/card_table.py`): card bundles with a ready prompt, a status view, a session handoff built from the repo, and an audit meter.
 - A Python canonical-JSON writer (`tools/canonical.py`) that produces the same bytes and SHA-256 as the engine, pinned by 58 shared vectors tested in both languages (A.3, part). The Card Table receipts will use it.
 - Tests now close the files they open, so the test run prints no `ResourceWarning` lines (A.6).
-- Task cards (`tasks/`), a generated repo map, a card checker and an audit pack for working with several AI helpers. These change no behaviour, so they carry no release number.
+- Task cards (`tasks/`), a generated repo map, a card checker and an audit pack for working with several AI helpers.
 
 ## 0.6.0.3 - 2026-12-19
 

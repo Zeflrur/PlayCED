@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import os
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import bump_version  # noqa: E402
+
+
+def make_tree(root, unreleased="### Fixed\n- a thing\n"):
+    for app in bump_version.APPS:
+        with open(os.path.join(root, app), "w", encoding="utf-8") as f:
+            f.write('VERSION = "0.6.0.3"\n')
+    with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
+        f.write("**Status: early (v0.6.0.3)**\n")
+    with open(os.path.join(root, "HANDOFF_PASSOFF.md"), "w", encoding="utf-8") as f:
+        f.write("- Version 0.6.0.3. Rules.\n")
+    with open(os.path.join(root, "CHANGELOG.md"), "w", encoding="utf-8") as f:
+        f.write("# Changelog\n\n## Unreleased\n\n" + unreleased + "\n## 0.6.0.3 - 2026-12-19\n\n- old\n")
+
+
+class BumpTest(unittest.TestCase):
+    def test_each_kind_resets_the_places_to_its_right(self):
+        self.assertEqual(bump_version.next_version("0.6.2.3", "fix"), "0.6.2.4")
+        self.assertEqual(bump_version.next_version("0.6.2.3", "feature"), "0.6.3.0")
+        self.assertEqual(bump_version.next_version("0.6.2.3", "tier"), "0.7.0.0")
+        self.assertEqual(bump_version.next_version("0.9.4.2", "suite"), "1.0.0.0")
+        self.assertEqual(bump_version.next_version("0.6.0", "fix"), "0.6.0.1")      # older three-part number
+        self.assertEqual(bump_version.next_version("0.99.0.0", "tier"), "0.100.0.0")
+
+    def test_unknown_kind_is_refused(self):
+        with self.assertRaises(SystemExit):
+            bump_version.next_version("0.6.0.3", "patch")
+
+    def test_bump_updates_every_place_and_dates_the_changelog(self):
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(root)
+            old, new = bump_version.bump(root, "fix", "Tools", today="2026-12-20")
+            self.assertEqual((old, new), ("0.6.0.3", "0.6.0.4"))
+            for app in bump_version.APPS:
+                self.assertEqual(bump_version.read(root, app), 'VERSION = "0.6.0.4"\n')
+            self.assertIn("(v0.6.0.4)", bump_version.read(root, "README.md"))
+            self.assertIn("Version 0.6.0.4.", bump_version.read(root, "HANDOFF_PASSOFF.md"))
+            log = bump_version.read(root, "CHANGELOG.md")
+            self.assertIn("## Unreleased\n\n## 0.6.0.4 - 2026-12-20 - Tools\n", log)
+            self.assertLess(log.index("- a thing"), log.index("## 0.6.0.3"))
+
+    def test_dry_run_changes_nothing(self):
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(root)
+            bump_version.bump(root, "feature", dry_run=True)
+            self.assertEqual(bump_version.current_version(root), "0.6.0.3")
+
+    def test_empty_unreleased_is_refused(self):
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(root, unreleased="")
+            with self.assertRaises(SystemExit):
+                bump_version.bump(root, "fix")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -278,6 +278,16 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js compressSummary(code)
 - js renderHistoryModal()
 
+## tools/bump_version.py (103 lines)
+- read(root, rel)
+- write(root, rel, text)
+- current_version(root=ROOT)
+- next_version(current, kind)
+- replace_once(text, pattern, replacement, where)
+- release_changelog(text, version, today, label)
+- bump(root, kind, label='', today=None, dry_run=False)
+- main(argv)
+
 ## tools/canonical.py (98 lines)
 - class CanonicalError: __init__
 - es_number(value)

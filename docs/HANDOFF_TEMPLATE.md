@@ -18,7 +18,7 @@ Attach a fresh ZIP from GitHub (taken after your latest push) and this file, the
 {{STATE}}
 
 ## Every session
-0. Give each behaviour change a release number (CONTRIBUTING, "Release numbers").
+0. Give every change a release number: `python3 tools/bump_version.py KIND` (CONTRIBUTING, "Release numbers").
 1. Reproduce a bug before fixing it, and add a test.
 2. Go down the whole "Keep the docs current" table in CONTRIBUTING.md.
 3. New bug: next KI number, steps and a picture. Fixed: delete it and write `Fixes KI-n` in the changelog.
