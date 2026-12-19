@@ -479,3 +479,139 @@ hole in a large plate under tension shows a peak stress of three times the appli
 2. Built-in analytic tier with canaries: solar geometry, dipole and charge sums, acoustic superposition, thermal superposition.
 3. Bridge tier: thermal grid, granular settling, finite-element, with slow but honest reference endpoints.
 4. The surrogate-then-truth workflow with the QUBO adapter.
+
+---
+
+## 15. Card Table: a visual task-card app for the dev team
+
+✦ Brainstormed 2026-12-17 by Claude (Anthropic), from the maintainer's concept; the maintainer's seeds are marked
+**(yours)**. Nothing here is scheduled. Working name **Card Table** (the table where decks sit), because "Deck" collides
+with Steam Deck in every sentence.
+
+### 15.1 The concept as I understood it (yours)
+
+1. Several stacks of cards, one per goal. Order in a stack is priority, top first.
+2. Click a card's name and it flips out to the side with details: what to do, the files it will be given, the kind of model that suits it.
+3. Start: the app builds a bundle (files and prompt), names the model, and ideally opens a new session and fills it in.
+4. If it cannot fill the session itself, a window shows the bundle folder beside the prompt, like a drag-to-install window.
+5. The model's reply file is dropped into a check console that approves it or names exactly what failed, including a code review.
+6. Approved work is pushed after a confirm (later, to the maintainer for approval), and the card moves to the played pile.
+7. Progress for the project, each stack and each person; a reward token to paste on the forum; a forum changelog; names so bad code can be traced.
+8. A ticker counts items added since the last review and recommends an audit on the progress page (the left bar).
+
+### 15.2 Design rules I would suggest
+
+- **Files are truth; the app is a face.** Cards stay Markdown in `tasks/` (already checked by `tools/check_tasks.py`), everything works from the command line without the app, and statistics are derived from git and those files, never from a hidden database.
+- **Stack order is priority; dependencies are written down.** A `Needs:` line per card, with cycle checks. A card whose need is unfinished slides under its stack with a lock and says what it waits for. Order alone is fragile: re-sorting a stack would silently change its meaning.
+- **Roles, not model names.** Cards say "long-context", "strong-reasoning" or "small-local"; one plain file maps roles to today's model names, since names, limits and prices go stale quickly.
+- **Small cards.** A roadmap row is sliced into cards, each with a file list and a context-size estimate. A card too big for its role is flagged "slice me".
+- **Branches only.** The app pushes to a personal branch. The real gate is the server's branch protection (no direct pushes to main, signed commits required), not the app.
+- **The checker cannot be edited by what it checks.** Protected paths (the checks, rule-guarding tests, workflows, licence) always need the maintainer.
+- **Offline first.** Work queues locally and pushes later; a `git bundle` can carry it between machines on a USB stick.
+- **Keyboard and gamepad first.** Drag is never the only way to do anything.
+
+### 15.3 Handing a card to a model: four honest levels
+
+| Level | What happens | Reality check |
+|---|---|---|
+| 1 Bundle | A folder with the files and prompt, a copy-prompt button, "open folder" beside the browser | Always works. A web page cannot reliably drag a file out to another window, so the app opens the folder in the file manager and shows a "drag from here" arrow |
+| 2 Prefill | Open the chosen chat site with the prompt text in the address, where the site allows it | Unofficial, changes without notice, text only and never files. Check each site; never automate logins or clicks |
+| 3 Own API key | The app calls the model with files attached | Needs the developer's own key (kept out of the repo, read from the environment) and a network, so it is optional and breaks offline-first |
+| 4 Agent in a worktree | A command-line agent runs the card in a throw-away copy | The most automatic and the riskiest; needs the check console below |
+
+Start at level 1. It already removes most of the friction.
+
+### 15.4 The check console
+
+A streaming panel, not a full terminal (safer and simpler), where the reply file is dropped. Each step is green or red and
+names the exact place:
+1. **Shape:** only files the card lists, no binaries, sensible sizes, no edits to protected paths.
+2. **Philosophy lint:** no new dependency (imports outside the standard library), no network calls, no clock or randomness in deterministic code, SPDX header present, no running of text as code, nothing written outside the project.
+3. **Fail before, pass after:** new tests run on the old code and must fail, then pass on the new. This automates "reproduce first".
+4. **Targeted tests,** then the full suite (about three minutes today, so show progress).
+5. **Done means docs:** the files named in the card's `Docs:` line must have changed, and the repo map must be current.
+6. **Review:** the sandbox's code review plus a diff ordered by risk, always showing the full diff.
+7. **On a fail:** build a repair bundle automatically (failing output, the previous patch and the card) to send to the same or a stronger model.
+8. **On a pass:** sign, commit with `Card:`, `Dev:` and `Assisted-by:` trailers, and push to the branch after a confirm.
+
+Run it in a throw-away copy with no network, a timeout and a cleaned environment, because model-written code is untrusted
+code. Never run install or setup scripts from a reply.
+
+### 15.5 Receipts, points and credits
+
+- **Receipt:** for each finished card a small canonical-JSON file with the card id, bundle hash, reply hash, check results, developer name, model label (self-reported) and the previous receipt's hash, so receipts form a chain. Python's standard library has no public-key signatures, so identity comes from git's signed commits (SSH signing works), not from the receipt.
+- **The token is a convenience; the repo is the proof.** A short code from the receipt hash plus card id and name. Anyone can run a verify script on a clone to see whether it matches a merged commit. Points are granted at merge, not at submission, and each card can be claimed once.
+- **Reward good habits:** credit reviews, tests, docs and bug reports; diminishing returns for tiny cards; no points for line counts.
+- **Traceability:** git blame, the trailers and signed commits answer "who wrote this?". Names are pseudonyms the person chooses. Prompts stay local and only hashes are pushed, because prompts can hold private details.
+- A script can produce the credits and acknowledgments page and the forum changelog from receipts, with consent.
+- Points are not money. If prizes ever appear there are legal and tax questions, and contribution terms (L.2) must be settled before a team pushes.
+
+### 15.6 The progress page and the audit ticker
+
+The left bar, all derived: project progress weighted by card size; each stack; each person; cards left per stack; open
+bugs over time (from `KNOWN_ISSUES.md`); test count; missing pictures (from `docs/SCREENSHOTS.md`); unreleased entries
+(the existing reminder); cycle time; how often each model role passes the checks first time.
+
+**Audit meter:** each merged card adds risk points by what it touched (docs 1, tools 2, plugins 3, core 5, protected
+paths 8, scaled by size). The meter fills toward a threshold, then says "audit recommended", builds the audit pack, and
+resets at the next `audited-DATE` tag. A plain count of cards would treat a typo fix and an engine change alike.
+
+### 15.7 New ideas
+
+- **Needs-the-device batches** (a "where am I" filter): cards tagged steam-deck, windows, mac or firefox. At the device, show only the cards that need it, so every trip counts. Results return as receipts with screenshots.
+- **Session packer:** fit cards into a model's context window and its refresh window, respecting order. A knapsack with ordering rules is small enough to solve exactly, and a showcase for PlayCED's own QUBO tools.
+- **Escalation ladder:** try the cheapest suitable model first, send the repair bundle to the next on a fail, and let the card remember which rung worked.
+- **Cross-model review:** for core changes the reviewer must be a different helper than the author.
+- **Claim by push:** starting a card pushes a claim file; if two people start the same card the first push wins and the other is told. Git is the lock server.
+- **Before and after screenshots** attached automatically to UI cards for the maintainer.
+- **Card tests stay:** each finished card keeps its acceptance test in the suite, so "done" cannot quietly rot.
+- **Starter deck for new developers:** fix a typo, add a test, add a preset, write a known-issue report. Each teaches one project rule and is auto-checked.
+
+### 15.8 Cool and educational
+
+- **Play it like cards:** a hand limit is the work-in-progress limit, rarity is difficulty, a combo is two cards that unlock a third, the release gate is the boss card. Keep it light and never reward volume over quality.
+- **A teaching tool in itself:** test-first, code review, small changes and reading a diff, as a course deck for a class.
+- **Time scrubber:** see which cards were done by any date, and a "release replay" that animates the repo map growing.
+- **Learn first:** a side of each card listing three files to read and a short glossary before starting.
+- **Dogfooding:** draw the progress charts with PlayCED's own chart code.
+
+### 15.9 Rare ideas
+
+- **Hash-chained project history:** a tamper-evident chain of receipts, checkable offline. (Not a blockchain: no network, no consensus.)
+- **Philosophy linter** with a plugin point: the project's rules (zero dependency, offline, deterministic) enforced by code, and others can add rules.
+- **Empirical model routing:** after enough cards, show from your own data which role first-passes which kind of card, instead of trusting reputation.
+- **Break-it cards:** each feature card spawns an adversarial card; a failing test that exposes a real bug earns points.
+- **Reproducible cards:** re-run any past card's checks on today's code to see if it still passes.
+- **One source for "what's new":** cards finished since the last tag feed the changelog, the "What's new" window (U.9) and the credits page, so no one retypes the same sentence.
+- **Offline exchange** of work as a `git bundle`.
+
+### 15.10 Bugs, issues and traps
+
+| Trap | Plan |
+|---|---|
+| Stack order read as dependency | Explicit `Needs:`, cycle checks, blocked cards shown as locked |
+| Stale cards (files renamed) | Verify the file list at start; the bundle builder fails loudly |
+| Prompt too big for the model | Show estimated tokens, give repo-map slices, warn "slice me" |
+| Tests pass but the code is still wrong | Audit meter, cross-model review, fail-before check; "passed" is never called "correct" |
+| The checker is weakened by the patch it checks | Protected paths, and the checker runs from the maintainer's copy |
+| Model-written code is untrusted | Throw-away copy, no network, timeout, no setup scripts, flag new imports and subprocess calls |
+| Prompt injection through files or replies | Show the plain diff, flag odd strings, never auto-merge |
+| Self-reported model names | Statistics only, never used to decide rewards |
+| Gaming points | Points at merge, review credit, caps, one claim per card |
+| Keys and credentials | Never stored by the app; use the user's own git setup and environment |
+| Two people on the same files | File ownership check plus claim by push |
+| Privacy | Prompts stay local, pseudonymous names, consent for credits |
+| Chat sites change | Level 1 always works; levels 2 to 4 are optional extras |
+| Long test runs on a handheld | Targeted tests first, a progress bar, the full suite last |
+| The app becomes the project | A dev tool in the Tools section, outside release bundles, same zero-dependency rule, and everything still works from the command line |
+| Copyright of AI-written code | Contribution terms (L.2) and the `Assisted-by` trailer; ask a lawyer before relying on any view |
+
+### 15.11 Smallest experiments, and a staging
+
+1. A script that builds the bundle for one card (files, prompt, size estimate) and opens its folder.
+2. A fail-before, pass-after checker for one patch.
+3. The audit meter as one number printed from git.
+4. A read-only page that shows the stacks from `tasks/`.
+5. Receipts and the verify script. Only after these: buttons, pushing and points.
+
+**Questions for you:** who sits on the first dev team, and what is the minimum obligation? Should points ever be more than credit? Is level 1 (bundle and drag window) enough for a first version?
