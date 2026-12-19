@@ -24,6 +24,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 
 - Direction: a math-focused design engine, creators before classrooms. The Design Studio is a separate app (U.15) with a small canvas in the main app (U.19).
 
+- Ideas approved 2026-12-17 (IDEAS 11, 12, 14) are scheduled in the roadmap. Proposed default, awaiting confirmation: Tier U items added since 2026-12-14 are After 1.0 in the release-gate triage.
+
 ## Architecture
 Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page animates its own loop over the engine’s attempt runners; the backup loop and its geometry remain behind `?engine=v1`. The sandbox mock mirrors every API addition (`test_api_surface.py`).
 

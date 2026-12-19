@@ -6,6 +6,8 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 
 **Credit:** brainstormed by Claude (Anthropic) on 2026-11-29 and adopted by the maintainer, Zeflrur. Where the maintainer changed an idea, the section says so; the trusted-plugin design in 2.1 is the maintainer's and replaces the first draft.
 
+**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item.
+
 ---
 
 ## 1. Forces, tolerance and clumping (design note)
@@ -401,3 +403,79 @@ starting another. A workflow note, not a feature; nothing here is scheduled.
 **Status 2026-12-17:** Claude and Gemini first; the local model comes later. The card template, repo map, card checker and audit pack exist (`tasks/`, `tools/`). Still to build for the local model: the pack builder and overnight runner.
 
 **Smallest experiment:** one card template, a script that builds a pack for a single small task, and one overnight run on something harmless, such as adding docstrings to a plugin.
+
+---
+
+## 14. Local physics bridge: fields and solvers behind a placement
+
+✦ Brainstormed 2026-12-17 by Claude (Anthropic) from the maintainer's six domains. Everything stays offline: solvers run
+on 127.0.0.1 through `fdip-bridge@1` (KERNEL_CONTRACTS 9.4), and with no solver connected PlayCED falls back to its
+built-in geometric kernel or to built-in analytic models. Approved 2026-12-17 and scheduled as K10.5, with a small
+provenance requirement in K6.2 to K6.4.
+
+### 14.1 The provenance card (the main guardrail)
+
+Every adapter declares, in `hello`: its domain; the governing equations in plain text; its assumptions; validity ranges
+with units; the numerical method and grid; cited references (nothing from memory, as in 3.13); whether it is
+`deterministic`; and a few **canary cases** with known answers. The host then:
+- shows the card, with the label *analysis model, not engineering certification* taken from the host, never from the plugin;
+- recomputes the canary cases and cheap invariants in f64, and revalidates placements as before;
+- marks material values the user typed as "user-supplied";
+- never claims it recomputed the whole solution, because it did not.
+
+### 14.2 The six domains
+
+| Domain | Governing maths (plain text) | Built-in first version (no bridge) | Bridge tier | Honest limit |
+|---|---|---|---|---|
+| Acoustic and RF arrays | Helmholtz: laplacian(p) + k^2 p = 0. Free-space sum: p(x) = sum of a_i exp(i k r_i) / (4 pi r_i) in 3D | Beam pattern, sidelobe level and grating lobes by superposition (lobes appear once spacing grows past about half a wavelength for a broadside array) | Full-wave and boundary-element solvers | Superposition ignores scattering, baffles and coupling between elements |
+| Thermal hotspots | div(k grad T) + q = rho c_p dT/dt | Superposition of point-source responses (linear case); a small fixed finite-difference grid | Transient, 3D and convection solvers | Superposition holds only for linear problems; radiation and convection are not |
+| Shake and settle | Contact springs or impulses, Coulomb friction (mu), restitution (e) | Nothing honest and cheap | Bridge only | Chaotic: results depend on step size and order; not a prediction of a real hopper |
+| Solar and optical | Sun elevation and azimuth from date, time and latitude; shadow length = height / tan(elevation); view factors | Sun path, direct-beam shade-hours map, row spacing | Ray tracing, radiosity | Direct beam only: no weather, diffuse light or terrain |
+| Magnetic and electrostatic | Biot-Savart; a magnet's far field as a dipole; Coulomb potential = sum of q / (4 pi eps r) | Dipole and point-charge sums, uniformity inside a target region, stray field at a distance | Finite-element solvers | Dipoles fail near the magnet; iron saturates (nonlinear). Strong magnets pinch and affect medical implants, so say so |
+| Lightening holes | Linear-elastic plane stress; von Mises stress = sqrt(sx^2 - sx sy + sy^2 + 3 txy^2) | Web width and a stress-concentration estimate only | Finite-element solver | The most safety-sensitive: a mesh-convergence flag; sharp corners give stress that grows with refinement; no fatigue; loads and supports always visible; never "safe" |
+
+Canary cases, one per domain: two equal in-phase sources give lobes where path differences are whole wavelengths; a
+slab with fixed face temperatures gives a straight-line profile; a single disc dropped under gravity falls s = g t^2 / 2;
+the sun is at the zenith at noon on the equator at an equinox; a dipole's on-axis field matches its formula; a circular
+hole in a large plate under tension shows a peak stress of three times the applied stress (the classic Kirsch result).
+
+### 14.3 Rare, high-payoff features
+
+- **Surrogate, then truth.** A linear model gives pair couplings between sites, so the objective becomes quadratic and can go to the existing QUBO adapter (Q role). The host recomputes energies in f64 as it does today, then the real field solve gives the honest number, shown beside the surrogate score. People see what the shortcut misses. (A sum over pairs is not a peak temperature, and the display says so.)
+- **Formula as the source layout.** `r(n)` and `θ(n)` place the sources; the field answers; formulas are ranked by sidelobe level, peak temperature or shade-hours, and the "Race my design" photo finish (12.2) works with a physics metric.
+- **Scrub a physics knob.** Frequency, hour of day, tilt or time: precompute a batch (24 hours, say), so scrubbing is a lookup. Deterministic, cheap, and each frame has a receipt.
+- **Fields as overlays.** `Primitive.tag` is a category, not a continuous colour, so bin a field into at most 16 levels (`field:00` to `field:15`, which fits the tag grammar), drawn as contour polygons with a hatch pattern as well as colour. Always a legend and a value probe on hover or tap. Never per cell: the Scene cap is 20,000 primitives.
+- **Influence map.** Click a unit to see what it adds to the target or the peak; exact for linear models.
+- **Jam gauge.** For granular settling, show the average number of contacts per unit against the "just held" threshold (4 for frictionless discs in 2D), with force-chain lines: jammed or loose, at a glance.
+- **Shade-hours map.** A ground map of direct-sun hours across a day, which also serves the garden planner (K5.6) and panel row spacing.
+- **Null hunter.** Find where waves cancel; a favourite for a classroom.
+
+### 14.4 Editing and community
+
+- Physics knobs sit beside the layout as sliders. The ghost uses the built-in analytic tier while dragging; the bridge solve runs on release.
+- **Physics preset** = geometry, parameters, provenance card and canary cases, identified by hash (12.6), with "remixed from" and a licence field.
+- **Failure playgrounds:** two speakers cancelling at the listener; chips cooking each other along one edge; a hopper that arches when its opening is only a few particle diameters wide; mirrors shading each other at low sun; a magnet array with a large stray field; a bracket with a hole too near the edge. Checked by replay and canary.
+- **Predict, then reveal:** "where will it be hottest?"
+- **Reproducible bundle** (K10.3) records the solver's code hash, its provenance card and the canary results.
+- Community solvers pass the conformance suite (K6.4), including the provenance shape, and earn `conformant`, never "Verified".
+
+### 14.5 Traps and guardrails
+
+| Trap | Plan |
+|---|---|
+| A slow solve stalls dragging | Three tiers: instant analytic preview, a coarse fixed-budget solve, a full solve on release. Cancel on the next drag, mark stale results "stale", never solve on the screen thread, and count iterations, not seconds |
+| Non-deterministic solvers (threads, GPU, adaptive meshes) | Prefer fixed meshes, fixed iteration counts and fixed reduction order. `deterministic: false` blocks recompute-verify (already in 9.4); the recorded output and hash still allow replay |
+| No bridge available | Fall back to the built-in analytic tier, and always show which model produced a number: "built-in" or the endpoint's name |
+| Field overlays become clutter | One field at a time, at most 16 levels, contours not cells, off by default in the ghost, legend and probe always present |
+| Overclaiming | Permanent label, visible assumptions, hard warnings outside the validity range, no bundled material values without a citation, no "safe" wording anywhere |
+| Unit mistakes | Require units in the card; K10.4 dimension checking later |
+| Big fields in records | Store parameters and the solver hash, not the field; recompute on demand |
+| Endpoints are native code | Only through the user's `bridge.json` with per-endpoint consent; nothing starts on its own (as in 9.4) |
+| Six packs is a lot | Stage them: built-in analytic tier first (pure maths, zero dependencies), reference endpoints in standard-library Python next, native speed later |
+
+### 14.6 Suggested staging
+
+1. The provenance shape in `hello`, with one conformance vector (small, part of K6.2 to K6.4).
+2. Built-in analytic tier with canaries: solar geometry, dipole and charge sums, acoustic superposition, thermal superposition.
+3. Bridge tier: thermal grid, granular settling, finite-element, with slow but honest reference endpoints.
+4. The surrogate-then-truth workflow with the QUBO adapter.

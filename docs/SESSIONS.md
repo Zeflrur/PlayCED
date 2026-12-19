@@ -154,6 +154,8 @@ Done when: a run file saved before a restart reloads to the same units and passe
 
 ## 10. Trustworthy output and cut files (U.6)
 
+U.6 also carries the ceiling, preview and receipt labels (IDEAS 12.1).
+
 - **Check this layout:** an independent geometry check on the result, shown as "no overlaps, all inside".
 - **Real units:** set 1 px = x mm and a kerf; report sizes, offcut area and material cost.
 - SVG, then DXF, of the border and units. A layout that fails the check is not written as a cut file.
@@ -169,6 +171,8 @@ Done when: an exported SVG and DXF have the stated sizes in mm, and a deliberate
 
 ## 11. Shapes and borders (U.7)
 
+Also U.21 to U.26 and 3.20 (IDEAS 11 and 12). This row is large: take it as several slices, starting with the canvas, then the live strip and ghosts.
+
 Also U.15 (shape studio): build the window first, then put tracing, zones and symbols in it.
 
 - A small drawing of the selected container and unit beside **Start Sweep**, updating as controls change.
@@ -182,6 +186,8 @@ No-go zones (3.8) are built here and nowhere earlier; see item 3.8 for the rules
 Also: and custom unit shapes (3.1), which may take several sessions.
 
 ## 12. Showcase examples (K5)
+
+K5.4 may add a closest-approach table as a stretch. K5.6 to K5.8 are post-1.0.
 
 Specified in the roadmap under Phase K5. Needs row 11, and an N-D placement stage for K5.3 to K5.5.
 
@@ -204,6 +210,8 @@ feedback, the version number and pictures; give plugin authors a standard base f
 - Add the fields to the plugin skeleton template.
 
 ## 15 to 20
+
+Row 17: K6.2 to K6.4 also carry the physics provenance card and its conformance vector (contracts 9.4, IDEAS 14). The physics packs are K10.5, after 1.0.
 
 Community basics and licensing decisions, then the isolated runtime and hub, the bridge, the block builder and
 classroom, the scheduler and community exchange, and the release gate. These are specified in the roadmap.

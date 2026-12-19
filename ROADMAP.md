@@ -1,6 +1,6 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-14. License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-17. License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
@@ -14,7 +14,7 @@
 
 Session-level detail and "done when" checks are in [docs/SESSIONS.md](docs/SESSIONS.md). Release history is in [CHANGELOG.md](CHANGELOG.md). Earlier logs and finished phase tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md).
 
-**Idea credits.** Every item without a mark comes from Zeflrur's own goals, requests and design decisions. Items marked **✦** were brainstormed by **Claude (Anthropic)** on 2026-11-29 (full list with reasoning in [IDEAS.md](IDEAS.md)) and adopted by the maintainer. Where the maintainer shaped a brainstormed idea, the notes say so. The **kernel and security architecture plan (Tier K)** was supplied by the maintainer on 2026-11-30 and merged here from `KERNEL_ROADMAP.md`; its notes and risks are marked *(note)*. The N-dimensional geometry contract, blueprint schema, scale-out interfaces, isolation contracts, build provenance, the polyglot bridge and the Phase K5 showcase were specified in a maintainer-led design series on 2026-12-01, with Claude (Anthropic) assisting. The maintainer approved every schema decision; the frozen schemas live in `docs/KERNEL_CONTRACTS.md`. The core-and-face direction and the interface items in Tiers F and U came from the maintainer's testing and design notes of 2026-12-13 and 14, with Claude (Anthropic) assisting.
+**Idea credits.** Every item without a mark comes from Zeflrur's own goals, requests and design decisions. Items marked **✦** were brainstormed by **Claude (Anthropic)** on 2026-11-29, 2026-12-16 and 2026-12-17 (full list with reasoning in [IDEAS.md](IDEAS.md)) and adopted by the maintainer. Where the maintainer shaped a brainstormed idea, the notes say so. The **kernel and security architecture plan (Tier K)** was supplied by the maintainer on 2026-11-30 and merged here from `KERNEL_ROADMAP.md`; its notes and risks are marked *(note)*. The N-dimensional geometry contract, blueprint schema, scale-out interfaces, isolation contracts, build provenance, the polyglot bridge and the Phase K5 showcase were specified in a maintainer-led design series on 2026-12-01, with Claude (Anthropic) assisting. The maintainer approved every schema decision; the frozen schemas live in `docs/KERNEL_CONTRACTS.md`. The core-and-face direction and the interface items in Tiers F and U came from the maintainer's testing and design notes of 2026-12-13 and 14, with Claude (Anthropic) assisting.
 
 Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches the core, delivered in phases. Every item ships with a test or a browser check where possible.
 
@@ -39,7 +39,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5, U.14 | next | Planned |
 | 10 | Trustworthy output and cut files | U.6, 3.9, U.20 | next | Planned |
-| 11 | Shapes and borders | U.7, U.15 | next | Planned |
+| 11 | Shapes and borders | U.7, U.15, U.21 to U.26, 3.20 | next | Planned |
 | 12 | Showcase examples | K5 | next | Planned |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
@@ -85,7 +85,7 @@ Face = which parts go where
 | U.3 | Units, size and material achieved for each solve mode | M | |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
-| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1. |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
@@ -94,6 +94,12 @@ Face = which parts go where
 | U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. Design: IDEAS sections 9 and 11 |
 | U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Replaces clicking on a viewport card (KI-9). Same design model as the Studio, so nothing is built twice |
 | U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
+| U.21 | ✦ **Live yield strip:** count, yield, waste, Fit, ceiling and headroom, cut length, narrowest web; a one-number mode | M | Every figure is labelled ceiling, preview or receipt (IDEAS 12.1). Needs the layout checker (W.4) and units (U.6); also shown in the small canvas (U.19) once both exist |
+| U.22 | ✦ **Ghost-packing overlay:** formula ghosts, next-unit ghost, void map, anchored ghosts | M | Switchable layers over the sketch; previews are cached by sketch hash |
+| U.23 | ✦ **Count landscape, robustness margin and nudge to fit** | M | Builds on 3.10. Shows count against handle position, so jumps are visible instead of hidden |
+| U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
+| U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
+| U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
@@ -208,7 +214,7 @@ Make bypassing static checks structurally useless at runtime. The same runner ar
 *Precedence (note):* verified first; then an official-key manifest with differences gives `custom-build`; then a valid `branding.json` gives `custom-build`; then no manifest gives `developer-build`; otherwise `unverified-build`. The reserved marks appear as a build's own name only in the verified state.
 
 ### Phase K5 - Showcase examples (`plugins/examples/`, v0.5.5)
-*Needs the custom shapes in U.7 and an N-D placement stage (not yet built) for K5.3 to K5.5.*
+*Needs the custom shapes in U.7 and an N-D placement stage (not yet built) for K5.3 to K5.5. K5.6 to K5.8 are post-1.0 examples.*
 
 Prepackaged presets that prove the contracts with real-world-shaped problems. Each example is a folder `plugins/examples/<name>/` with its plugin file(s), a `preset.json` recipe, a short `README.md` guide, and a test, and it uses the **public API only**. They can ship once K3.3 freezes the kernel; once K4 exists they also run through the K4 verification as dogfood. Engineering numbers (spacings, densities, tolerances) are **preset parameters that cite a source**, never claims from memory (see 3.13). These are layout demonstrations, not engineering sign-off tools.
 
@@ -217,9 +223,11 @@ Prepackaged presets that prove the contracts with real-world-shaped problems. Ea
 | K5.1 | **Laser scrap nesting with keep-out holes** | M | 2D polygon geometry (convex shapes, a discrete rotation set) and a sheet container with `holes` (defects, bolt holes) and `inset` (edge margin); kerf as a positive tolerance; Fill mode; metrics: sheet utilisation and units placed; DXF export (3.6) as a stretch goal. Test: no overlaps, no unit touches a hole or margin, golden blueprint hash. Absorbs 3.8 and the scrap-sheet part of 3.16 |
 | K5.2 | **Anisotropic turbine wake arrays** | M | 2D wake-ellipse geometry: required spacing is larger along the wind axis than across it, with wind direction taken from `orientation`; asymmetric physics resolved conservatively (`min` of both directions); lease polygon with exclusion holes; Fill mode; metric: turbines placed and spacing efficiency. No yield or wake-deficit model, and spacing multiples are cited preset parameters |
 | K5.3 | **3D sintering Z-slices** | M | 3D geometry (balls, optionally ellipsoids) in a cylinder or box build volume with a floor and a directional settle (gravity-style Adjust plugin until 3.2 lands); a `z-slice` `ViewProjector` with a slider using `geometry.section`, a top-down `shadow` view, and a declarative chart of density per slice. Compare against sourced reference densities |
-| K5.4 | **4D space-time drone corridors** | M | 4D geometry `[x, y, z, t]`; units are reservation bubbles with spatial and temporal separation, the temporal axis weighted to length-equivalents; corridor container with space-time `holes` (no-fly zones with time windows); `time-slice` and `x-t` projectors; Fill mode counts conflict-free reservations. A slot-allocation demo, not flight dynamics |
+| K5.4 | **4D space-time drone corridors** | M | 4D geometry `[x, y, z, t]`; units are reservation bubbles with spatial and temporal separation, the temporal axis weighted to length-equivalents; corridor container with space-time `holes` (no-fly zones with time windows); `time-slice` and `x-t` projectors; Fill mode counts conflict-free reservations. A slot-allocation demo, not flight dynamics Stretch, not required: a closest-approach table for pairs of movers (IDEAS 12.3). |
 | K5.5 | **N-D quasicrystal codebooks** | M | Dimensions 5 to 12 (cap 32), ball-in-box or torus container, a quasi-periodic Weyl-style seed formula versus random and lattice baselines; `logMeasure` for density at high `d`; metrics: minimum distance, density, neighbour counts. Showcases `PackBuffer` and `BatchExecutor` for the O(N squared) checks. Reference values from a sourced data file; makes no claim of beating known codes |
-| K5.6 | **Garden planner** (a later example, not part of row 12) | M | Variables for expected growth, good and bad plant neighbours, and watering, to show the engine as a calculator and design platform |
+| K5.6 | **Garden planner** (a later example, not part of row 12) | M | Variables for expected growth, good and bad plant neighbours, and watering, to show the engine as a calculator and design platform Shade-hours map from solar geometry (IDEAS 14). |
+| K5.7 | ✦ **Two-joint arm: workspace and configuration-space twin view** (post-1.0) | M | A torus geometry plugin; obstacles become blobs; dragging either side moves the other |
+| K5.8 | ✦ **Wire and hose planner** (post-1.0) | M | Chain packing (3.18) in real units, with bend-radius and clearance limits |
 
 *Shared acceptance:* each example loads in the Lite Sandbox mock, produces a Blueprint whose recipe hash is stable, passes `verify` in both modes, and ships a headless run recipe for the launcher.
 
@@ -229,15 +237,16 @@ Lets high-performance servers and quantum hardware run plugins in their native l
 | # | Item | Size | Deliverable and guarantee |
 |---|---|---|---|
 | K6.1 | **Launcher broker and `bridge.json`** | L | The launcher is the broker, because a browser cannot spawn processes. Routes under `/bridge/v1/`, a per-session bearer token for the browser-to-launcher hop, argv-only launch (no shell) with an allow-listed environment, timeouts and kill on cancel, `fallback: 'inline'` or `'fail'`. Endpoints exist only in a user-edited local `bridge.json`, never from the hub, each with consent bound to a hash of its config entry; nothing auto-starts. Loopback by default; a remote endpoint needs an allowlist plus per-run consent ("your layout leaves this machine"). Unavailable to standalone `file://` builds, because the servers reject foreign origins |
-| K6.2 | **Reference Role S endpoint** (pure stdlib Python) | M | `settle.run` over a `PackBuffer` (returns a delta or `Patch`) and batch clearance. Serves as the template for Rust and C++ authors |
-| K6.3 | **Reference Role Q endpoint** | M | `qubo.solve` with an exact brute-force solver for small problems and simulated annealing. Qiskit and OpenQASM adapters are documented as optional dev-only dependencies, and cloud or API keys stay in the endpoint's environment, never in the browser or a Blueprint |
-| K6.4 | **Conformance suite** (`tests/conformance/` runner) | M | Runs the K1.9 vectors against any endpoint and writes a hashed `ConformanceReport`. A pass earns the self-run label `conformant`, never "Verified" |
+| K6.2 | **Reference Role S endpoint** (pure stdlib Python) | M | `settle.run` over a `PackBuffer` (returns a delta or `Patch`) and batch clearance. Serves as the template for Rust and C++ authors The template's `hello` includes the provenance card (contracts 9.4), so authors of physics endpoints start from the right shape. |
+| K6.3 | **Reference Role Q endpoint** | M | `qubo.solve` with an exact brute-force solver for small problems and simulated annealing. Qiskit and OpenQASM adapters are documented as optional dev-only dependencies, and cloud or API keys stay in the endpoint's environment, never in the browser or a Blueprint Its reference use includes the surrogate-then-truth workflow (IDEAS 14.3): the endpoint solves, the host recomputes energies in f64. |
+| K6.4 | **Conformance suite** (`tests/conformance/` runner) | M | Runs the K1.9 vectors against any endpoint and writes a hashed `ConformanceReport`. A pass earns the self-run label `conformant`, never "Verified" Includes a provenance-shape vector: an endpoint declaring `domain: 'physics'` without a valid card is rejected. |
 | K6.5 | **Role E native executor** *(stretch)* | L | A native port of the default geometry and stack: `supports.stack` declares which JS `codeHash`es it ports, and an unsupported entry returns `UNSUPPORTED_STACK` so the host can fall back to `InlineExecutor`. Must pass the conformance vectors first |
 
 **K6 contract details**
 - **Roles.** S receives a `PackBuffer` plus terms and returns a delta or `Patch`. E receives a `BatchJob` and streams `AttemptResult`s. Q receives a `QUBOProblem` plus `{shots, timeLimitMs, seed?}` and returns `QuboSamples` (bitstrings, energies, occurrences, solver kind and backend).
 - **Host validation.** S: `unpack` to an atomic Patch, fixed rows untouched, a displacement cap, Validate in f64. E: revalidate units, recompute metrics and `unitsHash`. Q: recompute each sample's energy from `Q` in f64 (annealer coefficient precision then affects quality, never correctness), `decodeQUBO` with optional repair, Validate.
 - **Provenance.** `AttemptResult.executor` gains `transport`, `language`, `hardware?` and `deterministic`; the recipe records `config.executor`. A non-deterministic source makes `verify(recompute)` return `NONREPRODUCIBLE_SOURCE`; fold-verify and revalidation still apply.
+- **Physics provenance (additive, 2026-12-17).** An endpoint that declares `domain: 'physics'` in `hello` carries a provenance card: equations, assumptions, validity ranges, method, cited references, `deterministic` and canary cases. The host shows the fixed label *analysis model, not engineering certification*, recomputes the canary cases and cheap invariants in f64, and rejects an endpoint without a valid card. The six domain packs are K10.5, after 1.0. Contract: section 9.4.
 - **Trust.** Endpoints are native code outside any sandbox, so this is the highest-privilege feature. No OS sandbox is promised; containers or `bwrap` are documented as the user's choice.
 - *Acceptance:* reference endpoints pass conformance; the host rejects an endpoint that returns inflated metrics, overlapping units, `NaN`, an oversized frame or a wrong protocol version; QUBO energies are always host-recomputed; a non-deterministic run blocks recompute-verify.
 
@@ -289,7 +298,7 @@ Contracts: `docs/KERNEL_CONTRACTS.md` section 17. **Separate from the classroom 
 | K9.1 | **Community exchange (`fdip.post@1`, `fdip.index`)** | M | Git-backed or static signed JSON indexes plus links to GitHub Discussions (4.6) for sharing Blueprints, `fdip.blocks` IR, lessons and atlas entries. Read-mostly: no accounts and no uploads in the app. One-click import is `mode: 'view'`, hash-checked against the index, and runs no JavaScript. IR runs only after an explicit "Run" using the local compiler. Labelled `Community` and "signed by key", never "Verified". Subscribing to an index is a user action with a fingerprint confirmation |
 
 ### Phase K10 - Builder for the world (v1.1.0 and later, candidates)
-Four additions that extend existing rows. Only the accessibility baseline is proposed for the v1.0.0 gate.
+Five additions that extend existing rows. Only the accessibility baseline is proposed for the v1.0.0 gate.
 
 | # | Item | Size | Deliverable and guarantee |
 |---|---|---|---|
@@ -297,6 +306,7 @@ Four additions that extend existing rows. Only the accessibility baseline is pro
 | K10.2 | **Accessibility and sonification** | M | Stage 1 (proposed for the v1.0.0 gate): a text description of any `Scene` for screen readers (`aria-live`) and keyboard-navigable unit inspection. Stage 2: `fdip.sonify@1`, a declarative `Scene`-to-audio-score mapping played by the host's Web Audio, so higher-dimensional slices can be swept as pitch or time. Needs no new capability because the host does the playing. Promotes the Tier 6 "sound or art" idea |
 | K10.3 | **Reproducible research bundle (`fdip.bundle@1`)** | M | A canonical-order bundle of Blueprint(s), `fdip.blocks` IR, plugin hashes, the `MANIFEST` hash, event log, `CITATION.cff`, license and verify instructions, ready for a repository such as Zenodo to mint a DOI (the repository mints it, not us). Extends 4.12 from the project to individual results |
 | K10.4 | **Units-of-measure analysis** | M | Stage 2 of the reserved `num` dimension annotation in K7.1: static dimensional checking catches mixing metres and seconds, which matters for space-time axes (`Axis.unit` already exists) and for teaching |
+| K10.5 | ✦ **Local physics domain packs** | L | Six packs from IDEAS 14: acoustic and RF arrays, thermal hotspots, granular settling, solar and optical shading, magnetic and electrostatic fields, structural lightening holes. Staged: a built-in analytic tier first (no bridge, pure maths, with canary cases), then bridge solvers over `fdip-bridge@1` on 127.0.0.1 with fallback to the built-in tier. Each pack ships a provenance card, canaries, presets and a failure playground. Extends the Tier 6 domain packs |
 
 ## Tier 2 - Solve Mode, calibration, structure
 
@@ -364,8 +374,13 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is a
 | 3.15 | `workstation_mode.js`: Steam Deck vs ultrawide defaults; hotkeys (Space run/pause, Esc close, 1-9 inspect attempt) plus **gamepad navigation, colour-blind-safe palettes, large-text mode, shipped Steam Input profile** ✦ | M | |
 | 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack |
 | 3.17 | **ABSORBED by K2.1** - `schemaVersion` in stored/exported blueprints; reproducibility stamp (engine version + all parameters) in every export ✦ | S | Delivered through the Blueprint `recipe` and `stamp` |
+| 3.18 | ✦ **Chain and path packing:** transition rules (step length, turn, bend radius, clearance), a why-blocked breakdown, "what would it take" thresholds | L | IDEAS 12.3. Budgets count steps, never seconds; stuck is an answer, not a hang |
+| 3.19 | ✦ **Overlays:** curvature comb, strain margin (a labelled textbook estimate), clearance halos, search-grid view | M | Uses `Primitive.tag` (contracts 18.4) with a pattern as well as colour |
+| 3.20 | ✦ **Hand edits as recorded events:** firmness switch per rule, pin and push, keep as a rule, branches | M | Row 11. Edits stay verifiable; stale pins are flagged (IDEAS 12.5); branches are the run history of U.14 |
+| 3.21 | ✦ **Minimum-move transitions and stickiness** between keyframes, a closest-approach table for straight-line movers, wrap-around geometries as plugins | M-L | IDEAS 12.3 |
+| 3.22 | ✦ **Flow settle set:** editable vector-field settle, tilt and friction, slide round obstacles, even-out relax | M | Adjust stages under 3.2, recorded as patches so replay is exact |
 
-Scheduled: 3.1 and the drawing part of 3.8 are in U.7; 3.5, 3.6, 3.9 (units and kerf) and 3.13 are in U.6; 3.11 is in U.5; palettes and large text from 3.15 are in U.8.
+Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and ordered (3.2 and 3.22, then 3.18 and 3.19, then 3.21) but not time-boxed, and are After 1.0. 3.1 and the drawing part of 3.8 are in U.7; 3.5, 3.6, 3.9 (units and kerf) and 3.13 are in U.6; 3.11 is in U.5; palettes and large text from 3.15 are in U.8.
 
 ## Tier 4 - Trusted community platform (maintainer's design)
 
@@ -438,9 +453,10 @@ All ✦ unless noted.
 
 - **Spheres and higher dimensions:** the same growth-formula idea on a sphere and in 3D, as a plugin family. Partly pulled forward as K5.3-K5.5 on the N-D contract.
 - **Learn the formula:** given a target density map or hand-drawn arrangement, search for a formula that reproduces it.
-- **Domain packs:** RF array guard bands, solar-field spacing, orchard layouts, scrap-sheet nesting; each a formula pack plus presets plus a short guide (these domains came from Zeflrur's original use-case list).
+- **Domain packs:** RF array guard bands, solar-field spacing, orchard layouts, scrap-sheet nesting; each a formula pack plus presets plus a short guide (these domains came from Zeflrur's original use-case list). The six local physics packs are K10.5 (IDEAS 14).
 - **Physical test loop:** export to DXF/SVG, cut or print it, photograph it, import the photo and compare to the prediction.
 - **Packings as sound or art:** a hook for outreach and education. Accessibility and sonification are promoted to K10.2.
+- **Packings with memory and community hooks** ✦ (IDEAS 12.3 to 12.6): failure playgrounds, packing golf, offline marking by replay, content-addressed presets, QR share, a sourced record table, paper-ready figures, reverse design.
 
 ## Licensing & policy (AGPL-3.0-or-later)
 
@@ -476,9 +492,9 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 
 | Class | Items |
 |---|---|
-| **Required** | Tiers F, U and A; Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
+| **Required** | Tiers F and A and Tier U items U.1 to U.9 (*proposed default, 2026-12-17: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them*); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
-| **After 1.0** | K6.5, K10.1, K10.2 stage 2, K10.3, K10.4, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6. None of these was part of the 2026-12-13 and 14 discussions |
+| **After 1.0** | K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.5, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 

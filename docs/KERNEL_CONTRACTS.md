@@ -614,6 +614,16 @@ QuboSamples { schemaVersion: 1, problemHash,
   - No OS sandbox is promised. Containers or `bwrap` are the user's choice.
   - `conformant` is a self-run label, never "Verified".
 - **Failure handling.** A crash or hang means timeout, kill and an `error` attempt, with optional `fallback: 'inline'`. `NaN`, an oversized frame or a binary desync is rejected or closes the transport. Concurrency is bounded by `maxConcurrency`, and results are re-sorted by index.
+- **Physics provenance [F, approved 2026-12-17] (additive).** An endpoint that declares `domain: 'physics'` in `hello` must also carry:
+```text
+provenance { domain: 'physics',
+             model: { name, equations: string[], assumptions: string[], validity: [{ param, min, max, unit }],
+                      method, discretisation? },
+             references: [{ citation, locator? }],       // sources cited; none quoted from memory
+             deterministic: boolean,
+             canary: [{ id, description }] }              // analytic cases with known answers
+```
+  The host shows the card with the fixed label *analysis model, not engineering certification*, taken from the host and never from the endpoint. It recomputes the canary cases and cheap invariants in f64 and revalidates placements as above; it does not claim to recompute the full solution. An endpoint declaring `domain: 'physics'` without a valid card is rejected (`PROVENANCE_MISSING`). Material values typed by the user are marked "user-supplied". Scalar fields reach the screen as `Scene` primitives binned into at most 16 `Primitive.tag` levels (section 18.4), as contours and not per cell.
 - **Machine-readable form.** K1.8 exports JSON Schemas, and `tests/conformance/` holds golden vectors (default-geometry per-pair decisions, `PackBuffer` round trip, QUBO energy parity).
 
 ---
@@ -1125,6 +1135,7 @@ Primitive.tag?: string       // optional, kernel-opaque
 | 2026-12-01 | Sessions 1-4 compiled. Amendments approved: `UnitMeta.anchor`, `Geometry.snapToContact`, frozen `Progress`/`AttemptSpec`/`Verdict`/`Patch`, `UnitMeta.moved`, `RunResult.blueprint`, batch methods, `ConstraintTerm.range`, `adjustTarget` array form, plugin `meta` fields |
 | 2026-12-01 | D1 and D2 approved and integrated. Naming decision: *PlayCED* and *FDIP Engine* are both reserved marks; descriptive attribution (`[Fork Name] — based on FDIP Engine`, `for PlayCED`, `FDIP-compatible`) is permitted. Added `stamp.build`, `config.executor`, `QuboSamples`, bridge `hello` and roles, `BuildIdentity`, `MANIFEST`, codes `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE` |
 | 2026-12-03 | `Primitive.tag` approved. Added sections 14 to 18: `fdip.blocks` IR with AD and editor, `fdip.atlas@1`, axiom-sweep, `fdip.lesson@1`, `NodeCapabilities`/`ScheduledJob`/`CheckpointBlob`, `fdip-stream@1`, `fdip.post@1`, v1.0.0 compatibility guarantees. Code `CROSSCHECK_MISMATCH` |
+| 2026-12-17 | Additive physics provenance card in 9.4 approved: `hello.provenance` for endpoints declaring `domain: 'physics'`, the fixed label, canary cases, and `PROVENANCE_MISSING`. No existing field changed. |
 | 2026-12-05 | Amendments A1 to A8 approved: epsilons inside the geometry's predicates (`isSeparated`, `isContained`, `epsilon`), `legacy_circle_snap` stage, `StateView.recent(k)`, lower-attempt-index tie rule, uppercase constant aliases, decided section 13 values, batch signatures, code `PAIR_BUDGET`. The v1.0.0 triage, the opt-in non-loopback exception and `LICENSE`/`TRADEMARK.md` in the signed manifest from 1.0 were also approved |
 
 ## Additions since the freeze (additive only)
