@@ -278,6 +278,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js compressSummary(code)
 - js renderHistoryModal()
 
+## tools/canonical.py (98 lines)
+- class CanonicalError: __init__
+- es_number(value)
+- json_string(text)
+- canonical_json(value)
+- sha256_canonical(value)
+
 ## tools/card_table.py (213 lines)
 - git(root, *args)
 - file_weight(path)

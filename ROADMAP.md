@@ -109,7 +109,7 @@ Face = which parts go where
 | # | Item | Size |
 |---|---|---|
 | A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Fit coarse scan (6.3), rollback when an adjust handler fails (5.9), Blueprint export, import and diff, `MEASURE_OVERFLOW` | L |
-| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2), Python and JavaScript canonicalization vectors (K3.4) | M |
+| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M |
 
 ## Tier W - Wishes: one source for each thing
 

@@ -4,6 +4,7 @@
 
 ### Developer tools
 - Card Table stage 1 (`tools/card_table.py`): card bundles with a ready prompt, a status view, a session handoff built from the repo, and an audit meter.
+- A Python canonical-JSON writer (`tools/canonical.py`) that produces the same bytes and SHA-256 as the engine, pinned by 58 shared vectors tested in both languages (A.3, part). The Card Table receipts will use it.
 - Tests now close the files they open, so the test run prints no `ResourceWarning` lines (A.6).
 - Task cards (`tasks/`), a generated repo map, a card checker and an audit pack for working with several AI helpers. These change no behaviour, so they carry no release number.
 
