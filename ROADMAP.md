@@ -33,7 +33,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.2, A.3, A.6, 2.2, W.3, W.5 | 0.6.0 | **Next** |
+| 5 | Engine and test loose ends | A.2, A.3, A.6, 2.2, W.3, W.5, W.6 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
@@ -101,7 +101,7 @@ Face = which parts go where
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
-| U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health |
+| U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option. |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
 
 ## Tier A - Audit follow-ups
@@ -123,6 +123,7 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does |
+| W.6 | ✦ **Card Table stage 2:** a read-only page of the stacks, progress and the audit meter | S-M | Time-boxed to one or two sessions, then use it for about two weeks before building more (IDEAS 15.12). Stage 1 is `tools/card_table.py` |
 
 ## Tier 1 - Rendering foundation
 
@@ -492,7 +493,7 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 
 | Class | Items |
 |---|---|
-| **Required** | Tiers F and A and Tier U items U.1 to U.9 (*proposed default, 2026-12-17: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them*); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
+| **Required** | Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
 | **After 1.0** | K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.5, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 

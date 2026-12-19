@@ -24,7 +24,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 
 - Direction: a math-focused design engine, creators before classrooms. The Design Studio is a separate app (U.15) with a small canvas in the main app (U.19).
 
-- Ideas approved 2026-12-17 (IDEAS 11, 12, 14) are scheduled in the roadmap. Proposed default, awaiting confirmation: Tier U items added since 2026-12-14 are After 1.0 in the release-gate triage.
+- Ideas approved 2026-12-17 (IDEAS 11, 12, 14) are scheduled in the roadmap. Decided 2026-12-19: Tier U items added since 2026-12-14 are After 1.0 in the release-gate triage.
 
 - Card Table stage 1 exists: `python3 tools/card_table.py status|bundle|handoff|meter`. Generate the session handoff with `handoff --write`.
 

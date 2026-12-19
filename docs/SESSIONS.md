@@ -58,6 +58,8 @@ Done when: after any finished sweep in the page the Blueprint exists, passes `ve
 
 ## 5. Engine and test loose ends (A.2 to A.4, A.6, 2.2)
 
+Also W.6, Card Table stage 2 (a read-only stacks page), time-boxed to two sessions.
+
 See the Tier A table in the roadmap and the [audit record](audits/2026-12-13.md). Includes the R_theo calibration.
 
 Also W.3 (checked docs) and W.5 (engine cross-check).

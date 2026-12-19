@@ -625,3 +625,4 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
   - Keep a separate **keeper track** for maintainer work (reviews, merges, releases), left off contributor boards by default, so the maintainer neither dominates nor is excluded.
   - While there is one developer, there is no board: only personal progress and the audit meter. Decide the board and seasons when a second person joins.
   - Write the scoring rules in a public `POINTS.md`. Rules change only between seasons, announced ahead; lifetime totals are never deleted. That way no rule change can be used against anyone, including the maintainer.
+- **Decided 2026-12-19 ("whatever you think best"):** stage 2 is scheduled as W.6, time-boxed, and the release-gate default stands: Tier U items added since 2026-12-14 are After 1.0 unless the maintainer promotes them.
