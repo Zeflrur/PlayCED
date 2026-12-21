@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.6.0.7 - 2026-12-20 - Docs
+
+### Docs
+- Credits corrected: IDEAS 17.9 stays credited to Grok (xAI); IDEAS 18 is credited as a merged synthesis from Gemini (Google) and the strong-solver brainstorm, building on rescued Grok twists, not to Grok itself. The `NONREPRODUCIBLE_SOURCE` and proposed `REPLAY_VERIFIED` (K6.4) note is kept.
+- ROADMAP Tier G no longer repeats the full text of 17.9 and 18: it points to IDEAS.md, which is their only home. G.1 to G.11 and the two-lane and After-1.0 rule are unchanged. (The 0.6.0.6 entry above was the first to add them.)
+
 ## 0.6.0.6 - 2026-12-20 - Docs
 
 ### Docs

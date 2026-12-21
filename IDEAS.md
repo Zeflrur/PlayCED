@@ -6,7 +6,7 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 
 **Credit:** brainstormed by Claude (Anthropic) on 2026-11-29 and adopted by the maintainer, Zeflrur. Where the maintainer changed an idea, the section says so; the trusted-plugin design in 2.1 is the maintainer's and replaces the first draft.
 
-**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it (approved 2026-12-20, with notes in 17.9). Section 18 (merged synthesis, 2026-12-20) was approved the same day and is in Tier G.
+**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it (approved 2026-12-20, with notes in 17.9). Section 18 (a merged synthesis from Gemini and the strong-solver brainstorm, 2026-12-20) was approved the same day and is in Tier G. Credits: 16 Gemini, 17 Claude, 17.9 Grok (xAI).
 
 ---
 
@@ -788,7 +788,9 @@ Sabotage Roulette as a verifier mutation test; evidence labels. All small, and n
 
 **Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
 
-**Credit:** this text carries no author line; Section 18 calls it the "Grok twists" and "fusing Grok + strong solver research", so it is credited to Grok (xAI) on that basis. The maintainer can correct this. As before, the ✦ in Section 18's first line is the source's own; in this repository ✦ otherwise marks Claude's ideas.
+**Credit:** Grok (xAI), per the maintainer. The text below is verbatim.
+
+**Note:** `NONREPRODUCIBLE_SOURCE` already exists in the contracts and the engine; `REPLAY_VERIFIED` is a proposed label, to be defined with K6.4.
 
 • Full-strength research lane (outside the kernel & outside the release gate): Rich architectures, multi-scale priors, learned warm starts, RL/evolutionary/differentiable policies, continuous weights, and local fdip-bridge@1 training/offload workers—none of those get "dumbed down" to fit a handheld or a toy block set.   
 • Hard-receipt lane (inside the kernel): Every claim a model makes—density, clearance, repair, runtime/step savings—is independently re-checked in f64 or exact fixed-point/integer arithmetic with explicit provenance (NONREPRODUCIBLE_SOURCE vs. REPLAY_VERIFIED).   
@@ -827,7 +829,7 @@ Here is an un-sanitized expansion you can drop into IDEAS.md across all five are
 
 **Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
 
-**Credit:** this text carries no author line; Section 18 calls it the "Grok twists" and "fusing Grok + strong solver research", so it is credited to Grok (xAI) on that basis. The maintainer can correct this. As before, the ✦ in Section 18's first line is the source's own; in this repository ✦ otherwise marks Claude's ideas.
+**Credit:** a merged synthesis from Gemini (Google) and the strong-solver brainstorm (Section 17.9), building on rescued Grok twists. Section 18 itself is not credited to Grok. The ✦ in its first line is the source's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude.
 
 ## 18. Merged synthesis: strong solvers + rescued Grok twists (2026-12-20, unscheduled)
 

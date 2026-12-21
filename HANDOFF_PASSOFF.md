@@ -15,7 +15,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.0.6. Release numbers follow the rule in CONTRIBUTING.md.
+- Version 0.6.0.7. Release numbers follow the rule in CONTRIBUTING.md.
 - Row 5 is under way: KI-6 and KI-7 are fixed.
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -28,7 +28,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 
 - Card Table stage 1 exists: `python3 tools/card_table.py status|bundle|handoff|meter`. Generate the session handoff with `handoff --write`.
 
-- IDEAS 16 (Gemini, approved verbatim 2026-12-19) is ROADMAP Tier G, After 1.0 by default. IDEAS 17 is Claude's brainstorm on top of it, approved 2026-12-20 with 17.9 and 18 (Grok, per their text) as Tier G extensions: two lanes, one judge. The holiday-tree planner plugin is parked (outside the repo).
+- IDEAS 16 (Gemini, approved verbatim 2026-12-19) is ROADMAP Tier G, After 1.0 by default. IDEAS 17 is Claude's brainstorm on top of it, approved 2026-12-20. Tier G extensions: 17.9 (Grok, xAI) and 18 (a merged synthesis from Gemini and the strong-solver brainstorm, building on rescued Grok twists). Rule: two lanes, one judge; `NONREPRODUCIBLE_SOURCE` exists, `REPLAY_VERIFIED` is proposed for K6.4. Full text lives in IDEAS.md only. The holiday-tree planner plugin is parked (outside the repo).
 
 ## Architecture
 Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page animates its own loop over the engine’s attempt runners; the backup loop and its geometry remain behind `?engine=v1`. The sandbox mock mirrors every API addition (`test_api_surface.py`).
