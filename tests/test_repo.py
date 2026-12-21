@@ -401,7 +401,7 @@ class TestAbout(unittest.TestCase):
         self.assertIn("v" + version, pg.inner_text("#fdipAboutLink"))
         pg.click("#fdipAboutLink")
         text = pg.inner_text("#fdipAboutModal")
-        for needle in ("GNU Affero General Public License", "ABSOLUTELY NO WARRANTY", "Zeflrur", "Gemini", "Claude", "version " + version):
+        for needle in ("GNU Affero General Public License", "ABSOLUTELY NO WARRANTY", "Zeflrur", "Gemini", "Claude", "ChatGPT", "version " + version):
             self.assertIn(needle, text)
         hrefs = pg.eval_on_selector_all("#fdipAboutModal a", "els => els.map(a => a.href)")
         self.assertIn(expect_source, hrefs)

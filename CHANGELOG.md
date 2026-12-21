@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.3 - 2026-12-20 - Docs
+
+### Docs
+- The About dialogs, README and handoff now credit ChatGPT (OpenAI) alongside Gemini and Claude for development assistance.
+
 ## 0.6.1.2 - 2026-12-20 - Fix
 
 ### Fixed (Row 5)

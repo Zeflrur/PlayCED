@@ -1,6 +1,6 @@
 # PlayCED - An FDIP Engine: Handoff (v0.6.0, 2026-12-17)
 
-Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic).
+Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic), ChatGPT (OpenAI).
 
 ## Read in this order
 1. [ROADMAP.md](ROADMAP.md): the work queue (what is next) and the item catalogue.
@@ -15,7 +15,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.1.2. Release numbers follow the rule in CONTRIBUTING.md.
+- Version 0.6.1.3. Release numbers follow the rule in CONTRIBUTING.md.
 - Row 5 is under way: KI-6 and KI-7 are fixed.
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
