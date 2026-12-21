@@ -1457,7 +1457,7 @@ window.FDIP.kernel = (function () {
         ctx._fit = { g, cfg: cfgWithC, done: true };
         return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0, empty: true } };
       }
-      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, rechecked: false, monotone: "ok", g, cfg: cfgWithC };
+      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, rechecked: false, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg: cfgWithC };
       return fitScaledSpec(1, 1.0, cfgWithC, g);
     },
     shouldContinue(progress, ctx) {
@@ -1473,9 +1473,36 @@ window.FDIP.kernel = (function () {
       const idx = history.length + 1, targetN = c.targetN | 0, curS = result.spec.overrides.scale;
       const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
       const feas = result.status === "complete" && primaryCount(result) >= targetN;
-      if (st.rechecked) { if (feas) st.monotone = "violated"; return null; }
+      const maxIters = isInt(c.maxFitIters) ? c.maxFitIters : 24;
+      const nextScanSpec = () => {
+        if (idx > maxIters) return null;
+        while (st.scanIndex < st.scanScales.length) {
+          const scanS = st.scanScales[st.scanIndex++];
+          try { return fitScaledSpec(idx, scanS, c, st.g); }
+          catch (e) { if (!e || e.code !== "EMPTY_FREE_SPACE") throw e; }
+        }
+        return null;
+      };
+      if (st.phase === "coarse_scan") return nextScanSpec();
+      if (st.rechecked) {
+        if (!feas) return null;
+        st.monotone = "violated";
+        st.phase = "coarse_scan";
+        st.hi = Math.min(st.hi, curS);
+        st.bestScale = st.hi;
+        const minScale = 1 / lim.maxScaleFactor;
+        const scanCount = Math.max(0, Math.min(12, maxIters - idx + 1));
+        st.scanScales = [];
+        if (curS > minScale && scanCount) {
+          for (let i = 1; i <= scanCount; i++) {
+            st.scanScales.push(curS * Math.pow(minScale / curS, i / scanCount));
+          }
+        }
+        st.scanIndex = 0;
+        return nextScanSpec();
+      }
       if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
-      if (idx > (isInt(c.maxFitIters) ? c.maxFitIters : 24)) return null;
+      if (idx > maxIters) return null;
       let nextS = null;
       if (st.phase === "bracket") {
         if (st.dir === 0) st.dir = feas ? -1 : 1;

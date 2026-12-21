@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.4 - 2026-12-20 - Fix
+
+### Fixed (Row 5)
+- Fit mode now runs a bounded logarithmic coarse scan when its post-bisection recheck finds a smaller feasible scale, rather than stopping at the monotonicity warning.
+
 ## 0.6.1.3 - 2026-12-20 - Docs
 
 ### Docs
