@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.0.5 - 2026-12-20 - Docs
+
+### Docs
+- IDEAS section 16 (Gemini, approved, verbatim) added to IDEAS and ROADMAP (Tier G, After 1.0 by default); IDEAS section 17 (Claude) maps overlaps, adds ideas and a critical read.
+
 ## 0.6.0.4 - 2026-12-19 - Tools, tests, docs
 
 ### Developer tools

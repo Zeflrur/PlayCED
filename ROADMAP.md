@@ -470,6 +470,58 @@ Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or lat
 | L.4 | **Source-offer visibility** ✦: the About dialog (1.6) links to the source; keep that link (and the `TRADEMARK.md` link) when anyone deploys a modified version as a network service | |
 | L.5 | **`LICENSE` file**: use the official AGPL-3.0 text from gnu.org. It is intentionally not included in release zips from this project's assistants | Maintainer's copy is authoritative |
 
+## Tier G - Approved backlog from Gemini (2026-12-19)
+
+**Status: approved by the maintainer, 2026-12-19.** The text below is verbatim from a Gemini (Google) brainstorming session. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Tier G is credited to Gemini.
+
+Scheduling: these items are After 1.0 and do not displace any queue row until the maintainer promotes one. [IDEAS.md](IDEAS.md) section 17 maps the overlaps with planned items and adds Claude's notes.
+
+### 16. New & replacement backlog (2026-12-19, non-overlapping)
+
+✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.  
+#### 16.1 Rare, cool & game-like replacements
+
+• Stress-Echo & "Screaming Unit" Mode [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.  
+• "Drafting-Table Ghosts" (Multiverse Fork Diff) [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.  
+• "Shadow Puppets" (Blind-Projection Puzzle Mode) [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.  
+• "Sabotage Roulette" (Daily Bug-Hunt Challenge) [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.  
+• "Bounty Board" (Self-Healing Counterexample Hunts) [M]: Post community targets (beat \eta or falsify a formula by >2\% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.  
+• "Ghost vs. Machine" Blind Arena [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.  
+• "Museum of Beautiful Failures" [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.  
+• "Trading Card" Blueprint Export [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, \eta, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.  
+• "Time-Capsule Diorama" HTML Export [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.  
+• "Crash Autopsy" Replay Snapshot [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.  
+• "Butterfly-Effect" Sensitivity Sparkline [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts \eta on the current seed. Trap: compute from cached previews only; never block the UI.  
+• Counterexample Hunter (Adversarial Seeding) [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.  
+• Steam Deck Chord & Quick-Radial Cheat Sheet [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.  
+#### 16.2 Math atlas, calculators & falsifiable probes
+
+• Unit-Distance & n^{1+\epsilon} Pair Explorer [M/L]: Track pair-distance multiplicities, near-unit shells (\vert{}d(u,v)-1\vert{} < \delta), and empirical \hat{\epsilon}(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.  
+• Dimensional Class Field Tower Lab [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.  
+• Multidimensional Euler & Cascade Navier-Stokes Force Stack [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.  
+• Multi-Degree Möbius Tensor Tables [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.  
+• Higher-Degree Lattices & Proof-Workbench Mode [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.  
+• User-Authored Calculator Faces [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.  
+#### 16.3 Project-specific neural networks in the math block coder (fdip.blocks)
+
+• Neural-as-Blocks (Bounded Tensor Macros) [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.  
+• First-Class Parameter Banks & Weight Blueprints [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.  
+• Dual-Role Training: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.  
+• Parameter Surgery & Ablation Inspector [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.  
+• Distillation & Symbolic Snap-Back [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.  
+• Promotion & Starter Brains: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.  
+#### 16.4 Security, edge-case & reliability blind spots
+
+• Canonical JSON / Float-Boundary Drift [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.  
+• Bundle & Manifest Supply-Chain Mismatches [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.  
+• Bridge & Localhost Hardening [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).  
+• Visible Degradation Badges [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.  
+#### 16.5 Smallest non-overlapping spikes
+
+1. Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days): JSON tensor-table evaluator + verify-compatible witness hash check.  
+2. Unit-Distance n^{1+\epsilon} Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days): N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.  
+3. "Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days): Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.  
+
 ## Release gate: v1.0.0
 
 v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It ships only when every **Required** row below is verified. This triage was **approved on 2026-12-05** and **extended on 2026-12-14** at the maintainer's direction: a 1.0 that needs every roadmap item is not realistic, so the rows say what blocks the release, what may ship labelled *Beta*, and what waits.
@@ -494,7 +546,7 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 |---|---|
 | **Required** | Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
-| **After 1.0** | K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.5, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
+| **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.5, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 

@@ -6,7 +6,7 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 
 **Credit:** brainstormed by Claude (Anthropic) on 2026-11-29 and adopted by the maintainer, Zeflrur. Where the maintainer changed an idea, the section says so; the trusted-plugin design in 2.1 is the maintainer's and replaces the first draft.
 
-**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item.
+**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it.
 
 ---
 
@@ -626,3 +626,158 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
   - While there is one developer, there is no board: only personal progress and the audit meter. Decide the board and seasons when a second person joins.
   - Write the scoring rules in a public `POINTS.md`. Rules change only between seasons, announced ahead; lifetime totals are never deleted. That way no rule change can be used against anyone, including the maintainer.
 - **Decided 2026-12-19 ("whatever you think best"):** stage 2 is scheduled as W.6, time-boxed, and the release-gate default stands: Tier U items added since 2026-12-14 are After 1.0 unless the maintainer promotes them.
+
+---
+
+**Status: approved by the maintainer, 2026-12-19.** The text below is verbatim from a Gemini (Google) brainstorming session. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Section 16 is credited to Gemini.
+
+## 16. New & replacement backlog (2026-12-19, non-overlapping)
+
+✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.  
+### 16.1 Rare, cool & game-like replacements
+
+• Stress-Echo & "Screaming Unit" Mode [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.  
+• "Drafting-Table Ghosts" (Multiverse Fork Diff) [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.  
+• "Shadow Puppets" (Blind-Projection Puzzle Mode) [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.  
+• "Sabotage Roulette" (Daily Bug-Hunt Challenge) [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.  
+• "Bounty Board" (Self-Healing Counterexample Hunts) [M]: Post community targets (beat \eta or falsify a formula by >2\% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.  
+• "Ghost vs. Machine" Blind Arena [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.  
+• "Museum of Beautiful Failures" [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.  
+• "Trading Card" Blueprint Export [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, \eta, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.  
+• "Time-Capsule Diorama" HTML Export [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.  
+• "Crash Autopsy" Replay Snapshot [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.  
+• "Butterfly-Effect" Sensitivity Sparkline [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts \eta on the current seed. Trap: compute from cached previews only; never block the UI.  
+• Counterexample Hunter (Adversarial Seeding) [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.  
+• Steam Deck Chord & Quick-Radial Cheat Sheet [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.  
+### 16.2 Math atlas, calculators & falsifiable probes
+
+• Unit-Distance & n^{1+\epsilon} Pair Explorer [M/L]: Track pair-distance multiplicities, near-unit shells (\vert{}d(u,v)-1\vert{} < \delta), and empirical \hat{\epsilon}(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.  
+• Dimensional Class Field Tower Lab [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.  
+• Multidimensional Euler & Cascade Navier-Stokes Force Stack [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.  
+• Multi-Degree Möbius Tensor Tables [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.  
+• Higher-Degree Lattices & Proof-Workbench Mode [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.  
+• User-Authored Calculator Faces [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.  
+### 16.3 Project-specific neural networks in the math block coder (fdip.blocks)
+
+• Neural-as-Blocks (Bounded Tensor Macros) [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.  
+• First-Class Parameter Banks & Weight Blueprints [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.  
+• Dual-Role Training: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.  
+• Parameter Surgery & Ablation Inspector [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.  
+• Distillation & Symbolic Snap-Back [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.  
+• Promotion & Starter Brains: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.  
+### 16.4 Security, edge-case & reliability blind spots
+
+• Canonical JSON / Float-Boundary Drift [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.  
+• Bundle & Manifest Supply-Chain Mismatches [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.  
+• Bridge & Localhost Hardening [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).  
+• Visible Degradation Badges [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.  
+### 16.5 Smallest non-overlapping spikes
+
+1. Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days): JSON tensor-table evaluator + verify-compatible witness hash check.  
+2. Unit-Distance n^{1+\epsilon} Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days): N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.  
+3. "Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days): Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.  
+
+---
+
+## 17. Building on Section 16: overlaps, sharper picks and new ideas
+
+✦ Brainstormed 2026-12-19 by Claude (Anthropic), reading Section 16 (Gemini, approved) against Sections 1 to 15. Nothing here is
+scheduled. Section 16's roadmap block (Tier G) stays After 1.0 unless the maintainer promotes items.
+
+### 17.1 One thing, once: where Section 16 overlaps what is already planned
+
+I would keep Section 16 verbatim, and build it through these merges so nothing is made twice.
+
+| Section 16 item | Already planned | Suggestion |
+|---|---|---|
+| Crash Autopsy | Report a problem (4.5) | One "problem bundle" (recipe, last events, plugin hashes, scrubbed paths); the Autopsy is its automatic trigger |
+| Visible Degradation Badges | Layout health line (W.4), KI-4 | One status strip; badges are items on it |
+| Drafting-Table Ghosts | Ghost overlay (U.22), branches (3.20, 12.5) | The three-way compare is a view on branches |
+| Stress-Echo | Overlays (3.19), count landscape (U.23) | Same colour scale and heat language |
+| Butterfly sparkline | Count landscape (U.23), variable sweep (12.2) | Same cached previews |
+| Trading Card | QR share (12.6) | One exporter with templates |
+| Museum, Sabotage Roulette, Counterexample Hunter, Bounty Board | Failure playgrounds, break-it cards (15.9), record table (12.6) | One challenge file format; the four are ways of using it |
+| Time-Capsule Diorama | Release replay (15.8), replay (U.4) | One replay exporter |
+| Steam Deck chord sheet | Ergonomics (U.8) | Part of it |
+| Calculator faces | Calculator face (F.5), variables (U.20) | The same faces |
+| Neural blocks | Block builder (K7), `fdip-expr@1` | Extend the same block set; no second runtime |
+| Canonical drift | Python canonical vectors (done), cross-browser test (12.8) | Add PackBuffer round trips to the vectors |
+| Bridge hardening | K6, 14.5 | The checklist for the K6.4 conformance suite |
+
+### 17.2 Cool and rarely seen (new, combining the above)
+
+- **Claim files (`claim@1`).** A statement, its assumptions and parameter ranges, witness Blueprint hashes, and a **falsification log**: the counterexample hunts that failed, with their step budgets. The app writes the sentence: "No counterexample in N seeds by M steps. This is evidence, not proof." Reproducible negative results are rarer than reproducible positive ones, and this one file feeds the Proof Workbench, the Bounty Board and Sabotage Roulette.
+- **Blueprint diff, "git bisect for packings".** Compare two Blueprints (two engine versions, two browsers, a plugin on and off) and point at the first event where they diverge, with the numbers on both sides. The verifier already reports a first mismatch; this makes it a tool, and it answers the cross-browser and float-drift worries directly.
+- **Sabotage Roulette as a mutation test of the verifier.** Every sabotage that `verifyBlueprint` fails to catch is a bug in the verifier. Run the generator in the test suite with step budgets, and the game becomes quality assurance.
+- **Exponent estimator with error bars.** For the unit-distance explorer, fit the exponent by bootstrap, draw confidence bands, show the published bounds as cited reference lines, and warn when a "trend" is finite-size drift. Never print a single epsilon.
+- **Cited reference lines in the atlas.** For example, kissing numbers in the few dimensions where they are known exactly (1, 2, 3, 4, 8 and 24), and the unit ball's volume peaking at dimension 5. Each with a source and date (the 3.13 rule).
+- **Unsatisfiable cores for layouts.** When a layout is impossible, show the smallest set of rules that cannot all hold ("these three conflict"), extending "what would it take" (12.3).
+- **Integer-only verified nets.** A neural block inside a verified path uses fixed-point integer arithmetic, so it is bit-identical on every machine; float nets are marked `deterministic: false`. Verifiable machine learning is genuinely rare.
+- **Proof-carrying presets.** A preset ships its canary cases, witness and falsification log; one that no longer re-verifies greys itself out.
+
+### 17.3 Practical day-to-day utility
+
+- Named snapshots, and undo that works by removing events from the log.
+- A "pin this seed" switch, with the seed shown wherever a result is shown.
+- A recipe diff in plain words: "radius 14 to 15, gap 0.5 to 0.4".
+- Preview budgets that adapt to the device (Steam Deck or desktop), counted in steps: same answers, fewer previews.
+- Offline help: search the repository's own docs inside the app, from an index built at bundle time.
+- Autosave the recipe at the end of each run, with a recovery prompt after a crash (the Autopsy's other half).
+- Settings that explain themselves: hover shows the rule and its source (W.1).
+- Number entry that accepts decimal commas and units ("4.5 cm", "2 in") with dimension checks (K10.4).
+- Controller mode: large targets, a radial menu, the active chord shown, and "hold to confirm" for destructive actions such as clearing results.
+
+### 17.4 Bugs, edge cases and security (beyond 16.4)
+
+| Trap | Plan |
+|---|---|
+| Preview cache poisoning | The key includes the engine build hash, plugin versions and seed; a version change clears it |
+| Imported SVG or images | Draw SVG as an image, never inline (script risk); cap pixel size and file size (decompression bombs) |
+| Preset and pack names | The same safe-name checks as plugins; no `..`, no absolute paths |
+| Data URLs and QR payloads | Size caps; data only, never executable schemes |
+| Quantised weights | Hash the bytes, not the values; fix little-endian |
+| Float32 mixed with float64 | A verified net declares one type; every conversion is listed in the record |
+| Plugin hot reload | A reloaded plugin can register its stage twice: the leak guard (A.3) |
+| Pulsing visuals | Respect a reduced-motion setting; never flash more than three times a second (the accessibility guideline) |
+| Audio | Off by default, volume capped, never autoplays, and a visual equivalent always exists |
+| Localised numbers | Decimal commas break comma-separated inputs; parse robustly and echo what was understood |
+| Clock or locale text near hashes | Nothing time-based or locale-formatted goes inside anything hashed |
+| Shared neural weights | Refuse NaN and infinity, cap size, run the forward pass under a step budget |
+| Leaderboards | Local recompute, step budgets, no wall-clock; sabotage-marked entries excluded |
+| Bridge | A per-session handshake token, bind to 127.0.0.1 only, check the `Host` header, and per-endpoint consent |
+
+### 17.5 Classroom hooks
+
+- **Assignment files (`assignment@1`).** Data only: a starting design, the allowed tools, a goal metric and a hidden witness. The student returns a Blueprint; the checker verifies it offline and writes a result file. No LMS, no accounts.
+- **Prediction ledger.** Students log a guess before each run, and the app charts their calibration over the term ("when you were 80% sure, you were right 55% of the time").
+- **Counterexample clinic.** A false claim ("hexagonal rows always beat square rows") and the Hunter: students learn what falsifying means.
+- **Dimension journey.** One question across dimensions 1 to N. The unit ball's volume peaks at dimension 5, the share of a cube inside its inscribed ball collapses, and distances concentrate.
+- **Sound as a second channel.** Pitch follows efficiency during a sweep, for low-vision students; opt-in.
+- **Failure playgrounds from the Museum,** each with a goal ("rescue this") and a ladder of hints.
+- **Paper models:** nets printed from Studio solids.
+
+### 17.6 Community and ecosystem
+
+- **Reproduction receipts.** A tiny file anyone writes after re-running a Blueprint: hash, engine build, date, pass or fail, tool version. Attach them to a claim; chain them (15.5). The number of independent receipts is counted locally from files you hold.
+- **Status chips on everything shared:** verified by replay, unverified, experimental, sabotage, non-reproducible source.
+- **Remix lineage browser** built from "remixed from" hashes, working offline on a folder.
+- **Words-first diffs** for non-coders (the recipe diff).
+- **Translation packs:** data-only strings and glossaries, so translators need no code.
+- **Adopt a failure:** Museum items maintained by a named adopter, with credit.
+- **Lab shelf:** the heavy research items (class field towers, cascade forcing, neural proposers) ship as optional labs, each with its own version numbers and provenance card (14.1), outside the 1.0 gate.
+- **Evidence labels everywhere:** Proof, Computation, Evidence or Illustration, shown on any claim. A budget-bounded search is never "proved".
+
+### 17.7 A critical read of Section 16 itself
+
+- **Scope.** The class-field-tower lab, cascaded forcing and neural training are each a project. Keep them as labs and spikes, outside the release gate.
+- **Navier-Stokes.** Any "cascade forcing" view is a toy analysis model and says so on screen; it makes no statement about the open regularity problem.
+- **Unit distances.** An exponent fitted to finite n says nothing about the asymptotic conjecture; present it as exploration.
+- **Neural nets.** Float results can differ between devices (threads, SIMD), which breaks verification unless the arithmetic is integer-only. Training on a handheld is impractical, so ship small pre-trained nets with witness Blueprints.
+- **Ghost vs Machine.** Blind judging is fun, but labels can leak through style and timing: a game, not evidence about AI.
+- **Leaderboards and bounties.** Reputation gaming is the risk; keep karma only (decided) and recompute locally.
+- **The three spikes in 16.5.** I would start with the weight-hash round trip, and the new Blueprint diff, because both strengthen verification and neither is speculative.
+
+### 17.8 If the maintainer promotes anything
+
+The cheapest, highest-value five: Degradation Badges merged with W.4; Crash Autopsy merged with Report a problem; Blueprint diff;
+Sabotage Roulette as a verifier mutation test; evidence labels. All small, and none touches the release gate.
