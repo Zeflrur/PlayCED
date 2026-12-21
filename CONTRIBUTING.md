@@ -31,7 +31,7 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 
 Jobs are small task cards in `tasks/`, one owner each, with the files it may change. See `tasks/README.md`.
 Give a helper the card, `docs/REPO_MAP.md` and only the files named in the card. Check cards with
-`python3 tools/check_tasks.py`; build a card bundle with `python3 tools/card_table.py bundle T-0001`; write a session handoff with `python3 tools/card_table.py handoff --write`; build a review bundle with `python3 tools/make_audit_pack.py` when the audit meter (`card_table.py meter`) says so.
+`python3 tools/check_tasks.py`; build a card bundle with `python3 tools/card_table.py bundle T-0001`; see the cards as stacks with `python3 tools/card_table.py serve`; write a session handoff with `python3 tools/card_table.py handoff --write`; build a review bundle with `python3 tools/make_audit_pack.py` when the audit meter (`card_table.py meter`) says so.
 
 ## Release numbers
 

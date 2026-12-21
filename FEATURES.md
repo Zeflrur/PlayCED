@@ -71,6 +71,12 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Backup engine](docs/images/backup-engine.png)
 
+## Card Table (developer tool)
+**Use it to** see the task cards as stacks, turn one over, and hand it to a helper (Claude, Gemini or, later, a local model).
+**Steps:** run `python3 tools/card_table.py serve`. Click a card to see its files, tests and what it is for, then press "Prepare bundle" to get a folder and a ready prompt, with "Copy prompt" and "Open folder". The left bar shows progress and the audit meter. It listens on this machine only and cannot edit a card.
+
+![The Card Table stacks page](docs/images/card-table.png)
+
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
 checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).

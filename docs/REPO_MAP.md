@@ -295,7 +295,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - canonical_json(value)
 - sha256_canonical(value)
 
-## tools/card_table.py (213 lines)
+## tools/card_table.py (217 lines)
 - git(root, *args)
 - file_weight(path)
 - meter(root=ROOT)
@@ -308,6 +308,16 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - open_folder(path)
 - handoff(root=ROOT)
 - main(argv)
+
+## tools/card_table_page.py (193 lines)
+- goal_of(text)
+- state(root=ROOT)
+- local_ok(headers)
+- make_handler(root, bundle_root)
+- serve(argv, root=ROOT)
+- js load()
+- js draw()
+- js flip()
 
 ## tools/check_tasks.py (52 lines)
 - parse(path)
@@ -335,13 +345,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (221 lines)
+## tools/make_screenshots.py (239 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)
 - save_png(Image, png_bytes, name)
 - run_sweep(pg, shape='circle', units=40, viewports=2)
 - feature_and_issue_shots(browser, Image, host_url)
+- card_table_shot(browser, Image)
 - main()
 
 ## tools/record_golden.py (97 lines)

@@ -135,6 +135,23 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "backup-engine.png")
 
 
+def card_table_shot(browser, Image):
+    """The developer tool's stacks page, with a card turned over and its bundle prepared."""
+    proc, url = start_server("tools/card_table.py", "serve")
+    try:
+        pg = browser.new_page(viewport={"width": 1200, "height": 800})
+        pg.goto(url)
+        pg.wait_for_selector(".card")
+        pg.click(".card[data-id='T-0001']")
+        pg.click("#prep")
+        pg.wait_for_selector("#pr")
+        pg.wait_for_timeout(400)
+        save_png(Image, pg.screenshot(), "card-table.png")
+        pg.close()
+    finally:
+        stop(proc)
+
+
 def main():
     pw = need("playwright.sync_api", "pip install playwright pillow && python3 -m playwright install chromium")
     pil = need("PIL.Image", "pip install pillow")
@@ -208,6 +225,7 @@ def main():
 
             # 6. Pictures for the feature and known-issue lists
             feature_and_issue_shots(browser, Image, host_url)
+            card_table_shot(browser, Image)
 
             browser.close()
     finally:

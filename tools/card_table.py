@@ -6,6 +6,7 @@
   python3 tools/card_table.py bundle T-0001      a folder with the card's files and a ready prompt (--open to show it)
   python3 tools/card_table.py handoff [--write]  a session handoff built from the repo
   python3 tools/card_table.py meter              the audit meter on its own
+  python3 tools/card_table.py serve              the stacks page (stage 2) on this machine only
 
 Everything is derived from git and the files in tasks/. There is no hidden database.
 """
@@ -22,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import check_tasks  # noqa: E402
 
 AUDIT_THRESHOLD = 30
-PROTECTED = ("LICENSE", ".github/", "tools/check_tasks.py", "tools/card_table.py",
+PROTECTED = ("LICENSE", ".github/", "tools/check_tasks.py", "tools/card_table.py", "tools/card_table_page.py",
              "tests/test_repo.py", "tests/test_docs.py", "tests/test_tools_helpers.py", "tests/test_card_table.py")
 WEIGHTS = (("core/", 5), ("plugins/", 3), ("tools/", 2), ("tests/", 2))
 ROOT_CODE = re.compile(r"^(fdip_\w+|bundle_fdip|install_launcher)\.py$")
@@ -191,6 +192,9 @@ def main(argv):
         print("Next: give the helper PROMPT.md and the files folder.")
         if "--open" in argv:
             open_folder(result["folder"])
+    elif command == "serve":
+        import card_table_page
+        return card_table_page.serve(argv[1:])
     elif command == "handoff":
         text = handoff()
         if "--write" in argv:

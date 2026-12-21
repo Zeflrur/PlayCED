@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.0 - 2026-12-20 - Tools: Card Table stage 2
+
+### Developer tools
+- Card Table stage 2 (`python3 tools/card_table.py serve`): a local page that shows the task cards as stacks, turns a card over to show its files, tests and the helper that suits it, prepares its bundle with a Copy prompt button and an Open folder button, and shows progress, open known issues and the audit meter. It listens on this machine only, refuses requests from other sites, and cannot edit a card (W.6).
+
 ## 0.6.0.7 - 2026-12-20 - Docs
 
 ### Docs

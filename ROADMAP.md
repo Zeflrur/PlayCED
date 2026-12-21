@@ -33,7 +33,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.2, A.3, 2.2, W.3, W.5, W.6 | 0.6.0 | **Next** |
+| 5 | Engine and test loose ends | A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
@@ -122,7 +122,6 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does |
-| W.6 | ✦ **Card Table stage 2:** a read-only page of the stacks, progress and the audit meter | S-M | Time-boxed to one or two sessions, then use it for about two weeks before building more (IDEAS 15.12). Stage 1 is `tools/card_table.py` |
 
 ## Tier 1 - Rendering foundation
 
