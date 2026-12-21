@@ -14,7 +14,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_kernel.js (2735 lines)
+## core/fdip_kernel.js (2756 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -69,6 +69,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js snapshotRegistry(stack)
 - js registerSolverMode(mode)
 - js getSolverMode(id)
+- js measureEta(g, units, container)
 - js computeEta(g, units, container)
 - js hashUnits(units)
 - js createAttemptRunner(req)

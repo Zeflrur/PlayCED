@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.2 - 2026-12-20 - Fix
+
+### Fixed (Row 5)
+- A non-finite unit measure or container `freeMeasure` now produces null density with a `MEASURE_OVERFLOW` note, rather than propagating `NaN` or `Infinity`.
+
 ## 0.6.1.1 - 2026-12-20 - Fix
 
 ### Fixed (Row 5)

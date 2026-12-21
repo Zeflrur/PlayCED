@@ -1014,12 +1014,31 @@ window.FDIP.kernel = (function () {
   // Efficiency exactly as 0.3.1 computes it: units summed in creation order, then divided by the container area
   // (bounded) or by the area of the 0.3.1 enclosing circle (unbounded).
   // ------------------------------------------------------------------------------------------
-  function computeEta(g, units, container) {
+  function measureEta(g, units, container) {
+    const overflow = { eta: null, overflow: true };
     let packed = 0;
-    for (const u of units) packed += g.measure(u);
-    if (container) { const cArea = g.containers[container.kind].freeMeasure(container); return cArea > 0 ? packed / cArea : 0; }
-    if (typeof g.enclosingMeasure === "function") { const m = g.enclosingMeasure(units); return m.area > 0 ? packed / m.area : 0; }
-    return null;
+    for (const u of units) {
+      const measure = g.measure(u);
+      if (!isNum(measure)) return overflow;
+      packed += measure;
+      if (!isNum(packed)) return overflow;
+    }
+    let area;
+    if (container) {
+      area = g.containers[container.kind].freeMeasure(container);
+    } else if (typeof g.enclosingMeasure === "function") {
+      const enclosing = g.enclosingMeasure(units);
+      area = enclosing && enclosing.area;
+    } else {
+      return { eta: null, overflow: false };
+    }
+    if (!isNum(area)) return overflow;
+    if (area <= 0) return { eta: 0, overflow: false };
+    const eta = packed / area;
+    return isNum(eta) ? { eta, overflow: false } : overflow;
+  }
+  function computeEta(g, units, container) {
+    return measureEta(g, units, container).eta;
   }
   function hashUnits(units) { return hash64(JSON.stringify(units.map(u => [u.id, u.coords, u.shape, u.params]))); }
 
@@ -1220,7 +1239,9 @@ window.FDIP.kernel = (function () {
       const units = state.units(), metas = state.metas();
       units.forEach(u => { Object.freeze(u.coords); Object.freeze(u.params); Object.freeze(u); });
       metas.forEach(m => Object.freeze(m));
-      return { units, unitMeta: metas, eta: computeEta(g, units, container), rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
+      const measured = measureEta(g, units, container);
+      if (measured.overflow && !notes.some(note => note.code === "MEASURE_OVERFLOW")) notes.push({ code: "MEASURE_OVERFLOW" });
+      return { units, unitMeta: metas, eta: measured.eta, rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
     }
     return {
       geometry: g, container, config: cfg, state,
