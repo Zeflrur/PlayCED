@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.0.6 - 2026-12-20 - Docs
+
+### Docs
+- IDEAS section 17 approved; sections 17.9 and 18 (verbatim) added to IDEAS and ROADMAP Tier G, with the two-lane rule and items G.1 to G.11.
+
 ## 0.6.0.5 - 2026-12-20 - Docs
 
 ### Docs

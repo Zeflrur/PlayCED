@@ -6,7 +6,7 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 
 **Credit:** brainstormed by Claude (Anthropic) on 2026-11-29 and adopted by the maintainer, Zeflrur. Where the maintainer changed an idea, the section says so; the trusted-plugin design in 2.1 is the maintainer's and replaces the first draft.
 
-**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it.
+**Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it (approved 2026-12-20, with notes in 17.9). Section 18 (merged synthesis, 2026-12-20) was approved the same day and is in Tier G.
 
 ---
 
@@ -684,6 +684,8 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
 ✦ Brainstormed 2026-12-19 by Claude (Anthropic), reading Section 16 (Gemini, approved) against Sections 1 to 15. Nothing here is
 scheduled. Section 16's roadmap block (Tier G) stays After 1.0 unless the maintainer promotes items.
 
+**Status: approved by the maintainer, 2026-12-20,** together with the notes in 17.9 and Section 18, which follow.
+
 ### 17.1 One thing, once: where Section 16 overlaps what is already planned
 
 I would keep Section 16 verbatim, and build it through these merges so nothing is made twice.
@@ -781,3 +783,70 @@ I would keep Section 16 verbatim, and build it through these merges so nothing i
 
 The cheapest, highest-value five: Degradation Badges merged with W.4; Crash Autopsy merged with Report a problem; Blueprint diff;
 Sabotage Roulette as a verifier mutation test; evidence labels. All small, and none touches the release gate.
+
+### 17.9 Strong-solver lanes and a five-area expansion (verbatim, approved 2026-12-20)
+
+**Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
+
+**Credit:** this text carries no author line; Section 18 calls it the "Grok twists" and "fusing Grok + strong solver research", so it is credited to Grok (xAI) on that basis. The maintainer can correct this. As before, the ✦ in Section 18's first line is the source's own; in this repository ✦ otherwise marks Claude's ideas.
+
+• Full-strength research lane (outside the kernel & outside the release gate): Rich architectures, multi-scale priors, learned warm starts, RL/evolutionary/differentiable policies, continuous weights, and local fdip-bridge@1 training/offload workers—none of those get "dumbed down" to fit a handheld or a toy block set.   
+• Hard-receipt lane (inside the kernel): Every claim a model makes—density, clearance, repair, runtime/step savings—is independently re-checked in f64 or exact fixed-point/integer arithmetic with explicit provenance (NONREPRODUCIBLE_SOURCE vs. REPLAY_VERIFIED).   
+Here is an un-sanitized expansion you can drop into IDEAS.md across all five areas.  
+1. Cool & Rarely-Seen Features (Strong Models + N-D Geometry + Bridge)  
+• Curriculum & Hard-Instance Synthesizers: Use N-D containers, non-convex cutouts, and sawtooth-cliff seeds to automatically generate escalating training distributions (easy → jammed → adversarial) so solvers can't coast on uniform disks.  
+• Portfolio / Mixture-of-Solvers Routing: Let a learned router pick which solver family gets the next budget slice (exact/constructive formula, local search, GNN/MLP proposer, bridge heuristic) based on live feature sketches—while logging every handoff in the event log.  
+• Dual-Scale "Propose Heavy, Settle Exact": A bridge-hosted or local model proposes batches of candidate placements or move-orders; PlayCED's f64 settler resolves overlaps, projects onto constraints, and records which proposals survived intact.  
+• Learned Conflict & Bottleneck Heatmaps: Train a scorer to predict which pairs or regions will jam next during a sweep, then overlay those predictions next to actual pairChecks so you can spot blind spots in the model.  
+• Counterexample-Driven RL / Self-Play Loops: Pair a Proposer (maximizes packing/coverage) against a Saboteur (picks worst shapes, tightest clearances, or nasty N-D projections) with every winning round exported as a regression Blueprint.  
+• Cross-Dimension Transfer Probes: Train or tune a solver on 2D/3D regimes, then test zero-shot and few-shot transfer up to higher core/fdip_kernel.js dimensions (e.g., 4D/8D/16D) to measure real geometric generalization vs. coordinate overfitting.   
+2. Practical Day-to-Day Utility & Editability (Maker, Engineer & Steam Deck)  
+• Model-vs-Baseline Telemetry Diffs: Side-by-side cards comparing a neural proposer against a dead-simple heuristic on the exact same step budget—showing net gain, pairChecks saved, and wall-clock overhead separately.  
+• Surgical Weight & Layer "What-If" Scrubbing: Freeze, mask, quantize, or scale individual heads/layers and immediately re-run a fixed validation suite to see which parameters actually carry the solving power.  
+• Failure-First Dataset Export: One-click export of rejected proposals (overlaps, out-of-bounds, stall states) alongside winners—because supervised/contrastive solvers usually starve on near-misses.  
+• Checkpoint & Manifest Pinning: Store model weights as content-addressed artifacts with training-regime metadata (optimizer, seed, container family, quantization mode) so you never confuse two "v2" checkpoints.  
+• Steam Deck / Low-RAM Inference Profiles: Keep training off the Deck, while letting the Deck run compact quantized/distilled policies for interactive sketching, live nudges, and offline verification.   
+3. Bugs, Edge Cases & Security Blind Spots (Before v1.0.0)  
+• Reward Hacking via Solver Bugs: A strong model will find any loophole in tolerance, boundary rounding, or PAIR_BUDGET early-exits—treat surprising model "wins" as automatic verifier audit triggers.  
+• Train/Eval Leakage Across Seeds & Transforms: Isometries (rotations, reflections, scale shifts, index permutations) can leak memorization; enforce canonicalized or randomized transform suites before calling a model "strong."  
+• Silent Precision Mismatches: Mixed f16/bf16/f32 bridge outputs silently drifting past collision tolerances—require explicit dtype tags and host-side f64 re-verification.   
+• Poisoned / Oversized Weight Blobs: Malicious or corrupted tensor packs causing OOMs, NaN propagation, or parser hangs—enforce strict header caps, finite-value checks, and sandboxed bridge framing.   
+• Stale Cache Masquerading as Model Progress: Cache keys that omit model hash, quantization mode, or kernel version can make an un-retrained checkpoint look like a breakthrough.   
+4. Classroom & Learning Hooks (Offline, No Bloated LMS)  
+• "Beat the Heuristic" Benchmarks: Students inspect a clean greedy/formula baseline, then test whether a learned proposer actually beats it under identical step budgets.  
+• Overfitting Safari: Intentional tasks where a model crushes the training shapes and face-plants on rotated or higher-N holdouts—teaching generalization viscerally.  
+• Distillation Labs: Compare a raw learned policy, a pruned/quantized version, and a symbolic/fdip-expr@1 approximation on accuracy vs. determinism.   
+• Verifier Red-Teaming: Let students try to trick verifyBlueprint using adversarial model outputs—turning bugs into concrete lessons on invariants.   
+5. Community & Ecosystem Ideas (Share, Remix, Verify)  
+• Model-Card + Witness Bundles: Share a compact bundle containing the recipe, benchmark suite, verifier receipt, and honest failure cases—not just a cherry-picked screenshot.  
+• Reproducible "Claim" Threads: Separate unverified model claims from locally re-checked runs with automatic status chips so non-coders can tell what held up.   
+• Challenge Packs for External Trainers: Publish hard N-D/maker problem suites that PyTorch/JAX/Rust researchers can attack offline and submit back as Blueprints + receipts.  
+• Hall of Surprises (Not Just High Scores): Highlight models that found weird valid strategies (e.g., unusual ordering or low-check escapes) even if their raw score wasn't #1.  
+
+---
+
+**Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
+
+**Credit:** this text carries no author line; Section 18 calls it the "Grok twists" and "fusing Grok + strong solver research", so it is credited to Grok (xAI) on that basis. The maintainer can correct this. As before, the ✦ in Section 18's first line is the source's own; in this repository ✦ otherwise marks Claude's ideas.
+
+## 18. Merged synthesis: strong solvers + rescued Grok twists (2026-12-20, unscheduled)
+
+✦ Merged brainstorm building on Sections 16–17 (Tier G) and the un-watered-down solving-model directions, without changing ROADMAP.md or touching the v1.0.0 release gate. Core rule: two lanes, one judge—external/bridge models stay full-strength (continuous weights, RL, evolutionary search, multi-scale priors), while every claimed result still carries provenance, step budgets, and f64/fixed-point re-checks.  
+### 18.1 Upgraded capabilities (fusing Grok + strong solver research)
+
+• Formula Genealogy + Divergence-N Probes [M/L]: Track explicit remix/mutation edges (never numeric-similarity guesses) and record the first N where efficiency diverged, paired with cross-dimension transfer curves (2D → 4D → 8D → 16D) to separate real geometric priors from seed overfitting.  
+• Queryable Constraint Heatmap as a Proposal Prior [M]: Render a coarse, memory-capped scalar field of proximity-to-violation that neural/heuristic movers can query as a prior while the f64 kernel remains the final arbiter of overlaps and clearances.  
+• "Propose Heavy, Settle Exact" Hybrid Loops [L]: Let bridge-hosted or local models propose batches of placements, deltas, or move orders, then pass them through PlayCED's settler/verifier with explicit survival and repair telemetry.  
+• Portfolio / Mixture-of-Solvers Routing [L]: Route step budgets across formulas, local search, GNN/MLP proposers, and bridge heuristics using live feature sketches, logging every handoff in the event log.  
+• Causal Event-Log Slicing + Failure-First Exports [M]: Pre-compute forward/backward slices of units and constraints affected by event t (never recomputing on every scrub frame), and export rejected/near-miss proposals alongside winners for training stronger solvers.  
+• Bridge "What-If Ensemble" Summaries [M]: Return compact, hashable outcome distributions (η, first-failure step, jam zones) from fdip-bridge@1 Role-S without shipping full unit lists or trusting unverified summaries locally.  
+• Curriculum & Adversarial Self-Play Synthesizers [L]: Escalate training distributions from easy containers to sawtooth cliffs and N-D cutouts, pairing Proposers against Saboteurs that export winning attacks as regression Blueprints.  
+• Words-First "Postcard" + Witness Bundles [S/M]: Share a 3-line human note plus recipe hash and local lookup (zero executable payload), linked to provenance cards and honest failure notes.  
+### 18.2 Consolidated into existing backlog (no separate bullets needed)
+
+• Already covered by Sections 16–17 / roadmap hooks: Plain-English Recipe Diff, Pin Seed, Maker Pack (SVG/DXF/CSV/HTML replay), Receipt Chain, Remix Lineage Browser, Lab Shelf, spatialized audio, -0/subnormal/NaN canonicalization, hot-reload stage leak guards, bridge frame/type checks, locale-invariant hashing, and ?engine=v1 badges.  
+### 18.3 Non-dumbed-down spikes (after 1.0 unless promoted)
+
+1. Constraint-Field Prior + f64 Settler Spike: Coarse queryable field + mock neural proposer → host f64 re-check + resultHash diff.  
+2. Causal Slice + Rejection-Dataset Export: Event-log slice + rejected-candidate dump for external solver training.  
+3. Divergence-N Genealogy + Postcard Verify: Hash-only lineage graph + offline receipt check (preserving AGPL-3.0 source-offer links on any networked deployment).  
