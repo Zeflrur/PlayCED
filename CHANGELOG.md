@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.5 - 2026-12-21 - Fix
+
+### Fixed (Row 5)
+- Corrected Fit-mode monotonicity detection from 0.6.1.4: ordinary bisection rechecks no longer trigger a false violation, and genuinely smaller feasible pockets are checked with a bounded downward scan.
+
 ## 0.6.1.4 - 2026-12-20 - Fix
 
 ### Fixed (Row 5)

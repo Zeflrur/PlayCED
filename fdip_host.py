@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.1.4"
+VERSION = "0.6.1.5"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1268,7 +1268,8 @@ function runFitSweep() {
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
     document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
-    document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length;
+    document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length +
+      (res.winner && res.winner.monotone === "violated" ? " | Fit was not monotone: extra sizes checked" : "");
     finishSweep("Fit Complete! Smallest container R = " + c.params.R.toFixed(2));
   }).catch(e => { if (fitHandle === handle) stop("Fit failed: " + e.message); });
 }

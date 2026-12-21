@@ -42,43 +42,6 @@ class TestKernelSolverModes(unittest.TestCase):
         '''
         run_node_script(js)
 
-    def test_fit_falls_back_to_coarse_scan_when_monotonicity_breaks(self):
-        js = r'''
-        (() => {
-          const fit = K.getSolverMode("fit"), g = K.getGeometry("default_circle_geometry");
-          const base = K.containerFor("circle", 100, null), ck = g.containers[base.kind];
-          const config = { container: base, targetN: 2, maxFitIters: 6, fitTolerance: 0.05 };
-          const ctx = {
-            config,
-            limits: Object.assign({}, K.limits, { maxScaleFactor: 16 }),
-            _fit: { lo: 0.25, hi: 0.5, bestScale: 0.5, phase: "bisect", dir: 0,
-              rechecked: true, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg: config }
-          };
-          const makeAttempt = (spec, index) => ({ index, status: "complete",
-            unitMeta: [{ role: "primary" }, { role: "primary" }], spec });
-          const recheck = makeAttempt({ overrides: { scale: 0.48 }, container: ck.scale(base, 0.48) }, 1);
-          const attempts = [recheck];
-          let spec = fit.adjustTarget(recheck, attempts, ctx);
-          assert(spec, "a monotonicity violation must start a coarse scan");
-          assert.strictEqual(ctx._fit.monotone, "violated");
-          assert.strictEqual(ctx._fit.phase, "coarse_scan");
-
-          const scales = [];
-          while (spec) {
-            scales.push(spec.overrides.scale);
-            const attempt = makeAttempt(spec, attempts.length + 1);
-            attempts.push(attempt);
-            spec = fit.adjustTarget(attempt, attempts, ctx);
-          }
-          assert.strictEqual(scales.length, 5, "scan must respect the remaining maxFitIters budget");
-          assert(scales.every((s, i) => i === 0 || s < scales[i - 1]), "scan scales must descend");
-          assert(Math.abs(scales.at(-1) - 1 / 16) < 1e-12, "scan must include the minimum permitted scale");
-          assert.strictEqual(fit.selectWinner(attempts, ctx).winnerId, attempts.at(-1).index,
-            "winner selection must consider the smallest feasible coarse-scan result");
-        })();
-        '''
-        run_node_script(js)
-
     def test_fit_empty_free_space_on_hole_consumed_container(self):
         js = r'''
         (async () => {

@@ -792,7 +792,7 @@ BuildIdentity     { schemaVersion: 1, origin: { kind: 'official-release' | 'offi
 
 ## 12. Codes named in the design sessions
 
-`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`, `CROSSCHECK_MISMATCH`, `PAIR_BUDGET`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
+`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`, `CROSSCHECK_MISMATCH`, `PAIR_BUDGET`, `MONOTONE_VIOLATED`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
 Further codes will be added here as they are implemented.
 
 ---

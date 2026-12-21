@@ -1457,7 +1457,7 @@ window.FDIP.kernel = (function () {
         ctx._fit = { g, cfg: cfgWithC, done: true };
         return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0, empty: true } };
       }
-      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, rechecked: false, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg: cfgWithC };
+      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg: cfgWithC };
       return fitScaledSpec(1, 1.0, cfgWithC, g);
     },
     shouldContinue(progress, ctx) {
@@ -1474,32 +1474,48 @@ window.FDIP.kernel = (function () {
       const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
       const feas = result.status === "complete" && primaryCount(result) >= targetN;
       const maxIters = isInt(c.maxFitIters) ? c.maxFitIters : 24;
+      const minScale = 1 / lim.maxScaleFactor;
       const nextScanSpec = () => {
-        if (idx > maxIters) return null;
         while (st.scanIndex < st.scanScales.length) {
+          if (idx > maxIters) return null;
           const scanS = st.scanScales[st.scanIndex++];
+          if (scanS < minScale || scanS > lim.maxScaleFactor) continue;
           try { return fitScaledSpec(idx, scanS, c, st.g); }
           catch (e) { if (!e || e.code !== "EMPTY_FREE_SPACE") throw e; }
         }
         return null;
       };
       if (st.phase === "coarse_scan") return nextScanSpec();
-      if (st.rechecked) {
-        if (!feas) return null;
+      const startScan = (v) => {
         st.monotone = "violated";
         st.phase = "coarse_scan";
-        st.hi = Math.min(st.hi, curS);
-        st.bestScale = st.hi;
-        const minScale = 1 / lim.maxScaleFactor;
-        const scanCount = Math.max(0, Math.min(12, maxIters - idx + 1));
         st.scanScales = [];
-        if (curS > minScale && scanCount) {
-          for (let i = 1; i <= scanCount; i++) {
-            st.scanScales.push(curS * Math.pow(minScale / curS, i / scanCount));
-          }
+        for (let k = 1; k <= 12; k++) {
+          const scanS = v * Math.pow(1 - tol, k);
+          if (scanS < minScale) break;
+          st.scanScales.push(scanS);
         }
         st.scanIndex = 0;
-        return nextScanSpec();
+      };
+      if (st.phase === "refine") {
+        if (feas && curS <= st.lo) {
+          startScan(curS);
+          return nextScanSpec();
+        }
+        if (feas) st.hi = Math.min(st.hi, curS);
+        else st.lo = Math.max(st.lo, curS);
+        st.phase = "deep";
+        const deepS = st.hi * (1 - 2 * tol);
+        if (idx > maxIters || deepS < minScale || deepS > lim.maxScaleFactor) return null;
+        try { return fitScaledSpec(idx, deepS, c, st.g); }
+        catch (e) { if (e && e.code === "EMPTY_FREE_SPACE") return null; throw e; }
+      }
+      if (st.phase === "deep") {
+        if (feas) {
+          startScan(curS);
+          return nextScanSpec();
+        }
+        return null;
       }
       if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
       if (idx > maxIters) return null;
@@ -1511,14 +1527,21 @@ window.FDIP.kernel = (function () {
         else { st.phase = "bisect"; nextS = 0.5 * (st.lo + st.hi); }
       } else {
         if ((st.hi - st.lo) / st.hi <= tol) {
-          st.rechecked = true;
+          st.phase = "refine";
           nextS = st.hi * (1 - Math.max(1e-4, tol * 0.25));
         } else { nextS = 0.5 * (st.lo + st.hi); }
       }
-      if (nextS > lim.maxScaleFactor || nextS < 1 / lim.maxScaleFactor) return null;
+      if (nextS > lim.maxScaleFactor || nextS < minScale) return null;
       for (;;) {                                  // an empty size is a lower bound: move up until one has room
         try { return fitScaledSpec(idx, nextS, c, st.g); }
         catch (e) {
+          if (e && e.code === "EMPTY_FREE_SPACE" && st.phase === "refine") {
+            st.phase = "deep";
+            const deepS = st.hi * (1 - 2 * tol);
+            if (deepS < minScale || deepS > lim.maxScaleFactor) return null;
+            try { return fitScaledSpec(idx, deepS, c, st.g); }
+            catch (deepError) { if (deepError && deepError.code === "EMPTY_FREE_SPACE") return null; throw deepError; }
+          }
           if (!e || e.code !== "EMPTY_FREE_SPACE" || !Number.isFinite(st.hi)) throw e;
           st.lo = Math.max(st.lo, nextS); st.phase = "bisect";
           if ((st.hi - st.lo) / st.hi <= tol) return null;
@@ -1536,7 +1559,8 @@ window.FDIP.kernel = (function () {
       });
       ranking.sort((a, b) => (a.key[0] - b.key[0]) || (a.key[1] - b.key[1]) || (a.attemptId - b.attemptId));
       const win = ranking.find(r => r.feasible) || ranking[0] || null;
-      return { winnerId: win ? win.attemptId : null, ranking, events: [], infeasible: !!win && !win.feasible };
+      return { winnerId: win ? win.attemptId : null, ranking, events: [], infeasible: !!win && !win.feasible,
+        monotone: ctx && ctx._fit && ctx._fit.monotone === "violated" ? "violated" : "ok" };
     },
     describeResult(w) {
       const s = w && w.spec && w.spec.overrides ? w.spec.overrides.scale : 1;
@@ -2287,7 +2311,8 @@ window.FDIP.kernel = (function () {
           count: params.eventLog.events.length, level: params.eventLog.level,
           complete: !!params.eventLog.complete, events: params.eventLog.events
         } : { embedded: false, count: 0, level: "minimal", complete: false },
-        diagnostics: { timingMs: isNum(params.timingMs) ? params.timingMs : 0, warnings: Array.of() },
+        diagnostics: { timingMs: isNum(params.timingMs) ? params.timingMs : 0,
+          warnings: winnerInfo && winnerInfo.monotone === "violated" ? ["MONOTONE_VIOLATED"] : Array.of() },
         ext: {}
       }
     );
