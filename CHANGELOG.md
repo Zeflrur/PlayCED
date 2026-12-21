@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.1 - 2026-12-20 - Fix
+
+### Fixed (Row 5)
+- A non-strict Adjust(step) handler error now aborts and rolls back the whole step instead of allowing the candidate and earlier adjustment patches to commit. Added a regression test for kernel contract 5.9.
+
 ## 0.6.1.0 - 2026-12-20 - Tools: Card Table stage 2
 
 ### Developer tools

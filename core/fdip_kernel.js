@@ -1150,6 +1150,11 @@ window.FDIP.kernel = (function () {
         for (const e of snap.adjust) {
           if (e.scope !== "step") continue;
           const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
+          if (r.error) {
+            ov.rollback();
+            emitEv("step.skip", stepN, { n: stepN, code: "HANDLER_ERROR", stage: e.id });
+            return endStep("error", "HANDLER_ERROR");
+          }
           if (r.value) {
             const res = ov.apply(r.value, e.id);
             if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); emitEv("step.skip", stepN, { n: stepN, code: "PATCH_REJECTED" }); return endStep("error", "PATCH_REJECTED"); }
