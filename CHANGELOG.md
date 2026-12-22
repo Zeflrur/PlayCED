@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.8 - 2026-12-22 - Docs
+
+### Docs
+- Recorded the pure representation principle (Act cards, declared tiers, scope limited to PlayCED's own development) in HANDOFF_PASSOFF.md and ROADMAP.md. No code or contract changes.
+
 ## 0.6.1.7 - 2026-12-22 - Docs
 
 ### Docs

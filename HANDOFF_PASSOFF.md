@@ -15,7 +15,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.1.7. Release numbers follow the rule in CONTRIBUTING.md.
+- Version 0.6.1.8. Release numbers follow the rule in CONTRIBUTING.md.
 - Row 5 is under way: KI-6 and KI-7 are fixed.
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -43,6 +43,7 @@ Additive, versioned API; plugins return patches and never mutate live state; bum
 - Zero-dependency runtime (dev tools may use playwright/pillow); no telemetry; the community hub lists only verified, hash-pinned plugins and opens only after Phase K4.
 - Hashes are byte-exact per engine build only; cross-engine trust comes from recompute within epsilon.
 - Untrusted code never falls back to in-page execution (fail closed).
+- **Pure representation principle (2026-12-21):** every act PlayCED itself performs is a short program of pure steps described by an *Act card* (inputs and outputs with units of measure, rule, guarantees, tiers costed in operations, canary cases, failure codes, checked references). Tiers are declared and recorded, never picked from machine speed. It binds our own development, not community plugins, which are verified rather than trusted. Full text: ROADMAP.md, Tier K, "Pure representation principle".
 - Remote executors need per-use consent and are never part of any telemetry. Bridge endpoints come only from the user's local `bridge.json`, never from the hub.
 - **Name forms:** the short form (logo, badge) is `PlayCED`; wherever PlayCED is not just the logo or short form, use the full slogan **PlayCED - An FDIP Engine**.
 - **License:** AGPL-3.0-or-later (README and file headers). If you intended AGPL-3.0-only, say so and the headers, README and `SECURITY.md` wording change together.

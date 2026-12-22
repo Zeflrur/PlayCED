@@ -151,6 +151,14 @@ Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 10. Native, remote and quantum back ends are untrusted: the host revalidates every returned result in f64 and recomputes every number it can.
 11. Imported documents (blocks, lessons, posts, bundles) are data: schema-validated, size-capped, hash-checked and never auto-executed.
 
+**Pure representation principle** *(note, 2026-12-21; extends principle 4 from kernel stages to every act)*
+Every act PlayCED performs is defined by a pure representation: a plain-data description of what is done, with its units, guarantees and approximations, kept apart from the code that computes it. An act is written as a short program of pure steps (explicit inputs and outputs, no hidden state, no clock, no unseeded randomness). Its cost can then be counted per step as a function of the data, and a wrong or skewed result shows at the first step that differs, as the event-log fold does.
+1. **Scope.** The principle binds how PlayCED itself is developed. It cannot be imposed on community plugins, which are handled by verification (sandbox validation, host recompute, canary cases, the provenance card of IDEAS 14.1) and never by trust in their purity.
+2. **Act card.** Each act has one: name and purpose; inputs and outputs with units of measure; the rule in plain text; its steps; guarantees (a bound, a conserved quantity, a determinism class of exact, seeded or analogue); assumptions and validity range; tiers ("degrees") from cheapest to fullest, with cost in operations and never in seconds; canary cases; failure codes; checked references (nothing from memory, as in 3.13). One screen at most, and only the fields that apply.
+3. **Tiers.** The default is the cheapest tier that answers the question asked. The tier is declared and recorded, never chosen from machine speed. A cheaper tier is a labelled approximation with an error bound where one exists, and a device that cannot finish a tier says so with an operation estimate.
+4. **Where first.** New work (the shielding model, the event log and its cap, Blueprint export and import, the QUBO adapter); existing acts get a card when next touched, with no rewrite.
+5. **Limits.** Pure means no hidden state. It does not mean bit-identical across engine builds (principle 7) and it does not mean true: canary cases and references keep a model honest.
+
 ### Phases K1 and K2 (done: v0.4.0 and v0.4.5)
 The N-dimensional microkernel, then the Blueprint, effective-fit analyzer, event log and QUBO terms. Full tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md); the contracts are in `docs/KERNEL_CONTRACTS.md`.
 
