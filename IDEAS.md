@@ -8,6 +8,17 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 
 **Promoted 2026-12-17:** the approved ideas in Sections 11, 12 and 14 are scheduled in [ROADMAP.md](ROADMAP.md) (U.21 to U.26, 3.18 to 3.22, K5.7, K5.8, K10.5, and notes on K6.2 to K6.4). This file keeps the detailed reasoning. Section 13 is a workflow note, not a roadmap item. Section 16 (Gemini) was approved on 2026-12-19 and added to the roadmap as Tier G; Section 17 is Claude's brainstorm building on it (approved 2026-12-20, with notes in 17.9). Section 18 (a merged synthesis from Gemini and the strong-solver brainstorm, 2026-12-20) was approved the same day and is in Tier G. Credits: 16 Gemini, 17 Claude, 17.9 Grok (xAI).
 
+**Principle check before promotion (added 2026-12-22).** An idea moves from this file to [ROADMAP.md](ROADMAP.md) only when the maintainer approves it *and* it passes the checks below, recorded in its roadmap entry. Run checks 1 to 5 at **every fidelity tier** of the idea (cheapest to fullest), and checks 6 to 8 against the **roadmap Tier** it would join. The principle itself is in ROADMAP.md, "Pure representation principle".
+
+1. **Pure steps.** Written as explicit inputs, pure steps and outputs: no hidden state, clock or unseeded randomness.
+2. **Act card fillable.** Units of measure, guarantees, validity range, canary cases and failure codes can all be stated.
+3. **Tier honesty.** Each tier is declared and recorded, costed in operations, and never chosen from machine speed. A cheaper tier is a labelled approximation with an error bound or a one-sided guarantee, and anything that decides pass or fail uses a tier that has one.
+4. **Efficient logic path.** The logic is defined the cheapest sound way. If the proposed method is not, keep the understanding and change the method.
+5. **Honest limits.** It claims no more than its canary cases and checked references support.
+6. **No forward dependency.** It passes its own tests without anything from a later Tier or an unbuilt feature; otherwise split it or move it later.
+7. **No frozen contract broken.** It names the contract clauses it touches; changing a frozen one needs a written maintainer decision.
+8. **Costed.** It states its size and the operation-count budget of its cheapest and fullest tiers.
+
 ---
 
 ## 1. Forces, tolerance and clumping (design note)

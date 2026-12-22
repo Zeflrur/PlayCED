@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.9 - 2026-12-22 - Docs
+
+### Docs
+- IDEAS.md header: a principle check for promoting ideas, run at every fidelity tier and against the roadmap Tier. No code or contract changes.
+
 ## 0.6.1.8 - 2026-12-22 - Docs
 
 ### Docs
