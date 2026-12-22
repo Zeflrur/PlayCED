@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.6 - 2026-12-22 - Docs
+
+### Docs
+- Roadmap item A.2 no longer lists the Fit coarse scan (6.3), the Adjust-handler rollback (5.9) or `MEASURE_OVERFLOW`, which have shipped. A.2 stays open for the remaining contract gaps.
+
 ## 0.6.1.5 - 2026-12-21 - Fix
 
 ### Fixed (Row 5)
