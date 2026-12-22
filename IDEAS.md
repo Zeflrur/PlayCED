@@ -853,3 +853,116 @@ Here is an un-sanitized expansion you can drop into IDEAS.md across all five are
 1. Constraint-Field Prior + f64 Settler Spike: Coarse queryable field + mock neural proposer → host f64 re-check + resultHash diff.  
 2. Causal Slice + Rejection-Dataset Export: Event-log slice + rejected-candidate dump for external solver training.  
 3. Divergence-N Genealogy + Postcard Verify: Hash-only lineage graph + offline receipt check (preserving AGPL-3.0 source-offer links on any networked deployment).  
+
+---
+
+## 19. Shielding, line of sight and wave analogues (2026-12-21, unscheduled)
+
+✦ Brainstormed 2026-12-21 by Claude (Anthropic) from the maintainer's synopsis of cosmic-ray shielding and four draft task cards. Nothing here is committed work and `ROADMAP.md` is unchanged. If the maintainer promotes anything, K10.5 is the natural home and the release-gate triage decides the timing. Everything stays offline and inside the 14.1 guardrails: a provenance card and the fixed label *analysis model, not engineering certification*.
+
+### 19.1 One thing, once: where this fits
+
+- **A seventh domain for IDEAS 14 and K10.5, not a new subsystem.** "Solar and optical shading" already means shadows and visibility; shielding and line of sight is the same geometry with a different source. Same staging as 14.6: a built-in analytic tier in plain JavaScript first (pure maths, canary cases, provenance card), then a reference endpoint in standard-library Python through `fdip-bridge@1`.
+- **Reused, not rebuilt:** the provenance card (14.1), field overlays binned to at most 16 levels (14.3), the 20,000-primitive Scene cap, the formula race (12.2), `verifyBlueprint` and the reproducible bundle (K10.3).
+- **Two different questions share one geometry and must not be mixed.** (A) *A particle track crosses the shield*: a straight line through the layout, scored by what it hits or how much material it crosses. (B) *A burst inside the chip radiates outward*: rays or waves from a point or a line. Task cards 1 and 3 are B, card 4 is B with a line source, and the shadowgram in 19.4 answers A and the straight-track part of B exactly.
+
+### 19.2 What the physics notes get right, and what to call a hypothesis
+
+The references were looked up on 2026-12-21 (the 3.13 rule), not written from memory; they are listed at the end of this section.
+
+- **Well supported.** A particle that deposits energy in the substrate makes a burst of phonons, and those phonons break Cooper pairs far from the impact and poison many qubits at once (Wilen 2021: correlated over millimetres; McEwen 2021: high-energy phonons throughout the device; Martinis 2021: a re-design can channel the phonon energy away from the qubits). A muon-coincidence experiment now shows it directly (Li 2024).
+- **What the literature actually does about it.** Underground sites and heavy lead and copper shields for gamma rays; smaller qubit islands; better acoustic anchoring of the chip (all Wilen); thick normal-metal reservoirs on the *back* of the chip, which cut the flux of pair-breaking phonons by more than a factor of 20 (Iaia 2022); gap engineering and phonon-downconverting films (listed in Yelton 2025). These work on energy and the chip's third dimension, not on a plan-view layout.
+- **A caution inside the same papers.** Muons can scatter in surrounding material and make secondary rays (McEwen), so "more material" is not automatically better. A score that rewards only blocked area would reward the wrong thing.
+- **Hypothesis, not established (no source found in this search):** a 2D lattice of curved baffles that scatters and *cancels* shock waves by destructive interference. Three reasons to be careful, each a number PlayCED can show:
+  1. *Through-thickness.* Phonons travel in three dimensions through a chip a fraction of a millimetre thick and bounce between its top and bottom faces (Iaia: boundary-limited diffusion). A plan-view lattice sees only the in-plane part.
+  2. *Wavelength.* Aluminium's gap is about 0.18 meV (textbook value), so pair-breaking phonons start near 85 GHz, a wavelength of roughly 70 to 100 nm in silicon (my estimate from usual sound speeds; check it before using it). Etched baffles of micrometres are far larger, so the geometric regime applies, and interference band gaps, which want a period of about half a wavelength, are not what such baffles would give.
+  3. *Mirror or scatterer.* A "reflect like a mirror" ray is only right for smooth walls. Ziman's specularity p = exp(-16 pi^2 eta^2 / lambda^2) at normal incidence gives p = 0.94 for 2 nm roughness at 100 nm wavelength and p = 0.002 for 20 nm (my arithmetic); glancing incidence is more specular, and measured values can differ from Ziman's formula (Jiang 2018). Roughness and specularity must be visible knobs, never hidden constants.
+- **Out of PlayCED's remit:** micro black holes and external-field shielding. PlayCED computes geometry (exposure, chord lengths, bounce statistics under a stated model). It cannot say a shield works. Permanent label: *toy geometric model, not a shielding prediction*.
+
+### 19.3 The four task cards, reviewed
+
+| Card | Keep | Change | Where it lives |
+|---|---|---|---|
+| 1. Ray-cast evaluator | The metrics (leak percentage, mean bounces, surviving energy) and reading a verified record | Plugins here are JavaScript, and Python is a bridge endpoint (K6.2), so not a "Python plugin". Build the exact first-order tier in JavaScript (angular shadows, 19.4) and put seeded multi-bounce Monte Carlo in a standard-library Python reference endpoint. Every parameter is explicit with units: per-bounce absorption, specularity p, bounce cap, seed. No "surviving energy" without them | Built-in analytic tier, then a K6.2-style endpoint, with a provenance card |
+| 2. Curved baffles | Crescent and arc shapes with exact reflection | A crescent is an outer disc minus an inner disc, so ray hits are closed-form. Start as an *analysis-only obstacle list* in the config, not as a packable unit: packing non-convex units is a different and much larger problem (Row 11: U.7, U.21 to U.26). Validate r_inner < r_outer and the inner disc's offset | Analysis obstacles now; unit shapes with Row 11 |
+| 3. Wavefront heat map | Quiet zones and hot spots drawn on the replay | Call it a *ripple-tank analogue*: a scalar wave on a fixed grid is not elastic phonons (no mode conversion). A picture cannot prove interference, so add a coherent-versus-incoherent toggle: quiet zones that survive randomised phases are shadow, those that vanish are interference. Contours in 16 levels, never cells; absorbing edge, stability limit and canaries (19.5) | Last, optional, after the spike in 19.6 |
+| 4. Horizontal versus vertical stress test | Batch run, ranking formulas, grazing tracks | Do not test two directions. A scratch run (below) found 0.09 percent transmission horizontally and 4.90 percent at 42.25 degrees, a 55-fold spread. Sweep every angle exactly, rank by the *worst* angle, report the widest open corridor. Rides `BatchExecutor` and stays deterministic | Batch mode of the analytic tier |
+
+**Scratch measurement (not a test; 2026-12-21; the 0.6.1.5 kernel).** A Fill layout of 184 discs of radius 6 in a disc of radius 100. From 40 free points, the median open fraction of directions was 0 percent and the largest 52.8 percent. 360 rays differed from the exact angular-shadow union by at most 0.10 percentage points, so for a plain leak fraction sampling is fine; exactness buys leak *intervals*, no resolution setting, and speed. For parallel tracks, 720 directions took 57 ms: mean transmission 2.00 percent, no direction fully blocked, and at the leakiest direction the widest open corridor was 6.76 against a unit radius of 6.
+
+### 19.4 Ideas by area
+
+**Cool and rarely seen**
+
+- ✦ **Shadowgram.** Angle on one axis, offset across the layout on the other, colour for covered or open: the layout's CT-style sinogram. Exact and deterministic (project every disc onto the track's normal and merge the intervals). One picture answers "which directions leak?" for muons, gamma beams and grazing tracks alike. [M]
+- ✦ **Openness map.** For every free point, the exact fraction of directions with an unobstructed line to the edge (the union of angular shadows, half-angle asin(r/d) per disc). Binned to 16 contour levels it shows where an impact would radiate unhindered. [M] Trap: first-order only, no bounces, and the legend says so.
+- ✦ **Finite-horizon check.** The longest free straight run and the widest open corridor, with its direction. "Finite horizon" is the Lorentz-gas name for "no endless straight corridor", which is what the notes call no straight line-of-sight gaps. Canary: a square lattice with gaps has open corridors along both axes. [S]
+- ✦ **Slab view.** Because the kernel is N-D, a slab (the disc layout times a thickness) lets the through-thickness path be counted, the part a plan-view lattice cannot see (19.2). Waits for 3D placement (K5.3); until then, analyse z-slices. [L]
+- ✦ **Material along a track.** A disc's chord at offset s is 2 sqrt(r^2 - s^2); summing along a track gives the material path, and with a user-supplied attenuation coefficient (units required, none bundled without a citation, 14.5) the beam exposure exp(-mu L). [M] Trap: secondary rays (19.2); show the path length, never "safe".
+- ✦ **Specularity slider** from mirror to scatterer, with the Ziman estimate shown beside it when the user types a roughness and a wavelength. [S]
+- ✦ **Worst-angle race.** The "Race my design" photo finish (12.2), ranked by worst-angle transmission instead of packing density. The interesting question is whether the two rankings disagree. [S]
+
+**Practical day-to-day utility**
+
+- ✦ **Sight-line checks for makers.** Privacy screens, vent louvres and stray-light baffles all ask "can I see through this from that angle?". One analysis serves them, beside the open-area ratio of U.25. [S]
+- ✦ **Drag the source.** Tap or drag the impact point; the analytic preview is instant, with the three tiers of 14.5. [S]
+- ✦ **Compare two layouts.** A difference image and one line such as "worst angle moved from 42 to 17 degrees"; the companion of Blueprint diff. [S]
+- ✦ **Export with a receipt.** Shadowgram as SVG or CSV, with the seed, engine build and Blueprint hash. [S]
+- **Deck ergonomics.** Budget by count, not seconds (14.5): the scratch run did 720 angles over 184 discs in 57 ms, so cap angles times units.
+
+**Bugs, edge cases and security blind spots**
+
+- **Tangent and grazing.** Discs in tangent mode leave zero-width corridors, and a ray that only touches a disc is a hit or a miss by convention. Pick one rule (closed discs), use it everywhere, and test at tolerance 0 and slightly either side.
+- **Angle maths.** asin(r/d) needs d >= r (a source inside a unit is an error, not a clamp), angle intervals wrap at 2 pi and must be split, and atan2 has a branch cut. Canaries: one disc's shadow is exactly asin(r/d) wide each side; two touching discs merge.
+- **Chaotic bounces.** Bounces off circles amplify tiny differences (a dispersing billiard), so one path will not reproduce across engines, and hashes are byte-exact only within one build. Report statistics from a seeded stream with error bars, never single paths, and recompute within epsilon instead of comparing hashes.
+- **Trapped rays.** A ray can bounce forever in a concave pocket: a bounce cap and a "trapped" counter, not a hang.
+- **Crescent shapes.** An inner disc not inside the outer one, or r_inner >= r_outer, gives an empty or two-horned shape: validate and reject with a code, as the QUBO limits do.
+- **Wave-solver artefacts.** Reflecting grid edges fake interference, a time step above the 2D stability limit (c dt / dx <= 1 / sqrt 2) blows up, and grid anisotropy bends wavefronts. Canaries: a point source in empty space gives a circular front, and a double slit gives fringes spaced about lambda L / d. A solver that fails a canary may not draw.
+- **Overclaiming and badges.** "Verified" is a reserved badge family (L.3). Shared results say *recomputed* or *replicated*, never "Verified".
+- **Units.** Layout units mean nothing until the user gives a scale; a wavelength compared with a roughness in other units makes Ziman's formula nonsense. Require units on the card (14.5).
+- **Untrusted input.** An analysis that loads a record loads untrusted data: take only a verified Blueprint, with size and depth caps like the import rules in 8.4 (import itself is not built yet, so a first version reads only what the app just produced). A Python endpoint is native code: only through `bridge.json` with per-endpoint consent.
+- **The primitive cap.** A 200 by 200 heat map is 40,000 primitives, over the 20,000 Scene cap. Contours only.
+
+**Classroom and learning hooks**
+
+- ✦ **Find the leak.** Fixed baffles and one movable disc: close the leak. The score is the exact open fraction, and Blueprint verify is the grader (2.4). [S]
+- ✦ **Straight versus staggered.** The same discs, aligned rows against offset rows; turn the beam one degree and a corridor reopens in the aligned one. Angle matters. [S]
+- ✦ **Shadow or interference?** The coherent-versus-incoherent toggle of card 3 as a prediction game. [M]
+- ✦ **Double slit by receipt.** Students predict the fringe spacing lambda L / d, run the ripple tank, and check it within a stated tolerance; the receipt carries seed and grid. [M]
+- ✦ **Hear the leaks.** Map transmission against angle to pitch with the browser's built-in audio, offline; it also serves students who cannot read a colour plot. [S]
+- ✦ **Fewest discs.** "Keep the worst-angle leak under X percent with as few discs as you can": a verifiable assignment with many right answers, and the file is the assignment, so no LMS (K7.9 later). [S]
+
+**Community and ecosystem**
+
+- ✦ **Shielding preset.** Layout, parameters, provenance card and canary results, identified by hash, with "remixed from" (12.6). [S]
+- ✦ **Exposure receipt.** A small text record (angles, leak intervals, seed, build) that anyone with the app can recompute, so a forum post can carry a checkable claim. [S]
+- ✦ **Negative results welcome.** A claim card (`claim@1`, 17.2) such as "staggered beats aligned at every angle", with its witness layouts and falsification log; a failure is labelled "no counterexample found", never "proved". [S]
+- ✦ **Reading list on the card.** Each model lists the papers it rests on and the limit of each, starting with those below. [S]
+- ✦ **"What this cannot tell you"** panel on every preset, in plain language, for non-coders. [S]
+
+### 19.5 Traps that need a decision
+
+| Trap | Plan |
+|---|---|
+| Sounding like an engineering result | The fixed host label, units, a visible specularity and absorption, and no "safe" or "shield works" wording anywhere |
+| Two physical questions blurred (19.1) | Separate views and names: *track exposure* (A) and *burst spread* (B) |
+| A wave picture used as proof | Coherent-versus-incoherent toggle; canaries first; the card says "analogue" |
+| A big new subsystem | Stay inside K10.5 staging; stop after each spike if its canaries fail |
+
+### 19.6 Three small experiments to run first
+
+1. **Exact exposure kernel (S).** One pure-JavaScript file of about 60 lines: angular-shadow union and track projection. Canaries: a single disc, two touching discs, a square lattice with gaps. Pass: canaries agree to 1e-12, and 720 angles over a few hundred discs take well under 100 ms (the scratch run took 57 ms). It also settles card 1.
+2. **Worst-angle ranking of formulas (S to M).** Run it over stored Fill layouts from several `r(n)` formulas and compare the worst-angle ranking with the packing-density ranking. Whether they agree is a cheap, classroom-worthy finding either way, and it is card 4 done honestly.
+3. **Coherent-versus-incoherent ripple-tank spike (M).** A 2D scalar wave, about 200 by 200, with a sponge edge. It stops if any canary fails: stable step, circular front, double-slit fringe spacing within a few percent, edge reflection under about 1 percent. This is the only way to know whether card 3 can be honest.
+
+Suggested order: experiment 1, then 2, then card 2 with Row 11, then experiment 3.
+
+### 19.7 References (looked up 2026-12-21)
+
+- C. D. Wilen et al., "Correlated charge noise and relaxation errors in superconducting qubits", *Nature* (2021), arXiv:2012.06029.
+- M. McEwen et al., "Resolving catastrophic error bursts from cosmic rays in large arrays of superconducting qubits", arXiv:2104.05219.
+- J. M. Martinis, "Saving superconducting quantum processors from qubit decay and correlated errors generated by gamma and cosmic rays", arXiv:2012.06137.
+- V. Iaia et al., "Phonon downconversion to suppress correlated errors in superconducting qubits", *Nature Communications* 13, 6425 (2022), doi:10.1038/s41467-022-33997-0.
+- X.-G. Li et al., "Direct evidence for cosmic-ray-induced correlated errors in superconducting qubit array", arXiv:2402.04245.
+- E. Yelton et al., "Correlated quasiparticle poisoning from phonon-only events in superconducting qubits", arXiv:2503.09554.
+- J. M. Ziman, *Electrons and Phonons* (Clarendon Press, 1960); P. Jiang et al., "Interfacial phonon scattering and transmission loss in >1 um thick silicon-on-insulator thin films", *Phys. Rev. B* 97, 195308 (2018).

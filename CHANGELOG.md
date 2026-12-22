@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.1.7 - 2026-12-22 - Docs
+
+### Docs
+- IDEAS.md section 19: a brainstorm on shielding, line of sight and wave analogues, with a literature check and a review of four draft task cards. ROADMAP.md is unchanged.
+
 ## 0.6.1.6 - 2026-12-22 - Docs
 
 ### Docs
