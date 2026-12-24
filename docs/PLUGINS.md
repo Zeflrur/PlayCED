@@ -64,6 +64,10 @@ units can never touch.
 `FDIP.addNote(code, text)` records a technical detail in the Attempt Ledger. It appears on the main screen only in expert
 mode, which is off by default. Use it for anything most people can ignore. Keep the main screen for things that stop or change what the person is doing.
 
+## Opened runs
+`FDIP.getLeader()` may be a run from someone else's file. Treat its text as untrusted: put formulas on the page with `textContent`, and never
+evaluate them. `FDIP.saveRun()` opens the save dialog.
+
 ## Switching plugins off
 History & Health saves the list of switched-off plugins on the server (`.fdip_disabled.json`, or the file named by
 `FDIP_DISABLED_FILE`). A plugin can read or change it with `FDIP.getDisabledPlugins()` and

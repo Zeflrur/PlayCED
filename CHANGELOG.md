@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.6.5.0 - 2026-12-24 - Save and open runs
+
+### Added
+- **Save a run and open it again.** "Save run" writes the engine's Blueprint as a plain file, or as a zip above 5 MB (with a choice of the plain file at any size). Keep every attempt or only the winner's steps. "Open run" takes either, shows the run and replays its steps to check it. No size limit; it asks before opening more than 100 MB.
+- Opening never runs a formula from the file. "Rerun to check" does: it shows the formula, asks first, shows progress and can be stopped.
+- From code: `FDIP.blueprint.export`, `FDIP.blueprint.import`, `FDIP.saveRun`.
+
+### Changed
+- `verify` always answers and never throws, whatever a file holds. A missing plugin or a file without steps is now "could not be checked" (`ok: null`), not a mismatch.
+- The replay check also compares each attempt's efficiency. A false number on a losing attempt used to pass.
+- The check of a large run is several times faster: hashing makes no temporary objects, and overlaps use the neighbour grid.
+- The results window's own save is now "Keep layout" (this browser only). Its "Export JSON" gave way to the engine's file. Fixes KI-8.
+
+### Fixed
+- A very steep formula without a container could freeze the page for good, for example `exp(3 * n)`.
+- With an overlap or gap set, clumping gave gap fillers the full amount instead of their 15%, so an honest run failed its own check. Layouts that use both change; without an overlap or gap nothing changes.
+
+### Docs
+- New known issues KI-23 (Fill can name two winners) and KI-24 (clumping runs after the gap fill).
+
 ## 0.6.4.1 - 2026-12-24 - Size search and missing settings
 
 ### Fixed

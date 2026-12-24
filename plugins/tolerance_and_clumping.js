@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "tolerance_and_clumping",
-      version: "1.3.1",
+      version: "1.3.2",
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -272,7 +272,7 @@
           try {
           if (!view.candidate && view.count >= 2 && (state.clumpStrength > 0 || Math.abs(state.tolerance) >= 1e-6)) {
             const ids = view.recent(view.count).reverse();
-            const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r }; });
+            const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r, gen: (view.meta(id) || {}).gen || 0 }; });
             const sess = { units: sim };
             // Check the attempt's own container, which in Fit differs from the one on screen.
             const inside = view.container && view.contains && ((x, y, r) => view.contains({ id: -1, coords: [x, y], shape: "disk", params: { r } }));

@@ -5,8 +5,8 @@
   const MODULE = {
     meta: {
       name: "step3_series",
-      version: "1.0.2",
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal")
+      version: "1.0.3",
+      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "saveRun")
     },
 
     validate(api) {
@@ -78,7 +78,7 @@
         return { placedCount: placed.length, rEff: maxR, eta };
       }
 
-      function saveCurrentBlueprint(downloadJson) {
+      function keepLayout() {
         const w = api.getLeader();
         const cfg = api.getConfig();
         if (!w || !w.units || !w.units.length) return null;
@@ -102,14 +102,6 @@
         const list = getSaved();
         list.unshift(bp);
         localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 25)));
-
-        if (downloadJson) {
-          const blob = new Blob([JSON.stringify(bp, null, 2)], { type: "application/json" });
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(blob);
-          a.download = `fdip_blueprint_${bp.id}.json`;
-          a.click();
-        }
         return bp;
       }
 
@@ -183,21 +175,21 @@
           bar.style.cssText = "margin-top:12px;padding:10px 12px;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;";
           bar.innerHTML = `
             <span style="font-size:12px;color:#e2e8f0;">
-              <strong style="color:#38bdf8;">Next Step:</strong> Would you like to store this winning blueprint or run a comparative series test against other formulas?
+              <strong style="color:#38bdf8;">Next Step:</strong> Keep this layout in this browser, save the whole run to a file, or compare it with other formulas.
             </span>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="step3SaveLocalBtn" style="background:#0369a1;color:#fff;border:none;padding:6px 10px;font-size:11px;">Store Blueprint</button>
-              <button id="step3ExportJsonBtn" style="background:#15803d;color:#fff;border:none;padding:6px 10px;font-size:11px;">Export .JSON</button>
+              <button id="step3SaveLocalBtn" style="background:#0369a1;color:#fff;border:none;padding:6px 10px;font-size:11px;">Keep layout</button>
+              <button id="step3ExportJsonBtn" style="background:#15803d;color:#fff;border:none;padding:6px 10px;font-size:11px;">Save run to a file</button>
               <button id="step3RunSeriesBtn" style="background:#d97706;color:#fff;border:none;padding:6px 10px;font-size:11px;">Run Series Comparison</button>
             </div>
           `;
           grid.parentElement.appendChild(bar);
 
           document.getElementById("step3SaveLocalBtn").onclick = (ev) => {
-            const bp = saveCurrentBlueprint(false);
-            if (bp) ev.target.textContent = `Stored (${bp.id})!`;
+            const bp = keepLayout();
+            if (bp) ev.target.textContent = `Kept (${bp.id})`;
           };
-          document.getElementById("step3ExportJsonBtn").onclick = () => saveCurrentBlueprint(true);
+          document.getElementById("step3ExportJsonBtn").onclick = () => api.saveRun();
           document.getElementById("step3RunSeriesBtn").onclick = openSeriesBenchmarkModal;
         }
       });

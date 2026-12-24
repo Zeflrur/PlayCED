@@ -6,12 +6,6 @@ Every entry needs **Steps:** and either a picture or a **No picture:** reason.
 
 ## Bugs
 
-### KI-8 Two different things are called Blueprint
-The results window stores and exports its own file, separate from the engine's checked Blueprint.
-**Steps:** finish a sweep, open the results window, scroll to "Store Blueprint" and "Export JSON".
-
-![Store Blueprint and Export JSON buttons in the results window](docs/images/save-export.png)
-
 ### KI-15 One broken energy term cancels the whole energy settle
 A term that returns `NaN` should be switched off for the run (contract 7.2). Instead every move of that settle is rejected.
 **Steps:** from code, run energy settle with one good term and one whose gradient returns `NaN`. Nothing moves.
@@ -21,6 +15,18 @@ A term that returns `NaN` should be switched off for the run (contract 7.2). Ins
 The geometry's `codeHash` covers its name, version, dimension and shapes, not its code. `verify` gives no `PLUGIN_HASH_MISMATCH`.
 **Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.
 **No picture:** code only.
+
+### KI-23 In Fill mode the screen and the saved run can name different winners
+The screen picks the highest efficiency. The engine picks the most units and counts gap fillers, so a layout with fewer full-size units can win.
+**Steps:** Solve Mode "Fill", inner radius 20, 4 attempts, Start Sweep, Save run, then open the file. The leader changes from attempt 1 to 2.
+**No picture:** two numbers; the steps show it.
+
+### KI-24 Clumping runs after the gap fill
+The changelog and the plugin's `order` (70, against 90 for the fill) say clumping runs first. The built-in stack ignores `order`, so it runs last
+and gaps it opens stay empty. Correcting it changes every layout that uses both.
+**Steps:** run a sweep, then in the browser console run
+`FDIP.blueprint.get().eventLog.events.filter(e => e.type === "settle.patch").map(e => e.data.id)`.
+**No picture:** console output only.
 
 ## Limits
 

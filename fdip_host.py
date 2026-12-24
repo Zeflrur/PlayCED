@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.4.1"
+VERSION = "0.6.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -327,9 +327,11 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Gen-1 Interstitial Step-Down Fill</label></div>
   </div>
 
-  <div class="btn-grid">
+  <div class="btn-grid" style="grid-template-columns:1fr auto auto;">
     <button id="toggleRunBtn" class="primary">Start Sweep</button>
     <button id="openLogBtn">Attempt Ledger</button>
+    <button type="button" id="openRunBtn">Open run</button>
+    <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
   </div>
 </div>
 
@@ -352,7 +354,7 @@ HTML_APP = r"""<!DOCTYPE html>
 
   <div id="completionPrompt">
     <div>
-      <strong style="color:#86efac;">Sweep Complete!</strong>
+      <strong id="promptHeadline" style="color:#86efac;">Sweep Complete!</strong>
       <span id="promptSummaryText" style="font-size:12px; margin-left:8px;"></span>
     </div>
     <div id="promptActions" style="display:flex; gap:8px;">
@@ -362,6 +364,8 @@ HTML_APP = r"""<!DOCTYPE html>
 
   <div id="runBar" style="display:none; gap:12px; align-items:center; justify-content:flex-end; padding:8px 12px 0;">
       <span id="staleNote" style="color:#f59e0b; font-size:13px;"></span>
+      <button type="button" id="rerunCheckBtn" hidden>Rerun to check</button>
+      <button type="button" id="saveRunBtn">Save run</button>
       <button type="button" id="clearResultsBtn">Clear sweep results</button>
     </div>
     <div id="viewportGrid"></div>
@@ -416,6 +420,22 @@ HTML_APP = r"""<!DOCTYPE html>
   <div class="modal" id="pluginModalBody"></div>
 </div>
 
+<div id="saveRunModal" class="modal-backdrop">
+  <div class="modal" style="max-width:520px;">
+    <div class="row">
+      <h2 style="margin:0; font-size:15px; color:var(--accent);">Save this run</h2>
+      <button type="button" id="saveRunClose">Close</button>
+    </div>
+    <div id="saveRunChoices" style="font-size:13px; line-height:1.5;">
+      <label style="display:block; margin-top:10px;"><input type="radio" name="saveRunWhich" value="all" checked /> <strong>Every attempt</strong> <span id="saveRunSizeAll"></span><br />All of them can be replayed.</label>
+      <label style="display:block; margin-top:8px;"><input type="radio" name="saveRunWhich" value="winner" /> <strong>Winner only</strong> <span id="saveRunSizeWinner"></span><br />The winner can be replayed. The others keep only their results.</label>
+    </div>
+    <div id="saveRunHow" style="font-size:13px; margin-top:12px;"></div>
+    <label id="saveRunPlainRow" style="display:block; font-size:13px; margin-top:8px;"><input type="checkbox" id="saveRunPlain" /> <span id="saveRunPlainText"></span></label>
+    <div class="row" style="margin-top:14px;"><span id="saveRunStatus" class="hint" role="status"></span><button type="button" id="saveRunGo" class="success">Save</button></div>
+  </div>
+</div>
+
 <script>
 const TAU = 2 * Math.PI;
 const PHI = (1 + Math.sqrt(5)) / 2;
@@ -467,9 +487,13 @@ function captureRun() {
 }
 function refreshRunBar() {
   document.getElementById("runBar").style.display = runRecord ? "flex" : "none";
-  document.getElementById("staleNote").textContent = runRecord && runRecord.asked !== liveSignature() ? "Showing last run. Settings changed." : "";
+  const opened = runRecord && runRecord.opened;
+  document.getElementById("rerunCheckBtn").hidden = !opened;
+  document.getElementById("saveRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
+  document.getElementById("staleNote").textContent = opened ? opened : runRecord && runRecord.asked !== liveSignature() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
+  if (fileCheck) fileCheck.stop = true;
   running = false; if (timerId) clearTimeout(timerId);
   if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
   runRecord = null; leaderSessionId = null;
@@ -494,6 +518,9 @@ const NOTE_TEXT = {
   HANDLER_ERROR: "A plugin step failed and was skipped.",
   BAD_STAGE_PARAMS: "A plugin's settings could not be read, so this run does not record them.",
   PATCH_REJECTED: "A plugin's changes broke a rule and were not used.",
+  MISSING_EVENT_LOG: "This saved run holds no steps, so it cannot be replayed.",
+  PARTIAL_EVENT_LOG: "This saved run holds the steps of some attempts only. The others keep their results but cannot be replayed.",
+  CHECK_FAILED: "The check stopped on something it could not read.",
   MONOTONE_VIOLATED: "Fit found that a larger size is not always easier, so it checked extra sizes."
 };
 const NOTES_KEY = "fdip_expert_notes_v1";
@@ -532,6 +559,255 @@ function ask(text, choices) {
   document.getElementById("askBar").style.display = "flex";
 }
 function closeAsk() { document.getElementById("askBar").style.display = "none"; }
+
+// --- Saved runs: the engine's Blueprint as a plain .json file, or as a .zip holding that same file.
+const PLAIN_LIMIT = 5e6, ASK_SIZE = 100e6;        // bytes: zipped above the first; asks before opening above the second
+class FileProblem extends Error {}
+const sizeText = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB";
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function littleEndian(fields) {                   // [size in bytes, value] pairs
+  const out = new DataView(new ArrayBuffer(fields.reduce((n, f) => n + f[0], 0)));
+  let at = 0;
+  fields.forEach(([n, v]) => { if (n === 4) out.setUint32(at, v, true); else out.setUint16(at, v, true); at += n; });
+  return out.buffer;
+}
+async function makeZip(files) {                   // [[name, text]]; stored without compression where the browser has none
+  const parts = [], index = [], now = new Date();
+  const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+  let at = 0;
+  for (const [name, text] of files) {
+    const plain = new Blob([text]), crc = crc32(new Uint8Array(await plain.arrayBuffer())), label = new TextEncoder().encode(name);
+    const packed = typeof CompressionStream === "function" ? await new Response(plain.stream().pipeThrough(new CompressionStream("deflate-raw"))).blob() : plain;
+    const same = [[2, 20], [2, 0x800], [2, packed === plain ? 0 : 8], [2, time], [2, day], [4, crc], [4, packed.size], [4, plain.size], [2, label.length], [2, 0]];
+    parts.push(littleEndian([[4, 0x04034b50]].concat(same)), label, packed);
+    index.push(littleEndian([[4, 0x02014b50], [2, 20]].concat(same, [[2, 0], [2, 0], [2, 0], [4, 0], [4, at]])), label);
+    at += 30 + label.length + packed.size;
+  }
+  const size = new Blob(index).size;
+  return new Blob(parts.concat(index, [littleEndian([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, size], [4, at], [2, 0]])]), { type: "application/zip" });
+}
+// Finds the run inside a zip: { size, read }. read() counts bytes as it unpacks and stops at the stated size.
+async function openZip(file) {
+  const damaged = () => new FileProblem("This zip is damaged or incomplete.");
+  const view = async (from, to) => { if (from < 0 || to > file.size) throw damaged(); return new DataView(await file.slice(from, to).arrayBuffer()); };
+  const tail = await view(Math.max(0, file.size - 65557), file.size);
+  let e = tail.byteLength - 22;
+  while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw damaged();
+  const start = tail.getUint32(e + 16, true), length = tail.getUint32(e + 12, true), dir = await view(start, start + length);
+  for (let at = 0; at + 46 <= length && dir.getUint32(at, true) === 0x02014b50;) {
+    const flags = dir.getUint16(at + 8, true), method = dir.getUint16(at + 10, true), crc = dir.getUint32(at + 16, true), packed = dir.getUint32(at + 20, true), size = dir.getUint32(at + 24, true);
+    const nameLength = dir.getUint16(at + 28, true), from = dir.getUint32(at + 42, true), nameEnd = at + 46 + nameLength;
+    if (nameEnd > length) throw damaged();
+    const name = new TextDecoder().decode(new Uint8Array(dir.buffer, at + 46, nameLength));
+    at = nameEnd + dir.getUint16(at + 30, true) + dir.getUint16(at + 32, true);
+    if (!/\.json$/i.test(name) || /(^|\/)(\._|__MACOSX\/)/.test(name)) continue;       // Macs add hidden copies
+    if (flags & 1) throw new FileProblem("This zip has a password. Unpack it first, then open the .json inside.");
+    if (method !== 0 && method !== 8) throw new FileProblem("This zip uses a packing method PlayCED cannot read. Unpack it first, then open the .json inside.");
+    if (method === 8 && typeof DecompressionStream !== "function") throw new FileProblem("This browser cannot unpack zips. Unpack it first, then open the .json inside.");
+    return { size, read: async () => {
+      const head = await view(from, from + 30);
+      if (head.getUint32(0, true) !== 0x04034b50) throw damaged();
+      const data = from + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+      if (data + packed > file.size) throw damaged();
+      const raw = file.slice(data, data + packed).stream(), reader = (method === 8 ? raw.pipeThrough(new DecompressionStream("deflate-raw")) : raw).getReader();
+      const out = new Uint8Array(size);
+      let n = 0;
+      try {
+        for (;;) {
+          const r = await reader.read();
+          if (r.done) break;
+          if (n + r.value.length > size) { reader.cancel().catch(() => {}); throw damaged(); }
+          out.set(r.value, n); n += r.value.length;
+        }
+      } catch (err) { throw err instanceof RangeError ? err : damaged(); }
+      if (n !== size || crc32(out) !== crc) throw damaged();
+      return out;
+    } };
+  }
+  throw new FileProblem("This zip holds no saved run (no .json file inside).");
+}
+
+let saveTexts = null;                              // the dialog's texts by choice, while it is open
+function openSaveRun() {
+  const status = document.getElementById("statusBanner"), bp = window.FDIP.kernel.getLastBlueprint();
+  if (!bp) { status.textContent = running ? "Let the sweep finish, then save it." : "There is no finished run to save. Run a sweep to the end first."; return; }
+  const log = bp.eventLog, one = !log.embedded || bp.attempts.length < 2 || (log.attempts && log.attempts.length < 2);
+  saveTexts = {};
+  for (const which of one ? ["all"] : ["all", "winner"]) {
+    try { const text = window.FDIP.kernel.exportBlueprint(bp, { attempts: which }); saveTexts[which] = { text, size: new Blob([text]).size }; }
+    catch (e) { saveTexts[which] = { error: e.message }; }
+  }
+  document.getElementById("saveRunChoices").style.display = one ? "none" : "block";
+  document.querySelectorAll('input[name="saveRunWhich"]').forEach(r => {
+    const t = saveTexts[r.value]; r.checked = r.value === (saveTexts.all.error && !one ? "winner" : "all"); r.disabled = !!(t && t.error);
+  });
+  document.getElementById("saveRunSizeAll").textContent = saveTexts.all.error ? "(too long for this browser)" : "(" + sizeText(saveTexts.all.size) + ")";
+  document.getElementById("saveRunSizeWinner").textContent = saveTexts.winner && !saveTexts.winner.error ? "(" + sizeText(saveTexts.winner.size) + ")" : "";
+  document.getElementById("saveRunPlain").checked = false;
+  document.getElementById("saveRunStatus").textContent = "";
+  describeSave();
+  document.getElementById("saveRunModal").classList.add("open");
+}
+function pickedSave() { return document.querySelector('input[name="saveRunWhich"]:checked').value; }
+function describeSave() {
+  const t = saveTexts && saveTexts[pickedSave()], big = !!t && t.size > PLAIN_LIMIT;
+  document.getElementById("saveRunHow").textContent = !t || t.error ? (t ? t.error : "") : big ? "This will be a zip, because it is " + sizeText(t.size) + " unpacked. PlayCED opens the zip directly." : "This will be a plain .json file, " + sizeText(t.size) + ".";
+  document.getElementById("saveRunPlainRow").style.display = big ? "block" : "none";
+  document.getElementById("saveRunPlainText").textContent = big ? "Save the plain file instead (" + sizeText(t.size) + ")" : "";
+  document.getElementById("saveRunGo").disabled = !t || !!t.error;
+}
+function closeSaveRun() { saveTexts = null; document.getElementById("saveRunModal").classList.remove("open"); }
+async function saveRunNow() {
+  const which = pickedSave(), t = saveTexts[which], bp = window.FDIP.kernel.getLastBlueprint(), go = document.getElementById("saveRunGo"), note = document.getElementById("saveRunStatus");
+  const plain = t.size <= PLAIN_LIMIT || document.getElementById("saveRunPlain").checked;
+  const name = "playced-run-" + bp.hashes.result.slice(0, 8) + (which === "winner" ? "-winner" : "");
+  go.disabled = true; note.textContent = plain ? "Saving..." : "Packing...";
+  try {
+    const blob = plain ? new Blob([t.text], { type: "application/json" }) : await makeZip([[name + ".json", t.text], ["README.txt",
+      "A saved PlayCED run.\r\n\r\nTo open it, start PlayCED and press \"Open run\". Choose this zip or the .json file inside it.\r\n" +
+      "Opening a run shows its layout and checks it. It does not run the formula stored in it.\r\n\r\nThe .json file is plain text: the settings, every position and the steps that led there.\r\n" +
+      "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt + "\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]);
+    const a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name + (plain ? ".json" : ".zip"); a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    closeSaveRun();
+    document.getElementById("statusBanner").textContent = "Saved " + a.download + " (" + sizeText(blob.size) + ").";
+  } catch (e) { note.textContent = "Not saved: " + e.message; go.disabled = false; }
+}
+
+let fileCheck = null;                              // { stop } while a file is being opened or checked
+const busyWork = () => running || !!sizeSearch || !!fileCheck;
+// Runs the engine's check in slices so the page keeps answering. Null when stopped.
+async function checkRun(bp, opts, mine) {
+  const status = document.getElementById("statusBanner"), it = window.FDIP.kernel.verifyBlueprintSteps(bp, opts);
+  let last = performance.now();
+  for (;;) {
+    const r = it.next();
+    if (r.done) { r.value.answer.warnings.forEach(c => addTechNote(c)); return mine.stop ? null : r.value; }
+    if (performance.now() - last < 60) continue;
+    const p = r.value;
+    status.textContent = p.phase === "recompute" ? "Rerunning attempt " + (p.done + 1) + " of " + p.of + ": " + p.steps + " steps" : "Checking: " + Math.floor(100 * p.done / p.of) + "%";
+    await new Promise(next => setTimeout(next, 0));
+    if (mine.stop) return null;
+    last = performance.now();
+  }
+}
+async function withFileCheck(label, work) {        // one at a time; the main button stops it
+  const btn = document.getElementById("toggleRunBtn"), status = document.getElementById("statusBanner"), mine = fileCheck = { stop: false };
+  btn.textContent = "Stop Check"; btn.classList.add("running"); status.textContent = label;
+  try { await new Promise(next => setTimeout(next, 20)); await work(mine); }
+  catch (e) {
+    status.textContent = "Not opened.";
+    if (!(e instanceof FileProblem)) console.error(e);
+    ask(e instanceof FileProblem ? e.message : "This file could not be opened: " + e.message, []);
+  } finally { if (fileCheck === mine) fileCheck = null; btn.textContent = "Start Sweep"; btn.classList.remove("running"); }
+}
+const IMPORT_TEXT = {
+  NOT_JSON: "This is not a saved run: the file is not readable JSON. It may be cut short.",
+  SAVED_LAYOUT: "This is a layout file from the results window of an older version. It holds only the picture's numbers, not a run that can be checked, so it cannot be opened here.",
+  NEWER_VERSION: "This run was saved by a newer version of PlayCED. Update PlayCED to open it.",
+  INVALID_BLUEPRINT: "This is not a saved run, or part of it is missing or has the wrong type."
+};
+async function openRunFile(file) {
+  closeAsk();
+  if (busyWork()) { document.getElementById("statusBanner").textContent = "Stop what is running first, then open the file."; return; }
+  let source = null;
+  await withFileCheck("Opening " + file.name + "...", async () => {
+    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    source = head[0] === 0x50 && head[1] === 0x4B ? await openZip(file) : { size: file.size, read: async () => new Uint8Array(await file.arrayBuffer()) };
+  });
+  if (!source) return;
+  const open = () => { if (!busyWork()) return withFileCheck("Opening " + file.name + "...", async mine => {
+    let text;
+    const bytes = await source.read();
+    try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch (e) { throw new FileProblem(e instanceof TypeError ? "This is not a saved run: the file is not text." : "This file is too long for this browser to read."); }
+    const res = window.FDIP.kernel.importBlueprint(text);
+    if (!res.ok) throw new FileProblem((IMPORT_TEXT[res.error.reason] || "This file holds something a saved run cannot hold (" + res.error.reason + ").") + (res.error.path ? " Found at: " + res.error.path.slice(0, 80) : ""));
+    const done = await checkRun(res.blueprint, { mode: "fold" }, mine);
+    if (!done) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
+    showOpenedRun(res.blueprint, done, file.name);
+  }); };
+  if (source.size > ASK_SIZE) ask("This run is " + sizeText(source.size) + " unpacked. Opening it can take a while and a lot of memory.", [["Open it", open]]);
+  else await open();
+}
+// What this page can draw: flat circles in a disk, a polygon or no container. Null when it cannot.
+function drawableRun(bp) {
+  const num = v => typeof v === "number" && isFinite(v), c = bp.winner ? bp.winner.container : bp.container, p = c && c.params;
+  if (bp.geometry.id !== "default_circle_geometry" || !bp.finalUnits.length) return null;
+  if (!bp.finalUnits.every(u => u.coords.length === 2 && num(u.params.r) && u.params.r > 0)) return null;
+  if (!c) return { shape: "circle", R: bp.config.legacy && num(bp.config.legacy.R) && bp.config.legacy.R > 0 ? bp.config.legacy.R : 160, polygon: [], bounded: false };
+  if (!num(p.R) || p.R <= 0 || (c.holes && c.holes.length)) return null;
+  if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true };
+  const v = p.vertices;
+  if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
+  return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true };
+}
+function showOpenedRun(bp, done, fileName) {
+  const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
+  const why = a.firstMismatch || {}, unreadable = why.reason === "BAD_UNIT" || why.reason === "BAD_CONTAINER";
+  if (!box || unreadable) throw new FileProblem(unreadable ? "This run holds units or a container that make no sense, so it cannot be drawn." : "This is a saved run, but the main screen can only draw flat circles, and this one uses " + bp.geometry.id + " or has no units.");
+  clearResults();
+  const legacy = bp.config.legacy || {}, tol = bp.config.tolerance, first = bp.finalUnits[0].params.r, r0 = legacy.r0 > 0 ? legacy.r0 : first;
+  // Plugins show formulas as HTML. A space after "<" means the same in a formula and can never start a tag.
+  const shown = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
+  const rExpr = shown(legacy.rExpr), thetaExpr = shown(legacy.tExpr), field = (value, checked) => ({ value: String(value), checked: !!checked });
+  const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
+  runRecord = { polygon: box.polygon, asked: null, opened: "Opened " + fileName + " (" + verdict + ")", controls: {
+    shapeSelect: field(box.shape), outerRNum: field(box.R), enforceBoundaryCheck: field("on", box.bounded), innerRNum: field(r0),
+    targetNNum: field(bp.config.count || bp.finalUnits.length), solveModeSelect: field(["manual", "fill", "fit"].includes(bp.config.solveMode.id) ? bp.config.solveMode.id : "manual"),
+    strictOverlap: field("on", tol === 0), overlapMode: field("units"), overlapNum: field(-tol), rExprInput: field(rExpr) } };
+  const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
+  const make = (id, att, units, metas) => {
+    const byId = new Map(metas.map(m => [m.id, m]));
+    const own = units.map(u => { const m = byId.get(u.id) || {}, o = { x: u.coords[0], y: u.coords[1], r: u.params.r, gen: Number(m.gen) || 0, step: Number(m.n) || 0 };
+      if (m.formula && isFinite(m.formula.rad) && isFinite(m.formula.ang)) { o.rad = Number(m.formula.rad); o.ang = Number(m.formula.ang); } return o; });
+    const eta = att && att.metrics ? Number(att.metrics.eta) || 0 : 0;
+    return { id, offset: att ? Number((att.spec.overrides || {}).offset) || 0 : 0, r0, done: true, settled: true, status: "testing", outcome: "Opened from a file", rExpr, thetaExpr,
+      stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta, rEff: own.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0),
+      units: own, _runner: { units: () => units, metas: () => metas }, _static: true };
+  };
+  sessions = [make(winner === null ? 1 : winner, bp.attempts.find(x => x.index === winner), bp.finalUnits, bp.unitMeta)];
+  if (done.folded && a.ok === true) bp.attempts.forEach(att => {
+    const f = done.folded.attempts.get(att.index);
+    if (f && att.index !== winner && f.units.length && K.canonicalJson(att.spec.container) === here) sessions.push(make(att.index, att, f.units, f.metas));
+  });
+  leaderSessionId = sessions[0].id; sessions[0].status = "leader";
+  K.setLastBlueprint(bp);
+  rebuildViewportDOM(); refreshRunBar();
+  const best = (sessions[0].eta * 100).toFixed(2);
+  document.getElementById("metricsBanner").textContent = "Best \u03b7: " + best + "% | Attempts in this file: " + bp.attempts.length;
+  document.getElementById("promptHeadline").textContent = "Run opened";
+  document.getElementById("promptSummaryText").textContent = "Attempt #" + sessions[0].id + " | Efficiency: " + best + "% | Units: " + bp.finalUnits.length;
+  document.getElementById("completionPrompt").classList.add("show");
+  status.textContent = "Opened " + fileName + ": " + verdict + ".";
+  const loose = why.reason === "OVERLAP" ? "overlap more than this run's overlap setting allows (units " + why.ids.join(" and ") + ")" : "cross the edge of the container (unit " + why.id + ")";
+  if (why.reason === "OVERLAP" || why.reason === "OUTSIDE_CONTAINER") ask("Some units in this run " + loose + ". Clumping with its own tolerance, energy settling or another plugin can cause that. The steps were not replayed.", []);
+  else if (a.ok === false) ask(/^hashes/.test(why.path) ? "This file does not match its own checksum, so it was changed or damaged after it was saved. The picture may not be what was saved."
+    : "This file does not add up: what it claims differs from what its own steps give (" + String(why.path || why.reason).slice(0, 80) + "). Do not rely on it.", []);
+  else if (a.ok === null) ask(why.reason === "MISSING_EVENT_LOG" ? "This file holds no steps, so only the final layout was checked: no overlaps, inside its container, and the stated efficiency is right. \"Rerun to check\" can check the rest."
+    : why.reason === "PLUGIN_MISSING" ? "This run needs a plugin that is not loaded here (" + String(why.id).slice(0, 60) + "), so it was not checked." : "This run could not be fully checked here.", []);
+}
+function askRerun() {
+  const bp = window.FDIP.kernel.getLastBlueprint();
+  if (!bp || !runRecord || !runRecord.opened || busyWork()) return;
+  const src = ((bp.seedExpression && bp.seedExpression.terms) || []).map(t => t.name + " = " + t.source).join("   ");
+  ask("This runs the file's own formula in your browser for " + bp.attempts.length + " attempts and compares every position. A formula is code: go on only if you trust where the file came from.   " + src,
+    [["Run it", () => withFileCheck("Rerunning...", async mine => {
+      const done = await checkRun(bp, { mode: "recompute", allowSeedCode: true }, mine), status = document.getElementById("statusBanner");
+      if (!done) { status.textContent = "Rerun stopped."; return; }
+      const a = done.answer, why = a.firstMismatch || {};
+      status.textContent = a.ok === true ? "Rerun matches: the same recipe gives the same run." : a.ok === false ? "Rerun differs from the file." : "The rerun could not settle it.";
+      if (a.ok === false) ask("The rerun gave a different result (" + String(why.path || why.reason).slice(0, 80) + "). The file may be altered, or the engine or a plugin has changed since it was saved.", []);
+      else if (a.ok === null) ask(why.reason === "PLUGIN_MISSING" ? "The rerun needs something that is not loaded here: " + String(why.id).slice(0, 60) + "." : NOTE_TEXT[a.warnings[a.warnings.length - 1]] || "The rerun could not be compared.", []);
+    })]]);
+}
 
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 function setField(id, v) {
@@ -630,6 +906,7 @@ function noteRunResult(out) {       // one note per kind of remark, however many
 window.FDIP = {
   TAU, PHI, PRESETS,
   addNote: (code, text) => addTechNote(code, text),   // a technical detail: ledger only, unless expert mode is on
+  saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
   getCheckpoints: () => checkpoints,
@@ -1088,7 +1365,7 @@ function recordSweep() {
   const cfg = ran[0]._runner.config;
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
-    .result.then(out => { noteRunResult(out); askAboutRun(out); }).catch(e => console.error("Blueprint not written:", e));
+    .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); }).catch(e => console.error("Blueprint not written:", e));
 }
 
 function kernelFinalizeLeader() {
@@ -1385,6 +1662,7 @@ function finishSweep(headline) {
   const winner = sessions[0];
   const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
   document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
+  document.getElementById("promptHeadline").textContent = "Sweep Complete!";
   document.getElementById("completionPrompt").classList.add("show");
   pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
   renderAllViewports();    // plugins may move units (clumping): draw the layout they left
@@ -1412,7 +1690,7 @@ function runFitSweep() {
   handle.result.then(res => {
     if (fitHandle !== handle) return;                    // stopped or replaced
     fitHandle = null;
-    noteRunResult(res); askAboutRun(res);
+    noteRunResult(res); askAboutRun(res); refreshRunBar();
     const win = res.winner && res.attempts.find(a => a.index === res.winner.winnerId);
     if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
     const c = win.spec.container;
@@ -1541,6 +1819,7 @@ function stepSweep() {
 
 document.getElementById("toggleRunBtn").addEventListener("click", () => {
   if (sizeSearch) { sizeSearch.stop = true; return; }
+  if (fileCheck) { fileCheck.stop = true; return; }
   if (running) {
     running = false; if (timerId) clearTimeout(timerId);
     if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
@@ -1565,6 +1844,13 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
 });
 
 document.getElementById("clearResultsBtn").className = document.getElementById("openLogBtn").className;
+document.getElementById("saveRunBtn").addEventListener("click", openSaveRun);
+document.getElementById("saveRunClose").addEventListener("click", closeSaveRun);
+document.getElementById("saveRunGo").addEventListener("click", saveRunNow);
+document.getElementById("saveRunChoices").addEventListener("change", describeSave);
+document.getElementById("rerunCheckBtn").addEventListener("click", askRerun);
+document.getElementById("openRunBtn").addEventListener("click", () => document.getElementById("openRunFile").click());
+document.getElementById("openRunFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) openRunFile(f); });
 document.getElementById("clearResultsBtn").addEventListener("click", () => clearResults());
 ["input", "change", "click"].forEach(type => document.addEventListener(type, refreshRunBar));
 

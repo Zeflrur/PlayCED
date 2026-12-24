@@ -20,6 +20,7 @@
 | FDIP.watchCanvas | Yes | Yes |
 | FDIP.layoutPrefs | Yes | Yes |
 | FDIP.addNote | Yes | Yes |
+| FDIP.saveRun | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |
@@ -88,8 +89,13 @@
 | FDIP.kernel.scoreQuboSamples | Yes | Yes |
 | FDIP.kernel.foldEventLog | Yes | Yes |
 | FDIP.kernel.verifyBlueprint | Yes | Yes |
+| FDIP.kernel.verifyBlueprintSteps | Yes | Yes |
+| FDIP.kernel.validateBlueprint | Yes | Yes |
+| FDIP.kernel.exportBlueprint | Yes | Yes |
+| FDIP.kernel.importBlueprint | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
 | FDIP.kernel.getLastBlueprint | Yes | Yes |
+| FDIP.kernel.setLastBlueprint | Yes | Yes |
 | FDIP.kernel.clearLastBlueprint | Yes | Yes |
 | FDIP.kernel.run | Yes | Yes |
 | FDIP.kernel.makeDefaultCircleGeometry | Yes | Yes |

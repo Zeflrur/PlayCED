@@ -480,7 +480,8 @@ EffectiveFit {
 
 ### 8.3 EventLog [F]
 ```text
-EventLog { schemaVersion: 1, recipeHash, level: 'minimal' | 'standard' | 'verbose', complete: boolean, events: Event[] }
+EventLog { schemaVersion: 1, recipeHash, level: 'minimal' | 'standard' | 'verbose', complete: boolean, events: Event[],
+           attempts?: int[] }      // only when some attempts' events were left out: the indexes that are held (added 2026-12-24)
 Event    { seq, attempt | null, step | null, type, data }
 ```
 
@@ -505,7 +506,10 @@ Event    { seq, attempt | null, step | null, type, data }
 ### 8.4 API [F]
 - `FDIP.blueprint`: `get(runRef?)`, `export({ attempts, includeEvents, level })`, `import(text, { mode: 'view' })`, `verify(bp, { mode: 'fold' | 'recompute', epsilon = 1e-9 })`, `diff(a, b)`, `effectiveFit(bp)`, `fold(log, seq)`, `canonicalize(obj)`, `hash(obj)`.
 - Hook `onRunComplete(fn, key)` receives the frozen Blueprint. `onSweepComplete` and the legacy getters are unchanged.
-- `verify` returns `{ ok, mode, hashMatches, maxDelta, firstMismatch, warnings[] }`.
+- `verify` returns `{ ok, mode, hashMatches, maxDelta, firstMismatch, warnings[], checked? }` and never throws. `ok` is `true` (checked), `false` (shown wrong) or `null` (could not be checked here). `checked: { attempts, of }` counts the attempts replayed or rerun (added 2026-12-24).
+- `export` returns text. `attempts: 'all'` (default) keeps every attempt's events; `'winner'` keeps the winner's and lists it in `eventLog.attempts`. `includeEvents: false` leaves the log out and sets `hashes.eventLog` to `null`. `hashes.eventLog` covers the log as exported, `attempts` included; the recipe and result hashes never change (added 2026-12-24).
+- `import` returns `{ ok, blueprint, error: { path, reason, message } }`. `'view'` is the only mode (added 2026-12-24).
+- Fold-verify checks every attempt the log holds, its units and its efficiency. A partial log passes with the warning `PARTIAL_EVENT_LOG`. A file with no log gives `ok: null` with `MISSING_EVENT_LOG` after the layout itself has passed (added 2026-12-24).
 - `diff` returns `{ recipe: [{path, a, b}], metrics: [{key, a, b, delta}], units: { moved: [{index, dist}], onlyA, onlyB }, effectiveFit }`. Units match by `UnitMeta.index`, never by array position.
 
 ### 8.5 Trust rules [F]
@@ -514,8 +518,8 @@ Event    { seq, attempt | null, step | null, type, data }
 - An imported `js-legacy` seed source is never auto-executed. Recompute needs confirmation. `fdip-expr@1` (roadmap 4.3) may auto-run later.
 - `verify(recompute)` returns `ok: null` with `NONREPRODUCIBLE_SOURCE` when `config.executor.deterministic` is `false`. Fold-verify and revalidation still apply.
 - `verify(recompute)` returns `ok: null` with `SETTINGS_NOT_RECORDED` when the rerun differs and the Blueprint does not hold every setting: a plugin stage without `paramsDeclared`, or energy settle without `termIds`. A rerun that matches is still `ok: true`.
-- A missing or different plugin gives `PLUGIN_MISSING` or `PLUGIN_HASH_MISMATCH` as a warning. Code is never fetched from a blueprint.
-- Importing a blueprint is loading untrusted data: schema-validated, size-capped (default 50 MB), depth-limited, string-limited. Labels render as text only. A lossy export (display precision) is flagged `lossy: true` and claims no hashes.
+- A missing or different plugin gives `PLUGIN_MISSING` or `PLUGIN_HASH_MISMATCH` as a warning. A missing one is `ok: null` with its id, not a mismatch (2026-12-24). Code is never fetched from a blueprint.
+- Importing a blueprint is loading untrusted data: schema-validated, depth-limited (64), string-limited (1,048,576 characters), and no key may be `__proto__`. There is no size cap (approved 2026-12-24): the page shows the unpacked size and asks before opening more than 100 MB, and unpacking a zip stops at its stated size. Labels render as text only. A lossy export (display precision) is flagged `lossy: true` and claims no hashes.
 - The stamp carries no user-agent or OS data by default.
 
 ---

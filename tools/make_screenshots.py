@@ -113,9 +113,7 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     pg = fresh()
     run_sweep(pg, "circle", 40, 1)
-    pg.click("button:has-text('View Test Results')")
-    pg.wait_for_timeout(900)
-    pg.locator("#step3ExportJsonBtn").scroll_into_view_if_needed()
+    pg.click("#saveRunBtn")
     shot(pg, "save-export.png")
 
     pg = fresh()

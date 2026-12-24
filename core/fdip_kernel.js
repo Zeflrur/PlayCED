@@ -86,20 +86,23 @@ window.FDIP.kernel = (function () {
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
   );
+  // Writes into typed arrays, with no allocation per byte: hashing dominates the check of a large log.
   function utf8Bytes(str) {
-    const out = new Array();
+    let size = 0;
+    for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); size += c < 0x80 ? 1 : c < 0x800 ? 2 : 3; }     // a pair needs 4, counted as 6
+    const out = new Uint8Array(size);
+    let n = 0;
     for (let i = 0; i < str.length; i++) {
       let c = str.charCodeAt(i);
-      if (c < 0x80) out.push(c);
-      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+      if (c < 0x80) { out[n++] = c; continue; }
+      if (c < 0x800) out[n++] = 0xc0 | (c >> 6);
       else if ((c & 0xfc00) === 0xd800 && i + 1 < str.length && (str.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
         c = 0x10000 + (((c & 0x3ff) << 10) | (str.charCodeAt(++i) & 0x3ff));
-        out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
-      } else {
-        out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
-      }
+        out[n++] = 0xf0 | (c >> 18); out[n++] = 0x80 | ((c >> 12) & 0x3f); out[n++] = 0x80 | ((c >> 6) & 0x3f);
+      } else { out[n++] = 0xe0 | (c >> 12); out[n++] = 0x80 | ((c >> 6) & 0x3f); }
+      out[n++] = 0x80 | (c & 0x3f);
     }
-    return Uint8Array.from(out);
+    return out.subarray(0, n);
   }
   function sha256Bytes(bytes) {
     const bitLenHi = Math.floor((bytes.length * 8) / 0x100000000) >>> 0;
@@ -107,26 +110,26 @@ window.FDIP.kernel = (function () {
     const padLen = ((bytes.length + 9 + 63) >> 6) << 6;
     const buf = new Uint8Array(padLen);
     buf.set(bytes);
-    buf.set(Uint8Array.of(0x80), bytes.length);
+    buf[bytes.length] = 0x80;
     const dv = new DataView(buf.buffer);
     dv.setUint32(padLen - 8, bitLenHi, false);
     dv.setUint32(padLen - 4, bitLenLo, false);
     let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
     let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
-    const w = new Uint32Array(64);
+    const w = new Uint32Array(64), K = SHA256_K;
     for (let off = 0; off < padLen; off += 64) {
-      for (let i = 0; i < 16; i++) w.set(Uint32Array.of(dv.getUint32(off + i * 4, false)), i);
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
       for (let i = 16; i < 64; i++) {
-        const w15 = w.at(i - 15), w2 = w.at(i - 2);
+        const w15 = w[i - 15], w2 = w[i - 2];
         const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
         const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
-        w.set(Uint32Array.of((w.at(i - 16) + s0 + w.at(i - 7) + s1) >>> 0), i);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
       }
       let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
       for (let i = 0; i < 64; i++) {
         const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
         const ch = (e & f) ^ (~e & g);
-        const temp1 = (h + S1 + ch + SHA256_K.at(i) + w.at(i)) >>> 0;
+        const temp1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
         const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
         const maj = (a & b) ^ (a & c) ^ (b & c);
         const temp2 = (S0 + maj) >>> 0;
@@ -711,6 +714,8 @@ window.FDIP.kernel = (function () {
       }
       return out;
     }
+    // Past 1e15 adding 1 to a cell number no longer changes it, so a loop over cells would never end.
+    _far(s) { return s.some(r => !(Math.abs(r[0]) <= 1e15 && Math.abs(r[1]) <= 1e15)); }
     insert(id, bb) {
       if (!this.on) { this.entries.set(id, bb); return; }
       let ext = 0;
@@ -723,7 +728,7 @@ window.FDIP.kernel = (function () {
     _add(id, bb) {
       const s = this._span(bb);
       const n = (s[0][1] - s[0][0] + 1) * (s[1][1] - s[1][0] + 1) * (s[2][1] - s[2][0] + 1);
-      if (n > 4096) { this.big.push(id); return; }
+      if (this._far(s) || n > 4096) { this.big.push(id); return; }
       for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
         const k = this._key(a, b, c); let arr = this.cells.get(k); if (!arr) { arr = []; this.cells.set(k, arr); } arr.push(id);
       }
@@ -735,6 +740,7 @@ window.FDIP.kernel = (function () {
       if (!this.on) return;
       const s = this._span(bb);
       this.big = this.big.filter(x => x !== id);
+      if (this._far(s)) return;
       for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
         const arr = this.cells.get(this._key(a, b, c)); if (arr) { const i = arr.indexOf(id); if (i >= 0) arr.splice(i, 1); }
       }
@@ -746,7 +752,7 @@ window.FDIP.kernel = (function () {
       this.stamp++;
       const s = this._span(bb);
       const total = (s[0][1] - s[0][0] + 1) * (s[1][1] - s[1][0] + 1) * (s[2][1] - s[2][0] + 1);
-      if (total > 65536) { for (const id of this.entries.keys()) out.push(id); return out.sort((x, y) => x - y); }
+      if (this._far(s) || total > 65536) { for (const id of this.entries.keys()) out.push(id); return out.sort((x, y) => x - y); }
       for (let a = s[0][0]; a <= s[0][1]; a++) for (let b = s[1][0]; b <= s[1][1]; b++) for (let c = s[2][0]; c <= s[2][1]; c++) {
         const arr = this.cells.get(this._key(a, b, c)); if (!arr) continue;
         for (let i = 0; i < arr.length; i++) { const id = arr[i]; if (this.mark[id] !== this.stamp) { this.mark[id] = this.stamp; out.push(id); } }
@@ -2399,6 +2405,10 @@ window.FDIP.kernel = (function () {
 
   // K2.4 Event log folding & Blueprint verification (contracts 8.3 - 8.5)
   function foldEventLog(log, upToSeq) {
+    const it = foldSteps(log, upToSeq);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  }
+  function* foldSteps(log, upToSeq) {
     if (!isPlain(log) || !Array.isArray(log.events)) throw new KernelError("BAD_EVENT_LOG", "event log must have an events array");
     const gId = log.geometryId || "default_circle_geometry";
     const g = geometries.has(gId) ? getGeometry(gId) : getGeometry("default_circle_geometry");
@@ -2409,6 +2419,7 @@ window.FDIP.kernel = (function () {
     const checkpointsSeen = Array.of();
     const limitSeq = isInt(upToSeq) ? upToSeq : Infinity;
     for (let i = 0; i < log.events.length; i++) {
+      if (i && i % 2000 === 0) yield { phase: "fold", done: i, of: log.events.length };
       const ev = log.events.at(i);
       if (isInt(ev.seq) && ev.seq > limitSeq) break;
       if (ev.type === "attempt.start") {
@@ -2443,7 +2454,7 @@ window.FDIP.kernel = (function () {
       } else if (ev.type === "attempt.end") {
         const units = state.units();
         const uHash = hashUnits(units);
-        attemptResults.set(ev.attempt, { attempt: ev.attempt, units: units, unitsHash: uHash, expectedHash: ev.data ? ev.data.unitsHash : null });
+        attemptResults.set(ev.attempt, { attempt: ev.attempt, units: units, metas: state.metas(), unitsHash: uHash, expectedHash: ev.data ? ev.data.unitsHash : null });
       }
     }
     const finalUnits = state.units();
@@ -2463,18 +2474,122 @@ window.FDIP.kernel = (function () {
     return { recipeObj, resultObj };
   }
 
+  // A file from outside can hold anything, so its shape is checked before any other code reads it.
+  // Walks without recursion: depth, text length and number type first, then the fields the checker reads.
+  const FILE_DEPTH = 64, FILE_STRING = 1 << 20;
+  function checkJsonShape(root) {
+    const stack = [{ v: root, keys: null, i: 0, k: "" }];
+    const bad = (k, reason) => ({ path: stack.slice(1).map(f => f.k).concat(k === null ? [] : [k]).join("."), reason });
+    const leaf = (v) => typeof v === "string" ? (v.length > FILE_STRING ? "TEXT_TOO_LONG" : null)
+      : typeof v === "number" ? (Number.isFinite(v) ? null : "NON_FINITE")
+      : v === null || v === undefined || typeof v === "boolean" ? null
+      : typeof v !== "object" || !(Array.isArray(v) || isPlain(v)) ? "NOT_PLAIN_DATA" : "open";
+    const first = leaf(root);
+    if (first !== "open") return first ? bad(null, first) : null;
+    while (stack.length) {
+      const f = stack[stack.length - 1], list = Array.isArray(f.v);
+      if (!list && f.keys === null) f.keys = Object.keys(f.v);
+      if (f.i >= (list ? f.v.length : f.keys.length)) { stack.pop(); continue; }
+      const k = list ? f.i : f.keys[f.i]; f.i++;
+      if (k === "__proto__") return bad(k, "FORBIDDEN_KEY");
+      const v = f.v[k], r = leaf(v);
+      if (r === null) continue;
+      if (r !== "open") return bad(String(k), r);
+      if (stack.length > FILE_DEPTH) return bad(String(k), "TOO_DEEP");
+      stack.push({ v, keys: null, i: 0, k: String(k) });
+    }
+    return null;
+  }
+  // null when every field the checker reads has the right type, else { path, reason }.
+  function validateBlueprint(bp) {
+    if (!isPlain(bp) || bp.schemaVersion !== 1 || bp.kind !== "fdip.blueprint") return { path: "schemaVersion", reason: "INVALID_BLUEPRINT" };
+    const shape = checkJsonShape(bp);
+    if (shape) return shape;
+    let bad = null;
+    const no = (path) => { if (!bad) bad = { path, reason: "INVALID_BLUEPRINT" }; return false; };
+    const str = (v) => typeof v === "string", opt = (v, f) => v === undefined || v === null || f(v), nums = (v) => Array.isArray(v) && v.every(isNum);
+    const need = (ok, path) => ok || no(path);
+    const each = (list, path, f) => { if (need(Array.isArray(list), path)) for (let i = 0; i < list.length && !bad; i++) if (need(isPlain(list[i]), path + "." + i)) f(list[i], path + "." + i); };
+    const box = (c, path) => need(c === null || (isPlain(c) && str(c.kind) && isPlain(c.params) && opt(c.holes, h => Array.isArray(h) && h.every(isPlain))), path);
+    need(isPlain(bp.hashes) && str(bp.hashes.recipe) && str(bp.hashes.result) && opt(bp.hashes.eventLog, str), "hashes");
+    need(isPlain(bp.geometry) && str(bp.geometry.id), "geometry.id");
+    box(bp.container, "container");
+    const c = bp.config;
+    if (need(isPlain(c), "config")) {
+      need(isNum(c.tolerance), "config.tolerance"); need(opt(c.fillerTolerance, isNum), "config.fillerTolerance");
+      need(isPlain(c.solveMode) && str(c.solveMode.id) && opt(c.solveMode.params, isPlain), "config.solveMode");
+      need(opt(c.unitDefaults, u => isPlain(u) && opt(u.params, isPlain)), "config.unitDefaults");
+      need(opt(c.settle, isPlain), "config.settle"); need(opt(c.executor, isPlain), "config.executor");
+      need(opt(c.limits, l => isPlain(l) && Object.keys(l).every(k => isNum(l[k]))), "config.limits");
+      need(opt(c.count, isInt), "config.count"); need(opt(c.maxSteps, isInt), "config.maxSteps");
+      need(opt(c.legacy, l => isPlain(l) && opt(l.rExpr, str) && opt(l.tExpr, str)), "config.legacy");
+    }
+    const s = bp.seedExpression;
+    if (need(opt(s, isPlain), "seedExpression") && s) {
+      need(opt(s.vars, x => isPlain(x) && Object.keys(x).every(k => opt(x[k], isNum))), "seedExpression.vars");
+      if (s.terms !== undefined) each(s.terms, "seedExpression.terms", (t, p) => need(str(t.name) && opt(t.source, str), p));
+    }
+    each(bp.constraintStack, "constraintStack", (e, p) => need(str(e.role) && str(e.id) && str(e.codeHash) && opt(e.params, isPlain), p));
+    const seen = new Set();
+    each(bp.attempts, "attempts", (a, p) => {
+      need(isInt(a.index) && !seen.has(a.index), p + ".index"); seen.add(a.index);
+      need(str(a.unitsHash), p + ".unitsHash"); need(opt(a.metrics, isPlain), p + ".metrics");
+      // An animated sweep records no countLimit; that means none.
+      if (need(isPlain(a.spec) && validateAttemptSpec(Object.assign({ countLimit: null }, a.spec)).ok, p + ".spec")) box(a.spec.container, p + ".spec.container");
+    });
+    const w = bp.winner;
+    if (need(w === null || (isPlain(w) && isInt(w.attemptIndex) && seen.has(w.attemptIndex)), "winner") && w && w.container !== undefined) box(w.container, "winner.container");
+    const ids = new Set(), metaIds = new Set();
+    each(bp.finalUnits, "finalUnits", (u, p) => {
+      need(isInt(u.id) && !ids.has(u.id), p + ".id"); ids.add(u.id);
+      need(nums(u.coords) && u.coords.length > 0, p + ".coords"); need(str(u.shape), p + ".shape"); need(isPlain(u.params), p + ".params");
+      need(opt(u.orientation, nums), p + ".orientation");
+    });
+    each(bp.unitMeta, "unitMeta", (m, p) => { need(ids.has(m.id) && !metaIds.has(m.id) && str(m.role) && opt(m.gen, isInt) && opt(m.n, isInt), p); metaIds.add(m.id); });
+    need(Array.isArray(bp.skipped) || bp.skipped === undefined, "skipped");
+    need(isPlain(bp.metrics) && isPlain(bp.metrics.core), "metrics.core"); need(opt(bp.ext, isPlain), "ext");
+    const log = bp.eventLog;
+    if (need(isPlain(log) && typeof log.embedded === "boolean", "eventLog") && log.embedded) {
+      need(typeof log.complete === "boolean", "eventLog.complete"); need(opt(log.recipeHash, str), "eventLog.recipeHash"); need(opt(log.level, str), "eventLog.level");
+      need(log.attempts === undefined || (Array.isArray(log.attempts) && log.attempts.every(i => seen.has(i))), "eventLog.attempts");
+      each(log.events, "eventLog.events", (e, p) => need(str(e.type) && opt(e.seq, isInt) && opt(e.attempt, isInt) && opt(e.data, isPlain), p));
+    }
+    return bad;
+  }
+  function eventLogHash(log, recipeHash) {
+    const h = { schemaVersion: 1, recipeHash: log.recipeHash || recipeHash, level: log.level || "minimal", complete: !!log.complete, events: log.events };
+    if (log.attempts !== undefined) h.attempts = log.attempts;       // only present when some attempts were left out
+    return hashCanonical(h);
+  }
+
+  // Answers { ok, mode, hashMatches, maxDelta, firstMismatch, warnings, checked }. ok is true (checked), false (shown
+  // wrong) or null (could not be checked here). It never throws, whatever the file holds.
   function verifyBlueprint(bp, opts) {
+    const it = verifyBlueprintSteps(bp, opts);
+    for (;;) { const r = it.next(); if (r.done) return r.value.answer; }
+  }
+  // The same check in small pieces, so a page can show progress and stop it. Returns { answer, folded }.
+  function* verifyBlueprintSteps(bp, opts) {
+    const keep = { folded: null, hashMatches: { recipe: false, result: false, eventLog: null }, warnings: Array.of() };
+    try { return { answer: yield* verifySteps(bp, opts, keep), folded: keep.folded }; }
+    catch (e) {
+      const known = e instanceof KernelError, code = known ? e.code : "CHECK_FAILED";
+      if (!known) keep.warnings.push("CHECK_FAILED");
+      return { answer: { ok: known ? false : null, mode: opts && opts.mode === "recompute" ? "recompute" : "fold", hashMatches: keep.hashMatches, maxDelta: null,
+        firstMismatch: { path: code === "FOLD_ERROR" ? "eventLog" : "", reason: code, message: String(e && e.message) }, warnings: keep.warnings }, folded: null };
+    }
+  }
+  function* verifySteps(bp, opts, keep) {
     const o = opts || {};
     const mode = o.mode === "recompute" ? "recompute" : "fold";
     const eps = isNum(o.epsilon) && o.epsilon >= 0 ? o.epsilon : 1e-9;
-    const warnings = Array.of();
-    if (!isPlain(bp) || bp.schemaVersion !== 1 || bp.kind !== "fdip.blueprint") {
-      return { ok: false, mode, hashMatches: { recipe: false, result: false, eventLog: null }, maxDelta: null, firstMismatch: { path: "schemaVersion", reason: "INVALID_BLUEPRINT" }, warnings };
-    }
+    const warnings = keep.warnings;
+    const invalid = validateBlueprint(bp);
+    if (invalid) return { ok: false, mode, hashMatches: keep.hashMatches, maxDelta: null, firstMismatch: invalid, warnings };
     const parts = extractRecipeAndResult(bp);
     const recHash = hashCanonical(parts.recipeObj);
     const resHash = hashCanonical(parts.resultObj);
-    const hashMatches = {
+    const hashMatches = keep.hashMatches = {
       recipe: !!(bp.hashes && bp.hashes.recipe === recHash),
       result: !!(bp.hashes && bp.hashes.result === resHash),
       eventLog: null
@@ -2484,25 +2599,34 @@ window.FDIP.kernel = (function () {
     const gId = bp.geometry && bp.geometry.id;
     if (!gId || !geometries.has(gId)) {
       warnings.push("PLUGIN_MISSING");
-      return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "geometry.id", reason: "PLUGIN_MISSING", id: gId }, warnings };
+      return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "geometry.id", reason: "PLUGIN_MISSING", id: gId }, warnings };
     }
     const g = getGeometry(gId);
     const tol = (bp.config && isNum(bp.config.tolerance)) ? bp.config.tolerance : 0;
     const tolF = (bp.config && isNum(bp.config.fillerTolerance)) ? bp.config.fillerTolerance : tol;
     const roleOf = new Map();
     if (Array.isArray(bp.unitMeta)) for (let i = 0; i < bp.unitMeta.length; i++) roleOf.set(bp.unitMeta.at(i).id, bp.unitMeta.at(i).role);
-    const units = Array.isArray(bp.finalUnits) ? bp.finalUnits : Array.of();
+    const units = bp.finalUnits;
     const winContainer = (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
-    const winAtt = (bp.winner && Array.isArray(bp.attempts)) ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
-    if (winAtt && winAtt.spec && canonicalJson(winContainer) !== canonicalJson(winAtt.spec.container)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "winner.container", reason: "CONTAINER_MISMATCH" }, warnings };
+    const winAtt = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
+    const wrong = (firstMismatch) => ({ ok: false, mode, hashMatches, maxDelta: null, firstMismatch, warnings });
+    if (winAtt && canonicalJson(winContainer) !== canonicalJson(winAtt.spec.container)) return wrong({ path: "winner.container", reason: "CONTAINER_MISMATCH" });
+    const boxOk = (c) => !validateContainer(c, g.dim) && (c === null || Object.prototype.hasOwnProperty.call(g.containers, c.kind));
+    if (!boxOk(bp.container) || !boxOk(winContainer)) return wrong({ path: "container", reason: "BAD_CONTAINER" });
+    const badBox = bp.attempts.find(a => !boxOk(a.spec.container));
+    if (badBox) return wrong({ path: "attempts.spec.container", reason: "BAD_CONTAINER", id: badBox.index });
+    // Overlaps through the neighbour grid, like the engine itself: the cost grows with the units, not with their pairs.
+    const grid = new GridIndex(g.dim), reach = Math.max(0, tol, tolF) + (g.epsilon ? g.epsilon.pair : 0);
     for (let i = 0; i < units.length; i++) {
-      const u = units.at(i);
-      if (winContainer && !contained(g, u, winContainer)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id }, warnings };
-      for (let j = i + 1; j < units.length; j++) {
-        const v = units.at(j);
-        const t = (roleOf.get(u.id) === "filler" || roleOf.get(v.id) === "filler") ? tolF : tol;
-        if (!separated(g, u, v, t)) return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "finalUnits", reason: "OVERLAP", ids: Array.of(u.id, v.id) }, warnings };
+      const u = units[i], errs = g.validateUnit(u);
+      if (errs.length) return wrong({ path: "finalUnits", reason: "BAD_UNIT", id: u.id, message: errs.join(", ") });
+      if (winContainer && !contained(g, u, winContainer)) return wrong({ path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id });
+      for (const j of grid.query(g.bounds(u, reach))) {
+        const w = units[j], t = (roleOf.get(u.id) === "filler" || roleOf.get(w.id) === "filler") ? tolF : tol;
+        if (!separated(g, w, u, t)) return wrong({ path: "finalUnits", reason: "OVERLAP", ids: Array.of(w.id, u.id) });
       }
+      grid.insert(i, g.bounds(u, 0));
+      if (i % 2000 === 1999) yield { phase: "layout", done: i + 1, of: units.length };
     }
     const recomputedEta = computeEta(g, units, winContainer);
     const claimedEta = bp.metrics && bp.metrics.core ? bp.metrics.core.density : null;
@@ -2513,28 +2637,36 @@ window.FDIP.kernel = (function () {
     }
     if (mode === "fold") {
       const log = o.eventLog || (bp.eventLog && bp.eventLog.embedded ? bp.eventLog : null);
-      if (!log || !Array.isArray(log.events)) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog", reason: "MISSING_EVENT_LOG" }, warnings };
-      const computedLogHash = hashCanonical({ schemaVersion: 1, recipeHash: log.recipeHash || recHash, level: log.level || "minimal", complete: !!log.complete, events: log.events });
+      if (!log || !Array.isArray(log.events)) {        // the layout passed; there are no steps to replay
+        warnings.push("MISSING_EVENT_LOG");
+        return { ok: null, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog", reason: "MISSING_EVENT_LOG" }, warnings };
+      }
+      const computedLogHash = eventLogHash(log, recHash);
       hashMatches.eventLog = !!(bp.hashes && bp.hashes.eventLog === computedLogHash);
       if (!hashMatches.eventLog) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "hashes.eventLog", expected: bp.hashes && bp.hashes.eventLog, actual: computedLogHash }, warnings };
-      const folded = foldEventLog(Object.assign({}, log, { geometryId: gId }));
+      const folded = keep.folded = yield* foldSteps(Object.assign({}, log, { geometryId: gId }));
       for (let c = 0; c < folded.checkpoints.length; c++) {
         const cp = folded.checkpoints.at(c);
         if (!cp.match) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog.checkpoint", seq: cp.seq, expected: cp.expected, actual: cp.actual }, warnings };
       }
-      if (Array.isArray(bp.attempts)) {
-        for (let a = 0; a < bp.attempts.length; a++) {
-          const att = bp.attempts.at(a);
-          const fAtt = folded.attempts.get(att.index);
-          if (!fAtt || fAtt.unitsHash !== att.unitsHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.unitsHash", expected: att.unitsHash, actual: fAtt ? fAtt.unitsHash : null }, warnings };
-        }
+      const held = log.attempts ? bp.attempts.filter(a => log.attempts.indexOf(a.index) >= 0) : bp.attempts;
+      if (held.length < bp.attempts.length) warnings.push("PARTIAL_EVENT_LOG");
+      const checked = { attempts: held.length, of: bp.attempts.length };
+      for (let a = 0; a < held.length; a++) {
+        const att = held[a], fAtt = folded.attempts.get(att.index);
+        if (!fAtt || fAtt.unitsHash !== att.unitsHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.unitsHash", expected: att.unitsHash, actual: fAtt ? fAtt.unitsHash : null }, warnings };
+        const claimed = att.metrics ? att.metrics.eta : undefined;
+        if (claimed === undefined) continue;
+        const eta = computeEta(g, fAtt.units, att.spec.container), d = isNum(eta) && isNum(claimed) ? Math.abs(eta - claimed) : (isNum(eta) === isNum(claimed) ? 0 : Infinity);
+        if (d > eps) return { ok: false, mode, hashMatches, maxDelta: Math.max(maxDelta, d), firstMismatch: { path: "attempts.metrics.eta", id: att.index, expected: claimed, actual: eta }, warnings };
+        if (d > maxDelta) maxDelta = d;
       }
       if (bp.winner && bp.winner.attemptIndex != null) {
         const winFold = folded.attempts.get(bp.winner.attemptIndex);
         const finalHash = hashUnits(units);
         if (!winFold || winFold.unitsHash !== finalHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits", expected: finalHash, actual: winFold ? winFold.unitsHash : null }, warnings };
       }
-      return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings };
+      return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings, checked };
     }
     if (bp.config && bp.config.executor && bp.config.executor.deterministic === false) {
       warnings.push("NONREPRODUCIBLE_SOURCE");
@@ -2548,7 +2680,7 @@ window.FDIP.kernel = (function () {
     const smId = bp.config && bp.config.solveMode && bp.config.solveMode.id;
     if (!smId || !solverModes.has(smId)) {
       warnings.push("PLUGIN_MISSING");
-      return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "config.solveMode.id", reason: "PLUGIN_MISSING", id: smId }, warnings };
+      return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "config.solveMode.id", reason: "PLUGIN_MISSING", id: smId }, warnings };
     }
     const stackList = Array.isArray(bp.constraintStack) ? bp.constraintStack : Array.of();
     const stackObj = { seed: Array.of(), propose: Array.of(), adjust: Array.of(), validate: Array.of(), finalize: Array.of() };
@@ -2562,7 +2694,7 @@ window.FDIP.kernel = (function () {
         const t = constraintTerms.get(entry.id);
         if (!t) {
           warnings.push("PLUGIN_MISSING");
-          return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
+          return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
         }
         if (termCodeHash(t) !== entry.codeHash) warnings.push("PLUGIN_HASH_MISMATCH");
         if (entry.params && isNum(entry.params.weight)) termWeights[entry.id] = entry.params.weight;
@@ -2570,7 +2702,7 @@ window.FDIP.kernel = (function () {
       }
       if (!stageRegistry[entry.role] || !stageRegistry[entry.role].has(entry.id)) {
         warnings.push("PLUGIN_MISSING");
-        return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
+        return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
       }
       const reg = stageRegistry[entry.role].get(entry.id);
       if (sha256(String(reg.handler)) !== entry.codeHash) warnings.push("PLUGIN_HASH_MISMATCH");
@@ -2612,7 +2744,12 @@ window.FDIP.kernel = (function () {
     let winRes = null;
     for (let i = 0; i < attList.length; i++) {
       const att = attList.at(i);
-      const res = runAttemptSync(rRecipe, att.spec, att.index);
+      const it = attemptSteps(rRecipe, att.spec, att.index, 200);
+      let res = null;
+      for (let k = 0; res === null; k++) {
+        yield { phase: "recompute", done: i, of: attList.length, steps: k * 200 };
+        const r = it.next(); if (r.done) res = r.value;
+      }
       if (bp.winner && att.index === bp.winner.attemptIndex) winRes = res;
       if (isNum(res.eta) && isNum(att.metrics && att.metrics.eta)) {
         const d = Math.abs(res.eta - att.metrics.eta);
@@ -2624,6 +2761,7 @@ window.FDIP.kernel = (function () {
       if (winRes.units.length !== units.length) return mismatch({ path: "finalUnits.length", expected: units.length, actual: winRes.units.length });
       for (let i = 0; i < units.length; i++) {
         const a = units.at(i), b = winRes.units.at(i);
+        if (a.coords.length !== b.coords.length) return mismatch({ path: "finalUnits.coords", id: a.id });
         for (let d = 0; d < a.coords.length; d++) {
           const diff = Math.abs(a.coords.at(d) - b.coords.at(d));
           if (diff > maxDelta) maxDelta = diff;
@@ -2631,7 +2769,56 @@ window.FDIP.kernel = (function () {
         }
       }
     }
-    return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings };
+    return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings, checked: { attempts: attList.length, of: attList.length } };
+  }
+
+  // The text of a saved run (contracts 8.4). attempts: "all" keeps every attempt's steps, "winner" only the winner's:
+  // the other attempts keep their results, and eventLog.attempts says whose steps are held.
+  const EVENT_LEVELS = { minimal: 0, standard: 1, verbose: 2 }, EVENT_NEEDS = { "step.reject": 1, "settle.iter": 2 };
+  function exportBlueprint(bp, opts) {
+    const o = opts || {}, attempts = o.attempts === undefined ? "all" : o.attempts;
+    if (!bp) throw new KernelError("NO_BLUEPRINT", "there is no finished run to export");
+    if (attempts !== "all" && attempts !== "winner") throw new KernelError("BAD_OPTION", "attempts must be 'all' or 'winner'");
+    if (o.level !== undefined && !Object.prototype.hasOwnProperty.call(EVENT_LEVELS, o.level)) throw new KernelError("BAD_OPTION", "level must be 'minimal', 'standard' or 'verbose'");
+    const out = Object.assign({}, bp), log = bp.eventLog;
+    if (!log || !log.embedded || o.includeEvents === false) {
+      out.eventLog = { embedded: false, count: 0, level: (log && log.level) || "minimal", complete: false };
+      out.hashes = Object.assign({}, bp.hashes, { eventLog: null });
+    } else {
+      const have = EVENT_LEVELS[log.level] || 0, want = o.level === undefined ? have : Math.min(have, EVENT_LEVELS[o.level]);
+      const win = attempts === "winner" && bp.winner ? bp.winner.attemptIndex : null;
+      const trim = win !== null && bp.attempts.length > 1 && !(log.attempts && log.attempts.length === 1);
+      if (trim || want < have) {
+        const next = Object.assign({}, log, { level: Object.keys(EVENT_LEVELS)[want],
+          events: log.events.filter(e => (!trim || e.attempt === win || !isInt(e.attempt)) && (EVENT_NEEDS[e.type] || 0) <= want) });
+        if (trim) next.attempts = Array.of(win);
+        next.count = next.events.length;
+        out.eventLog = next;
+        out.hashes = Object.assign({}, bp.hashes, { eventLog: log.complete ? eventLogHash(next, bp.hashes.recipe) : null });
+      }
+    }
+    try { return JSON.stringify(out); }
+    catch (e) { throw new KernelError("TOO_LONG_FOR_TEXT", "this run is longer than one text can be in this browser; export the winner only"); }
+  }
+  // Opens the text of a saved run for viewing. Runs nothing from it, and answers { ok, blueprint, error }.
+  const BLUEPRINT_KEYS = ["schemaVersion", "kind", "stamp", "space", "geometry", "container", "config", "seedExpression", "constraintStack", "status", "attempts", "winner",
+    "finalUnits", "unitMeta", "skipped", "effectiveFit", "metrics", "hashes", "eventLog", "diagnostics", "ext"];
+  function importBlueprint(text, opts) {
+    const fail = (reason, path, message) => ({ ok: false, blueprint: null, error: { path: path || "", reason, message: message || "" } });
+    if (opts && opts.mode !== undefined && opts.mode !== "view") return fail("BAD_OPTION", "mode", "the only mode is 'view'");
+    if (typeof text !== "string") return fail("NOT_TEXT");
+    let bp;
+    try { bp = JSON.parse(text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text); } catch (e) { return fail("NOT_JSON", "", String(e && e.message)); }
+    if (isPlain(bp) && bp.kind === undefined && Array.isArray(bp.units) && typeof bp.rExpr === "string") return fail("SAVED_LAYOUT");
+    if (isPlain(bp) && bp.kind === "fdip.blueprint" && isNum(bp.schemaVersion) && bp.schemaVersion > 1) return fail("NEWER_VERSION", "schemaVersion");
+    const bad = validateBlueprint(bp);
+    if (bad) return fail(bad.reason, bad.path);
+    const extra = Object.keys(bp).filter(k => BLUEPRINT_KEYS.indexOf(k) < 0);
+    if (extra.length) {
+      bp.ext = Object.assign({}, bp.ext);
+      for (const k of extra) { if (!Object.prototype.hasOwnProperty.call(bp.ext, k)) bp.ext[k] = bp[k]; delete bp[k]; }
+    }
+    return { ok: true, blueprint: bp, error: null };
   }
 
   // runPipeline(request) -> { cancel(), progress, result: Promise }. Cooperative cancel at step boundaries.
@@ -2888,7 +3075,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint, clearLastBlueprint: () => { lastBlueprint = null; }, run,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, importBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -2905,5 +3092,7 @@ window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
   hash: window.FDIP.kernel.hashCanonical,
   analyzeFit: function (bp) { return window.FDIP.kernel.analyzeEffectiveFit(bp || window.FDIP.kernel.getLastBlueprint()); },
   verify: function (bp, opts) { return window.FDIP.kernel.verifyBlueprint(bp || window.FDIP.kernel.getLastBlueprint(), opts); },
+  export: function (opts) { return window.FDIP.kernel.exportBlueprint(window.FDIP.kernel.getLastBlueprint(), opts); },
+  import: function (text, opts) { return window.FDIP.kernel.importBlueprint(text, opts); },
 });
 // ==== KERNEL v0.4 END ====

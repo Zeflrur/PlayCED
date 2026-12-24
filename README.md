@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.6.4.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.6.5.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -38,12 +38,12 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 - Manual, Fill and Fit sweeps in circles, squares, hexagons and shapes you draw or trace, with replay and comparison.
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
-- Runs that finish write a Blueprint: a record that can be replayed and checked.
+- Finished runs can be saved to a file, opened again and checked by replaying them.
 - A plugin system, a plugin test bench, a single-file bundler and a Control Center.
 
 The full list is in [FEATURES.md](FEATURES.md).
 
-**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, clumping runs before the gap fill, and the launcher sweep uses the same engine. A stopped sweep can no longer be saved. A backup of the older engine is at `?engine=v1`.
+**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, a run can be saved and opened again, and the launcher sweep uses the same engine. A stopped sweep can no longer be saved. A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
 

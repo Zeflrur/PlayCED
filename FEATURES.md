@@ -38,11 +38,17 @@ not a proven largest one. A message also appears when the formula gives no usabl
 ![Results for a hexagon](docs/images/results-hexagon.png)
 ![Replay](docs/images/replay.gif)
 
-## Save and verify
-**Use it to** keep a result. Only finished sweeps can be saved; stopping one leaves no record.
-**Steps:** in the results window press "Store Blueprint" or "Export JSON". The engine also writes its own checked Blueprint (canonical JSON, SHA-256, replayable) for finished sweeps on the main engine.
+## Save, open and check a run
+**Use it to** keep a run, share it, or prove it. Only finished sweeps on the main engine can be saved.
+**Steps:** press "Save run". Keep every attempt, or the winner's steps only for a smaller file. Up to 5 MB it is a plain `.json` file; above
+that it is a zip of the same file, or tick the box for the plain one. "Open run" takes either.
 
-![Store and export buttons](docs/images/save-export.png)
+Opening shows the run and checks it by replaying its saved steps: checksums, positions, overlaps, edges and efficiency. It never runs the
+formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
+
+![Save dialog](docs/images/save-export.png)
+
+"Keep layout" in the results window keeps the last 25 layouts in this browser. Those are pictures, not runs that can be checked.
 
 ## Compare formulas
 **Use it to** rank the preset formulas against your winner.
