@@ -869,7 +869,7 @@ Here is an un-sanitized expansion you can drop into IDEAS.md across all five are
 
 ## 19. Shielding, line of sight and wave analogues (2026-12-21, unscheduled)
 
-✦ Brainstormed 2026-12-21 by Claude (Anthropic) from the maintainer's synopsis of cosmic-ray shielding and four draft task cards. Nothing here is committed work and `ROADMAP.md` is unchanged. If the maintainer promotes anything, K10.5 is the natural home and the release-gate triage decides the timing. Everything stays offline and inside the 14.1 guardrails: a provenance card and the fixed label *analysis model, not engineering certification*.
+✦ Brainstormed 2026-12-21 by Claude (Anthropic) from the maintainer's synopsis of cosmic-ray shielding and four draft task cards. The maintainer promoted it on 2026-12-24 as roadmap item K10.6, after 1.0; the ideas stay here. Everything stays offline and inside the 14.1 guardrails: a provenance card and the fixed label *analysis model, not engineering certification*.
 
 ### 19.1 One thing, once: where this fits
 

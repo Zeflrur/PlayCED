@@ -15,7 +15,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.4.0. Release numbers follow the rule in CONTRIBUTING.md.
+- Version 0.6.4.1. Release numbers follow the rule in CONTRIBUTING.md.
 - Row 5 is under way: KI-6 and KI-7 are fixed.
 - Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).

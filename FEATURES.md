@@ -10,8 +10,9 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Two attempts side by side, leader outlined](docs/images/host-sweep.png)
 
-**No unit size?** The app asks instead of guessing: find a size that fits your target count, or use the default. The search
-finds a size that fits with your formula, not a proven largest one. A message also appears when the formula gives no usable position.
+**Something missing?** The app asks instead of guessing. Leave out the unit size, the count or the container size, and it can work
+that one out from the other two, or use the default. The size search can be stopped; it finds a size that fits with your formula,
+not a proven largest one. A message also appears when the formula gives no usable position.
 
 ## Choose what to solve for
 **Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).

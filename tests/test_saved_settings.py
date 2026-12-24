@@ -219,6 +219,84 @@ class HostTest(unittest.TestCase):
         page.click("#toggleRunBtn")
         self.assertEqual(page.locator("#askActions button").all_inner_texts(), ["Use size 16", "Dismiss"])
 
+    def search(self, count):
+        self.page.click("#toggleRunBtn")
+        self.page.click("#askActions button:has-text('Find a size that fits %d units')" % count)
+
+    def test_size_search_survives_large_counts_and_an_earlier_run(self):
+        page = self.page
+        page.evaluate(SET, ["maxAttemptsNum", 1])
+        page.evaluate(SET, ["innerRNum", 30])
+        self.sweep()                                        # the search must not read this run's settings
+        page.evaluate(SET, ["targetNNum", 2000])
+        page.evaluate(SET, ["innerRNum", ""])
+        self.search(2000)
+        page.wait_for_function("!sizeSearch && !running && FDIP.blueprint.get() !== null", timeout=120000)
+        self.assertGreater(float(page.input_value("#innerRNum")), 2.8)      # smaller does not always fit better: 2.0 fails, 2.9 fits
+        self.assertEqual(page.evaluate("FDIP.blueprint.get().attempts.map(a => a.placed)"), [1999])
+
+    def test_size_search_locks_the_settings_and_can_be_stopped(self):
+        page = self.page
+        page.evaluate("() => { document.getElementById('viewportCountNum').disabled = true; }")
+        page.evaluate(SET, ["targetNNum", 1000])
+        page.evaluate(SET, ["innerRNum", ""])
+        self.search(1000)
+        self.assertEqual(page.inner_text("#toggleRunBtn"), "Stop Search")
+        self.assertTrue(page.is_disabled("#targetNNum"))
+        self.assertTrue(page.is_disabled("#outerRNum"))
+        page.click("#toggleRunBtn")
+        page.wait_for_function("!sizeSearch", timeout=30000)
+        self.assertEqual(page.inner_text("#toggleRunBtn"), "Start Sweep")
+        self.assertTrue(page.is_enabled("#targetNNum"))
+        self.assertTrue(page.is_disabled("#viewportCountNum"), "a field that was off before stays off")
+        self.assertFalse(page.evaluate("running"))
+        self.assertEqual(page.input_value("#innerRNum"), "")
+
+    def test_a_missing_container_size_or_count_is_asked_for(self):
+        page = self.page
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        for field, first in (("outerRNum", "Find the smallest container for 55 units"), ("targetNNum", "Place as many as fit")):
+            good = page.input_value("#" + field)
+            for value in ("", "0", "-5"):
+                page.evaluate(SET, [field, value])
+                page.click("#toggleRunBtn")
+                self.assertEqual(page.locator("#askActions button").first.inner_text(), first)
+                self.assertFalse(page.evaluate("running"))
+            page.evaluate(SET, [field, good])
+        self.assertEqual(errors, [])
+        page.evaluate(SET, ["targetNNum", ""])
+        page.click("#toggleRunBtn")
+        page.click("#askActions button:has-text('Place as many as fit')")
+        page.wait_for_function("FDIP.blueprint.get() !== null && !running", timeout=90000)
+        self.assertEqual(page.input_value("#solveModeSelect"), "fill")
+        page.evaluate(SET, ["targetNNum", 12])
+        page.evaluate(SET, ["solveModeSelect", "manual"])
+        page.evaluate(SET, ["outerRNum", ""])
+        page.click("#toggleRunBtn")
+        page.click("#askActions button:has-text('Find the smallest container')")
+        page.wait_for_function("document.getElementById('statusBanner').textContent.startsWith('Fit Complete')", timeout=90000)
+
+    def test_unknown_saved_settings_do_not_spread(self):
+        self.sweep()
+        params = self.page.evaluate("""() => {
+          const K = FDIP.kernel, bp = JSON.parse(K.canonicalJson(FDIP.blueprint.get()));
+          bp.constraintStack.find(s => s.id === 'tc_clump_settle').params.extra = 1;
+          bp.hashes.recipe = K.hashCanonical({ space: bp.space, geometry: bp.geometry, container: bp.container, config: bp.config,
+            seedExpression: bp.seedExpression, constraintStack: bp.constraintStack });
+          FDIP.blueprint.verify(bp, { mode: 'recompute', allowSeedCode: true });
+        }""")
+        self.assertIsNone(params)
+        self.sweep_again()
+        saved = self.page.evaluate("FDIP.blueprint.get().constraintStack.find(s => s.id === 'tc_clump_settle').params")
+        self.assertNotIn("extra", saved)
+        self.assertIn("clumpStrength", saved)
+
+    def sweep_again(self):
+        self.page.evaluate("() => { window.before = FDIP.blueprint.get(); }")
+        self.page.click("#toggleRunBtn")
+        self.page.wait_for_function("FDIP.blueprint.get() !== null && FDIP.blueprint.get() !== window.before && !running", timeout=90000)
+
     def test_a_formula_without_positions_is_said_out_loud(self):
         page = self.page
         page.evaluate(SET, ["rExprInput", "sqrt(-n)"])

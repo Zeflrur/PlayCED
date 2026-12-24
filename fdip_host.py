@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.4.0"
+VERSION = "0.6.4.1"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -452,6 +452,10 @@ const RUN_CONTROLS = ["shapeSelect", "outerRNum", "enforceBoundaryCheck", "inner
   "strictOverlap", "overlapMode", "overlapNum", "rExprInput", "tExprInput"];
 let runRecord = null;
 function ctl(id) { return (runRecord && runRecord.controls[id]) || document.getElementById(id); }
+function posNum(id, fallback, min) {      // a usable number from a field, or the fallback: drawing never sees a negative size
+  const v = parseFloat(ctl(id).value);
+  return isFinite(v) && v > 0 && v >= (min || 0) ? v : fallback;
+}
 function shownPolygon() { return runRecord ? runRecord.polygon : customPolygon; }
 function liveSignature() {
   return JSON.stringify([RUN_CONTROLS.map(id => { const e = document.getElementById(id); return e ? [e.value, !!e.checked] : null; }), customPolygon]);
@@ -530,56 +534,85 @@ function ask(text, choices) {
 function closeAsk() { document.getElementById("askBar").style.display = "none"; }
 
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
-function setUnitSize(r) {
-  const e = document.getElementById("innerRNum");
-  e.value = String(r); e.dispatchEvent(new Event("input", { bubbles: true }));
+function setField(id, v) {
+  const e = document.getElementById(id);
+  e.value = String(v); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
 }
-function unitSizeReady() {      // a sweep of fixed-size units needs a size: ask, never assume one
-  const r = parseFloat(document.getElementById("innerRNum").value);
-  if (r > 0 && isFinite(r)) return true;
-  const n = parseInt(document.getElementById("targetNNum").value) || 55, start = () => document.getElementById("toggleRunBtn").click();
-  const choices = [["Use size " + DEFAULT_UNIT_R, () => { setUnitSize(DEFAULT_UNIT_R); start(); }]];
-  const sizeIsFree = document.getElementById("enforceBoundaryCheck").checked && document.getElementById("solveModeSelect").value !== "fit"
-    && window.FDIP.kernel.getEngine() === "v2";
-  if (sizeIsFree) choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
-  ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
-  return false;
+// A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
+function sweepReady() {
+  const fieldOk = (id, min) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) && v >= min && v > 0; };
+  const start = () => document.getElementById("toggleRunBtn").click(), mode = document.getElementById("solveModeSelect").value;
+  const canSolve = document.getElementById("enforceBoundaryCheck").checked && window.FDIP.kernel.getEngine() === "v2";
+  const haveR = fieldOk("outerRNum", 0), haveN = fieldOk("targetNNum", 1), haveSize = fieldOk("innerRNum", 0);
+  const n = Math.floor(parseFloat(document.getElementById("targetNNum").value)), solve = m => () => { setField("solveModeSelect", m); start(); };
+  if (!haveR && mode !== "fit") {                 // Fit finds the container size itself
+    const choices = [["Use radius 160", () => { setField("outerRNum", 160); start(); }]];
+    if (canSolve && haveN && haveSize) choices.unshift(["Find the smallest container for " + n + " units", solve("fit")]);
+    ask("The container has no usable size. The Outer Reference Radius must be more than 0.", choices);
+    return false;
+  }
+  if (!haveN && mode !== "fill") {                // Fill finds the count itself
+    const choices = [["Use 55 units", () => { setField("targetNNum", 55); start(); }]];
+    if (canSolve && haveR && haveSize) choices.unshift(["Place as many as fit", solve("fill")]);
+    ask("There is no usable number of units. Target Inner Units must be 1 or more.", choices);
+    return false;
+  }
+  if (!haveSize) {
+    const choices = [["Use size " + DEFAULT_UNIT_R, () => { setField("innerRNum", DEFAULT_UNIT_R); start(); }]];
+    if (canSolve && haveN && mode !== "fit") choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
+    ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
+    return false;
+  }
+  return true;
 }
-// Halves the gap between a size that fits n units and one that does not. It finds a size that fits with the current
-// formula and overlap, not a proven largest one. No room is assumed beyond the container's own area.
+// Finds a unit size that holds n units in every planned attempt. Smaller does not always fit better with these formulas,
+// so it walks down from the largest size the area allows until one fits, then looks for a larger one above it. The answer
+// fits with the current formula and overlap; it is not a proven largest one.
+let sizeSearch = null;             // { stop } while a search runs
 async function solveUnitSize(n, done) {
   const K = window.FDIP.kernel, btn = document.getElementById("toggleRunBtn"), status = document.getElementById("statusBanner");
-  btn.disabled = true; status.textContent = "Finding a unit size that fits " + n + " units...";
+  const mine = sizeSearch = { stop: false };
   const attempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
   const jitter = parseFloat(document.getElementById("offsetStepNum").value) || 0.18;
-  let best = 0;
-  try {
-    const c = collectLegacyConfig(0).container, space = K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c);
-    let lo = 0, hi = Math.sqrt(space / (n * Math.PI));
-    for (let i = 0; i < 16; i++) {
-      const r = (lo + hi) / 2;
-      setUnitSize(r);
-      const cfg = collectLegacyConfig(0).kernelCfg;
-      cfg.targetN = n; cfg.maxSteps = Math.min(cfg.maxSteps, 4 * n + 50); cfg.legacy.stepDown = false;
-      let fits = true;                    // every planned attempt must hold all n, so the leader does too
-      for (let k = 0; k < attempts && fits; k++) {
-        await new Promise(next => setTimeout(next, 0));
-        const spec = { label: "size " + r, container: c, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
-        fits = K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: cfg }, spec, k + 1).count >= n;
-      }
-      if (fits) { lo = r; best = r; } else hi = r;
+  const locked = Array.from(document.querySelectorAll("#sidebar input, #sidebar select, #sidebar button")).filter(e => e !== btn && !e.disabled);
+  locked.forEach(e => { e.disabled = true; });      // the answer is only right for the settings it was searched with
+  btn.textContent = "Stop Search"; btn.classList.add("running");
+  const liveConfig = r => { const shown = runRecord; runRecord = null; try { return collectLegacyConfig(0, r); } finally { runRecord = shown; } };
+  let best = 0, failed = null;
+  const fits = async r => {
+    status.textContent = "Finding a unit size that fits " + n + " units: trying " + r.toFixed(3) + (best ? ", best so far " + best.toFixed(3) : "");
+    const c = liveConfig(r), cfg = c.kernelCfg;
+    cfg.targetN = n; cfg.maxSteps = Math.min(cfg.maxSteps, 4 * n + 50); cfg.legacy.stepDown = false;
+    for (let k = 0; k < attempts; k++) {
+      await new Promise(next => setTimeout(next, 0));
+      if (mine.stop) return false;
+      const spec = { label: "size " + r, container: c.container, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
+      if (K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: cfg }, spec, k + 1).count < n) return false;
     }
-  } catch (e) { console.error("Size search failed:", e); }
+    return true;
+  };
+  const cut = r => Math.floor(r * 1000) / 1000;     // test the size that will be used, not one that is rounded afterwards
+  try {
+    const c = liveConfig(DEFAULT_UNIT_R).container, top = Math.sqrt(K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    for (let i = 0; i < 120 && !best && !mine.stop; i++) { const r = cut(top * Math.pow(0.97, i)); if (r > 0 && await fits(r)) best = r; }
+    let hi = top;
+    for (let i = 0; i < 10 && best && !mine.stop; i++) { const r = cut((best + hi) / 2); if (r <= best) break; if (await fits(r)) best = r; else hi = r; }
+  } catch (e) { failed = e; console.error("Size search failed:", e); }
   K.clearLastBlueprint();
-  btn.disabled = false;
-  const size = Math.floor(best * 1000) / 1000;
-  if (!(size > 0)) {
-    document.getElementById("innerRNum").value = "";
-    status.textContent = "No size found.";
-    return ask("No size was found that fits " + n + " units with this formula. Try another formula or count.", []);
+  locked.forEach(e => { e.disabled = false; });
+  btn.textContent = "Start Sweep"; btn.classList.remove("running");
+  sizeSearch = null;
+  const use = () => { setField("innerRNum", best); done(); };
+  if (mine.stop) {
+    status.textContent = "Size search stopped.";
+    if (best) ask("The search was stopped. Size " + best + " fits " + n + " units; a larger one may exist.", [["Use size " + best, use]]);
+    return;
   }
-  setUnitSize(size);
-  done();
+  if (!best) {
+    status.textContent = "No size found.";
+    return ask("No size was found that fits " + n + " units with this formula. Try another formula or count." + (failed ? " (" + failed.message + ")" : ""), []);
+  }
+  use();
 }
 function askAboutRun(out) {
   const best = out.attempts.find(a => out.winner && a.index === out.winner.winnerId) || out.attempts[0];
@@ -607,9 +640,9 @@ window.FDIP = {
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
   layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional R_theo ring)
   getConfig: () => ({
-    R: parseFloat(ctl("outerRNum").value) || 160,
+    R: posNum("outerRNum", 160),
     r0: parseFloat(ctl("innerRNum").value) || 16,
-    targetN: parseInt(ctl("targetNNum").value) || 55,
+    targetN: Math.floor(posNum("targetNNum", 55, 1)),
     bounded: ctl("enforceBoundaryCheck").checked,
     shape: ctl("shapeSelect").value,
     solveMode: (ctl("solveModeSelect") || {}).value || "manual",
@@ -796,7 +829,7 @@ function distToSegment(px, py, ax, ay, bx, by) {
 function containsCircle(x, y, unitR) {
   if (!ctl("enforceBoundaryCheck").checked) return true;
   const shape = ctl("shapeSelect").value;
-  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const R = posNum("outerRNum", 160);
   if (shape === "circle") return Math.hypot(x, y) + unitR <= R + 1e-6;
   if (shape === "square") return Math.abs(x) <= (R - unitR) + 1e-6 && Math.abs(y) <= (R - unitR) + 1e-6;
   const verts = getContainerVertices(shape, R);
@@ -816,7 +849,7 @@ function containsCircle(x, y, unitR) {
 
 function containerArea() {
   const shape = ctl("shapeSelect").value;
-  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const R = posNum("outerRNum", 160);
   if (shape === "circle") return 0.5 * TAU * R * R;
   if (shape === "square") return 4 * R * R;
   const verts = getContainerVertices(shape, R);
@@ -862,7 +895,7 @@ function overlapsExisting(units, x, y, r, overlapUnits) {
 
 function findTopSeed(r0) {
   if (!ctl("enforceBoundaryCheck").checked) return [0, 0];
-  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const R = posNum("outerRNum", 160);
   for (let y = R - r0; y >= -R + r0; y -= 1.0) {
     if (containsCircle(0, y, r0)) return [0, y];
     for (let dx = 1.0; dx <= R; dx += 1.0) {
@@ -910,11 +943,11 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_KERNEL__*/
 
 // --- Kernel v2 Page Adapter (reads DOM controls; keeps kernel pure) --------
-function collectLegacyConfig(jitter) {
+function collectLegacyConfig(jitter, unitSize) {
   const hw = HARDWARE[document.getElementById("hardwarePreset").value];
-  const r0 = parseFloat(ctl("innerRNum").value) || 16;
-  const R = parseFloat(ctl("outerRNum").value) || 160;
-  const targetN = parseInt(ctl("targetNNum").value) || 55;
+  const r0 = unitSize || parseFloat(ctl("innerRNum").value) || 16;
+  const R = posNum("outerRNum", 160);
+  const targetN = Math.floor(posNum("targetNNum", 55, 1));
   const overlapUnits = getAllowedOverlapUnits(r0);
   const mode = document.getElementById("placementMode").value;
   const bounded = ctl("enforceBoundaryCheck").checked;
@@ -1133,7 +1166,7 @@ function watchCanvas(cvs, fn) {
 
 // Describes the container so plugins can draw it. Vertices are in math coordinates (y up).
 function getContainerOutline() {
-  const R = parseFloat(ctl("outerRNum").value) || 160;
+  const R = posNum("outerRNum", 160);
   const shapeValue = ctl("shapeSelect").value;
   const verts = shapeValue === "circle" ? null : getContainerVertices(shapeValue, R);
   const polygon = !!(verts && verts.length >= 3);
@@ -1329,7 +1362,7 @@ function applyInterstitialStepDown(sess, r0, overlapUnits) {
   const r1 = r0 * 0.154701;
   if (r1 < 1.5) return;
   const bounded = ctl("enforceBoundaryCheck").checked;
-  const scanR = bounded ? (parseFloat(ctl("outerRNum").value) || 160) : computeEnclosingRadius(sess.units);
+  const scanR = bounded ? posNum("outerRNum", 160) : computeEnclosingRadius(sess.units);
   const step = Math.max(r1 * 1.15, 2.5);
   for (let y = -scanR; y <= scanR; y += step) {
     for (let x = -scanR; x <= scanR; x += step) {
@@ -1408,8 +1441,8 @@ function stepSweep() {
   if (!running) return;
   const hw = HARDWARE[document.getElementById("hardwarePreset").value];
   const r0 = parseFloat(ctl("innerRNum").value) || 16;
-  const R = parseFloat(ctl("outerRNum").value) || 160;
-  const targetN = parseInt(ctl("targetNNum").value) || 55;
+  const R = posNum("outerRNum", 160);
+  const targetN = Math.floor(posNum("targetNNum", 55, 1));
   const overlapUnits = getAllowedOverlapUnits(r0);
   const mode = document.getElementById("placementMode").value;
   const bounded = ctl("enforceBoundaryCheck").checked;
@@ -1507,6 +1540,7 @@ function stepSweep() {
 }
 
 document.getElementById("toggleRunBtn").addEventListener("click", () => {
+  if (sizeSearch) { sizeSearch.stop = true; return; }
   if (running) {
     running = false; if (timerId) clearTimeout(timerId);
     if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
@@ -1518,7 +1552,7 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     return;
   }
   closeAsk();
-  if (!unitSizeReady()) return;
+  if (!sweepReady()) return;
   document.getElementById("completionPrompt").classList.remove("show");
   totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
   runRecord = null; runRecord = captureRun(); refreshRunBar();

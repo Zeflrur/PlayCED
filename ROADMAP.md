@@ -305,7 +305,7 @@ Contracts: `docs/KERNEL_CONTRACTS.md` section 17. **Separate from the classroom 
 | K9.1 | **Community exchange (`fdip.post@1`, `fdip.index`)** | M | Git-backed or static signed JSON indexes plus links to GitHub Discussions (4.6) for sharing Blueprints, `fdip.blocks` IR, lessons and atlas entries. Read-mostly: no accounts and no uploads in the app. One-click import is `mode: 'view'`, hash-checked against the index, and runs no JavaScript. IR runs only after an explicit "Run" using the local compiler. Labelled `Community` and "signed by key", never "Verified". Subscribing to an index is a user action with a fingerprint confirmation |
 
 ### Phase K10 - Builder for the world (v1.1.0 and later, candidates)
-Five additions that extend existing rows. Only the accessibility baseline is proposed for the v1.0.0 gate.
+Six additions that extend existing rows. Only the accessibility baseline is proposed for the v1.0.0 gate.
 
 | # | Item | Size | Deliverable and guarantee |
 |---|---|---|---|
@@ -314,6 +314,7 @@ Five additions that extend existing rows. Only the accessibility baseline is pro
 | K10.3 | **Reproducible research bundle (`fdip.bundle@1`)** | M | A canonical-order bundle of Blueprint(s), `fdip.blocks` IR, plugin hashes, the `MANIFEST` hash, event log, `CITATION.cff`, license and verify instructions, ready for a repository such as Zenodo to mint a DOI (the repository mints it, not us). Extends 4.12 from the project to individual results |
 | K10.4 | **Units-of-measure analysis** | M | Stage 2 of the reserved `num` dimension annotation in K7.1: static dimensional checking catches mixing metres and seconds, which matters for space-time axes (`Axis.unit` already exists) and for teaching |
 | K10.5 | ✦ **Local physics domain packs** | L | Six packs from IDEAS 14: acoustic and RF arrays, thermal hotspots, granular settling, solar and optical shading, magnetic and electrostatic fields, structural lightening holes. Staged: a built-in analytic tier first (no bridge, pure maths, with canary cases), then bridge solvers over `fdip-bridge@1` on 127.0.0.1 with fallback to the built-in tier. Each pack ships a provenance card, canaries, presets and a failure playground. Extends the Tier 6 domain packs |
+| K10.6 | ✦ **Shielding and line of sight** (promoted by the maintainer 2026-12-24) | L | A seventh domain beside K10.5, from [IDEAS](IDEAS.md) 19: exact open angles, the worst straight-line gap and baffle picking, as a built-in tool with a provenance card and canary cases. First versions of the exact calculators are in `experiments/shielding/`. A wave simulation matched the exact answer for solid discs within 10% in a trial on 2026-12-24 (not independently reviewed); the wave picture ships with those checks as permanent tests. Fixed label: *toy geometric model, not a shielding prediction* |
 
 ## Tier 2 - Solve Mode, calibration, structure
 
@@ -582,7 +583,7 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 |---|---|
 | **Required** | Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
-| **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.5, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
+| **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.6, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 

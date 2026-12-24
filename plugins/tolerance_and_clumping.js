@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "tolerance_and_clumping",
-      version: "1.3.0",
+      version: "1.3.1",
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -268,7 +268,7 @@
         api.registerStage("adjust", function(view, ctx) {
           const ops = Array.of();
           const onScreen = Object.assign({}, state);
-          Object.assign(state, ctx.params);        // the settings this run started with, not the sliders now
+          Object.keys(state).forEach(k => { if (k in ctx.params) state[k] = ctx.params[k]; });   // this run's settings, not the sliders
           try {
           if (!view.candidate && view.count >= 2 && (state.clumpStrength > 0 || Math.abs(state.tolerance) >= 1e-6)) {
             const ids = view.recent(view.count).reverse();

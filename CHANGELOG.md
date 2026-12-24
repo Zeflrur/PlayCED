@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.6.4.1 - 2026-12-24 - Size search and missing settings
+
+### Fixed
+- **"Find a size that fits" could miss badly at large counts:** 0.07 instead of about 2.9 for 2,000 units. It now searches from the largest size down. After an earlier sweep it also used that sweep's settings; it now uses the ones on screen.
+- The search locks the settings while it runs, shows its progress and can be stopped.
+- A negative Outer Reference Radius no longer leaves a sweep that never ends.
+- Unknown settings in a saved run no longer spread to later runs (Tolerance & Clumping).
+
+### Changed
+- **A missing container size or unit count is asked for,** like the unit size. Before, blank and zero silently became 160 and 55. The app offers to find the smallest container, or to place as many as fit.
+
+### Docs
+- Roadmap: shielding is item K10.6, after 1.0.
+
 ## 0.6.4.0 - 2026-12-24 - Undefined sizes and distances
 
 ### Added
