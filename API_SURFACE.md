@@ -19,6 +19,7 @@
 | FDIP.fitCanvas | Yes | Yes |
 | FDIP.watchCanvas | Yes | Yes |
 | FDIP.layoutPrefs | Yes | Yes |
+| FDIP.addNote | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |

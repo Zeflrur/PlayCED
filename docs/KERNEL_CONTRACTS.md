@@ -193,7 +193,8 @@ Geometry {
 - **`bounds(u, margin)`** is the AABB of the unit's whole keep-apart envelope, inflated by `margin`. It must cover everything that could make a pair conflict (for example a wake ellipse, not just the body). The broadphase relies on it.
 - **`clearance`** is not required to be a metric. The kernel never assumes the triangle inequality. Asymmetric physics must be resolved conservatively inside the geometry (the `min` of both directions). True directed constraints wait for constraint terms (section 7).
 - **`isSeparated`** and **`isContained`**, when present, are the authoritative accept/reject tests and give bit parity with legacy predicates. Without them the kernel tests `clearance >= tolerance - epsilon.pair` and `containerClearance >= -epsilon.container`. `clearance` and `containerClearance` stay continuous: they feed gradients, energy, reports and probes, and never decide accept or reject when a predicate exists.
-- **Predicate form [F, A1]:** write rejection as `d < threshold` and acceptance as `!(d < threshold)`, never `d >= threshold`, so a NaN behaves exactly as in 0.3.1 (a NaN distance never counts as an overlap). Keep the arithmetic order of the legacy expression.
+- **Predicate form [F, A1]:** write rejection as `d < threshold` and acceptance as `!(d < threshold)`, never `d >= threshold`, so the predicate itself treats a NaN exactly as in 0.3.1. Keep the arithmetic order of the legacy expression.
+- **Undefined distance (changed 2026-12-24):** if `clearance` or `containerClearance` is not a number, the kernel rejects the placement with `DISTANCE_UNDEFINED`, even when a predicate accepts it. The geometry defines the missing rule by returning a number; `Infinity` states that two units never touch. The two built-in geometries always give a number for valid units and skip this check.
 - **Tolerance mapping [F, A1]:** the contract tolerance is `tol = -overlapUnits` of 0.3.1. `((ra + rb) + tol) - eps` equals the legacy `((r + u.r) - overlapUnits) - 1e-5` exactly in IEEE arithmetic (checked over 2 million random cases), and swapping the two points of a pair does not change `Math.hypot`, so the kernel's lower-id-first ordering is safe.
 - **Broadphase margin [F, A1]:** call `bounds(u, margin)` with `margin = max(0, tol) + epsilon.pair`, so the neighbour search never misses a conflict the legacy full scan would find.
 - **`snapToContact`** is optional and for generic geometries: without it the kernel falls back to ray bisection on `clearance`, which is not bit-identical. The default circle geometry does not implement it. The 0.3.1 snap policy (last 14 units, 48 alternating angles, a 0.5 distance floor, a score biased toward higher y) is the built-in stage `legacy_circle_snap` [A4].
@@ -269,10 +270,11 @@ Primitive {
 `Seed` once per attempt, then per step `Propose`, `Adjust(step)`, `Validate`, then `Adjust(settle)`, a final `Validate`, and `Finalize` once.
 
 ### 5.2 Registration [F]
-`registerStage(stage, handler, { id, order = 100, scope?, apiVersion, meta })`
+`registerStage(stage, handler, { id, order = 100, scope?, apiVersion, meta, params? })`
 - Handlers are ordered by `(order, id)`. Re-registering an `id` replaces it.
 - `runPipeline` takes a registry snapshot at start. Hot reloads and toggles affect only the next run.
 - `Adjust` has two scopes: `step` and `settle`.
+- `params` (added 2026-12-24) is a function that returns the stage's settings as a plain JSON object. The kernel calls it once when a run starts, gives the handler a copy as `ctx.params`, saves it in the Blueprint, and reuses the saved copy on recompute. If it throws or returns anything else, the stage gets `{}`, the attempt notes `BAD_STAGE_PARAMS`, and the Blueprint does not mark the settings as declared. A handler with settings must read them from `ctx.params`, never from a control on the page.
 
 ### 5.3 Handler inputs (read-only) [F]
 ```text
@@ -281,7 +283,7 @@ StateView { dim, container, config, step, attemptIndex, count,
             neighbors(unitOrProposed, margin) -> ids,       // kernel broadphase
             recent(k) -> ids,                               // the newest k units, newest first, fillers included [A5]
             meta(id), geometry handle }
-ctx       { rng, tolerance, limits, log(code, data) }
+ctx       { rng, tolerance, limits, params, log(code, data) }
 ```
 - `config` is an explicit plain-JSON object. The kernel never reads the page: the 0.3.1 functions that read form elements directly are adapted by collecting those values into `config` once per run.
 
@@ -394,7 +396,8 @@ The kernel does the neighbour iteration. Terms never see the whole state unless 
 - The optimizer is kernel-owned and deterministic: a damped-dynamics relaxer first, L-BFGS reserved, with a penalty-weight continuation schedule. Plugins supply terms, never optimizers.
 - Every registered gradient is finite-difference checked at registration (relative error under 1e-4). A failing term is rejected.
 - Energy mode never replaces Validate. The final Validate is authoritative. An attempt that fails it is marked `unsettled` or `INFEASIBLE`, never silently accepted.
-- Coincident units get a deterministic jitter from the seeded stream. A `NaN` energy or gradient disables that term for the run, with an event.
+- Coincident units have no direction between them, so the direction is a declared rule: `settle.sameSpot: { direction = first axis, spread = 0 }`. The push follows `direction` (one number per axis, any non-zero length), turned by a seeded angle drawn evenly from 0 to `spread` degrees (0 to 180). The stream is keyed by seed, attempt, step and the pair's ids. The rule is saved in the Blueprint. (Changed 2026-12-24: before, the text asked for seeded jitter while the code used the first axis.)
+- A `NaN` energy or gradient disables that term for the run, with an event.
 
 ---
 
@@ -413,13 +416,14 @@ Blueprint {
   config: { seed: int, tolerance, count: int | null,
             unitDefaults: { shape, params },
             solveMode: { id, apiVersion, codeHash, params },
-            settle: { mode }, limits,
+            settle: { mode, termIds?, stiffness?, stepSize?, maxIter?, sameSpot? }, limits, firstN?,   // settle options: energy mode only
             executor?: { id, apiVersion, codeHash, precision, deterministic } },   // present when a non-inline executor ran attempts
   seedExpression: { formulaId, language: 'js-legacy' | 'fdip-expr@1',
                     form: 'polar2' | 'spherical3' | 'hyper' | 'cartesian' | 'custom',
                     terms: [{ name, source }], vars: { [name]: number } },
   constraintStack: [{ role: 'seed' | 'propose' | 'adjust' | 'validate' | 'term' | 'driver',
-                      id, version, apiVersion, codeHash, order, scope | null, params }],
+                      id, version, apiVersion, codeHash, order, scope | null, params,
+                      paramsDeclared? }],             // true when the stage declared `params` (5.2)
 
   // ---- result keys ----
   status: 'complete' | 'capped' | 'infeasible' | 'cancelled' | 'error',
@@ -441,11 +445,11 @@ Rules:
 - The recipe and result key groups stay flat at the top level; the three hashes separate them.
 - `hashes.engine` covers the engine version, kernel API and the code hashes of the geometry, solver and every stack entry ("same code?"). `hashes.recipe` and `hashes.result` cover their key groups.
 - `stamp`, `diagnostics` and `ext` are never hashed. An imported `stamp.build` is displayed as a claim, never as verification. Unknown top-level keys go to `ext`. Import then export gives byte-identical hashed keys.
-- Stack entries hold resolved JSON params only, never UI state.
+- Stack entries hold resolved JSON params only, never UI state. Energy terms are `role: 'term'` entries whose params are `{ weight, range }`.
 - Non-winning attempts keep metrics and `unitsHash` only. Their full units live in the event log (`attempts: 'winner' | 'all'` on export).
 - `winner.container` and `winner.free` are the answer in Fit mode. The ledger reads `winner.free` and `describeResult`.
 - `UnitMeta.moved` accumulates at run time in the Overlay, so per-stage displacement exists even at log level `minimal`.
-- Skipped steps are listed in `skipped[]`. `n` is never renumbered, and ids are never renumbered (gaps allowed).
+- The winner's skipped steps are listed in `skipped[]`, with a code such as `REJECTED`, `NO_CANDIDATE`, `BAD_UNIT` or `DISTANCE_UNDEFINED`. `n` is never renumbered, and ids are never renumbered (gaps allowed).
 - A cancelled or errored run keeps the last committed state, is flagged non-final, and still gets its hash.
 - This design absorbs ROADMAP item 3.17 (schema version and reproducibility stamp).
 
@@ -509,6 +513,7 @@ Event    { seq, attempt | null, step | null, type, data }
 - A hash mismatch alone never means "tampered", only "not byte-identical" (cross-engine drift).
 - An imported `js-legacy` seed source is never auto-executed. Recompute needs confirmation. `fdip-expr@1` (roadmap 4.3) may auto-run later.
 - `verify(recompute)` returns `ok: null` with `NONREPRODUCIBLE_SOURCE` when `config.executor.deterministic` is `false`. Fold-verify and revalidation still apply.
+- `verify(recompute)` returns `ok: null` with `SETTINGS_NOT_RECORDED` when the rerun differs and the Blueprint does not hold every setting: a plugin stage without `paramsDeclared`, or energy settle without `termIds`. A rerun that matches is still `ok: true`.
 - A missing or different plugin gives `PLUGIN_MISSING` or `PLUGIN_HASH_MISMATCH` as a warning. Code is never fetched from a blueprint.
 - Importing a blueprint is loading untrusted data: schema-validated, size-capped (default 50 MB), depth-limited, string-limited. Labels render as text only. A lossy export (display precision) is flagged `lossy: true` and claims no hashes.
 - The stamp carries no user-agent or OS data by default.

@@ -46,6 +46,24 @@ part sees only the request and the result record.
 A stage with scope `settle` runs in the app's sweeps after placement and before the gap fill, and sees what earlier settle
 stages changed. Check boundaries with `view.contains(unit)`, because an attempt's container can differ from the one on screen.
 
+If the stage has settings, declare them and read them from `ctx.params`:
+
+```javascript
+api.registerStage("adjust", (view, ctx) => { /* use ctx.params.strength */ },
+  { id: "my_stage", scope: "settle", params: () => ({ strength: state.strength }) });
+```
+
+The engine reads them once when a sweep starts and saves them in the Blueprint, so the run can be repeated later. Without
+`params`, a recheck that differs answers "cannot tell" (`SETTINGS_NOT_RECORDED`). Do not use `Math.random`; use `ctx.rng()`.
+
+## Distances in custom geometries
+`clearance` must return a number for every pair. `NaN` means undefined, and the engine refuses the placement. Return `Infinity` if two
+units can never touch.
+
+## Quiet notes
+`FDIP.addNote(code, text)` records a technical detail in the Attempt Ledger. It appears on the main screen only in expert
+mode, which is off by default. Use it for anything most people can ignore. Keep the main screen for things that stop or change what the person is doing.
+
 ## Switching plugins off
 History & Health saves the list of switched-off plugins on the server (`.fdip_disabled.json`, or the file named by
 `FDIP_DISABLED_FILE`). A plugin can read or change it with `FDIP.getDisabledPlugins()` and

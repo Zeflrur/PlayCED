@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.6.1.9"
+VERSION = "0.6.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -186,6 +186,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     closePluginModal: () => {},
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
+    addNote: () => {},
     getContainerOutline: () => ({ shape: "circle", R: 150, bounded: true, vertices: null, extent: 150, area: Math.PI * 150 * 150 }),
     fitCanvas: (cvs) => ({ w: cvs.width, h: cvs.height, dpr: 1 }),
     watchCanvas: (cvs, fn) => { cvs._fdipRedraw = fn; try { fn(); } catch (e) { onRuntimeErr(e); } },

@@ -10,6 +10,9 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Two attempts side by side, leader outlined](docs/images/host-sweep.png)
 
+**No unit size?** The app asks instead of guessing: find a size that fits your target count, or use the default. The search
+finds a size that fits with your formula, not a proven largest one. A message also appears when the formula gives no usable position.
+
 ## Choose what to solve for
 **Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).
 **Steps:** choose Solve Mode, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
@@ -51,6 +54,9 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 **Steps:** press "Attempt Ledger".
 
 ![Attempt Ledger](docs/images/ledger.png)
+
+**Technical notes** sit under the ledger: details most people do not need, such as a recheck that cannot tell. They stay
+there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.

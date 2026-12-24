@@ -12,6 +12,16 @@ The results window stores and exports its own file, separate from the engine's c
 
 ![Store Blueprint and Export JSON buttons in the results window](docs/images/save-export.png)
 
+### KI-15 One broken energy term cancels the whole energy settle
+A term that returns `NaN` should be switched off for the run (contract 7.2). Instead every move of that settle is rejected.
+**Steps:** from code, run energy settle with one good term and one whose gradient returns `NaN`. Nothing moves.
+**No picture:** code only; no app control turns energy settle on.
+
+### KI-17 A changed custom geometry is not noticed
+The geometry's `codeHash` covers its name, version, dimension and shapes, not its code. `verify` gives no `PLUGIN_HASH_MISMATCH`.
+**Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.
+**No picture:** code only.
+
 ## Limits
 
 ### KI-2 Fit is not optimal for a few circles
@@ -42,6 +52,35 @@ It is a text list of finished attempts. It keeps no settings, leaves out a stopp
 **Steps:** run a sweep, then press "Attempt Ledger".
 
 ![Attempt Ledger as a text list](docs/images/ledger.png)
+
+### KI-18 Custom geometries are not checked for sound distances
+Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
+then be kept. No warning is given.
+**Steps:** from code, register a disc geometry whose `bounds` returns a single point, then place two overlapping discs.
+**No picture:** code only.
+
+### KI-19 The QUBO export can prefer overlapping units
+This happens when the requested count cannot fit, or when the caller sets a small `penaltyWeight`. Decoding drops the overlapping units.
+**Steps:** from code, call `compileQUBO` with `enforceCount` and a target of 2 for two overlapping candidates.
+**No picture:** code only.
+
+### KI-20 The run-record store is not safe with several writers
+Two programs saving to one folder can get an error although the file was written. No app uses the store yet.
+**Steps:** from code, save from four `RunLogStore` objects on one folder at the same time.
+**No picture:** code only.
+
+### KI-21 Rough edges in the experiments
+`qubo_ref.py` stops with a raw error on huge integers, returns `inf` when a sum overflows, and its annealing is weak when penalties are very large.
+`exposure.js` reads a missing coordinate (`null`) as 0.
+**Steps:** from code, solve a one-variable problem with the linear value `10**400`.
+**No picture:** code only.
+
+### KI-22 Some things that shape a run cannot be saved
+A recheck can still differ if a formula or plugin uses its own random numbers, a plugin's code changed, a plugin keeps settings
+it does not declare, or a custom energy term has settings of its own.
+**Steps:** add `+ 0.01 * Math.random()` to the radius formula, run a sweep, then in the browser console run
+`FDIP.blueprint.verify(FDIP.blueprint.get(), {mode: "recompute", allowSeedCode: true})`.
+**No picture:** console output only.
 
 ## Cleanup
 

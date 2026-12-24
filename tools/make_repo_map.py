@@ -35,7 +35,7 @@ def python_defs(text):
             out.append("%s(%s)" % (node.name, ast.unparse(node.args)))
         elif isinstance(node, ast.ClassDef):
             methods = [n.name for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
-            out.append("class %s: %s" % (node.name, ", ".join(methods)))
+            out.append(("class %s: %s" % (node.name, ", ".join(methods))).rstrip())
     return out
 
 

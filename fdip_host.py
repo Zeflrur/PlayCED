@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.1.9"
+VERSION = "0.6.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -338,10 +338,16 @@ HTML_APP = r"""<!DOCTYPE html>
     <div>
       <div id="statusBanner">Ready &mdash; Core Host Loaded.</div>
       <div id="metricsBanner">Best &eta;: 0.00% | Completed: 0/6</div>
+      <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:#fbbf24; border:1px solid #92400e;"></button>
     </div>
     <div id="pluginToolbar">
       <button id="openUpdaterBtn" class="amber">Software Updater / Plugins (<span id="pluginCount">0</span>)</button>
     </div>
+  </div>
+
+  <div id="askBar" role="alert" style="display:none; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; background:#451a03; border-bottom:1px solid #f59e0b; font-size:13px;">
+    <span id="askText" style="flex:1 1 300px;"></span>
+    <span id="askActions" style="display:flex; gap:8px; flex-wrap:wrap;"></span>
   </div>
 
   <div id="completionPrompt">
@@ -372,6 +378,11 @@ HTML_APP = r"""<!DOCTYPE html>
       </div>
     </div>
     <pre id="logContent">No runs logged yet.</pre>
+    <div class="row" style="margin-top:10px;">
+      <strong style="font-size:13px;">Technical notes (<span id="techNoteCount">0</span>)</strong>
+      <label style="font-size:12px;"><input type="checkbox" id="expertNotesToggle" /> Expert mode: also show these on the main screen</label>
+    </div>
+    <pre id="techNoteList" style="max-height:180px; overflow:auto; white-space:pre-wrap;">Nothing to report.</pre>
   </div>
 </div>
 
@@ -467,8 +478,125 @@ function clearResults(message) {
   buildIdleViewports(); refreshRunBar();
 }
 
+// --- Technical notes: details most people do not need. Always kept in the Attempt Ledger; shown on the main
+// screen only in expert mode. A problem that stops someone's work belongs in the status banner instead.
+const NOTE_TEXT = {
+  SETTINGS_NOT_RECORDED: "This saved run does not hold every setting it used, so the recheck cannot tell whether it is right.",
+  PLUGIN_HASH_MISMATCH: "A plugin has changed since this run was saved.",
+  PLUGIN_MISSING: "This saved run needs a plugin that is not loaded.",
+  NONREPRODUCIBLE_SOURCE: "This run came from a source that cannot be repeated exactly.",
+  SEED_CODE_NOT_CONFIRMED: "The recheck needs permission to run the formula in this saved run.",
+  UNSETTLED: "Some units still touch or cross the edge after settling.",
+  HANDLER_ERROR: "A plugin step failed and was skipped.",
+  BAD_STAGE_PARAMS: "A plugin's settings could not be read, so this run does not record them.",
+  PATCH_REJECTED: "A plugin's changes broke a rule and were not used.",
+  MONOTONE_VIOLATED: "Fit found that a larger size is not always easier, so it checked extra sizes."
+};
+const NOTES_KEY = "fdip_expert_notes_v1";
+let techNotes = [], expertNotes = false;
+try { expertNotes = localStorage.getItem(NOTES_KEY) === "1"; } catch (e) {}
+function renderTechNotes() {
+  const list = document.getElementById("techNoteList"), bar = document.getElementById("techNoteBar");
+  document.getElementById("techNoteCount").textContent = String(techNotes.length);
+  list.textContent = techNotes.length ? techNotes.map(n => n.time + "  " + n.text + (n.times > 1 ? " (x" + n.times + ")" : "") + "  [" + n.code + "]").join("\n") : "Nothing to report.";
+  bar.style.display = expertNotes && techNotes.length ? "block" : "none";
+  bar.textContent = techNotes.length ? "Note: " + techNotes[0].text + (techNotes.length > 1 ? " (+" + (techNotes.length - 1) + " more)" : "") : "";
+}
+function addTechNote(code, text) {
+  const c = String(code), t = String(text || NOTE_TEXT[c] || c), i = techNotes.findIndex(n => n.code === c && n.text === t);
+  const times = i >= 0 ? techNotes.splice(i, 1)[0].times + 1 : 1;
+  techNotes.unshift({ code: c, text: t, times: times, time: new Date().toLocaleTimeString() });
+  techNotes = techNotes.slice(0, 100);
+  renderTechNotes();
+}
+function setExpertNotes(on) {
+  expertNotes = !!on;
+  document.getElementById("expertNotesToggle").checked = expertNotes;
+  try { localStorage.setItem(NOTES_KEY, expertNotes ? "1" : "0"); } catch (e) {}
+  renderTechNotes();
+}
+// --- Questions: something is undefined and it changes what the person gets, so everyone sees it, with ways forward.
+function ask(text, choices) {
+  document.getElementById("askText").textContent = text;
+  const box = document.getElementById("askActions");
+  box.replaceChildren(...choices.concat([["Dismiss", () => {}]]).map(([label, act]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.addEventListener("click", () => { closeAsk(); act(); });
+    return b;
+  }));
+  document.getElementById("askBar").style.display = "flex";
+}
+function closeAsk() { document.getElementById("askBar").style.display = "none"; }
+
+const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
+function setUnitSize(r) {
+  const e = document.getElementById("innerRNum");
+  e.value = String(r); e.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function unitSizeReady() {      // a sweep of fixed-size units needs a size: ask, never assume one
+  const r = parseFloat(document.getElementById("innerRNum").value);
+  if (r > 0 && isFinite(r)) return true;
+  const n = parseInt(document.getElementById("targetNNum").value) || 55, start = () => document.getElementById("toggleRunBtn").click();
+  const choices = [["Use size " + DEFAULT_UNIT_R, () => { setUnitSize(DEFAULT_UNIT_R); start(); }]];
+  const sizeIsFree = document.getElementById("enforceBoundaryCheck").checked && document.getElementById("solveModeSelect").value !== "fit"
+    && window.FDIP.kernel.getEngine() === "v2";
+  if (sizeIsFree) choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
+  ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
+  return false;
+}
+// Halves the gap between a size that fits n units and one that does not. It finds a size that fits with the current
+// formula and overlap, not a proven largest one. No room is assumed beyond the container's own area.
+async function solveUnitSize(n, done) {
+  const K = window.FDIP.kernel, btn = document.getElementById("toggleRunBtn"), status = document.getElementById("statusBanner");
+  btn.disabled = true; status.textContent = "Finding a unit size that fits " + n + " units...";
+  const attempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
+  const jitter = parseFloat(document.getElementById("offsetStepNum").value) || 0.18;
+  let best = 0;
+  try {
+    const c = collectLegacyConfig(0).container, space = K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c);
+    let lo = 0, hi = Math.sqrt(space / (n * Math.PI));
+    for (let i = 0; i < 16; i++) {
+      const r = (lo + hi) / 2;
+      setUnitSize(r);
+      const cfg = collectLegacyConfig(0).kernelCfg;
+      cfg.targetN = n; cfg.maxSteps = Math.min(cfg.maxSteps, 4 * n + 50); cfg.legacy.stepDown = false;
+      let fits = true;                    // every planned attempt must hold all n, so the leader does too
+      for (let k = 0; k < attempts && fits; k++) {
+        await new Promise(next => setTimeout(next, 0));
+        const spec = { label: "size " + r, container: c, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
+        fits = K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: cfg }, spec, k + 1).count >= n;
+      }
+      if (fits) { lo = r; best = r; } else hi = r;
+    }
+  } catch (e) { console.error("Size search failed:", e); }
+  K.clearLastBlueprint();
+  btn.disabled = false;
+  const size = Math.floor(best * 1000) / 1000;
+  if (!(size > 0)) {
+    document.getElementById("innerRNum").value = "";
+    status.textContent = "No size found.";
+    return ask("No size was found that fits " + n + " units with this formula. Try another formula or count.", []);
+  }
+  setUnitSize(size);
+  done();
+}
+function askAboutRun(out) {
+  const best = out.attempts.find(a => out.winner && a.index === out.winner.winnerId) || out.attempts[0];
+  const lost = (best && best.skippedSteps || []).filter(s => s.code === "BAD_UNIT").length;
+  const undef = (best && best.skippedSteps || []).filter(s => s.code === "DISTANCE_UNDEFINED").length;
+  if (lost) ask("The formula gave no usable position for " + lost + " of " + (best.placed + best.skipped) + " steps, so those units were not placed. Only " + best.placed + " were placed by the formula; anything else on screen is the first unit or gap filler.", []);
+  else if (undef) ask(undef + " units were not placed because their shape has no defined distance to the units around them. The shape needs a rule that gives a number for every pair.", []);
+}
+function noteRunResult(out) {       // one note per kind of remark, however many units or attempts raised it
+  const codes = new Set(out.blueprint ? out.blueprint.diagnostics.warnings : []);
+  out.attempts.forEach(a => (a.notes || []).forEach(n => { if (NOTE_TEXT[n.code]) codes.add(n.code); }));
+  codes.forEach(c => addTechNote(c));
+}
+
 window.FDIP = {
   TAU, PHI, PRESETS,
+  addNote: (code, text) => addTechNote(code, text),   // a technical detail: ledger only, unless expert mode is on
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
   getCheckpoints: () => checkpoints,
@@ -859,6 +987,7 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer
     container: activeC,
     config: cfg,
     stack: "legacy",
+    stageParams: sessions.length && sessions[0]._runner ? sessions[0]._runner.stageParams : undefined,   // one sweep, one set of settings
     attemptIndex: attemptIdx,
     recordEvents: true
   });
@@ -926,7 +1055,7 @@ function recordSweep() {
   const cfg = ran[0]._runner.config;
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
-    .result.catch(e => console.error("Blueprint not written:", e));
+    .result.then(out => { noteRunResult(out); askAboutRun(out); }).catch(e => console.error("Blueprint not written:", e));
 }
 
 function kernelFinalizeLeader() {
@@ -1250,6 +1379,7 @@ function runFitSweep() {
   handle.result.then(res => {
     if (fitHandle !== handle) return;                    // stopped or replaced
     fitHandle = null;
+    noteRunResult(res); askAboutRun(res);
     const win = res.winner && res.attempts.find(a => a.index === res.winner.winnerId);
     if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
     const c = win.spec.container;
@@ -1387,6 +1517,8 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped by User.");
     return;
   }
+  closeAsk();
+  if (!unitSizeReady()) return;
   document.getElementById("completionPrompt").classList.remove("show");
   totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
   runRecord = null; runRecord = captureRun(); refreshRunBar();
@@ -1405,7 +1537,14 @@ document.getElementById("clearResultsBtn").addEventListener("click", () => clear
 document.getElementById("dismissPromptBtn").addEventListener("click", () => document.getElementById("completionPrompt").classList.remove("show"));
 document.getElementById("openLogBtn").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
 document.getElementById("closeLogBtn").addEventListener("click", () => document.getElementById("logModal").classList.remove("open"));
-document.getElementById("clearLogBtn").addEventListener("click", () => { checkpoints = []; document.getElementById("logContent").textContent = "Log cleared."; });
+document.getElementById("expertNotesToggle").addEventListener("change", e => setExpertNotes(e.target.checked));
+document.getElementById("techNoteBar").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
+setExpertNotes(expertNotes);
+if (window.FDIP.blueprint && window.FDIP.blueprint.verify) {
+  const verify = window.FDIP.blueprint.verify;
+  window.FDIP.blueprint.verify = (bp, opts) => { const r = verify(bp, opts); r.warnings.forEach(c => addTechNote(c)); return r; };
+}
+document.getElementById("clearLogBtn").addEventListener("click", () => { checkpoints = []; techNotes = []; renderTechNotes(); document.getElementById("logContent").textContent = "Log cleared."; });
 
 // --- Software Updater / Plugin Loader Logic ---
 const loadedPluginNames = new Set();

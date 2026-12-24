@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## 0.6.4.0 - 2026-12-24 - Undefined sizes and distances
+
+### Added
+- **Nothing is assumed when the unit size is missing.** A blank, zero or negative Inner Unit Radius now asks first: find a size that fits the target count in every attempt, or use 16. Before, blank and zero silently became 16 and a negative size never finished.
+- A message after a sweep whose formula gave no usable position for some steps. Before, it only said "Sweep Complete".
+- **Undefined distances are always refused**, with the code `DISTANCE_UNDEFINED`, whichever way a custom geometry writes its test (contract 3.2). `Infinity` states that two units never touch.
+
+### Fixed
+- The Blueprint's `skipped[]` lists the winner's skipped steps with a reason. Fixes KI-14.
+
+## 0.6.3.0 - 2026-12-24 - Saved settings and quiet notes
+
+### Added
+- **Saved runs keep their settings.** The Blueprint now holds plugin stage settings, energy settle options and terms, and the first step number, and a recompute uses the saved ones. Fixes KI-13. Every attempt in a sweep now uses the clumping settings the sweep started with.
+- `verify` in `recompute` mode answers `ok: null` with `SETTINGS_NOT_RECORDED` when a rerun differs and the record lacks settings, as in runs saved before this version.
+- Plugins declare settings with `params` in `registerStage` and read them from `ctx.params` (contracts 5.2, 5.3, 8.1 and 8.5; additions only).
+- **Units on the same spot follow a stated rule.** Energy settle takes `sameSpot: { direction, spread }`: a direction, and how many degrees a seeded random turn may stray from it. The default is the first axis with no turn, so existing results do not change. Fixes KI-16.
+- Energy settle limits the length of each step instead of each axis, so a large push keeps its direction. This can change energy settle results. No app control uses it.
+- **Technical notes and expert mode.** Details most people do not need go to the Attempt Ledger. An "Expert mode" switch there, off by default, also shows them on the main screen. Plugins can add one with `FDIP.addNote(code, text)`.
+
+## 0.6.2.1 - 2026-12-24 - Docs
+
+### Docs
+- Known issues KI-13 to KI-21, from the December 2026 audit. No code or contract changes.
+
+## 0.6.2.0 - 2026-12-24 - Experiments and support tools
+
+### Added (experiments, not used by any app)
+- `experiments/shielding/exposure.js` and `rank_formulas.js`: exact open angle from a point and exact worst straight-line gap through discs. The exact calculation warns above 180 million estimated operations and refuses above 1.8 billion.
+- `experiments/shielding/qubo_shadow.js`: chooses k discs that block the most angle, as a QUBO, compared with greedy and exact answers.
+- `experiments/qubo_ref/qubo_ref.py`: a small offline QUBO reference solver.
+- `experiments/README.md`. The shielding files are a toy geometric model, not a shielding prediction.
+
+### Added (support, not connected yet)
+- `fdip_runlog.py`: a store for run records. No app calls it.
+- `bundle_fdip.py` can embed support modules. The list is empty, so the standalone files are unchanged.
+
+### Tools
+- `tools/check_docs.py` checks links in the docs.
+- `tools/make_repo_map.py` no longer writes trailing spaces.
+
 ## 0.6.1.9 - 2026-12-22 - Docs
 
 ### Docs

@@ -16,6 +16,7 @@ syntax-checked and broken files are skipped (with a warning) instead of
 being baked into a release.
 """
 import argparse
+import ast
 import base64
 import json
 import os
@@ -27,6 +28,7 @@ import tempfile
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 KERNEL_LINE = "KERNEL_JS = read_kernel_js(KERNEL_PATH)  # __FDIP_KERNEL_SOURCE__"
 VERSION_TOKEN = "__FDIP_VERSION__"   # optional: replaced inside the source if present
+SUPPORT_MODULES = ()
 
 
 def format_visual_title(raw):
@@ -178,6 +180,41 @@ const BUNDLED_MODS = JSON.parse(decodeURIComponent(escape(atob("{b64_payload}"))
 """
 
 
+def add_support_modules(root, source):
+    """Return source with SUPPORT_MODULES embedded, after its header and __future__ imports.
+
+    Modules run in listed order, so list a module after any it imports names from."""
+    if not SUPPORT_MODULES:
+        return source
+    modules = []
+    for name in SUPPORT_MODULES:
+        if not name.isidentifier():
+            raise ValueError(f"Invalid support module name: {name!r}")
+        with open(os.path.join(root, name + ".py"), "r", encoding="utf-8") as module_file:
+            modules.append((name, module_file.read()))
+    block = [
+        "import sys as _fdip_sys, types as _fdip_types",
+        f"_fdip_support_sources = {modules!r}",
+        "for _name, _code in _fdip_support_sources:",
+        "    _fdip_sys.modules[_name] = _fdip_types.ModuleType(_name)",
+        "for _name, _code in _fdip_support_sources:",
+        "    _fdip_sys.modules[_name].__file__ = _name + '.py'  # never a build-machine path",
+        "    exec(compile(_code, _name + '.py', 'exec'), _fdip_sys.modules[_name].__dict__)",
+        "del _name, _code",
+    ]
+    lines = source.split("\n")
+    after = 0   # shebang and licence comments stay on top
+    while after < len(lines) and (not lines[after].strip() or lines[after].startswith("#")):
+        after += 1
+    for index, node in enumerate(ast.parse(source).body):
+        value = getattr(node, "value", None)
+        docstring = index == 0 and isinstance(value, ast.Constant) and isinstance(value.value, str)
+        if not (docstring or isinstance(node, ast.ImportFrom) and node.module == "__future__"):
+            break
+        after = node.end_lineno
+    return "\n".join(lines[:after] + block + lines[after:])
+
+
 def bundle_target(root, src_name, plugin_folder, out_name, hook_call, api_arg, versioned_prefix=None):
     """Build one standalone file. Returns {"files": [...], "version": "V1.0N", "plugins": [...], "warnings": [...]}."""
     src_path = os.path.join(root, src_name)
@@ -216,7 +253,7 @@ def bundle_target(root, src_name, plugin_folder, out_name, hook_call, api_arg, v
     injected = version_banner_js + build_loader_js(b64_str, api_arg) + "\n" + hook_call
 
     head, tail = src.rsplit(hook_call, 1)
-    bundled_src = head + injected + tail
+    bundled_src = add_support_modules(root, head + injected + tail)
 
     files = []
     out_path = os.path.join(root, out_name)

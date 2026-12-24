@@ -362,6 +362,8 @@ window.FDIP.kernel = (function () {
   function registerGeometry(g) { checkGeometryProvider(g); geometries.set(g.id, g); return g.id; }
   function getGeometry(id) { const g = geometries.get(id); if (!g) throw new KernelError("UNKNOWN_GEOMETRY", "no geometry registered as " + id); return g; }
   registerGeometry(makeDefaultCircleGeometry());
+  // The built-in geometries give a number for every valid unit, so they skip the undefined-distance check.
+  const alwaysDefined = new WeakSet([getGeometry("default_circle_geometry")]);
 
   // K3.1: N-D Sphere Geometry & Containers (dim 1..32)
   function lgamma(z) {
@@ -675,17 +677,22 @@ window.FDIP.kernel = (function () {
     };
   }
   registerGeometry(makeDefaultNdSphereGeometry(3, "default_nd_sphere_geometry"));
+  alwaysDefined.add(getGeometry("default_nd_sphere_geometry"));
 
 
   // Fallback accept/reject tests for geometries that do not supply isSeparated / isContained.
+  // A distance that is not a number is never accepted, whatever form the geometry's own test takes (contract 3.2).
+  // Infinity is a number here: it states that two units never touch.
+  function undefinedDistance(g, a, b) { return !alwaysDefined.has(g) && Number.isNaN(Number(g.clearance(a, b))); }
+  function undefinedContainment(g, u, c) { return !!c && !alwaysDefined.has(g) && Number.isNaN(Number(g.containerClearance(u, c))); }
   function separated(g, a, b, tol) {
-    if (g.isSeparated) return g.isSeparated(a, b, tol);
+    if (g.isSeparated) return g.isSeparated(a, b, tol) && !undefinedDistance(g, a, b);
     const eps = g.epsilon ? g.epsilon.pair : 0;
     return g.clearance(a, b) >= tol - eps;
   }
   function contained(g, u, c) {
     if (!c) return true;
-    if (g.isContained) return g.isContained(u, c);
+    if (g.isContained) return g.isContained(u, c) && !undefinedContainment(g, u, c);
     const eps = g.epsilon ? g.epsilon.container : 0;
     return g.containerClearance(u, c) >= -eps;
   }
@@ -974,10 +981,11 @@ window.FDIP.kernel = (function () {
     if (typeof o.id !== "string" || !o.id) throw new KernelError("BAD_STAGE", "opts.id must be a non-empty string");
     if (o.apiVersion !== undefined && o.apiVersion !== KERNEL_API) throw new KernelError("BAD_STAGE", "apiVersion must be " + KERNEL_API);
     if (o.order !== undefined && !isNum(o.order)) throw new KernelError("BAD_STAGE", "order must be a number");
+    if (o.params !== undefined && typeof o.params !== "function") throw new KernelError("BAD_STAGE", "params must be a function that returns the stage's settings");
     const scope = o.scope || "step";
     if (stage === "adjust" && scope !== "step" && scope !== "settle") throw new KernelError("BAD_STAGE", "adjust scope must be 'step' or 'settle'");
     // Re-registering an id replaces it, so a hot reload never duplicates a stage.
-    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, trusted: !!builtin, optIn: !!builtin });
+    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, params: o.params || null, trusted: !!builtin, optIn: !!builtin });
     return o.id;
   }
   function registerStage(stage, handler, opts) { return registerStageImpl(stage, handler, opts, false); }
@@ -994,6 +1002,20 @@ window.FDIP.kernel = (function () {
       else if (stack) list = [];
       else list = [...stageRegistry[s].values()].filter(e => !e.optIn).sort(byOrder);
       out[s] = list.slice();
+    }
+    return out;
+  }
+
+  // Stage settings are read once when a run starts, handed to every handler call as ctx.params, and saved in the
+  // Blueprint. `given` holds saved settings, so a recompute uses those and not the ones on screen.
+  // Settings that cannot be read are left out: the stage gets {} and the Blueprint does not claim to hold them.
+  function resolveStageParams(snap, given) {
+    const out = {};
+    for (const s of STAGE_NAMES) for (const e of snap[s]) {
+      if (given && isPlain(given[e.id])) { out[e.id] = jsonClone(given[e.id]); continue; }
+      let p = null;
+      try { p = e.params ? e.params() : e.meta.params; } catch (err) { p = null; }
+      if (isPlain(p) && isPlainJson(p)) out[e.id] = jsonClone(p);
     }
     return out;
   }
@@ -1055,15 +1077,18 @@ window.FDIP.kernel = (function () {
     const attemptIndex = isInt(req.attemptIndex) ? req.attemptIndex : 1;
     const stack = req.stack === "legacy" ? legacyStack(cfg.legacy || {}) : req.stack;
     const snap = snapshotRegistry(stack);       // registry snapshot: later registrations only affect later runs
+    const stageParams = resolveStageParams(snap, req.stageParams), badParams = [];
+    for (const s of STAGE_NAMES) for (const e of snap[s]) if (e.params && !stageParams[e.id]) badParams.push({ code: "BAD_STAGE_PARAMS", stage: e.id });
     const strict = !!req.strict;
     const state = new RunState(g, limits);
-    const disabled = new Set(), streak = new Map(), notes = Array.of();
+    const disabled = new Set(), streak = new Map(), notes = badParams;
     const recEv = !!req.recordEvents;
     const evLevel = (req.eventLevel === "verbose" || req.eventLevel === "standard") ? req.eventLevel : "minimal";
     const evList = Array.of();
     const emitEv = (type, stepN, data) => { if (recEv) evList.push({ attempt: attemptIndex, step: stepN, type, data }); };
     let n = isInt(cfg.firstN) ? cfg.firstN : 1;
     const progress = { step: 0, placed: 0, skipped: 0, rejectedStreak: 0, lastOutcome: "start", attemptIndex: attemptIndex, n: n, count: 0, terminal: false };
+    const skippedSteps = [];
     let terminal = null, halted = null, pairChecks = 0, finished = false, rEff = null;
 
     const copyU = (u) => Object.freeze({ id: u.id, coords: Object.freeze(u.coords.slice()), orientation: u.orientation, shape: u.shape, params: Object.freeze(Object.assign({}, u.params)) });
@@ -1093,7 +1118,7 @@ window.FDIP.kernel = (function () {
       return v;
     }
     function mkCtx(entry, stepN) {
-      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, log: (code, data) => { notes.push({ code, stage: entry.id, data: data === undefined ? null : data }); } };
+      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, params: jsonClone(stageParams[entry.id] || {}), log: (code, data) => { notes.push({ code, stage: entry.id, data: data === undefined ? null : data }); } };
     }
     // Calls a handler. A KernelHalt stops the run. Any other error is recorded; three in a row disable the handler.
     function call(entry, view, ctx) {
@@ -1124,7 +1149,7 @@ window.FDIP.kernel = (function () {
     }
     function endStep(outcome, code, id) {
       progress.lastOutcome = outcome;
-      if (outcome === "placed") { progress.placed++; progress.rejectedStreak = 0; } else { progress.skipped++; progress.rejectedStreak++; }
+      if (outcome === "placed") { progress.placed++; progress.rejectedStreak = 0; } else { progress.skipped++; progress.rejectedStreak++; skippedSteps.push({ n, code: code || outcome }); }
       n++; progress.n = n; progress.count = state.alive;
       return { outcome, code: code || null, id: id === undefined ? null : id };
     }
@@ -1132,10 +1157,10 @@ window.FDIP.kernel = (function () {
       const cand = ov.unit(candId), viol = [];
       if (container && !contained(g, cand, container)) {
         let sf = 0; try { sf = Math.max(0, -g.containerClearance(cand, container)); } catch (e) { sf = 0; }
-        viol.push({ code: "OUTSIDE_CONTAINER", unitIds: [candId], shortfall: isNum(sf) ? sf : 0, severity: "hard" });
+        viol.push({ code: undefinedContainment(g, cand, container) ? "DISTANCE_UNDEFINED" : "OUTSIDE_CONTAINER", unitIds: [candId], shortfall: isNum(sf) ? sf : 0, severity: "hard" });
       }
       const bad = conflictIds(cand, tol, candId, false);
-      if (bad.length) { const o = state.unit(bad[0]); const sf = Math.max(0, tol - g.clearance(o, cand)); viol.push({ code: "OVERLAP", unitIds: [candId].concat(bad), shortfall: isNum(sf) ? sf : 0, severity: "hard" }); }
+      if (bad.length) { const o = state.unit(bad[0]); const sf = Math.max(0, tol - g.clearance(o, cand)); const lost = bad.some(id => undefinedDistance(g, state.unit(id), cand)); viol.push({ code: lost ? "DISTANCE_UNDEFINED" : "OVERLAP", unitIds: [candId].concat(bad), shortfall: isNum(sf) ? sf : 0, severity: "hard" }); }
       for (const e of snap.validate) {
         const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
         if (!r.value) continue;
@@ -1206,8 +1231,9 @@ window.FDIP.kernel = (function () {
           if (next && next.unit) { unit = next.unit; if (next.anchor) extra.anchor = next.anchor; if (next.formula) extra.formula = next.formula; continue; }
         }
         ov.rollback();
-        emitEv("step.skip", stepN, { n: stepN, code: "REJECTED" });
-        return endStep("skipped", "REJECTED");
+        const why = verdict.violations.some(v => v.code === "DISTANCE_UNDEFINED") ? "DISTANCE_UNDEFINED" : "REJECTED";
+        emitEv("step.skip", stepN, { n: stepN, code: why });
+        return endStep("skipped", why);
       }
     }
     function finish() {
@@ -1241,10 +1267,10 @@ window.FDIP.kernel = (function () {
       metas.forEach(m => Object.freeze(m));
       const measured = measureEta(g, units, container);
       if (measured.overflow && !notes.some(note => note.code === "MEASURE_OVERFLOW")) notes.push({ code: "MEASURE_OVERFLOW" });
-      return { units, unitMeta: metas, eta: measured.eta, rEff, progress: Object.assign({}, progress), notes: notes.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
+      return { units, unitMeta: metas, eta: measured.eta, rEff, progress: Object.assign({}, progress), notes: notes.slice(), skippedSteps: skippedSteps.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
     }
     return {
-      geometry: g, container, config: cfg, state,
+      geometry: g, container, config: cfg, state, stageParams,
       seed, step, finish, finalize,
       progress: () => Object.assign({}, progress),
       n: () => n, count: () => state.alive, units: () => state.units(), metas: () => state.metas(),
@@ -1346,7 +1372,7 @@ window.FDIP.kernel = (function () {
         if (!I.contained(tmp)) continue;
         if (I.conflicts(tmp, tolF, undefined, true).length) continue;
         let hit = false;
-        for (let i = 0; i < pend.length; i++) if (!g.isSeparated(pend[i], tmp, tolF)) { hit = true; break; }
+        for (let i = 0; i < pend.length; i++) if (!separated(g, pend[i], tmp, tolF)) { hit = true; break; }
         if (hit) continue;
         pend.push({ id: -2, coords: [x, y], params: { r: r1 } });
         ops.push({ op: "add", unit: diskUnit(x, y, r1), role: "filler", gen: 1, n: view.step });
@@ -1583,7 +1609,7 @@ window.FDIP.kernel = (function () {
     cfg.overrides = spec.overrides;
     if (cfg.legacy && isNum(spec.overrides.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: spec.overrides.offset });
     if (cfg.legacy && isNum(spec.overrides.scale)) cfg.legacy = Object.assign({}, cfg.legacy, { R: cfg.legacy.R * spec.overrides.scale });
-    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
+    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, stageParams: recipe.stageParams, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
     runner.seed();
     let status = "complete", reason = null, terminal = false, k = 0;
     for (;;) {
@@ -1598,7 +1624,7 @@ window.FDIP.kernel = (function () {
     return {
       index: index, label: spec.label, spec: spec, status: status, outcome: reason,
       placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
-      metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, events: fin.events,
+      metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, skippedSteps: fin.skippedSteps, events: fin.events,
     };
   }
   function runAttemptSync(recipe, spec, index) {
@@ -1675,6 +1701,33 @@ window.FDIP.kernel = (function () {
     }
     return { total: zeroFix(total), byTerm };
   }
+  function termWeight(settle, term) {
+    const w = isPlain(settle.termWeights) ? settle.termWeights[term.id] : undefined;
+    return isNum(w) && w >= 0 ? w : term.weight;
+  }
+  // Two units on one spot have no direction between them, so the choice is a stated rule: `direction`, turned by a
+  // seeded angle of at most `spread` degrees. 0 is always that direction; 180 allows any. Keyed by the pair, so other
+  // units never change it. Runs only when a pair coincides.
+  function sameSpotDirection(rule, dim, key) {
+    const r = rule === undefined ? {} : rule, spread = isPlain(r) && r.spread !== undefined ? r.spread : 0;
+    let base = isPlain(r) && r.direction !== undefined ? r.direction : null;
+    if (base === null) base = new Array(dim).fill(0).map((v, d) => d === 0 ? 1 : 0);
+    const len = Array.isArray(base) && base.length === dim && base.every(isNum) ? Math.hypot(...base) : 0;
+    if (!isPlain(r) || !(len > 0) || !isNum(len) || !isNum(spread) || spread < 0 || spread > 180)
+      throw new KernelError("BAD_SAME_SPOT", "settle.sameSpot needs a non-zero direction with one number per axis and a spread from 0 to 180 degrees");
+    base = base.map(v => v / len);
+    if (spread === 0) return base;
+    const rng = makeRng(key.seed, key.attempt, key.step, "same_spot|" + key.a + "|" + key.b);
+    const turn = spread * Math.PI / 180 * rng();
+    if (dim === 1) return turn > Math.PI / 2 ? [-base[0]] : base;
+    let side, size = 0;
+    while (!(size > 1e-6)) {                 // a random direction at right angles to base
+      side = base.map(() => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng()));
+      const along = side.reduce((s, v, d) => s + v * base[d], 0);
+      side = side.map((v, d) => v - along * base[d]); size = Math.hypot(...side);
+    }
+    return base.map((v, d) => v * Math.cos(turn) + side[d] / size * Math.sin(turn));
+  }
   function energySettleStage(view, ctx) {
     const cfg = view.config || {};
     if (!cfg.settle || cfg.settle.mode !== "energy") return patchOf(Array.of());
@@ -1693,7 +1746,7 @@ window.FDIP.kernel = (function () {
       const grad = pos.map(() => new Array(dim).fill(0));
       const curUnits = rawUnits.map((u, idx) => Object.assign({}, u, { coords: pos.at(idx) }));
       for (let t = 0; t < activeTerms.length; t++) {
-        const term = activeTerms.at(t), w = term.weight;
+        const term = activeTerms.at(t), w = termWeight(cfg.settle, term);
         if (typeof term.unitGradient === "function") {
           for (let i = 0; i < curUnits.length; i++) if (!fixed.at(i)) {
             const ug = term.unitGradient(curUnits.at(i), eCtx);
@@ -1719,8 +1772,9 @@ window.FDIP.kernel = (function () {
             let dist = 0;
             for (let d = 0; d < dim; d++) dist += Math.pow(pos.at(j).at(d) - pos.at(i).at(d), 2);
             dist = Math.sqrt(dist);
+            const apart = dist > 0 ? null : sameSpotDirection(cfg.settle.sameSpot, dim, { seed: cfg.seed | 0, attempt: view.attemptIndex, step: view.step, a: curUnits.at(i).id, b: curUnits.at(j).id });
             for (let d = 0; d < dim; d++) {            // dE/dp_i = +pen * unit(i -> j)
-              const dir = dist > 0 ? (pos.at(j).at(d) - pos.at(i).at(d)) / dist : (d === 0 ? 1 : 0);
+              const dir = dist > 0 ? (pos.at(j).at(d) - pos.at(i).at(d)) / dist : apart[d];
               if (!fixed.at(i)) grad.at(i).splice(d, 1, grad.at(i).at(d) + pen * dir);
               if (!fixed.at(j)) grad.at(j).splice(d, 1, grad.at(j).at(d) - pen * dir);
             }
@@ -1730,8 +1784,10 @@ window.FDIP.kernel = (function () {
       let maxStep = 0;
       for (let i = 0; i < curUnits.length; i++) {
         if (fixed.at(i)) continue;
+        const length = lr * Math.hypot(...grad.at(i));     // limit the length, not each axis, so the direction survives
+        const shrink = length > 0.5 ? 0.5 / length : 1;
         for (let d = 0; d < dim; d++) {
-          const step = Math.max(-0.5, Math.min(0.5, -lr * grad.at(i).at(d)));
+          const step = -lr * grad.at(i).at(d) * shrink;
           pos.at(i).splice(d, 1, pos.at(i).at(d) + step);
           maxStep = Math.max(maxStep, Math.abs(step));
         }
@@ -2177,6 +2233,17 @@ window.FDIP.kernel = (function () {
   let lastBlueprint = null;
   const localBlueprints = new WeakSet();   // built in this page, so their formulas are already trusted
 
+  function settleRecord(settle) {          // everything energySettleStage reads
+    if (!settle || settle.mode !== "energy") return { mode: "sequential" };
+    const out = { mode: "energy", termIds: (Array.isArray(settle.termIds) ? settle.termIds : defaultTermIds()).slice() };
+    for (const k of ["stiffness", "stepSize", "maxIter"]) if (isNum(settle[k])) out[k] = settle[k];
+    if (isPlainJson(settle.sameSpot)) out.sameSpot = jsonClone(settle.sameSpot);
+    return out;
+  }
+  function termCodeHash(t) {
+    return sha256(["unitEnergy", "pairEnergy", "globalEnergy", "unitGradient", "pairGradient"].map(k => k + ":" + String(t[k])).join("\n"));
+  }
+
   function buildBlueprint(params) {
     const g = params.geometry;
     const mode = params.solverMode;
@@ -2203,9 +2270,18 @@ window.FDIP.kernel = (function () {
           codeHash: sha256(String(entry.handler)),
           order: entry.order,
           scope: role === "adjust" ? (entry.scope || "step") : null,
-          params: isPlainJson(entry.meta && entry.meta.params) ? jsonClone(entry.meta.params) : {}
+          params: jsonClone((params.stageParams && params.stageParams[entry.id]) || {})
         });
+        if (entry.params && params.stageParams && params.stageParams[entry.id]) constraintStack.at(-1).paramsDeclared = true;
       }
+    }
+    const settle = settleRecord(cfg.settle);
+    for (const id of settle.termIds || []) {
+      const t = constraintTerms.get(id);
+      if (t) constraintStack.push({
+        role: "term", id: id, version: "1.0.0", apiVersion: t.apiVersion, codeHash: termCodeHash(t), order: 100, scope: null,
+        params: { weight: termWeight(cfg.settle, t), range: t.range }
+      });
     }
 
     const legacyCfg = isPlain(cfg.legacy) ? cfg.legacy : {};
@@ -2230,13 +2306,13 @@ window.FDIP.kernel = (function () {
         count: isInt(cfg.targetN) ? cfg.targetN : null,
         unitDefaults: isPlainJson(cfg.unitDefaults) ? jsonClone(cfg.unitDefaults) : { shape: Object.keys(g.shapes).at(0) || "disk", params: isNum(legacyCfg.r0) ? { r: legacyCfg.r0 } : {} },
         solveMode: { id: mode.id, apiVersion: mode.apiVersion, codeHash: modeHash, params: isPlainJson(cfg.solveModeParams) ? jsonClone(cfg.solveModeParams) : {} },
-        settle: { mode: (cfg.settle && cfg.settle.mode === "energy") ? "energy" : "sequential" },
+        settle: settle,
         limits: Object.assign({}, DEFAULT_LIMITS, isPlain(params.limits) ? params.limits : {})
       },
       seedExpression: seedExpression,
       constraintStack: constraintStack
     };
-    for (const k of ["maxSteps", "jitter", "totalAttempts", "patience", "fitTolerance", "maxFitIters", "validateSettle"])
+    for (const k of ["maxSteps", "jitter", "totalAttempts", "patience", "fitTolerance", "maxFitIters", "validateSettle", "firstN"])
       if (cfg[k] !== undefined && isPlainJson(cfg[k])) recipeObj.config[k] = jsonClone(cfg[k]);
     if (isPlain(cfg.legacy) && isPlainJson(cfg.legacy)) recipeObj.config.legacy = jsonClone(cfg.legacy);
     if (isNum(cfg.fillerTolerance)) recipeObj.config.fillerTolerance = cfg.fillerTolerance;
@@ -2270,7 +2346,7 @@ window.FDIP.kernel = (function () {
       } : null,
       finalUnits: finalUnits,
       unitMeta: unitMeta,
-      skipped: Array.of(),
+      skipped: winAttempt && Array.isArray(winAttempt.skippedSteps) ? jsonClone(winAttempt.skippedSteps) : Array.of(),
       effectiveFit: analyzeEffectiveFit({ dim: g.dim, units: finalUnits, unitMeta: unitMeta, seedExpression: seedExpression }),
       metrics: {
         core: { density: winAttempt && !(winAttempt.count === 0 && cfg.targetN === 0) ? winAttempt.eta : null, placed: winAttempt ? winAttempt.count : 0, requested: isInt(cfg.targetN) ? cfg.targetN : null, freeMeasure: freeMeasure, rEff: winAttempt ? winAttempt.rEff : null },
@@ -2476,14 +2552,30 @@ window.FDIP.kernel = (function () {
     }
     const stackList = Array.isArray(bp.constraintStack) ? bp.constraintStack : Array.of();
     const stackObj = { seed: Array.of(), propose: Array.of(), adjust: Array.of(), validate: Array.of(), finalize: Array.of() };
+    const savedParams = {}, termWeights = {};
+    const savedSettle = bp.config && isPlain(bp.config.settle) ? bp.config.settle : { mode: "sequential" };
+    // Records from before 0.6.3.0, and plugins that declare no settings: a mismatch may only mean a setting changed.
+    let settingsMissing = savedSettle.mode === "energy" && !Array.isArray(savedSettle.termIds);
     for (let i = 0; i < stackList.length; i++) {
       const entry = stackList.at(i);
+      if (entry.role === "term") {
+        const t = constraintTerms.get(entry.id);
+        if (!t) {
+          warnings.push("PLUGIN_MISSING");
+          return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
+        }
+        if (termCodeHash(t) !== entry.codeHash) warnings.push("PLUGIN_HASH_MISMATCH");
+        if (entry.params && isNum(entry.params.weight)) termWeights[entry.id] = entry.params.weight;
+        continue;
+      }
       if (!stageRegistry[entry.role] || !stageRegistry[entry.role].has(entry.id)) {
         warnings.push("PLUGIN_MISSING");
         return { ok: false, mode, hashMatches, maxDelta: null, firstMismatch: { path: "constraintStack", reason: "PLUGIN_MISSING", id: entry.id }, warnings };
       }
       const reg = stageRegistry[entry.role].get(entry.id);
       if (sha256(String(reg.handler)) !== entry.codeHash) warnings.push("PLUGIN_HASH_MISMATCH");
+      if (entry.paramsDeclared === true && isPlain(entry.params)) savedParams[entry.id] = entry.params;
+      else if (!reg.trusted) settingsMissing = true;
       stackObj[entry.role].push(entry.id);
     }
     const seedVars = (bp.seedExpression && bp.seedExpression.vars) || {};
@@ -2496,6 +2588,9 @@ window.FDIP.kernel = (function () {
       seed: bp.config ? (bp.config.seed | 0) : 0, tolerance: tol, targetN: bp.config ? bp.config.count : null,
       maxSteps: (bp.config && (bp.config.maxSteps || (bp.config.limits && bp.config.limits.maxSteps))) || 3500,
       patience: bp.config ? bp.config.patience : undefined, validateSettle: bp.config ? bp.config.validateSettle : undefined,
+      firstN: bp.config ? bp.config.firstN : undefined,
+      solveModeParams: bp.config.solveMode.params,
+      settle: Object.assign({}, savedSettle, { termWeights: termWeights }),
       legacy: {
         R: isNum(seedVars.R) ? seedVars.R : (bp.container && bp.container.params ? bp.container.params.R : 160),
         r0: isNum(unitR) ? unitR : 16,
@@ -2508,7 +2603,11 @@ window.FDIP.kernel = (function () {
       }
     };
     if (stored) recomputeCfg.legacy = Object.assign({}, stored, { rExpr: recomputeCfg.legacy.rExpr, tExpr: recomputeCfg.legacy.tExpr });
-    const rRecipe = { geometry: g, config: recomputeCfg, stack: stackObj, limits: bp.config ? bp.config.limits : undefined, solverMode: getSolverMode(smId) };
+    const rRecipe = { geometry: g, config: recomputeCfg, stack: stackObj, stageParams: savedParams, limits: bp.config ? bp.config.limits : undefined, solverMode: getSolverMode(smId) };
+    const mismatch = (firstMismatch) => {
+      if (settingsMissing) warnings.push("SETTINGS_NOT_RECORDED");
+      return { ok: settingsMissing ? null : false, mode, hashMatches, maxDelta, firstMismatch, warnings };
+    };
     const attList = Array.isArray(bp.attempts) ? bp.attempts : Array.of();
     let winRes = null;
     for (let i = 0; i < attList.length; i++) {
@@ -2518,17 +2617,17 @@ window.FDIP.kernel = (function () {
       if (isNum(res.eta) && isNum(att.metrics && att.metrics.eta)) {
         const d = Math.abs(res.eta - att.metrics.eta);
         if (d > maxDelta) maxDelta = d;
-        if (d > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.metrics.eta", expected: att.metrics.eta, actual: res.eta }, warnings };
+        if (d > eps) return mismatch({ path: "attempts.metrics.eta", expected: att.metrics.eta, actual: res.eta });
       }
     }
     if (winRes) {
-      if (winRes.units.length !== units.length) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits.length", expected: units.length, actual: winRes.units.length }, warnings };
+      if (winRes.units.length !== units.length) return mismatch({ path: "finalUnits.length", expected: units.length, actual: winRes.units.length });
       for (let i = 0; i < units.length; i++) {
         const a = units.at(i), b = winRes.units.at(i);
         for (let d = 0; d < a.coords.length; d++) {
           const diff = Math.abs(a.coords.at(d) - b.coords.at(d));
           if (diff > maxDelta) maxDelta = diff;
-          if (diff > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "finalUnits.coords", expected: a.coords.at(d), actual: b.coords.at(d) }, warnings };
+          if (diff > eps) return mismatch({ path: "finalUnits.coords", expected: a.coords.at(d), actual: b.coords.at(d) });
         }
       }
     }
@@ -2543,7 +2642,9 @@ window.FDIP.kernel = (function () {
     const cfg = req.config || {};
     const evLevel = (req.eventLevel === "verbose" || req.eventLevel === "standard") ? req.eventLevel : "minimal";
     const recEv = req.recordEvents !== false;
-    const recipe = { geometry: g, config: cfg, stack: req.stack, limits: req.limits, solverMode: mode, strict: req.strict, recordEvents: recEv, eventLevel: evLevel };
+    const runParams = resolveStageParams(snapshotRegistry(req.stack === "legacy" ? legacyStack(cfg.legacy || {}) : req.stack),
+      req.ran && req.ran.length ? req.ran[0].runner.stageParams : req.stageParams);
+    const recipe = { geometry: g, config: cfg, stack: req.stack, stageParams: runParams, limits: req.limits, solverMode: mode, strict: req.strict, recordEvents: recEv, eventLevel: evLevel };
     let cancelled = false;
     const handle = { progress: { attempt: 0, status: "running" }, cancel() { cancelled = true; } };
     handle.result = (async () => {
@@ -2555,7 +2656,7 @@ window.FDIP.kernel = (function () {
         const r = o.runner, fin = r.finalize();
         attempts.push({ index: o.index, label: "attempt " + o.index, spec: { label: "attempt " + o.index, overrides: { offset: o.offset }, container: r.container },
           status: "complete", outcome: o.outcome, placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
-          metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, events: fin.events });
+          metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, skippedSteps: fin.skippedSteps, events: fin.events });
       });
       if (first && !req.ran) queue.push(...(Array.isArray(first) ? first : [first]));
       while (queue.length && !cancelled) {
@@ -2581,6 +2682,7 @@ window.FDIP.kernel = (function () {
         container: first && !Array.isArray(first) ? first.container : (attempts.at(0) ? attempts.at(0).spec.container : null),
         config: cfg,
         stackSnapshot: snapshotRegistry(resolvedStack),
+        stageParams: runParams,
         limits: req.limits,
         attempts: attempts,
         winner: winner,

@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "tolerance_and_clumping",
-      version: "1.2.1",
+      version: "1.3.0",
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -182,7 +182,10 @@
         const r0 = units.at(0).r || cfg.r0 || 10;
         const scale = getEffectiveSpacing(r0) / (2 * r0);
         // Slider at 0 means "no override": keep the host's overlap or gap, including its 0.15 filler rule.
-        const hostAllow = (state.tolerance === 0 && typeof api.getAllowedOverlapUnits === "function") ? api.getAllowedOverlapUnits(r0) : null;
+        const runAllow = opts && typeof opts.allow === "number" ? opts.allow : null;   // the run's own overlap, not the screen's
+        const hostAllow = state.tolerance !== 0 ? null
+          : runAllow !== null ? runAllow
+          : typeof api.getAllowedOverlapUnits === "function" ? api.getAllowedOverlapUnits(r0) : null;
         const pairTarget = hostAllow === null
           ? (a, b) => (a.r + b.r) * scale
           : (a, b) => a.r + b.r - hostAllow * ((a.gen || b.gen) ? 0.15 : 1);
@@ -262,15 +265,18 @@
         });
       }
       if (typeof api.registerStage === "function") {
-        api.registerStage("adjust", function(view) {
+        api.registerStage("adjust", function(view, ctx) {
           const ops = Array.of();
+          const onScreen = Object.assign({}, state);
+          Object.assign(state, ctx.params);        // the settings this run started with, not the sliders now
+          try {
           if (!view.candidate && view.count >= 2 && (state.clumpStrength > 0 || Math.abs(state.tolerance) >= 1e-6)) {
             const ids = view.recent(view.count).reverse();
             const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r }; });
             const sess = { units: sim };
             // Check the attempt's own container, which in Fit differs from the one on screen.
             const inside = view.container && view.contains && ((x, y, r) => view.contains({ id: -1, coords: [x, y], shape: "disk", params: { r } }));
-            compactSession(sess, { deterministic: true, inside });
+            compactSession(sess, { deterministic: true, inside, allow: ctx.tolerance === 0 ? 0 : -ctx.tolerance });
             for (let i = 0; i < sim.length; i++) {
               const orig = view.unit(sim.at(i).id);
               if (orig.coords.at(0) !== sim.at(i).x || orig.coords.at(1) !== sim.at(i).y) {
@@ -278,8 +284,9 @@
               }
             }
           }
+          } finally { Object.assign(state, onScreen); }
           return { schemaVersion: 1, ops };
-        }, { id: "tc_clump_settle", scope: "settle", order: 70 });
+        }, { id: "tc_clump_settle", scope: "settle", order: 70, params: () => Object.assign({}, state) });
       }
       api.onSweepComplete((winner, allSessions) => {
         // Sessions the engine already settled must not move again, or the screen leaves the record.
