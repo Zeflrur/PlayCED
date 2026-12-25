@@ -1850,173 +1850,198 @@ window.FDIP.kernel = (function () {
   }
   registerStageImpl("adjust", energySettleStage, { id: "energy_settle", scope: "settle", order: 80 }, true);
 
-  // K2.5 QUBO Adapter (compileQUBO / decodeQUBO / scoreQuboSamples, contracts 9.3)
-  function compileQUBO(recipe, candidates, opts) {
-    const rec = recipe || {};
-    const o = opts || {};
-    const g = (rec.geometry && typeof rec.geometry === "object") ? rec.geometry : getGeometry((rec.geometry && rec.geometry.id) || rec.geometry || "default_circle_geometry");
-    const container = rec.container || null;
-    const cfg = rec.config || {};
-    const tol = isNum(cfg.tolerance) ? cfg.tolerance : 0;
-    const rawCands = Array.isArray(candidates) ? candidates : Array.of();
-    const cands = rawCands.map((c, idx) => g.canonicalize(Object.assign({}, c, { id: idx })));
-    const n = cands.length;
-    const termIds = Array.isArray(o.termIds) ? o.termIds : defaultTermIds();
-    const eCtx = { container: container, tolerance: tol };
+  // K2.5 QUBO Adapter (contracts 9.3): "which of these candidate placements?" written as a yes/no problem an outside solver
+  // can take. Energy = offset + sum(linear * x) + sum(quadratic * x * x); lower is better. A selected unit earns its reward.
+  const QUBO_ASK_ABOVE = 500;               // variables; larger problems need confirmLarge
+  function compileQUBO(request) {
+    const o = request;
+    const bad = (message) => { throw new KernelError("BAD_QUBO", message); };
+    if (!isPlain(o) || arguments.length > 1) bad("compileQUBO takes one request object: { candidates, container, tolerance, termIds, cardinality, penalty, limits }");
+    const g = isPlain(o.geometry) || typeof o.geometry === "object" && o.geometry ? o.geometry : getGeometry(o.geometry || "default_circle_geometry");
+    const container = o.container || null, tol = o.tolerance === undefined ? 0 : o.tolerance, limits = o.limits || {};
+    if (!isNum(tol)) bad("tolerance must be a finite number");
+    const supplied = typeof o.discretizer === "function" ? o.discretizer({ geometry: g, container, tolerance: tol }) : o.candidates;
+    if (!Array.isArray(supplied)) bad("candidates must be a list, or discretizer a function that returns one");
+    const clean = (list, what) => list.map((c, k) => {
+      const u = Object.assign({ orientation: null }, c, { id: k }), errs = isPlain(c) ? g.validateUnit(u) : ["not an object"];
+      if (errs.length) bad(what + " " + k + " is not a valid unit: " + errs.join(", "));
+      const { group, ...plain } = u;
+      return g.canonicalize(plain);
+    });
+    const cands = clean(supplied, "candidate"), fixed = clean(Array.isArray(o.fixed) ? o.fixed : Array.of(), "fixed unit");
+    const groupOf = supplied.map(c => c.group === undefined || c.group === null ? null : c.group);
+    if (groupOf.some(x => x !== null && typeof x !== "string" && !isInt(x))) bad("a candidate's group must be a string or a whole number");
 
-    const diag = new Float64Array(n);
-    const pairMap = new Map();
-    const addQ = (i, j, v) => {
-      if (!isNum(v)) throw new KernelError("NON_FINITE", "QUBO coefficient is not finite");
-      if (v === 0) return;
-      if (i === j) { diag[i] += v; return; }
-      const a = i < j ? i : j, b = i < j ? j : i;
-      const key = a + ":" + b;
-      pairMap.set(key, (pairMap.get(key) || 0) + v);
-    };
-
-    let maxObjAbs = 0;
-    for (let i = 0; i < n; i++) {
-      const u = cands.at(i);
-      const reward = isNum(o.unitReward) ? o.unitReward : g.measure(u);
-      let uE = -reward;
-      for (let t = 0; t < termIds.length; t++) {
-        const term = constraintTerms.get(termIds.at(t));
-        if (term && term.kind === "soft" && typeof term.unitEnergy === "function") uE += term.weight * term.unitEnergy(u, eCtx);
-      }
-      addQ(i, i, uE);
-      if (Math.abs(uE) > maxObjAbs) maxObjAbs = Math.abs(uE);
-      for (let j = i + 1; j < n; j++) {
-        const v = cands.at(j);
-        let pE = 0;
-        for (let t = 0; t < termIds.length; t++) {
-          const term = constraintTerms.get(termIds.at(t));
-          if (term && term.kind === "soft" && typeof term.pairEnergy === "function") pE += term.weight * term.pairEnergy(u, v, eCtx);
-        }
-        if (pE !== 0) {
-          addQ(i, j, pE);
-          if (Math.abs(pE) > maxObjAbs) maxObjAbs = Math.abs(pE);
-        }
+    const termIds = Array.isArray(o.termIds) ? o.termIds.slice() : defaultTermIds();
+    const terms = termIds.map(id => constraintTerms.get(id) || bad("no term registered as " + id));
+    let reach = Math.max(0, tol) + (g.epsilon ? g.epsilon.pair : 0);
+    for (const t of terms) {
+      if (typeof t.globalEnergy === "function") throw new KernelError("NOT_QUADRATIC", "term " + t.id + " looks at the whole layout, which pairs of yes/no choices cannot express");
+      if (typeof t.pairEnergy === "function") {
+        if (!isNum(t.range)) throw new KernelError("MISSING_RANGE", "term " + t.id + " needs a finite range before its pairs can be listed");
+        reach = Math.max(reach, t.range);
       }
     }
+    const card = o.cardinality || null;
+    if (card && (!isInt(card.target) || card.target < 1 || (card.mode !== undefined && card.mode !== "max" && card.mode !== "exact"))) bad("cardinality is { mode: 'max' | 'exact', target } with a target of 1 or more");
+    const exact = !!card && card.mode === "exact", target = card ? card.target : null;
+    const reward = o.reward === undefined ? "measure" : o.reward;
+    if (reward !== "measure" && !isNum(reward)) bad("reward must be 'measure' or a finite number");
 
-    const penaltyWeight = isNum(o.penaltyWeight) && o.penaltyWeight > 0 ? o.penaltyWeight : Math.max(10, 4 * (maxObjAbs || 1));
-    let hardViolations = 0;
-    for (let i = 0; i < n; i++) {
-      const u = cands.at(i);
-      let badSelf = container && !contained(g, u, container);
-      if (!badSelf) {
-        for (let t = 0; t < termIds.length; t++) {
-          const term = constraintTerms.get(termIds.at(t));
-          if (term && term.kind === "hard" && typeof term.unitEnergy === "function" && term.unitEnergy(u, eCtx) > 0) { badSelf = true; break; }
-        }
-      }
-      if (badSelf) { addQ(i, i, penaltyWeight); hardViolations++; }
-      for (let j = i + 1; j < n; j++) {
-        const v = cands.at(j);
-        let badPair = !separated(g, u, v, tol);
-        if (!badPair) {
-          for (let t = 0; t < termIds.length; t++) {
-            const term = constraintTerms.get(termIds.at(t));
-            if (term && term.kind === "hard" && typeof term.pairEnergy === "function" && term.pairEnergy(u, v, eCtx) > 0) { badPair = true; break; }
-          }
-        }
-        if (badPair) { addQ(i, j, penaltyWeight); hardViolations++; }
-      }
-    }
+    // Rules between two units. Pair terms count only up to their range, measured between surfaces.
+    const eCtx = { container, tolerance: tol }, finite = (v, what) => { if (!isNum(v)) throw new KernelError("NON_FINITE", what + " is not a finite number"); return v; };
+    const soft = terms.filter(t => t.kind === "soft"), hard = terms.filter(t => t.kind === "hard");
+    const inOrder = (f, a, b) => a.id <= b.id ? f(a, b, eCtx) : f(b, a, eCtx);
+    const near = (t, a, b) => g.clearance(a, b) <= t.range;
+    const clash = (a, b) => !separated(g, a, b, tol) || hard.some(t => typeof t.pairEnergy === "function" && near(t, a, b) && finite(inOrder(t.pairEnergy, a, b), "pair energy of " + t.id) > 0);
+    const pull = (a, b) => soft.reduce((e, t) => typeof t.pairEnergy === "function" && near(t, a, b) ? e + t.weight * finite(inOrder(t.pairEnergy, a, b), "pair energy of " + t.id) : e, 0);
 
-    if (isInt(cfg.targetN) && cfg.targetN > 0 && o.enforceCount) {
-      const k = cfg.targetN;
-      for (let i = 0; i < n; i++) {
-        addQ(i, i, penaltyWeight * (1 - 2 * k));
-        for (let j = i + 1; j < n; j++) addQ(i, j, 2 * penaltyWeight);
-      }
+    // Candidates that can never be used are left out before anything is counted.
+    const removed = Array.of(), variables = Array.of(), linear = Array.of();
+    for (let k = 0; k < cands.length; k++) {
+      const u = cands[k];
+      const reason = container && !contained(g, u, container) ? "OUTSIDE_CONTAINER"
+        : hard.some(t => typeof t.unitEnergy === "function" && finite(t.unitEnergy(u, eCtx), "energy of " + t.id) > 0) ? "HARD_TERM"
+        : fixed.some(f => clash(f, u)) ? "FIXED_UNIT" : null;
+      if (reason) { removed.push({ candidateIndex: k, reason }); continue; }
+      let e = -finite(reward === "measure" ? g.measure(u) : reward, "reward");
+      for (const t of soft) if (typeof t.unitEnergy === "function") e += t.weight * finite(t.unitEnergy(u, eCtx), "energy of " + t.id);
+      for (const f of fixed) e += pull(f, u);
+      variables.push({ index: variables.length, candidateIndex: k, group: groupOf[k] });
+      linear.push(finite(e, "coefficient"));
     }
+    const n = variables.length;
+    // "At most" needs a few helper variables that count the unused places. They sit after the candidates, in group "slack".
+    const count = new Array(n).fill(1);
+    if (card && !exact && target < n) for (let left = target, bit = 1; left > 0; bit *= 2) { const c = Math.min(bit, left); count.push(c); left -= c; }
+    const counted = !!card && (exact || target < n), total = counted ? count.length : n;
 
-    const terms = Array.of();
-    for (let i = 0; i < n; i++) if (diag[i] !== 0) terms.push(Array.of(i, i, zeroFix(diag[i])));
-    const keys = Array.from(pairMap.keys()).sort();
-    for (let k = 0; k < keys.length; k++) {
-      const key = keys.at(k), v = pairMap.get(key);
-      if (v !== 0) {
-        const sp = key.split(":");
-        terms.push(Array.of(Number(sp.at(0)), Number(sp.at(1)), zeroFix(v)));
-      }
+    // Neighbours come from the grid. The size is known before the heavy work, and a large problem asks first.
+    const grid = new GridIndex(g.dim), pairs = Array.from({ length: n }, () => Array.of());
+    for (let b = 0; b < n; b++) {
+      const u = cands[variables[b].candidateIndex];
+      for (const a of grid.query(g.bounds(u, reach))) pairs[a].push(b);
+      grid.insert(b, g.bounds(u, 0));
     }
-    return {
-      schemaVersion: 1,
-      numVars: n,
-      terms: terms,
-      penaltyWeight: penaltyWeight,
-      hardConstraintPairs: hardViolations,
-      meta: { geometryId: g.id, tolerance: tol, candidates: cands, container: container, termIds: termIds }
-    };
+    const byGroup = new Map();
+    variables.forEach(v => { if (v.group !== null) { const l = byGroup.get(v.group); if (l) l.push(v.index); else byGroup.set(v.group, Array.of(v.index)); } });
+    let grouped = 0; byGroup.forEach(l => { grouped += l.length * (l.length - 1) / 2; });
+    const entries = counted ? total * (total - 1) / 2 : Math.min(n * (n - 1) / 2, pairs.reduce((m, l) => m + l.length, 0) + grouped);
+    const size = { variables: total, entries, bytes: Math.round(entries * 30 + total * 60) }, over = (m, own) => { throw new KernelError("TOO_LARGE", m, Object.assign({ canConfirm: !own }, size)); };
+    if (isInt(limits.maxQuboVars) && total > limits.maxQuboVars) over(total + " variables, more than the limit of " + limits.maxQuboVars, true);
+    if (isInt(limits.maxEntries) && entries > limits.maxEntries) over("about " + entries + " entries, more than the limit of " + limits.maxEntries, true);
+    if (total > QUBO_ASK_ABOVE && o.confirmLarge !== true) over(total + " variables and up to " + entries + " entries, about " + Math.max(1, Math.round(size.bytes / 1e6)) + " MB as a file. Pass confirmLarge: true to go on", false);
+
+    const conflict = Array.from({ length: n }, () => new Set()), quad = Array.from({ length: n }, () => new Map());
+    for (let a = 0; a < n; a++) for (const b of pairs[a]) {
+      const u = cands[variables[a].candidateIndex], v = cands[variables[b].candidateIndex];
+      if (clash(u, v)) { conflict[a].add(b); continue; }          // never both, so their pull on each other does not matter
+      const e = pull(u, v);
+      if (e !== 0) quad[a].set(b, finite(e, "coefficient"));
+    }
+    byGroup.forEach(l => { for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) { conflict[l[x]].add(l[y]); quad[l[x]].delete(l[y]); } });
+
+    // Penalties large enough that breaking a rule never pays. gain: the most one unit can lower the energy. range: the most
+    // the whole objective can vary. An exact count outranks the objective; overlaps outrank the count, so a count that does
+    // not fit is missed rather than met with overlapping units.
+    const helps = linear.map(e => -e); let up = 0, down = 0;
+    linear.forEach(e => { if (e > 0) up += e; else down -= e; });
+    quad.forEach((row, a) => row.forEach((e, b) => { if (e < 0) { helps[a] -= e; helps[b] -= e; down -= e; } else up += e; }));
+    const gain = helps.reduce((m, h) => Math.max(m, h), 0) || 1, range = (up + down) || 1;
+    const need = { count: counted ? (exact ? range : gain) : 0 };
+    const own = o.penalty && o.penalty.values ? o.penalty.values : null, factor = o.penalty && o.penalty.factor !== undefined ? o.penalty.factor : 1.5;
+    if (own ? ![own.hard, own.count].every(v => v === undefined || (isNum(v) && v > 0)) : !(isNum(factor) && factor > 1)) bad("penalty is { factor } above 1, or { values: { hard, count } } above 0");
+    const pCount = counted ? (own && own.count !== undefined ? own.count : factor * need.count) : 0;
+    need.hard = gain + (exact ? pCount * (2 * target - 1) : 0);
+    const pHard = own && own.hard !== undefined ? own.hard : factor * need.hard;
+    const enough = pHard > need.hard && (!counted || pCount > need.count);
+
+    const lin = linear.concat(count.slice(n).map(() => 0)), rows = Array.of(), cols = Array.of(), values = Array.of(), degree = new Array(total).fill(0);
+    let offset = 0;
+    if (counted) { offset = pCount * target * target; for (let a = 0; a < total; a++) lin[a] += pCount * count[a] * (count[a] - 2 * target); }
+    const put = (a, b, v) => { if (v === 0) return; rows.push(a); cols.push(b); values.push(finite(v, "coefficient")); degree[a]++; degree[b]++; };
+    for (let a = 0; a < total; a++) {
+      const row = a < n ? quad[a] : new Map(), never = a < n ? conflict[a] : new Set(), at = (b) => (never.has(b) ? pHard : row.get(b) || 0) + (counted ? 2 * pCount * count[a] * count[b] : 0);
+      if (counted) for (let b = a + 1; b < total; b++) put(a, b, at(b));
+      else for (const b of Array.from(new Set([...row.keys(), ...never])).sort((x, y) => x - y)) put(a, b, at(b));
+    }
+    lin.forEach(v => finite(v, "coefficient")); finite(offset, "offset");
+    for (let a = n; a < total; a++) variables.push({ index: a, candidateIndex: cands.length + a - n, group: "slack" });
+    const core = { schemaVersion: 1, variables, linear: lin.map(zeroFix), quadratic: { rows, cols, values }, offset };
+    return Object.assign({}, core, {
+      penalties: { hard: pHard, count: pCount, auto: !own, enough },
+      stats: { n: total, nnz: values.length, density: total > 1 ? values.length / (total * (total - 1) / 2) : 0, maxDegree: degree.reduce((m, d) => Math.max(m, d), 0), slack: total - n, removed },
+      hashes: { candidates: hashCanonical(cands), problem: hashCanonical(core) },
+      context: { geometryId: g.id, container, tolerance: tol, termIds, cardinality: card ? { mode: exact ? "exact" : "max", target } : null, candidates: cands, fixed }
+    });
   }
 
-  function scoreQuboBits(compiled, bits) {
-    let e = 0;
-    const terms = compiled.terms || Array.of();
-    for (let t = 0; t < terms.length; t++) {
-      const row = terms.at(t);
-      const bi = bits[row.at(0)] ? 1 : 0;
-      const bj = bits[row.at(1)] ? 1 : 0;
-      if (bi && bj) e += row.at(2);
-    }
+  function quboBits(bits, n) {
+    const list = typeof bits === "string" ? bits.split("") : (isPlain(bits) && bits.bits !== undefined ? quboBits(bits.bits, n) : bits);
+    if (!Array.isArray(list) || list.length !== n || !list.every(b => b === 0 || b === 1 || b === "0" || b === "1" || b === true || b === false)) throw new KernelError("BAD_QUBO", "a sample needs one 0 or 1 for each of the " + n + " variables");
+    return list.map(b => (b === 1 || b === "1" || b === true) ? 1 : 0);
+  }
+  function quboEnergy(problem, x) {
+    let e = problem.offset;
+    problem.linear.forEach((v, i) => { if (x[i]) e += v; });
+    const q = problem.quadratic;
+    for (let k = 0; k < q.values.length; k++) if (x[q.rows[k]] && x[q.cols[k]]) e += q.values[k];
     return zeroFix(e);
   }
-
-  function decodeQUBO(result, compiled) {
-    if (!isPlain(compiled) || !compiled.meta || !Array.isArray(compiled.meta.candidates)) {
-      throw new KernelError("BAD_QUBO", "compiled QUBO metadata missing");
+  // Turns a solver's answer into an ordinary patch. Nothing is trusted: energy and conflicts are worked out again here, and
+  // the patch still goes through Validate. repair drops clashing units, lowest reward first, and then any beyond the count.
+  function decodeQUBO(problem, bits, opts) {
+    const c = isPlain(problem) ? problem.context : null;
+    if (!isPlain(c) || !Array.isArray(c.candidates) || !Array.isArray(problem.variables)) throw new KernelError("BAD_QUBO", "this is not a problem made by compileQUBO");
+    const x = quboBits(bits, problem.variables.length), g = getGeometry(c.geometryId), cands = c.candidates, fixed = c.fixed || Array.of();
+    const hard = (c.termIds || Array.of()).map(id => constraintTerms.get(id)).filter(t => t && t.kind === "hard" && typeof t.pairEnergy === "function"), eCtx = { container: c.container, tolerance: c.tolerance };
+    const clash = (a, b) => !separated(g, a, b, c.tolerance) || hard.some(t => g.clearance(a, b) <= t.range && (a.id <= b.id ? t.pairEnergy(a, b, eCtx) : t.pairEnergy(b, a, eCtx)) > 0);
+    let picked = problem.variables.filter(v => x[v.index] && v.candidateIndex < cands.length);
+    const conflictsOf = (list) => {
+      const out = Array.of(), grid = new GridIndex(g.dim), groups = new Map(), reach = Math.max(0, c.tolerance, ...hard.map(t => t.range)) + (g.epsilon ? g.epsilon.pair : 0);
+      list.forEach((v, k) => {
+        const u = cands[v.candidateIndex];
+        if (c.container && !contained(g, u, c.container)) out.push({ kind: "OUTSIDE_CONTAINER", candidates: Array.of(v.candidateIndex) });
+        if (fixed.some(f => clash(f, u))) out.push({ kind: "FIXED_UNIT", candidates: Array.of(v.candidateIndex) });
+        for (const m of grid.query(g.bounds(u, reach))) if (clash(cands[list[m].candidateIndex], u)) out.push({ kind: "OVERLAP", candidates: Array.of(list[m].candidateIndex, v.candidateIndex) });
+        if (v.group !== null && groups.has(v.group)) out.push({ kind: "GROUP", candidates: Array.of(groups.get(v.group), v.candidateIndex) }); else if (v.group !== null) groups.set(v.group, v.candidateIndex);
+        grid.insert(k, g.bounds(u, 0));
+      });
+      return out;
+    };
+    const conflicts = conflictsOf(picked), limit = c.cardinality, selected = picked.length;
+    if (limit && (selected > limit.target || (limit.mode === "exact" && selected < limit.target))) conflicts.push({ kind: "COUNT", selected, target: limit.target, mode: limit.mode });
+    let repaired = false;
+    if (opts && opts.repair && conflicts.length) {
+      const worth = (v) => g.measure(cands[v.candidateIndex]), keep = Array.of();
+      for (const v of picked.slice().sort((a, b) => (worth(b) - worth(a)) || (a.index - b.index))) {
+        if (limit && keep.length >= limit.target) break;
+        if (!conflictsOf(keep.concat(Array.of(v))).length) keep.push(v);
+      }
+      repaired = keep.length !== picked.length;
+      picked = keep.sort((a, b) => a.index - b.index);
     }
-    const rawBits = Array.isArray(result) ? result : (result && Array.isArray(result.bits) ? result.bits : Array.of());
-    const cands = compiled.meta.candidates;
-    const g = getGeometry(compiled.meta.geometryId || "default_circle_geometry");
-    const container = compiled.meta.container || null;
-    const tol = isNum(compiled.meta.tolerance) ? compiled.meta.tolerance : 0;
-    const bits = cands.map((_, i) => rawBits[i] ? 1 : 0);
-    const quboEnergy = scoreQuboBits(compiled, bits);
-
-    const accepted = Array.of();
-    const rejected = Array.of();
-    for (let i = 0; i < cands.length; i++) {
-      if (!bits[i]) continue;
-      const u = cands.at(i);
-      if (container && !contained(g, u, container)) {
-        rejected.push({ index: i, reason: "OUTSIDE_CONTAINER" });
-        continue;
-      }
-      let ok = true;
-      for (let j = 0; j < accepted.length; j++) {
-        if (!separated(g, u, accepted.at(j), tol)) { ok = false; break; }
-      }
-      if (!ok) {
-        rejected.push({ index: i, reason: "OVERLAP" });
-        continue;
-      }
-      accepted.push(Object.assign({}, u, { id: accepted.length }));
-    }
-
-    const hostEnergy = evaluateEnergy(accepted, container, compiled.meta.termIds, { tolerance: tol });
-    const eta = computeEta(g, accepted, container);
+    const left = repaired ? conflictsOf(picked) : conflicts.filter(k => k.kind !== "COUNT");
+    const units = picked.map(v => cands[v.candidateIndex]);
     return {
-      schemaVersion: 1,
-      units: accepted,
-      count: accepted.length,
-      eta: eta,
-      unitsHash: hashUnits(accepted),
-      quboEnergy: quboEnergy,
-      hostEnergy: hostEnergy,
-      feasible: rejected.length === 0,
-      rejected: rejected
+      patch: patchOf(picked.map(v => { const u = cands[v.candidateIndex]; return { op: "add", unit: { id: null, coords: u.coords.slice(), orientation: u.orientation, shape: u.shape, params: Object.assign({}, u.params) }, role: "proposed", gen: 0 }; })),
+      feasible: left.length === 0 && !(limit && (units.length > limit.target || (limit.mode === "exact" && units.length < limit.target))), conflicts, repaired,
+      candidates: picked.map(v => v.candidateIndex), count: { placed: units.length, target: limit ? limit.target : null, mode: limit ? limit.mode : null, reached: !limit || limit.mode !== "exact" || units.length === limit.target },
+      energy: quboEnergy(problem, x), eta: left.length ? null : computeEta(g, fixed.concat(units), c.container)
     };
   }
-
-  function scoreQuboSamples(samples, compiled) {
-    const list = Array.isArray(samples) ? samples : Array.of();
-    const decoded = list.map((s, idx) => Object.assign({ sampleIndex: idx }, decodeQUBO(s, compiled)));
-    decoded.sort((a, b) => (b.eta - a.eta) || (a.hostEnergy.total - b.hostEnergy.total) || (a.sampleIndex - b.sampleIndex));
-    return { best: decoded.at(0) || null, samples: decoded };
+  // Checks a solver's whole answer (contracts 9.4, QuboSamples, or a plain list of samples) and ranks it: usable answers
+  // first, then lowest energy as worked out here, then the solver's own order.
+  function scoreQuboSamples(result, problem, opts) {
+    const list = Array.isArray(result) ? result : isPlain(result) && Array.isArray(result.samples) ? result.samples : null;
+    if (!list) throw new KernelError("BAD_QUBO", "samples must be a list, or an object that holds one");
+    const samples = list.map((s, k) => {
+      const d = decodeQUBO(problem, s, opts), said = isPlain(s) && s.energy !== undefined ? s.energy : null;
+      return Object.assign({ sampleIndex: k, claimedEnergy: said, energyMatches: said === null ? null : isNum(said) && Math.abs(said - d.energy) <= 1e-9 * Math.max(1, Math.abs(d.energy), Math.abs(problem.offset)) }, d);
+    });
+    samples.sort((a, b) => (Number(b.feasible) - Number(a.feasible)) || (a.energy - b.energy) || (a.sampleIndex - b.sampleIndex));
+    const claimed = isPlain(result) ? result.problemHash : undefined;
+    return { best: samples.length ? samples[0] : null, samples, problemMatches: claimed === undefined ? null : claimed === hashCanonical(problem) || claimed === problem.hashes.problem };
   }
 
   // K4.5 Stage 1: Unsigned BuildIdentity & manifestHash

@@ -48,11 +48,6 @@ then be kept. No warning is given.
 **Steps:** from code, register a disc geometry whose `bounds` returns a single point, then place two overlapping discs.
 **No picture:** code only.
 
-### KI-19 The QUBO export can prefer overlapping units
-This happens when the requested count cannot fit, or when the caller sets a small `penaltyWeight`. Decoding drops the overlapping units.
-**Steps:** from code, call `compileQUBO` with `enforceCount` and a target of 2 for two overlapping candidates.
-**No picture:** code only.
-
 ### KI-20 The run-record store is not safe with several writers
 Two programs saving to one folder can get an error although the file was written. No app uses the store yet.
 **Steps:** from code, save from four `RunLogStore` objects on one folder at the same time.

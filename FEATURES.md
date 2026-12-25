@@ -118,6 +118,8 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
 checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. `runPipeline({ eventLevel })` logs more: `"standard"` adds every rejected
-placement, `"verbose"` adds how an energy settle progressed. The result is the same at every level. See the [contracts](docs/KERNEL_CONTRACTS.md).
+placement, `"verbose"` adds how an energy settle progressed. The result is the same at every level.
+`compileQUBO` writes "which of these places?" as a yes/no problem for an outside solver, such as an annealer, and `scoreQuboSamples`
+checks and ranks what comes back. The small offline solver in `experiments/qubo_ref` reads it as it is. See the [contracts](docs/KERNEL_CONTRACTS.md).
 Small tools that are not part of the app, such as the shielding calculators, are in [experiments](experiments/README.md).
 **No picture:** code only.

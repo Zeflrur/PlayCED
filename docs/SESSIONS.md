@@ -56,9 +56,9 @@ Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no
 
 Done when: after any finished sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 
-## 5. Engine and test loose ends (A.2, A.3, 2.2)
+## 5. Engine and test loose ends (A.3, 2.2)
 
-Done in 0.6.6.0: the gap fill after the last force, and one winner rule in Fill mode.
+Done in 0.6.6.0: the gap fill after the last force, and one winner rule in Fill mode. Done in 0.6.5.0 to 0.6.9.0: the contract gaps (A.2).
 
 See the Tier A table in the roadmap and the [audit record](audits/2026-12-13.md). Includes the R_theo calibration.
 

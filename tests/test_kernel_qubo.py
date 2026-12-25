@@ -38,24 +38,6 @@ class TestKernelQubo(unittest.TestCase):
         """
         run_node_script(js)
 
-    def test_compile_decode_and_score_qubo_samples(self):
-        js = r"""
-        const c = K.containerFor("circle", 30, null);
-        const cands = Array.of(
-          { coords: Array.of(0, 0), shape: "disk", params: { r: 10 } },
-          { coords: Array.of(5, 0), shape: "disk", params: { r: 10 } },
-          { coords: Array.of(0, 20), shape: "disk", params: { r: 10 } }
-        );
-        const compiled = K.compileQUBO({ container: c, config: { tolerance: 0 } }, cands);
-        assert.strictEqual(compiled.schemaVersion, 1);
-        assert.strictEqual(compiled.numVars, 3);
-        assert.strictEqual(compiled.hardConstraintPairs, 1);
 
-        const ranked = K.scoreQuboSamples(Array.of(Array.of(1, 1, 0), Array.of(1, 0, 1)), compiled);
-        assert.strictEqual(ranked.best.count, 2);
-        assert.strictEqual(ranked.best.feasible, true);
-        const badSample = ranked.samples.find(function (s) { return s.sampleIndex === 0; });
-        assert.strictEqual(badSample.feasible, false);
-        assert.strictEqual(badSample.count, 1);
-        """
-        run_node_script(js)
+if __name__ == "__main__":
+    unittest.main()

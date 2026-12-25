@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.6.9.0 - 2026-12-24 - QUBO export
+
+### Changed
+- **Breaking, from code only: `compileQUBO` follows contract 9.3** and takes one request object. Entries are sorted as numbers, so other solvers accept them; before, 10 came before 2. The old two-argument call is refused with a message. No app uses it yet.
+- A target count means "at most" unless you ask for "exact". An exact count that does not fit is reported, never met with overlapping units. Fixes KI-19.
+- Above 500 candidates it stops with the size and lets you go on with `confirmLarge: true`. Only a limit you set yourself is final.
+- Fixed units, one-per-group choices, your own penalties (with a warning flag when they are too weak) and clear refusals: `NOT_QUADRATIC`, `MISSING_RANGE`, `NON_FINITE`, `TOO_LARGE`, `BAD_QUBO`.
+- `decodeQUBO` returns an ordinary patch and the conflicts it found, and can repair them. `scoreQuboSamples` recomputes every energy and says when a solver's number is wrong.
+
+### Tests
+- 40 random problems: the reference solver's best answer is the same layout as trying every choice against the real rules.
+
 ## 0.6.8.0 - 2026-12-24 - Compare runs
 
 ### Added

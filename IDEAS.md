@@ -26,6 +26,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 - 0.6.7.0: the event log tells the whole story of a run, and the replay check holds it to that ([details](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
@@ -33,7 +34,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **What's next**
 
-- The QUBO export to its contract (A.2).
+- The last engine loose ends: a custom stop rule and a hot-reload leak guard (A.3), and the ring for the theoretical minimum (2.2).
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)

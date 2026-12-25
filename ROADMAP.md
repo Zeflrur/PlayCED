@@ -11,6 +11,7 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 - 0.6.7.0: the event log tells the whole story of a run, and the replay check holds it to that ([details](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
@@ -18,7 +19,7 @@
 
 **What's next**
 
-- The QUBO export to its contract (A.2).
+- The last engine loose ends: a custom stop rule and a hot-reload leak guard (A.3), and the ring for the theoretical minimum (2.2).
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
@@ -62,7 +63,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
+| 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
@@ -138,7 +139,6 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| A.2 | Contract gaps: QUBO signatures and limits (9.3) | M | |
 | A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | |
 
 ## Tier W - Wishes: one source for each thing

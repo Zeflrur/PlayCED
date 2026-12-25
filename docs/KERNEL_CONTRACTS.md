@@ -567,20 +567,26 @@ element(plane p, row i) = data[p * capacity + i]
 
 ### 9.3 QUBO adapter (K2.5) [F]
 ```text
-compileQUBO({ discretizer | candidates, termIds, cardinality: { mode: 'exact' | 'max', target } | null,
-              penalty: { auto: true, factor } | { values }, limits }) -> QUBOProblem
+compileQUBO({ discretizer | candidates, termIds, cardinality: { mode: 'max' | 'exact' = 'max', target } | null,
+              penalty: { auto: true, factor = 1.5 } | { values: { hard, count } }, limits: { maxQuboVars?, maxEntries? },
+              geometry?, container, tolerance, fixed?: Unit[], reward?: 'measure' | number, confirmLarge? }) -> QUBOProblem
 QUBOProblem { schemaVersion: 1,
               variables: [{ index, candidateIndex, group | null }],
               linear: number[],
               quadratic: { rows: int[], cols: int[], values: number[] },     // upper-triangular COO, sorted
-              offset, penalties, stats: { n, nnz, density, maxDegree },
-              hashes: { candidates, problem } }
-decodeQUBO(problem, bits, { repair }) -> { patch, feasible, conflicts[], repaired }
+              offset, penalties: { hard, count, auto, enough }, stats: { n, nnz, density, maxDegree, slack, removed },
+              hashes: { candidates, problem }, context }              // context is for decodeQUBO; a solver ignores it
+decodeQUBO(problem, bits, { repair }) -> { patch, feasible, conflicts[], repaired, candidates, count, energy, eta }
+scoreQuboSamples(QuboSamples | sample[], problem, { repair }) -> { best, samples[], problemMatches }
 ```
 - A `Discretizer` supplies candidate placements. Variable `x_c = 1` means candidate `c` is selected.
 - Unit energies become the diagonal, pair energies become off-diagonal entries, and hard terms plus the cardinality and one-per-group constraints become penalties. Candidates violating a hard container clearance are removed before compiling. Fixed neighbours fold into linear terms.
-- Rejected at compile time: global terms (`NOT_QUADRATIC`), pair terms without a finite `range` (`MISSING_RANGE`), oversized problems (`TOO_LARGE`), non-finite coefficients (`NON_FINITE`).
-- Decoding yields a normal `Patch` that passes the normal Validate stage, so a poor sample is rejected rather than trusted. Optional repair is deterministic.
+- Energy is `offset + sum(linear x) + sum(quadratic x x)`, lower is better. `reward` is what a selected unit earns: its measure, or one number for all. A candidate may carry a `group`; at most one per group is selected. A pair term counts while the clearance between the two units is at most its `range`.
+- **Count (2026-12-24).** "At most" is the default. It adds a few helper variables after the candidates, in group `slack`, with `candidateIndex` past the last candidate. "Exact" outranks the objective, and overlaps outrank the count: a count that does not fit is missed, never met with overlapping units, and `decodeQUBO` says so in `count.reached` and with a `COUNT` conflict.
+- **Penalties.** The automatic ones are always large enough that breaking a rule never pays. With values of your own, `penalties.enough` says whether they are.
+- Rejected at compile time: global terms (`NOT_QUADRATIC`), pair terms without a finite `range` (`MISSING_RANGE`), non-finite coefficients (`NON_FINITE`), and wrong input (`BAD_QUBO`).
+- **Size (2026-12-24).** Above 500 variables the compiler stops with `TOO_LARGE` and the number of variables, entries and bytes. The caller can go on with `confirmLarge: true`. A limit the caller sets in `limits` is final; `data.canConfirm` tells the two apart. There is no other cap.
+- Decoding yields a normal `Patch` that passes the normal Validate stage, so a poor sample is rejected rather than trusted. Optional repair is deterministic: it keeps the largest units first and drops what clashes or exceeds the count.
 - The continuous polish afterwards is an ordinary settle. The solver itself stays outside the core.
 - Solver output returns as `QuboSamples` (section 9.4). The host recomputes every sample's energy in f64 before believing it.
 
@@ -813,7 +819,6 @@ Further codes will be added here as they are implemented.
 
 | Parameter | Used by |
 |---|---|
-| `limits.maxQuboVars` | QUBO compiler |
 | Bridge limits: default `maxFrame`, timeouts, Role S displacement cap | Section 9.4 |
 | Signature format (spike K-P0) and official key ids | Section 10.11 |
 | `brand.json` and `branding.json` final field set | Section 10.11 |
@@ -835,7 +840,7 @@ Further codes will be added here as they are implemented.
 | `limits.maxScaleFactor` | 256 (8 doublings); ceiling 4,096 | The theoretical-radius guess is usually within 2x, and each bracket step costs a full run |
 | `limits.maxPairChecks` | 50,000,000 per run | A brute-force pass at N = 10,000 is 49,995,000 pairs. Measure on the Steam Deck and tune to 2 to 5 seconds. Exceeding it raises `PAIR_BUDGET` |
 | Ops per patch | `min(200,000, max(limits.maxUnits, 2 x unit count))` | A settle patch may update every unit once, and the 0.3.1 interstitial fill adds about 1,200 units in one patch, which the earlier floor of 1,000 would have rejected (found while building the pipeline, 2026-12-06) |
-| `limits.maxQuboVars` | Decided in K2 | Not part of K1 |
+| `limits.maxQuboVars` | None by default; asks above 500 variables (2026-12-24) | A warning people can go past, not a hard stop (9.3) |
 | Event-log size | No cap (2026-12-24) | A person who wants the log gets all of it; files above 5 MB are zipped, and the app shows the size before saving |
 
 ---
