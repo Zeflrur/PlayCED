@@ -31,7 +31,21 @@
 })(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
 ```
 
-Host API highlights: `getLeader`, `getSessions`, `getConfig`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens). Re-registering a toolbar button with the same label replaces it, and `onSweepComplete(fn, key)` replaces a hook with the same key, so hot reloads never duplicate things.
+Host API highlights: `getLeader`, `getSessions`, `getConfig`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+## Updates and switching off
+A plugin can be updated or taken out while the app runs. The app then removes the buttons, completion actions, hooks, stages and
+energy terms you added through `FDIP`, also those added later from a click or timer. Tell it how to undo anything else: timers, observers, listeners on the
+page, elements you added.
+
+```javascript
+const watcher = new MutationObserver(look);
+watcher.observe(document.body, { childList: true });
+if (api.onCleanup) api.onCleanup(() => watcher.disconnect());
+```
+
+Call `onCleanup` on the `FDIP` your plugin was given, not on `window.FDIP`. Formulas and geometries stay until the page reloads, because
+runs on screen may use them. If your new version throws while starting, the old one is started again. `tests/test_plugin_reload.py` checks every built-in plugin this way.
+
 
 Paste your plugin into the Sandbox to validate it, then use **Push to FDIP Host**. Never write the literal string `window.FDIP` inside a *sandbox* upgrade (split it as `"window." + "FDIP"`), or the router will treat it as a host plugin.
 

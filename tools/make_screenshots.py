@@ -123,6 +123,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "trace-polygon.png")
 
     pg = fresh()
+    pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
     pg.click("button:has-text('View Test Results')")
     pg.wait_for_timeout(900)

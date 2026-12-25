@@ -24,8 +24,8 @@ const hostKeys = Array.of(
   "TAU", "PHI", "PRESETS", "getSessions", "getLeader", "getCheckpoints",
   "getContainerOutline", "renderLayout", "fitCanvas", "watchCanvas", "layoutPrefs", "addNote", "saveRun",
   "getConfig", "registerFormula", "addToolbarButton", "addCompletionAction",
-  "onSweepComplete", "onRunComplete", "openPluginModal", "closePluginModal",
-  "theoreticalMinRadius", "theoreticalRadiusFor", "containsCircle", "getAllowedOverlapUnits",
+  "onSweepComplete", "onRunComplete", "onCleanup", "syncPlugins", "openPluginModal", "closePluginModal",
+  "theoreticalMinRadius", "theoreticalRadiusFor", "fullSizeCircle", "containsCircle", "getAllowedOverlapUnits",
   "kernel", "registerGeometry", "registerStage", "registerSolverMode", "runPipeline", "registerConstraintTerm", "blueprint"
 );
 

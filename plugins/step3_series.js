@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "step3_series",
-      version: "1.0.3",
+      version: "1.0.4",
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "saveRun")
     },
 
@@ -194,6 +194,7 @@
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
+      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); });
 
       api.addToolbarButton("Series & Blueprints", openSeriesBenchmarkModal);
     }

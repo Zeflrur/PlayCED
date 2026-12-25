@@ -15,8 +15,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.7.0.0. Release numbers follow the rule in CONTRIBUTING.md.
-- Row 5 is under way. The contract gaps (A.2) are closed and sweep sets are built. Next: A.3 and 2.2, then parts (row 6), following Tier F rule 5: every part can be replaced.
+- Version 0.7.1.0. Release numbers follow the rule in CONTRIBUTING.md.
+- Row 5 is done. An outside review of 0.7.0.0 is under way; fix what it proves first. Then parts (row 6), following Tier F rule 5: every part can be replaced.
 - Row 4 is done. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -36,7 +36,7 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 Stdlib Python servers (127.0.0.1 only) serve single-page apps: host (`window.FDIP`, plugins in `plugins/`), sandbox (mock host API) and launcher. The kernel is `core/fdip_kernel.js` (between its `KERNEL v0.4 BEGIN/END` markers). It runs without a page; `fdip_host.py` inlines it into the served page and `bundle_fdip.py` embeds it in standalone builds. The page animates its own loop over the engine’s attempt runners; the backup loop and its geometry remain behind `?engine=v1`. The sandbox mock mirrors every API addition (`test_api_surface.py`).
 
 ## Rules
-Additive, versioned API; plugins return patches and never mutate live state; bump `VERSION` in all three servers and `CHANGELOG.md` together. Hashes are byte-exact only within one engine build.
+Additive, versioned API; plugins return patches and never mutate live state, and undo on unload what they add outside `FDIP` (`onCleanup`); bump `VERSION` in all three servers and `CHANGELOG.md` together. Hashes are byte-exact only within one engine build.
 
 ## Where the circle/loop assumptions live (host functions)
 `stepSweep` (fixed-N placement loop), `snapToTangent`, `overlapsExisting`, `containsCircle`, `applyInterstitialStepDown`, `findTopSeed`, `computeEnclosingRadius`, `computeSessionEfficiency`, `createAttemptSession`, `updateLeaderPromotion`, `evalCustomFormula`. Clumping is the `onSweepComplete` plugin `tolerance_and_clumping`. See `docs/KERNEL_CONTRACTS.md` section 11 for where each one goes.

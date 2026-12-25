@@ -150,7 +150,7 @@ class SavedRunPageTest(unittest.TestCase):
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.goto("http://127.0.0.1:%d/" % self.server.server_address[1])
-        self.page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]')
+        self.page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]', state="attached")
 
     def sweep(self, **fields):
         for key, value in fields.items():

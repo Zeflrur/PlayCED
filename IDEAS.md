@@ -26,20 +26,22 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 - 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
-- 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 
 **What's next**
 
-- The last engine loose ends: a custom stop rule and a hot-reload leak guard (A.3), and the ring for the theoretical minimum (2.2).
+- Fixes from the outside review of 0.7.0.0.
+- A small experiment on other mathematical systems, beside the app, so the engine does not need a rewrite for them later.
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
 
-- Whether exploring other mathematical systems is a product direction or a side project.
+- Whether the long section 16 keeps its full text in one file only, with a link from the other.
+- A sign-off line for contributors.
 
 **Bugs you may notice**
 

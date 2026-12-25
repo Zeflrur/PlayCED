@@ -11,20 +11,22 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 - 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
-- 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 
 **What's next**
 
-- The last engine loose ends: a custom stop rule and a hot-reload leak guard (A.3), and the ring for the theoretical minimum (2.2).
+- Fixes from the outside review of 0.7.0.0.
+- A small experiment on other mathematical systems, beside the app, so the engine does not need a rewrite for them later.
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
 
-- Whether exploring other mathematical systems is a product direction or a side project.
+- Whether the long section 16 keeps its full text in one file only, with a link from the other.
+- A sign-off line for contributors.
 
 **Bugs you may notice**
 
@@ -60,8 +62,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
+| 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | **Next** |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5, U.14 | next | Planned |
@@ -140,7 +142,7 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | |
+| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | Done in 0.7.1.0 |
 
 ## Tier W - Wishes: one source for each thing
 
@@ -150,9 +152,9 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 |---|---|---|---|
 | W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check |
 | W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Duplicates are flagged in the sandbox. The backup engine is the agreed exception for the first release, guarded by a test |
-| W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date |
+| W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date. Done: `tools/check_docs.py` and the generators, run by the tests |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
-| W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does |
+| W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does. Done as a test (`test_backup_engine_stays_usable`) that runs both and compares the layouts |
 | W.7 | **Cleaning sweep before 1.0:** go through the whole repository for leftovers | M | One pass, listed first and approved by the maintainer before anything is removed. Covers: text pasted from chats, unused files and functions, repeated documentation (IDEAS 16 is also copied in Tier G), old names such as "Step 2A", stale pictures, and files no test or page uses. Ideas are never dropped by it: approved text, including IDEAS 16.3, moves whole or stays. The writing rules and checks that prevent new leftovers are already in place ([rules](CONTRIBUTING.md#writing-rules-for-the-docs)) |
 
 ## Tier K - Microkernel & security architecture
@@ -196,7 +198,7 @@ The N-dimensional microkernel, then the Blueprint, effective-fit analyzer, event
 | K3.4 | **Canonicalization test vectors** | S | `tests/fixtures/` vectors that the JavaScript and Python canonicalizers must both reproduce byte for byte |
 | K3.5 | **Float-parity golden** | S | Records per-pair accept/reject decisions and efficiency for the default geometry; any new epsilon or comparison form must reproduce them |
 
-As of 2026-12-14: K3.5 is done; K3.1 is done except a custom stop rule; K3.2 and K3.4 are open (A.3); K3.3 is now F.4.
+As of 2026-12-24: K3.1, K3.2, K3.4 and K3.5 are done; K3.3 is now F.4.
 
 ### Phase K4 - Zero-trust runtime and anti-evasion verification (v0.6.0)
 
@@ -394,7 +396,7 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| 2.2 | `r_theo_calibrator.js`: N- and radius-scaled boundary offset + tuner slider (see note below) | M | |
+| 2.2 | `r_theo_calibrator.js`: N- and radius-scaled boundary offset + tuner slider (see note below) | M | Done in 0.7.1.0 as a proven limit in the host, without a slider |
 | 2.3 | `attempt_inspector.js`: clickable viewport cards and log rows, Quick-Inspect popup, expandable diagnostics | M-L | |
 | 2.4 | `core_modules/` (built into the host) vs `plugins/` (community only) split | M | |
 | 2.5 | `plugin_dropzone.js`: drag-and-drop `.js` importer that runs the validate/dry-run contract first; retire the copy/paste "Software Updater". Manual installs stay available but are always labelled **unverified** | S-M | |
@@ -413,7 +415,9 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 
 (Update 0.3.0: a second, bigger cause of an exaggerated ring was found and fixed: the formula was given every unit including tiny Gen-1 fillers; it now uses the area-equivalent count of full-size units.) The fixed +0.5 overshoots at small N, so the ring is not a true minimum, and the right offset grows slowly with N. Solve Mode Fit (2.1 B) will give an actual measured minimum to calibrate against.
 
-Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is done (0.7.0.0). 2.2 is queue row 5. 2.4 is in F.4. 2.6 is in F.2.
+(Update 0.7.1.0: settled another way. The ring is now a proven limit, so there is no offset to calibrate and no slider. For counts up to 14 and for 19 it uses the packings proven best; above that, Oler's inequality (1961). It uses the spacing the layout really has, so it also holds with overlap or a gap. The table above is history.)
+
+Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is done (0.7.0.0). 2.2 is done (0.7.1.0). 2.4 is in F.4. 2.6 is in F.2.
 
 ## Tier 3 - Geometry, forces, export, host features
 

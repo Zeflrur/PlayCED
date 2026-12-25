@@ -105,7 +105,7 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         self.assertEqual(page.inner_text("#sweepSetBtn"), "Sweep set (%d/12, paused)" % done)
         kept = page.evaluate("JSON.stringify(sweepSet.rows.map(r => r.hash))")
         page.reload()
-        page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]')
+        page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]', state="attached")
         self.ready()
         self.fields(innerRNum=9)                                   # the set keeps the settings it was started with
         page.click("#sweepSetBtn")

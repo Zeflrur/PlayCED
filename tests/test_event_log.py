@@ -108,7 +108,7 @@ class OpenedRunNotesTest(test_saved_runs.SavedRunPageTest):
         self.sweep(targetNNum=12, maxAttemptsNum=2, innerRNum=20)
         name, data = self.save()
         page.reload()
-        page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]')
+        page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]', state="attached")
         self.give(name, data)
         self.wait("replayed and checked")
         self.assertEqual(page.evaluate("techNotes.map(n => n.code)"), ["UNSETTLED"])

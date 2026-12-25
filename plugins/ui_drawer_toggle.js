@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "ui_drawer_toggle",
-      version: "1.0.4",
+      version: "1.0.5",
       requires: new Array("addToolbarButton")
     },
 
@@ -20,6 +20,7 @@
 
     mount(api) {
       let focusMode = false;
+      const undoCards = [];
 
       // Find the control panel by locating the container sibling next to the main canvas area
       function findPanels() {
@@ -101,9 +102,16 @@
           };
           if (collapsed) applyState(true);
 
-          header.addEventListener("click", () => {
+          const flip = () => {
             collapsed = !collapsed;
             applyState(collapsed);
+          };
+          header.addEventListener("click", flip);
+          undoCards.push(() => {
+            header.removeEventListener("click", flip);
+            applyState(false);
+            arrow.remove();
+            delete card.dataset.accordionReady;
           });
         });
       }
@@ -130,7 +138,7 @@
         window.dispatchEvent(new Event("resize"));
       }
 
-      setTimeout(initAccordions, 120);
+      const firstLook = setTimeout(initAccordions, 120);
 
       let toggleBtnRef = null;
       api.addToolbarButton("Focus Mode [H]", (ev) => {
@@ -138,7 +146,7 @@
         toggleFocusMode(toggleBtnRef);
       });
 
-      document.addEventListener("keydown", (e) => {
+      const onKey = (e) => {
         const tag = (e.target && e.target.tagName) || "";
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         // core_ui_layout owns the H hotkey when it is loaded; two handlers would cancel each other out.
@@ -147,6 +155,13 @@
           const btn = toggleBtnRef || Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Focus Mode") || b.textContent.includes("Show Controls"));
           toggleFocusMode(btn);
         }
+      };
+      document.addEventListener("keydown", onKey);
+      if (api.onCleanup) api.onCleanup(() => {
+        document.removeEventListener("keydown", onKey);
+        clearTimeout(firstLook);
+        if (focusMode) toggleFocusMode(null);
+        undoCards.splice(0).forEach(fn => fn());
       });
     }
   };

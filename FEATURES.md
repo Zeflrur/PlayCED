@@ -47,6 +47,12 @@ also fills between forces; it is off by default and only matters once two or mor
 
 ![Results for a circle](docs/images/results-circle.png)
 ![Results for a hexagon](docs/images/results-hexagon.png)
+
+In a round container, tick "show the smallest possible circle". The dashed ring is a proven limit: no arrangement of the same
+full-size units at the same spacing fits in a smaller circle. Beside it you see how much wider the circle around
+them is now. Small gap fillers are not counted.
+
+![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
 ![Replay](docs/images/replay.gif)
 
 ## Save, open and check a run
@@ -110,6 +116,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
 **Steps:** "History & Health" lists modules; "Disable" switches one off from the next reload, and a notice offers "Reload now". The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
+"Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told.
 
 ![Module list](docs/images/history.png)
 ![Sandbox testing a plugin](docs/images/sandbox.png)

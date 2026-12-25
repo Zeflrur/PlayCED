@@ -85,5 +85,25 @@ const r2 = K.runAttemptSync({
 }, { label: "2D", container: { kind: "rect", dim: 2, params: { W: 4, H: 3 }, holes: Array.of(), inset: 0 }, countLimit: 2, overrides: {} }, 1);
 assert.strictEqual(r2.count, 2);
 assert.strictEqual(r2.eta, 1.0);
+
+// 4. A solver mode with its own stop rule, on the 3D geometry: stop once a tenth of the cube is full.
+K.registerSolverMode({
+  id: "alien_tenth", apiVersion: 1, name: "Until a tenth is full", controls: Array.of(), free: "units", parallelism: "independent", capabilities: Array.of(),
+  begin: (config) => ({ label: "tenth", container: { kind: "cube", dim: 3, params: { half: 5 }, holes: Array.of(), inset: 0 }, countLimit: 50, overrides: {} }),
+  shouldContinue: (p) => p.placed * (4 / 3) * Math.PI >= 100 ? { continue: false, reason: "a tenth is full" } : { continue: true },
+  adjustTarget: () => null,
+  selectWinner: (attempts) => ({ winnerId: attempts.at(0).index, ranking: Array.of({ attemptId: attempts.at(0).index, key: Array.of(1) }) }),
+  describeResult: () => ({ headline: "tenth", free: null })
+});
+K.registerStage("propose", (v) => ({ unit: { id: null, coords: Array.of(-4 + 2 * (v.count % 5), -4 + 2 * (Math.floor(v.count / 5) % 5), -4 + 2 * Math.floor(v.count / 25)), orientation: null, shape: "ball", params: { r: 1 } } }), { id: "a3d_grid" });
+(async () => {
+  const out = await K.runPipeline({ geometry: "alien_3d", solverMode: "alien_tenth",
+    stack: { seed: Array.of(), propose: Array.of("a3d_grid"), adjust: Array.of(), validate: Array.of(), finalize: Array.of() },
+    config: { targetN: 50, maxSteps: 200, tolerance: 0 } }).result;
+  const a = out.attempts.at(0);
+  assert.strictEqual(a.placed, 24);                    // 23 balls fill 9.6%, 24 fill 10.05%
+  assert.strictEqual(a.outcome, "a tenth is full");
+  assert.strictEqual(out.winner.winnerId, a.index);
+})();
 """
         run_node_script(js)

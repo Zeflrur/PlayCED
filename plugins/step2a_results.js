@@ -5,8 +5,8 @@
   const MODULE = {
     meta: {
       name: "step2a_results",
-      version: "1.1.0",
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
+      version: "1.2.0",
+      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 
     validate(api) {
@@ -23,7 +23,7 @@
       const rTheo = mockCtx.theoreticalMinRadius(w.units.length, firstUnit.r || 10);
       return {
         ok: true,
-        preview: `Rendered ${w.units.length} units | Eta: ${(w.eta * 100).toFixed(2)}% | R_theo: ${rTheo.toFixed(1)}`
+        preview: `Rendered ${w.units.length} units | Eta: ${(w.eta * 100).toFixed(2)}% | Smallest possible circle: ${rTheo.toFixed(1)}`
       };
     },
 
@@ -43,22 +43,22 @@
         const shapeLabel = outline.shape.charAt(0).toUpperCase() + outline.shape.slice(1);
         const firstUnit = w.units.at(0) || {};
         const r0 = firstUnit.r || cfg.r0 || 10;
-        const rTheo = api.theoreticalRadiusFor(w.units);
+        const group = api.fullSizeCircle(w.units), rTheo = group.limit;
         const gen0Count = w.units.filter(u => (u.gen || 0) === 0).length;
         const gen1Count = w.units.length - gen0Count;
-        const scaleRatio = rTheo > 0 ? (w.rEff / rTheo).toFixed(3) : "N/A";
+        const above = rTheo > 0 ? Math.max(0, (group.radius / rTheo - 1) * 100) : 0;
 
-        // R_theo is a circle-in-circle estimate, so it is only meaningful for circular containers.
+        // This limit is for circles in a circle, so it is only meaningful for circular containers.
         const containerRows = isCircle
-          ? `<div><b>FDIP Theoretical Min (R_theo):</b> ${rTheo.toFixed(2)} units</div>
-             <div><b>Actual / Theoretical Ratio:</b> ${scaleRatio}x</div>`
+          ? `<div title="No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted."><b>Smallest possible circle for ${group.count} full-size units:</b> ${rTheo.toFixed(2)}</div>
+             <div><b>Circle around them now:</b> ${group.radius.toFixed(2)} (${above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider"})</div>`
           : `<div><b>Container:</b> ${shapeLabel} (size R = ${outline.R})</div>
              <div><b>Container Area:</b> ${outline.area.toFixed(0)} sq units</div>`;
         const legend = isCircle
           ? `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
              <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
              <span style="color:#22c55e;">&#9675; Farthest unit edge (R_eff)</span>
-             <div style="margin-top:4px;"><label style="color:#f59e0b;cursor:pointer;"><input id="step2aShowTheo" type="checkbox" /> show R_theo ring (dashed)</label></div>`
+             <div style="margin-top:4px;"><label style="color:#f59e0b;cursor:pointer;"><input id="step2aShowTheo" type="checkbox" /> show the smallest possible circle (dashed)</label></div>`
           : `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
              <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
              <span style="color:#38bdf8;">&#9645; ${shapeLabel} container</span>`;
@@ -95,16 +95,16 @@
           const cvs = document.getElementById("step2aCanvas");
           if (!cvs) return;
           const showTheo = isCircle && !!api.layoutPrefs.showRTheo;
-          // Zoom to the container and the achieved layout; the R_theo ring only widens the view when switched on.
+          // Zoom to the container and the achieved layout; the dashed ring only widens the view when switched on.
           let extent = Math.max(w.rEff, outline.extent);
-          if (showTheo) extent = Math.max(extent, rTheo);
+          if (showTheo) extent = Math.max(extent, Math.hypot(group.x, group.y) + rTheo);
           api.renderLayout(cvs, { units: w.units, outline: outline }, {
             extent: extent,
             background: "#090d16",
             palette: ANALYSIS_PALETTE,
             minRadiusPx: 1.5,
             unitStrokePx: 1.2,
-            rings: isCircle ? { rEff: w.rEff, rTheo: showTheo ? rTheo : 0 } : {}
+            rings: isCircle ? { rEff: w.rEff, rTheo: showTheo ? rTheo : 0, rTheoAt: group } : {}
           });
         }
 

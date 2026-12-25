@@ -5,8 +5,8 @@
   const MODULE = {
     meta: {
       name: "step2c_replay",
-      version: "1.1.1",
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
+      version: "1.1.2",
+      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 
     validate(api) {
@@ -74,7 +74,7 @@
 
         const total = w.units.length;
         const r0 = w.units.at(0).r || cfg.r0 || 10;
-        const rTheo = api.theoreticalRadiusFor(w.units);
+        const group = api.fullSizeCircle(w.units), rTheo = group.limit;
         const rExpr = w.rExpr || cfg.rExpr || "r_step * sqrt(n + offset)";
         const thetaExpr = w.thetaExpr || cfg.thetaExpr || "n * tau / (phi ** 2)";
         const offVal = Number(w.offset || 0).toFixed(4);
@@ -93,7 +93,7 @@
         function drawFrame(count) {
           const showTheo = isCircle && !!api.layoutPrefs.showRTheo;
           let extent = Math.max(w.rEff, outline.extent);
-          if (showTheo) extent = Math.max(extent, rTheo);
+          if (showTheo) extent = Math.max(extent, Math.hypot(group.x, group.y) + rTheo);
           api.renderLayout(cvs, { units: w.units, outline: outline }, {
             extent: extent,
             background: "#090d16",
@@ -103,7 +103,7 @@
             visibleCount: count,
             activeIndex: count - 1,
             guideLine: true,
-            rings: isCircle ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5, rTheo: showTheo ? rTheo : 0 } : {}
+            rings: isCircle ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5, rTheo: showTheo ? rTheo : 0, rTheoAt: group } : {}
           });
 
           // Update live highlighted formula calculation readout
@@ -200,6 +200,7 @@
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
+      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); stopTimer(); });
 
       // Standalone toolbar button if user wants to launch replay directly
       api.addToolbarButton("Slow-Motion Replay", () => {

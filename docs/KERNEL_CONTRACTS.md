@@ -1158,6 +1158,7 @@ Primitive.tag?: string       // optional, kernel-opaque
 ## Additions since the freeze (additive only)
 - `run(request)`: a promise of one record from `runPipeline`. `request.ran` records attempts the caller already stepped.
 - `clearLastBlueprint()`; a cancelled run leaves no last Blueprint.
+- `unregisterConstraintTerm(id)` removes an energy term, as `unregisterStage` does for a stage (2026-12-24).
 - `runPipeline({ background: true })` leaves the last Blueprint alone, for runs beside the one on screen. `config.offsetStart` is the first attempt's offset (2026-12-24).
 - `legacy.settlePlugins`: `true` for every installed force, or a list of ids for only those. Runs the gap fill, then the installed settle stages by `(order, id)`, then the gap fill once more. `legacy.fillAfter: 'each'` fills after every settle stage. The Blueprint lists the stages in the order they ran, repeats included, and recompute follows that list (2026-12-24). Each settle stage sees the previous one's changes.
 - Stage views have `contains(unit)`.

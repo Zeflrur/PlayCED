@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "core_ui_layout",
-      version: "1.0.6",
+      version: "1.0.7",
       requires: new Array("addToolbarButton", "openPluginModal")
     },
 
@@ -23,6 +23,7 @@
       window._fdipCoreLayoutMounted = true;
 
       let sidebarHidden = false;
+      const undo = [];
       const hiddenSystemBtns = new Array();
       const hiddenResultBtns = new Array();
       let toleranceBtnRef = null;
@@ -51,7 +52,7 @@
         const seen = new Set();
         return list.filter(function(btn) {
           const label = (btn.textContent || "").trim();
-          if (!btn.isConnected && !btn.dataset.coreCategorized) return false;
+          if (!btn.isConnected) return false;          // replaced by a newer version, or its plugin was taken out
           if (seen.has(label)) return false;
           seen.add(label);
           return true;
@@ -87,6 +88,11 @@
         });
 
         const found = locateSidebar();
+        if (toleranceBtnRef && !toleranceBtnRef.isConnected) {
+          toleranceBtnRef = null;
+          const old = document.getElementById("sidebarToleranceCard");
+          if (old) old.remove();
+        }
         if (found.sidebar && toleranceBtnRef && !document.getElementById("sidebarToleranceCard")) {
           const card = document.createElement("div");
           card.id = "sidebarToleranceCard";
@@ -134,13 +140,22 @@
         };
 
         handle.onclick = function() { sidebarHidden = !sidebarHidden; applyVisibility(); };
-        document.addEventListener("keydown", function(e) {
+        const onKey = function(e) {
           const tag = (e.target && e.target.tagName) || "";
           if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
           if (e.key === "h" || e.key === "H") { sidebarHidden = !sidebarHidden; applyVisibility(); }
-        });
+        };
+        document.addEventListener("keydown", onKey);
         window.addEventListener("resize", placeHandle);
-        if (window.ResizeObserver) new ResizeObserver(placeHandle).observe(found.sidebar);
+        const sizes = window.ResizeObserver ? new ResizeObserver(placeHandle) : null;
+        if (sizes) sizes.observe(found.sidebar);
+        undo.push(function() {
+          document.removeEventListener("keydown", onKey);
+          window.removeEventListener("resize", placeHandle);
+          if (sizes) sizes.disconnect();
+          if (sidebarHidden) { sidebarHidden = false; applyVisibility(); }
+          handle.remove();
+        });
         document.body.appendChild(handle);
         placeHandle();
       }
@@ -206,8 +221,24 @@
         }, 20);
       });
 
-      setTimeout(function() { organizeToolbarButtons(); attachSidebarCollapseHandle(); }, 250);
-      setTimeout(organizeToolbarButtons, 900);
+      const looks = [
+        setTimeout(function() { organizeToolbarButtons(); attachSidebarCollapseHandle(); }, 250),
+        setTimeout(organizeToolbarButtons, 900)
+      ];
+      // A plugin added or updated later brings new buttons: file them away too.
+      const bar = document.getElementById("pluginToolbar");
+      const barWatch = bar ? new MutationObserver(organizeToolbarButtons) : null;
+      if (barWatch) barWatch.observe(bar, { childList: true });
+
+      if (api.onCleanup) api.onCleanup(function() {
+        looks.forEach(clearTimeout);
+        if (barWatch) barWatch.disconnect();
+        undo.forEach(function(fn) { fn(); });
+        document.querySelectorAll("[data-core-categorized]").forEach(function(b) { delete b.dataset.coreCategorized; b.style.display = ""; });
+        const card = document.getElementById("sidebarToleranceCard");
+        if (card) card.remove();
+        window._fdipCoreLayoutMounted = false;
+      });
     }
   };
 

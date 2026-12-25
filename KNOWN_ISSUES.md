@@ -19,11 +19,6 @@ The radius is up to 14% above the proven best for 2 to 9 equal circles. Worst me
 
 ![Fit result for five circles](docs/images/fit-five.png)
 
-### KI-3 The theoretical-minimum ring is rough at small counts
-**Steps:** sweep with target 5, open the results window, tick "show R_theo ring".
-
-![Dashed theoretical ring for five units](docs/images/small-count.png)
-
 ### KI-4 The backup engine does less
 `?engine=v1` has Manual mode only and writes no engine Blueprint. It also clumps after the gap fill, which can leave gaps.
 **Steps:** add `?engine=v1` to the app address. Solve Mode is greyed out.

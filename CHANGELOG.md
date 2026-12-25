@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.7.1.0 - 2026-12-24 - Plugin updates and a proven limit
+
+### Added
+- **The dashed ring in the results is a proven limit** ([features](FEATURES.md#read-the-results)): no arrangement of the same full-size units at the same spacing fits in a smaller circle. Before, it was an estimate that was too large for small counts. Fixes KI-3 and finishes roadmap 2.2. Sources: Oler 1961 for the general rule; Graham, Pirl, Melissen, Fodor, and Ekanayake and LaFountain for the small counts.
+- `FDIP.onCleanup`, `FDIP.syncPlugins` and `FDIP.fullSizeCircle` for plugins ([guide](docs/PLUGINS.md#updates-and-switching-off)), and `unregisterConstraintTerm` in the engine.
+
+### Changed
+- `FDIP.theoreticalMinRadius(N, r0)` gives the proven limit, so its values are smaller than before. An optional third value sets the spacing.
+
+### Fixed
+- **Updating a plugin applies at once (KI-25).** An update installed over a running plugin did nothing until the page was reloaded, although it said "Installed & applied". After "Sync New Plugins", the old version kept running too: its end-of-sweep step ran beside the new one, and menus still pressed its button. No picture: nothing on screen showed it.
+- Each hot reload left an old page observer or key handler behind in four built-in plugins. All nine now reload and leave without a trace.
+- If a new plugin version fails to start, the version that worked is kept. Before, the failure was only in the browser's console.
+
+### Tests
+- Every built-in plugin is reloaded five times and taken out, while timers, observers, listeners, elements, hooks and stages are counted (roadmap K3.2).
+- A solver mode with its own stop rule runs on a 3D geometry (roadmap K3.1). Roadmap A.3 is complete.
+
 ## 0.7.0.0 - 2026-12-24 - Tier: Runs
 
 This release rounds off saved runs: keep a run, open it, check it, compare it, and now try many at once.

@@ -646,12 +646,11 @@ class TestBrowser(unittest.TestCase):
           for (let i = 0; i < 30; i++) units.push({ x: i, y: 0, r: 16, gen: 0 });
           for (let i = 0; i < 1000; i++) units.push({ x: i, y: 5, r: 1, gen: 1 });
           return { fixed: FDIP.theoreticalRadiusFor(units),
-                   naive: FDIP.theoreticalMinRadius(units.length, 16),
                    primaryOnly: FDIP.theoreticalMinRadius(30, 16) };
         }""")
-        self.assertLess(res["fixed"], res["naive"] * 0.5, res)
-        self.assertGreater(res["fixed"], res["primaryOnly"])          # tiny units still add a little area
-        self.assertLess(res["fixed"], res["primaryOnly"] * 1.15, res)
+        # These units sit 1 apart, so the limit is the one for that spacing, and never above the touching one.
+        self.assertLess(res["fixed"], res["primaryOnly"])
+        self.assertGreater(res["fixed"], 16)
 
     def test_results_and_replay_draw_non_circular_containers(self):
         pg = self.page()
@@ -664,7 +663,7 @@ class TestBrowser(unittest.TestCase):
         box = self.bbox(pg, "#step2aCanvas")
         self.assertAlmostEqual(box["w"] / box["h"], 2 / 3 ** 0.5, delta=0.04, msg=str(box))
         metrics = pg.inner_text("#step2aMetricsCol")
-        self.assertNotIn("R_theo", metrics, "R_theo is a circle estimate and must not be shown for a hexagon")
+        self.assertNotIn("Smallest possible circle", metrics, "this limit is for circles and must not be shown for a hexagon")
         self.assertIn("Hexagon", metrics)
         pg.click("#step2cModalStepBtn")
         pg.wait_for_timeout(150)
@@ -683,7 +682,7 @@ class TestBrowser(unittest.TestCase):
         box = self.bbox(pg, "#step2aCanvas")
         self.assertAlmostEqual(box["w"] / box["h"], 1.0, delta=0.03, msg=str(box))
         before = self.bbox(pg, "#step2aCanvas")["w"]
-        pg.check("#step2aShowTheo")                                   # widening the view to include R_theo shrinks the layout
+        pg.check("#step2aShowTheo")                                   # widening the view to include the ring shrinks the layout
         pg.wait_for_timeout(250)
         self.assertTrue(pg.evaluate("() => FDIP.layoutPrefs.showRTheo"))
         pg.uncheck("#step2aShowTheo")

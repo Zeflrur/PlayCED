@@ -171,7 +171,7 @@ class HostTest(unittest.TestCase):
 
     def open(self):
         self.page.goto("http://127.0.0.1:%d/" % self.server.server_address[1])
-        self.page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]')
+        self.page.wait_for_selector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]', state="attached")
 
     def sweep(self):
         self.page.click("#toggleRunBtn")

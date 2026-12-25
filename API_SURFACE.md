@@ -27,10 +27,13 @@
 | FDIP.addCompletionAction | Yes | Yes |
 | FDIP.onSweepComplete | Yes | Yes |
 | FDIP.onRunComplete | Yes | Yes |
+| FDIP.onCleanup | Yes | Yes |
+| FDIP.syncPlugins | Yes | Yes |
 | FDIP.openPluginModal | Yes | Yes |
 | FDIP.closePluginModal | Yes | Yes |
 | FDIP.theoreticalMinRadius | Yes | Yes |
 | FDIP.theoreticalRadiusFor | Yes | Yes |
+| FDIP.fullSizeCircle | Yes | Yes |
 | FDIP.containsCircle | Yes | Yes |
 | FDIP.getAllowedOverlapUnits | Yes | Yes |
 | FDIP.kernel | Yes | Yes |
@@ -84,6 +87,7 @@
 | FDIP.kernel.getBuildIdentity | Yes | Yes |
 | FDIP.kernel.analyzeEffectiveFit | Yes | Yes |
 | FDIP.kernel.registerConstraintTerm | Yes | Yes |
+| FDIP.kernel.unregisterConstraintTerm | Yes | Yes |
 | FDIP.kernel.evaluateEnergy | Yes | Yes |
 | FDIP.kernel.compileQUBO | Yes | Yes |
 | FDIP.kernel.decodeQUBO | Yes | Yes |

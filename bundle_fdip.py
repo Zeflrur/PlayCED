@@ -118,8 +118,11 @@ const BUNDLED_MODS = JSON.parse(decodeURIComponent(escape(atob("{b64_payload}"))
   if (!window.FDIP_SAFE_MODE) {{
     BUNDLED_MODS.forEach(p => {{
       try {{
-        new Function("{api_arg}", p.code)(window.{api_arg});
-        if (typeof loadedPluginNames !== "undefined") loadedPluginNames.add(p.file_slug);
+        if (typeof startPlugin === "function") startPlugin(p.file_slug, p.code, true);
+        else {{
+          new Function("{api_arg}", p.code)(window.{api_arg});
+          if (typeof loadedPluginNames !== "undefined") loadedPluginNames.add(p.file_slug);
+        }}
       }} catch (e) {{ console.error("Bundled module error:", p.name, e); }}
     }});
   }}

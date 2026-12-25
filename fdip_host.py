@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.0.0"
+VERSION = "0.7.1.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1472,7 +1472,48 @@ function noteRunResult(out) {       // one note per kind of remark, however many
   codes.forEach(c => addTechNote(c));
 }
 
+// [N, least distance from the middle to the farthest centre, in units of the spacing], for the counts where the best
+// packing in a circle is proven: Graham 1968, Pirl 1969, Melissen 1994, Fodor 1999, 2000 and 2003, Ekanayake and
+// LaFountain 2024. Values without a short formula are cut off, never rounded up.
+const CIRCLE_PROOFS = [[2, 0.5], [3, 1 / Math.sqrt(3)], [4, Math.SQRT1_2], [5, 0.5 / Math.sin(TAU / 10)], [6, 1], [8, 0.5 / Math.sin(TAU / 14)],
+  [9, 0.5 / Math.sin(TAU / 16)], [10, 1.4065], [11, 0.5 / Math.sin(TAU / 18)], [12, 1.5145], [13, PHI], [14, 1.664], [19, (Math.SQRT2 + Math.sqrt(6)) / 2]];
+
+// The smallest circle around some points (Welzl's method, in a fixed order that visits far points early).
+function circleAround(pts) {
+  const on2 = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 });
+  const on3 = (a, b, c) => {
+    const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y, d = 2 * (bx * cy - by * cx);
+    if (Math.abs(d) < 1e-12) return [on2(a, b), on2(a, c), on2(b, c)].reduce((m, k) => k.r > m.r ? k : m);
+    const x = (cy * (bx * bx + by * by) - by * (cx * cx + cy * cy)) / d, y = (bx * (cx * cx + cy * cy) - cx * (bx * bx + by * by)) / d;
+    return { x: a.x + x, y: a.y + y, r: Math.hypot(x, y) };
+  };
+  const mx = pts.reduce((t, p) => t + p.x, 0) / pts.length, my = pts.reduce((t, p) => t + p.y, 0) / pts.length;
+  const p = pts.slice().sort((a, b) => Math.hypot(b.x - mx, b.y - my) - Math.hypot(a.x - mx, a.y - my));
+  const out = (k, q) => Math.hypot(q.x - k.x, q.y - k.y) > k.r * (1 + 1e-12) + 1e-12;
+  let k = { x: p[0].x, y: p[0].y, r: 0 };
+  for (let i = 1; i < p.length; i++) {
+    if (!out(k, p[i])) continue;
+    k = { x: p[i].x, y: p[i].y, r: 0 };
+    for (let j = 0; j < i; j++) {
+      if (!out(k, p[j])) continue;
+      k = on2(p[i], p[j]);
+      for (let m = 0; m < j; m++) if (out(k, p[m])) k = on3(p[i], p[j], p[m]);
+    }
+  }
+  return k;
+}
+
+// --- Plugin lifetimes ---
+// While a plugin's code runs, `pluginNow` is that plugin's list of undo steps. Whatever it adds through FDIP is
+// noted there, so a newer version, or switching the plugin off, first takes the old one out completely.
+let pluginNow = null;
+function onPluginUnload(undo) { if (pluginNow) pluginNow.push(undo); }
+function dropFrom(list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); }
+
 window.FDIP = {
+  // For what FDIP cannot see: timers, observers, listeners on the page, elements you added yourself.
+  onCleanup: (fn) => { if (typeof fn === "function") onPluginUnload(fn); },
+  syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
   TAU, PHI, PRESETS,
   addNote: (code, text) => addTechNote(code, text),   // a technical detail: ledger only, unless expert mode is on
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
@@ -1484,7 +1525,7 @@ window.FDIP = {
   renderLayout: (cvs, layout, opts) => renderLayout(cvs, layout, opts),
   fitCanvas: (cvs) => fitCanvasToCss(cvs),
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
-  layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional R_theo ring)
+  layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional ring for the smallest possible circle)
   getConfig: () => ({
     R: posNum("outerRNum", 160),
     r0: parseFloat(ctl("innerRNum").value) || 16,
@@ -1515,6 +1556,7 @@ window.FDIP = {
     // Re-registering the same label (e.g. after a hot reload) replaces the old button.
     const old = Array.from(bar.children).find(b => b.dataset && b.dataset.fdipLabel === label);
     if (old) old.replaceWith(btn); else bar.appendChild(btn);
+    onPluginUnload(() => btn.remove());
     return btn;
   },
   addCompletionAction: (label, onClick, className = "success") => {
@@ -1526,6 +1568,7 @@ window.FDIP = {
     const bar = document.getElementById("promptActions");
     const old = Array.from(bar.children).find(b => b.dataset && b.dataset.fdipLabel === label);
     if (old) old.replaceWith(btn); else bar.insertBefore(btn, document.getElementById("dismissPromptBtn"));
+    onPluginUnload(() => btn.remove());
     return btn;
   },
   // `key` lets a plugin name its hook; by default the function's source is the key,
@@ -1536,12 +1579,14 @@ window.FDIP = {
     const i = list.findIndex(h => h._fdipKey === k);
     fn._fdipKey = k;
     if (i >= 0) list[i] = fn; else list.push(fn);
+    onPluginUnload(() => dropFrom(list, fn));
   },
   // Called with the finished run's Blueprint, frozen all the way down, after every sweep. Same `key` rule as above.
   onRunComplete: (fn, key) => {
     const k = key || String(fn), list = pluginHooks.onRunComplete, i = list.findIndex(h => h._fdipKey === k);
     fn._fdipKey = k;
     if (i >= 0) list[i] = fn; else list.push(fn);
+    onPluginUnload(() => dropFrom(list, fn));
   },
   openPluginModal: (htmlContent) => {
     const body = document.getElementById("pluginModalBody");
@@ -1553,18 +1598,31 @@ window.FDIP = {
   },
   containsCircle: (x, y, r) => containsCircle(x, y, r),          // current container, boundary rule included
   getAllowedOverlapUnits: (r0) => getAllowedOverlapUnits(r0),    // > 0 overlap allowed, < 0 gap required
-  theoreticalMinRadius: (N, r0) => r0 * (Math.sqrt(N / ((TAU / 2) / Math.sqrt(12))) + 0.5),
-  // R_theo for a finished layout. Gen-1 interstitial units are much smaller than the primary units, so
-  // counting every unit as full-size wildly overestimates the radius; use the area-equivalent count of
-  // full-size units instead: N_eq = sum(r^2) / r_primary^2.
-  theoreticalRadiusFor: (units) => {
-    if (!units || !units.length) return 0;
-    let r0 = 0;
-    for (const u of units) r0 = Math.max(r0, u.r);
-    if (r0 <= 0) return 0;
-    let nEq = 0;
-    for (const u of units) nEq += (u.r * u.r) / (r0 * r0);
-    return FDIP.theoreticalMinRadius(nEq, r0);
+  // No circle smaller than this can hold N equal circles of radius r0 whose centres are at least `spacing` apart
+  // (2 r0 when they may only touch). Proven, not fitted: the best known results for small N, and for larger N
+  // Oler's inequality (1961), N <= (2/sqrt 3) A + P/2 + 1, on the disc the centres lie in.
+  theoreticalMinRadius: (N, r0, spacing = 2 * r0) => {
+    if (!(N >= 1) || !(r0 > 0)) return 0;
+    const pi = TAU / 2, a = TAU / Math.sqrt(3);
+    let x = (Math.sqrt(pi * pi + 4 * a * (N - 1)) - pi) / (2 * a);
+    for (const [n, least] of CIRCLE_PROOFS) if (N >= n) x = Math.max(x, least);
+    return r0 + Math.max(0, spacing) * x;
+  },
+  // The same limit for a finished layout: its full-size units, at the closest spacing they really have. Small gap
+  // fillers are left out, so the limit stays true whatever fills the gaps.
+  theoreticalRadiusFor: (units) => FDIP.fullSizeCircle(units).limit,
+  // The full-size units on their own: how many, the smallest circle around them as they lie now, and that limit.
+  fullSizeCircle: (units) => {
+    const big = (units || []).reduce((m, u) => Math.max(m, u.r), 0);
+    const full = (units || []).filter(u => u.r >= big * 0.999).sort((p, q) => p.x - q.x);
+    if (!full.length) return { count: 0, limit: 0, x: 0, y: 0, radius: 0 };
+    const r0 = full.reduce((m, u) => Math.min(m, u.r), big);
+    let near = 2 * r0;
+    for (let i = 0; i < full.length; i++) {
+      for (let j = i + 1; j < full.length && full[j].x - full[i].x < near; j++) near = Math.min(near, Math.hypot(full[j].x - full[i].x, full[j].y - full[i].y));
+    }
+    const c = circleAround(full);
+    return { count: full.length, limit: FDIP.theoreticalMinRadius(full.length, r0, near), x: c.x, y: c.y, radius: c.r + big };
   }
 };
 
@@ -2083,11 +2141,6 @@ function renderLayout(cvs, layout, opts) {
   if (opts.afterOutline) opts.afterOutline(ctx, scale);
 
   const rings = opts.rings || {};
-  if (rings.rTheo > 0) {
-    ctx.save(); ctx.setLineDash([6 / scale, 4 / scale]);
-    ctx.strokeStyle = rings.rTheoColor || "#f59e0b"; ctx.lineWidth = 1.5 / scale;
-    ctx.beginPath(); ctx.arc(0, 0, rings.rTheo, 0, TAU); ctx.stroke(); ctx.restore();
-  }
   if (rings.rEff > 0) {
     ctx.strokeStyle = rings.rEffColor || "#22c55e"; ctx.lineWidth = (rings.rEffWidth || 2) / scale;
     ctx.beginPath(); ctx.arc(0, 0, rings.rEff, 0, TAU); ctx.stroke();
@@ -2116,6 +2169,12 @@ function renderLayout(cvs, layout, opts) {
     } else {
       ctx.strokeStyle = pal.ghostStroke; ctx.lineWidth = 0.8 / scale; ctx.stroke();
     }
+  }
+  if (rings.rTheo > 0) {              // on top, so gap fillers do not hide it
+    const at = rings.rTheoAt || { x: 0, y: 0 };
+    ctx.save(); ctx.setLineDash([6 / scale, 4 / scale]);
+    ctx.strokeStyle = rings.rTheoColor || "#f59e0b"; ctx.lineWidth = 2.5 / scale;
+    ctx.beginPath(); ctx.arc(at.x, -at.y, rings.rTheo, 0, TAU); ctx.stroke(); ctx.restore();
   }
   if (opts.overlay) opts.overlay(ctx, scale);
   ctx.restore();
@@ -2462,6 +2521,55 @@ document.getElementById("clearLogBtn").addEventListener("click", () => { checkpo
 
 // --- Software Updater / Plugin Loader Logic ---
 const loadedPluginNames = new Set();
+const loadedPlugins = new Map();        // name -> { code, undo: [], builtIn }; a built-in one came with a one-file bundle
+
+// Engine parts a plugin registers are taken out with it, unless another plugin has replaced them since.
+const partOwner = new Map();
+[["registerStage", (a) => a[0] + ":" + ((a[2] || {}).id), (a) => window.FDIP.kernel.unregisterStage(a[0], a[2].id)],
+ ["registerConstraintTerm", (a) => "term:" + (a[0] || {}).id, (a) => window.FDIP.kernel.unregisterConstraintTerm(a[0].id)]
+].forEach(([name, keyOf, remove]) => {
+  const add = window.FDIP.kernel[name];
+  window.FDIP[name] = (...args) => {
+    const out = add(...args), key = keyOf(args), mark = {};
+    partOwner.set(key, mark);
+    onPluginUnload(() => { if (partOwner.get(key) === mark) { partOwner.delete(key); remove(args); } });
+    return out;
+  };
+});
+
+function unloadPlugin(name) {
+  const p = loadedPlugins.get(name);
+  if (!p) return;
+  loadedPlugins.delete(name); loadedPluginNames.delete(name);
+  runUndo(p.undo, name);
+}
+function runUndo(list, name) {
+  for (const undo of list.splice(0).reverse()) { try { undo(); } catch (err) { console.error("Plugin cleanup error in " + name, err); } }
+}
+function startPlugin(name, code, builtIn) {
+  const undo = [], within = (fn) => { const before = pluginNow; pluginNow = undo; try { return fn(); } finally { pluginNow = before; } };
+  // The plugin's own view of FDIP: the same object, but what it adds later (from a click or a timer) is noted too.
+  const wrapped = new Map();
+  const mine = new Proxy(window.FDIP, { get(t, k) {
+    const v = t[k];
+    if (typeof v !== "function" || !/^(add|register|on[A-Z])/.test(String(k))) return v;
+    if (!wrapped.has(v)) wrapped.set(v, function (...args) { return within(() => v.apply(t, args)); });
+    return wrapped.get(v);
+  } });
+  try { within(() => new Function("FDIP", code)(mine)); }
+  catch (err) { runUndo(undo, name); throw err; }
+  loadedPlugins.set(name, { code, undo, builtIn: !!builtIn }); loadedPluginNames.add(name);
+}
+function loadPlugin(name, code) {       // true if it is now running this code
+  const old = loadedPlugins.get(name);
+  unloadPlugin(name);
+  try { startPlugin(name, code); return true; }
+  catch (err) {
+    console.error("Plugin error in " + name, err);
+    if (old) { try { startPlugin(name, old.code); } catch (e) { console.error("Could not restore " + name, e); } }
+    return false;
+  }
+}
 
 // Plugins switched off in History & Health. The list is saved on the server, next to the install, so every
 // host on this machine shares it. History & Health can never be switched off: it holds "Enable".
@@ -2487,35 +2595,38 @@ async function setDisabledPlugins(names) {
   } catch (e) { /* offline copy only */ }
 }
 
+const badPlugins = new Map();           // code that failed to start, so auto-sync does not retry it every few seconds
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
   window.FDIP.getDisabledPlugins = getDisabledPlugins;
   window.FDIP.setDisabledPlugins = setDisabledPlugins;
   await loadDisabledNames();
+  let changed = 0;
+  const failed = [];
   try {
-    const res = await fetch("/api/plugins");
+    const res = await fetch("/api/plugins?t=" + Date.now());
     const list = await res.json();
-    list.forEach(p => {
-      if (!loadedPluginNames.has(p.name) && !isPluginDisabled(p.name)) {
-        try {
-          new Function("FDIP", p.code)(window.FDIP);
-          loadedPluginNames.add(p.name);
-        } catch (err) {
-          console.error("Plugin error in " + p.name, err);
-        }
-      }
+    const wanted = list.filter(p => p && p.code && !isPluginDisabled(p.name));
+    [...loadedPlugins.keys()].filter(n => !loadedPlugins.get(n).builtIn && !wanted.some(p => p.name === n)).forEach(n => { unloadPlugin(n); changed++; });
+    wanted.forEach(p => {
+      const now = loadedPlugins.get(p.name);
+      if (now && (now.builtIn || now.code === p.code) || badPlugins.get(p.name) === p.code) return;
+      if (loadPlugin(p.name, p.code)) { badPlugins.delete(p.name); changed++; }
+      else { badPlugins.set(p.name, p.code); failed.push(p.name); }
     });
     document.getElementById("pluginCount").textContent = loadedPluginNames.size;
     document.getElementById("updaterStatus").textContent =
-      loadedPluginNames.size > 0 ? "Active plugins: " + [...loadedPluginNames].join(", ") : "Installed plugins: none";
+      (loadedPluginNames.size > 0 ? "Active plugins: " + [...loadedPluginNames].join(", ") : "Installed plugins: none") +
+      (failed.length ? ". Could not start: " + failed.join(", ") + " (a version that worked before is kept)" : "");
   } catch (e) {
     console.error("Failed to fetch plugins:", e);
   }
+  return { changed, failed };
 }
 
 document.getElementById("openUpdaterBtn").addEventListener("click", () => document.getElementById("updaterModal").classList.add("open"));
 document.getElementById("closeUpdaterBtn").addEventListener("click", () => document.getElementById("updaterModal").classList.remove("open"));
-document.getElementById("reloadPluginsBtn").addEventListener("click", fetchAndLoadPlugins);
+document.getElementById("reloadPluginsBtn").addEventListener("click", () => { badPlugins.clear(); fetchAndLoadPlugins(); });
 
 document.getElementById("installPluginBtn").addEventListener("click", async () => {
   const name = (document.getElementById("pluginNameInput").value || "custom_update").trim();
@@ -2529,8 +2640,9 @@ document.getElementById("installPluginBtn").addEventListener("click", async () =
   const out = await res.json();
   if (out.ok) {
     document.getElementById("pluginCodeInput").value = "";
-    await fetchAndLoadPlugins();
-    document.getElementById("updaterStatus").textContent = "Installed & applied: " + out.saved;
+    badPlugins.clear();
+    const { failed } = await fetchAndLoadPlugins();
+    if (!failed.length) document.getElementById("updaterStatus").textContent = "Installed & applied: " + out.saved;
   } else {
     document.getElementById("updaterStatus").textContent = "Error: " + out.error;
   }

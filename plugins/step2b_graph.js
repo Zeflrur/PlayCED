@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "step2b_graph",
-      version: "1.1.0",
+      version: "1.1.1",
       requires: new Array("getSessions", "getLeader", "getConfig", "addToolbarButton", "openPluginModal", "fitCanvas", "watchCanvas")
     },
 
@@ -179,6 +179,7 @@
         }
       });
       observer.observe(document.body, { childList: true, subtree: true });
+      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); });
 
       // Also expose a direct toolbar button to inspect the chart anytime
       api.addToolbarButton("Efficiency Graph", () => {
