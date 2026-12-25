@@ -1087,12 +1087,25 @@ window.FDIP.kernel = (function () {
     for (const s of STAGE_NAMES) for (const e of snap[s]) if (e.params && !stageParams[e.id]) badParams.push({ code: "BAD_STAGE_PARAMS", stage: e.id });
     const strict = !!req.strict;
     const state = new RunState(g, limits);
-    const disabled = new Set(), streak = new Map(), notes = badParams;
+    const disabled = new Set(), streak = new Map(), notes = Array.of();
     const recEv = !!req.recordEvents;
     const evLevel = (req.eventLevel === "verbose" || req.eventLevel === "standard") ? req.eventLevel : "minimal";
     const evList = Array.of();
     const emitEv = (type, stepN, data) => { if (recEv) evList.push({ attempt: attemptIndex, step: stepN, type, data }); };
     let n = isInt(cfg.firstN) ? cfg.firstN : 1;
+    // Every remark goes to the caller and into the event log. The log holds plain data only, so a plugin's remark that
+    // cannot be saved is logged as unreadable instead of spoiling the whole record.
+    const note = (x) => {
+      notes.push(x);
+      if (!recEv) return;
+      const data = {};
+      for (const k of Object.keys(x)) if (k !== "code" && x[k] !== undefined && x[k] !== null) data[k] = x[k];
+      let safe = null;
+      try { safe = checkJsonShape(data) === null ? JSON.parse(canonicalJson(data)) : null; } catch (e) { safe = null; }
+      const code = String(x.code).slice(0, 200);
+      emitEv("note", n, { code: LONE_SURROGATE.test(code) ? "UNREADABLE_CODE" : code, data: safe || (x.stage ? { stage: x.stage, unreadable: true } : { unreadable: true }) });
+    };
+    badParams.forEach(note);
     const progress = { step: 0, placed: 0, skipped: 0, rejectedStreak: 0, lastOutcome: "start", attemptIndex: attemptIndex, n: n, count: 0, terminal: false };
     const skippedSteps = [];
     let terminal = null, halted = null, pairChecks = 0, finished = false, rEff = null;
@@ -1120,11 +1133,11 @@ window.FDIP.kernel = (function () {
         recent: (k) => state.recent(k),
         candidate: (candId === null || candId === undefined || !ov) ? null : { id: candId, unit: copyU(ov.unit(candId)), meta: copyM(ov.meta(candId)) },
       };
-      if (trusted) v.internal = { g, state, container, tol, units: () => state.units(), conflicts: (u, t, ex, first) => conflictIds(u, t === undefined ? tol : t, ex, first), contained: (u) => contained(g, u, container) };
+      if (trusted) v.internal = { g, state, container, tol, units: () => state.units(), conflicts: (u, t, ex, first) => conflictIds(u, t === undefined ? tol : t, ex, first), contained: (u) => contained(g, u, container), sample: recEv && evLevel === "verbose" ? (data) => emitEv("settle.iter", stepN, data) : null };
       return v;
     }
     function mkCtx(entry, stepN) {
-      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, params: jsonClone(stageParams[entry.id] || {}), log: (code, data) => { notes.push({ code, stage: entry.id, data: data === undefined ? null : data }); } };
+      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, params: jsonClone(stageParams[entry.id] || {}), log: (code, data) => { note({ code, stage: entry.id, data: data === undefined ? null : data }); } };
     }
     // Calls a handler. A KernelHalt stops the run. Any other error is recorded; three in a row disable the handler.
     function call(entry, view, ctx) {
@@ -1134,7 +1147,7 @@ window.FDIP.kernel = (function () {
         if (e instanceof KernelHalt) throw e;
         if (strict) throw e;
         const c = (streak.get(entry.id) || 0) + 1; streak.set(entry.id, c); if (c >= 3) disabled.add(entry.id);
-        notes.push({ code: "HANDLER_ERROR", stage: entry.id, message: String(e && e.message || e) });
+        note({ code: "HANDLER_ERROR", stage: entry.id, message: String(e && e.message || e) });
         return { error: e };
       }
     }
@@ -1171,7 +1184,7 @@ window.FDIP.kernel = (function () {
         const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
         if (!r.value) continue;
         const vv = validateVerdict(r.value);
-        if (!vv.ok) { notes.push({ code: "BAD_VERDICT", stage: e.id, errors: vv.errors }); continue; }
+        if (!vv.ok) { note({ code: "BAD_VERDICT", stage: e.id, errors: vv.errors }); continue; }
         for (const x of r.value.violations) viol.push(x);
       }
       return { ok: !viol.some(v => v.severity === "hard"), violations: viol };
@@ -1196,7 +1209,7 @@ window.FDIP.kernel = (function () {
         const stepPatches = Array.of();
         let candId;
         try { candId = ov.addCandidate(unit, Object.assign({ role: "proposed", gen: 0 }, extra)); }
-        catch (e) { notes.push({ code: "BAD_UNIT", stage: proposer.id, message: e.message }); emitEv("step.skip", stepN, { n: stepN, code: "BAD_UNIT" }); return endStep("error", "BAD_UNIT"); }
+        catch (e) { note({ code: "BAD_UNIT", stage: proposer.id, message: e.message }); emitEv("step.skip", stepN, { n: stepN, code: "BAD_UNIT" }); return endStep("error", "BAD_UNIT"); }
         for (const e of snap.adjust) {
           if (e.scope !== "step") continue;
           const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
@@ -1207,7 +1220,7 @@ window.FDIP.kernel = (function () {
           }
           if (r.value) {
             const res = ov.apply(r.value, e.id);
-            if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); emitEv("step.skip", stepN, { n: stepN, code: "PATCH_REJECTED" }); return endStep("error", "PATCH_REJECTED"); }
+            if (!res.ok) { note({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); emitEv("step.skip", stepN, { n: stepN, code: "PATCH_REJECTED" }); return endStep("error", "PATCH_REJECTED"); }
             if (recEv) stepPatches.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value) });
           }
         }
@@ -1252,7 +1265,7 @@ window.FDIP.kernel = (function () {
         const r = call(e, mkView(n, ov, null, e.trusted), mkCtx(e, n));
         if (!r.value) continue;
         const res = ov.apply(r.value, e.id);
-        if (!res.ok) { notes.push({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); continue; }
+        if (!res.ok) { note({ code: "PATCH_REJECTED", stage: e.id, errors: res.errors }); ov.rollback(); continue; }
         if (recEv) settleEvs.push({ stage: "adjust", id: e.id, patch: jsonClone(r.value), iter: 0 });
         const c = ov.commit();
         sum.added.push(...c.added); sum.updated.push(...c.updated); sum.notes.push(...(c.notes || []));
@@ -1261,7 +1274,7 @@ window.FDIP.kernel = (function () {
       if (cfg.validateSettle !== false) {
         for (const id of sum.added.concat(sum.updated)) {
           const u = state.unit(id); if (!u) continue;
-          if (!contained(g, u, container) || conflictIds(u, tol, id, true).length) notes.push({ code: "UNSETTLED", unitId: id });
+          if (!contained(g, u, container) || conflictIds(u, tol, id, true).length) note({ code: "UNSETTLED", unitId: id });
         }
       }
       finished = true; progress.count = state.alive;
@@ -1272,7 +1285,7 @@ window.FDIP.kernel = (function () {
       units.forEach(u => { Object.freeze(u.coords); Object.freeze(u.params); Object.freeze(u); });
       metas.forEach(m => Object.freeze(m));
       const measured = measureEta(g, units, container);
-      if (measured.overflow && !notes.some(note => note.code === "MEASURE_OVERFLOW")) notes.push({ code: "MEASURE_OVERFLOW" });
+      if (measured.overflow && !notes.some(note => note.code === "MEASURE_OVERFLOW")) note({ code: "MEASURE_OVERFLOW" });
       return { units, unitMeta: metas, eta: measured.eta, rEff, progress: Object.assign({}, progress), notes: notes.slice(), skippedSteps: skippedSteps.slice(), count: units.length, unitsHash: hashUnits(units), events: evList };
     }
     return {
@@ -1755,11 +1768,13 @@ window.FDIP.kernel = (function () {
     const lr = (cfg.settle && isNum(cfg.settle.stepSize)) ? cfg.settle.stepSize : 0.04;
     const maxIter = (cfg.settle && isInt(cfg.settle.maxIter)) ? cfg.settle.maxIter : 60;
     const eCtx = { container: view.container, tolerance: tol };
+    const sample = view.internal && view.internal.sample;      // only at log level "verbose"
     for (let it = 0; it < maxIter; it++) {
+      let overlapEnergy = 0;
       const grad = pos.map(() => new Array(dim).fill(0));
       const curUnits = rawUnits.map((u, idx) => Object.assign({}, u, { coords: pos.at(idx) }));
       for (let t = 0; t < activeTerms.length; t++) {
-        const term = activeTerms.at(t), w = termWeight(cfg.settle, term);
+        const term = activeTerms.at(t), w = termWeight(cfg.settle, term), before = grad.map(v => v.slice());
         if (typeof term.unitGradient === "function") {
           for (let i = 0; i < curUnits.length; i++) if (!fixed.at(i)) {
             const ug = term.unitGradient(curUnits.at(i), eCtx);
@@ -1775,6 +1790,11 @@ window.FDIP.kernel = (function () {
             }
           }
         }
+        if (!grad.every(v => v.every(isNum))) {       // one broken term must not stop the others (contracts 7.2)
+          for (let i = 0; i < grad.length; i++) grad[i] = before[i];
+          activeTerms.splice(t--, 1);
+          ctx.log("TERM_DISABLED", { term: term.id, iter: it });
+        }
       }
       for (let i = 0; i < curUnits.length; i++) {
         for (let j = i + 1; j < curUnits.length; j++) {
@@ -1782,6 +1802,7 @@ window.FDIP.kernel = (function () {
           const cl = g.clearance(curUnits.at(i), curUnits.at(j));
           if (cl < tol) {
             const pen = kHard * (tol - cl);
+            overlapEnergy += 0.5 * pen * (tol - cl);
             let dist = 0;
             for (let d = 0; d < dim; d++) dist += Math.pow(pos.at(j).at(d) - pos.at(i).at(d), 2);
             dist = Math.sqrt(dist);
@@ -1805,7 +1826,19 @@ window.FDIP.kernel = (function () {
           maxStep = Math.max(maxStep, Math.abs(step));
         }
       }
-      if (maxStep < 1e-5) break;
+      const last = maxStep < 1e-5 || it === maxIter - 1;
+      if (sample && (it % 10 === 0 || last)) {             // the energy and steepest pull at the start of this iteration
+        let energy = overlapEnergy;
+        for (const term of activeTerms) {
+          let e = 0;
+          if (typeof term.unitEnergy === "function") for (const u of curUnits) e += term.unitEnergy(u, eCtx);
+          if (typeof term.pairEnergy === "function") for (let i = 0; i < curUnits.length; i++) for (let j = i + 1; j < curUnits.length; j++) e += term.pairEnergy(curUnits[i], curUnits[j], eCtx);
+          energy += termWeight(cfg.settle, term) * e;
+        }
+        const steepest = grad.reduce((m, v, i) => fixed.at(i) ? m : Math.max(m, Math.hypot(...v)), 0);
+        sample({ iter: it, energy: isNum(energy) ? zeroFix(energy) : null, maxGrad: isNum(steepest) ? steepest : null });
+      }
+      if (last) break;
     }
     const ops = Array.of();
     for (let i = 0; i < rawUnits.length; i++) {
@@ -2423,7 +2456,8 @@ window.FDIP.kernel = (function () {
     let state = new RunState(g, limits);
     let curAttempt = null;
     const attemptResults = new Map();
-    const checkpointsSeen = Array.of();
+    const checkpointsSeen = Array.of(), notes = Array.of();
+    let winner = null, status = null;
     const limitSeq = isInt(upToSeq) ? upToSeq : Infinity;
     for (let i = 0; i < log.events.length; i++) {
       if (i && i % 2000 === 0) yield { phase: "fold", done: i, of: log.events.length };
@@ -2458,14 +2492,20 @@ window.FDIP.kernel = (function () {
       } else if (ev.type === "checkpoint" && ev.data) {
         const uHash = hashUnits(state.units());
         checkpointsSeen.push({ seq: ev.seq, expected: ev.data.unitsHash, actual: uHash, match: uHash === ev.data.unitsHash });
+      } else if (ev.type === "note" && ev.data) {
+        notes.push({ attempt: ev.attempt, step: ev.step, code: ev.data.code, data: ev.data.data });
+      } else if (ev.type === "select.winner" && ev.data) {
+        winner = ev.data;
+      } else if (ev.type === "run.end" && ev.data) {
+        status = ev.data.status;
       } else if (ev.type === "attempt.end") {
         const units = state.units();
         const uHash = hashUnits(units);
-        attemptResults.set(ev.attempt, { attempt: ev.attempt, units: units, metas: state.metas(), unitsHash: uHash, expectedHash: ev.data ? ev.data.unitsHash : null });
+        attemptResults.set(ev.attempt, { attempt: ev.attempt, units: units, metas: state.metas(), unitsHash: uHash, expectedHash: ev.data ? ev.data.unitsHash : null, status: ev.data ? ev.data.status : undefined });
       }
     }
     const finalUnits = state.units();
-    return { units: finalUnits, unitsHash: hashUnits(finalUnits), attempts: attemptResults, checkpoints: checkpointsSeen };
+    return { units: finalUnits, unitsHash: hashUnits(finalUnits), attempts: attemptResults, checkpoints: checkpointsSeen, notes: notes, winner: winner, status: status };
   }
 
   function extractRecipeAndResult(bp) {
@@ -2662,12 +2702,18 @@ window.FDIP.kernel = (function () {
       for (let a = 0; a < held.length; a++) {
         const att = held[a], fAtt = folded.attempts.get(att.index);
         if (!fAtt || fAtt.unitsHash !== att.unitsHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.unitsHash", expected: att.unitsHash, actual: fAtt ? fAtt.unitsHash : null }, warnings };
+        if (fAtt.expectedHash !== null && fAtt.expectedHash !== undefined && fAtt.expectedHash !== fAtt.unitsHash) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "eventLog.attempt.end", id: att.index, expected: fAtt.expectedHash, actual: fAtt.unitsHash }, warnings };
+        if (fAtt.status !== undefined && fAtt.status !== att.status) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "attempts.status", id: att.index, expected: att.status, actual: fAtt.status }, warnings };
         const claimed = att.metrics ? att.metrics.eta : undefined;
         if (claimed === undefined) continue;
         const eta = computeEta(g, fAtt.units, att.spec.container), d = isNum(eta) && isNum(claimed) ? Math.abs(eta - claimed) : (isNum(eta) === isNum(claimed) ? 0 : Infinity);
         if (d > eps) return { ok: false, mode, hashMatches, maxDelta: Math.max(maxDelta, d), firstMismatch: { path: "attempts.metrics.eta", id: att.index, expected: claimed, actual: eta }, warnings };
         if (d > maxDelta) maxDelta = d;
       }
+      // Logs from before 0.6.7.0 do not say who won or how the run ended.
+      if (folded.winner && (!bp.winner || folded.winner.attemptIndex !== bp.winner.attemptIndex || canonicalJson(folded.winner.key) !== canonicalJson(bp.winner.key)))
+        return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "winner", expected: bp.winner && bp.winner.attemptIndex, actual: folded.winner.attemptIndex }, warnings };
+      if (folded.status !== null && folded.status !== bp.status) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "status", expected: bp.status, actual: folded.status }, warnings };
       if (bp.winner && bp.winner.attemptIndex != null) {
         const winFold = folded.attempts.get(bp.winner.attemptIndex);
         const finalHash = hashUnits(units);
@@ -2884,6 +2930,8 @@ window.FDIP.kernel = (function () {
         eventLog: recEv ? (() => {
           const allEvs = Array.of();
           let seq = 0;
+          const whole = (type, data) => allEvs.push({ seq: seq++, attempt: null, step: null, type, data });
+          whole("run.start", { status: "running" });
           for (let a = 0; a < attempts.length; a++) {
             const att = attempts.at(a);
             allEvs.push({ seq: seq++, attempt: att.index, step: 0, type: "attempt.start", data: { attempt: att.index, label: att.label, spec: jsonClone(att.spec) } });
@@ -2893,8 +2941,13 @@ window.FDIP.kernel = (function () {
               const d = e.type === "checkpoint" ? Object.assign({}, e.data, { seq: seq }) : e.data;
               allEvs.push({ seq: seq++, attempt: att.index, step: e.step, type: e.type, data: d });
             }
-            allEvs.push({ seq: seq++, attempt: att.index, step: 0, type: "attempt.end", data: { attempt: att.index, status: att.status, unitsHash: att.unitsHash } });
+            allEvs.push({ seq: seq++, attempt: att.index, step: 0, type: "attempt.end", data: { attempt: att.index, status: att.status, unitsHash: att.unitsHash, metrics: jsonClone(att.metrics) } });
           }
+          if (winner && winner.winnerId != null) {
+            const won = (winner.ranking || []).find(r => r.attemptId === winner.winnerId);
+            whole("select.winner", { attemptIndex: winner.winnerId, key: won ? won.key.map(k => isNum(k) ? k : null) : [] });
+          }
+          whole("run.end", { status: runStatus });
           return { level: evLevel, complete: !cancelled, events: allEvs };
         })() : null,
         timingMs: Date.now() - t0

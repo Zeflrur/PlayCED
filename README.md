@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.6.6.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.6.7.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,13 +18,14 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.7.0: the event log tells the whole story of a run, and the replay check holds it to that ([details](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 - 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
 
 **What's next**
 
-- A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
+- Comparing two runs, then the QUBO export to its contract (A.2).
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)

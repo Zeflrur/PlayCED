@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.6.7.0 - 2026-12-24 - Event log
+
+### Added
+- **The event log tells the whole run:** how it began and ended, which attempt won and its key, each attempt's results, and every remark the engine or a plugin made ([features](FEATURES.md#save-open-and-check-a-run)). At the most detailed level it also shows an energy settle's progress.
+- The replay check compares that with the result: a log that names another winner, ending or attempt result fails. Files from earlier versions still pass.
+- Opening a run shows its remarks in the technical notes.
+
+### Changed
+- Nothing is ever cut from a log, whatever its size (contracts 8.3 and 13.1). A 43.5 MB run with 30 attempts saves, opens and replays in full.
+
+### Fixed
+- One broken energy term no longer cancels the whole energy settle. It is switched off with a note, and the others carry on as if it were not there. Fixes KI-15.
+
 ## 0.6.6.0 - 2026-12-24 - Denser packing
 
 ### Changed

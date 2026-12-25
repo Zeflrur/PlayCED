@@ -397,7 +397,7 @@ The kernel does the neighbour iteration. Terms never see the whole state unless 
 - Every registered gradient is finite-difference checked at registration (relative error under 1e-4). A failing term is rejected.
 - Energy mode never replaces Validate. The final Validate is authoritative. An attempt that fails it is marked `unsettled` or `INFEASIBLE`, never silently accepted.
 - Coincident units have no direction between them, so the direction is a declared rule: `settle.sameSpot: { direction = first axis, spread = 0 }`. The push follows `direction` (one number per axis, any non-zero length), turned by a seeded angle drawn evenly from 0 to `spread` degrees (0 to 180). The stream is keyed by seed, attempt, step and the pair's ids. The rule is saved in the Blueprint. (Changed 2026-12-24: before, the text asked for seeded jitter while the code used the first axis.)
-- A `NaN` energy or gradient disables that term for the run, with an event.
+- A `NaN` energy or gradient disables that term for that settle, with a `TERM_DISABLED` note naming it. The other terms carry on as if it were absent (built 2026-12-24).
 
 ---
 
@@ -487,20 +487,22 @@ Event    { seq, attempt | null, step | null, type, data }
 
 | Type | Data | Levels |
 |---|---|---|
-| `run.start` / `run.end` | status | all |
+| `run.start` / `run.end` | status (attempt and step are `null`) | all |
 | `attempt.start` / `attempt.end` | spec / status, unitsHash, metrics | all |
 | `seed.patch` | accepted patch | all |
 | `step.commit` | n, final unit, anchor, accepted patches `[{stage, id, patch}]` | all |
 | `step.skip` | n, code | all |
 | `step.reject` | n, stage, code | standard and up |
 | `settle.patch` | stage, id, patch, iter | all |
-| `settle.iter` | iter, energy, maxGrad (sampled) | verbose |
+| `settle.iter` | iter, energy, maxGrad: every 10th iteration and the last, measured before that iteration moves anything | verbose |
 | `checkpoint` | seq, unitsHash (every 500 commits) | all |
 | `select.winner` | attemptIndex, key | all |
-| `note` | code, data | all |
+| `note` | code, data: the stage and any message or details. Details that are not plain JSON become `unreadable: true` | all |
 
 - **Fold invariant:** folding events up to `attempt.end` reproduces that attempt's `finalUnits` (hash-equal) at every level. A test enforces it.
-- Size caps drop `verbose` first, then `standard`. If the cap still bites, `complete: false`, replay is disabled with a message, and the Blueprint stays valid.
+- **There is no size cap** (decided 2026-12-24). Nothing is ever dropped from a log. A smaller file is the person's choice, through `export`: the winner only, a lower level, or no events. `complete` is `false` only for a run that was cancelled.
+- The level never changes the run: the result hash is the same at every level.
+- **Fold-verify holds the log to the record** (2026-12-24): `select.winner` must name the Blueprint's winner and key, `run.end` its status, and `attempt.end` each attempt's status and units. Logs from before 0.6.7.0 have no run or winner events; those checks are skipped for them.
 - In energy mode only sampled iterations plus the exact final `settle.patch` are logged.
 
 ### 8.4 API [F]
@@ -811,7 +813,6 @@ Further codes will be added here as they are implemented.
 | Parameter | Used by |
 |---|---|
 | `limits.maxQuboVars` | QUBO compiler |
-| Event-log size caps per level | EventLog |
 | Bridge limits: default `maxFrame`, timeouts, Role S displacement cap | Section 9.4 |
 | Signature format (spike K-P0) and official key ids | Section 10.11 |
 | `brand.json` and `branding.json` final field set | Section 10.11 |
@@ -833,7 +834,8 @@ Further codes will be added here as they are implemented.
 | `limits.maxScaleFactor` | 256 (8 doublings); ceiling 4,096 | The theoretical-radius guess is usually within 2x, and each bracket step costs a full run |
 | `limits.maxPairChecks` | 50,000,000 per run | A brute-force pass at N = 10,000 is 49,995,000 pairs. Measure on the Steam Deck and tune to 2 to 5 seconds. Exceeding it raises `PAIR_BUDGET` |
 | Ops per patch | `min(200,000, max(limits.maxUnits, 2 x unit count))` | A settle patch may update every unit once, and the 0.3.1 interstitial fill adds about 1,200 units in one patch, which the earlier floor of 1,000 would have rejected (found while building the pipeline, 2026-12-06) |
-| `limits.maxQuboVars`, event-log caps | Decided in K2 | Not part of K1 |
+| `limits.maxQuboVars` | Decided in K2 | Not part of K1 |
+| Event-log size | No cap (2026-12-24) | A person who wants the log gets all of it; files above 5 MB are zipped, and the app shows the size before saving |
 
 ---
 

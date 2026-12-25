@@ -6,11 +6,6 @@ Every entry needs **Steps:** and either a picture or a **No picture:** reason.
 
 ## Bugs
 
-### KI-15 One broken energy term cancels the whole energy settle
-A term that returns `NaN` should be switched off for the run (contract 7.2). Instead every move of that settle is rejected.
-**Steps:** from code, run energy settle with one good term and one whose gradient returns `NaN`. Nothing moves.
-**No picture:** code only; no app control turns energy settle on.
-
 ### KI-17 A changed custom geometry is not noticed
 The geometry's `codeHash` covers its name, version, dimension and shapes, not its code. `verify` gives no `PLUGIN_HASH_MISMATCH`.
 **Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.

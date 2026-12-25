@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.6.0"
+VERSION = "0.6.7.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -522,6 +522,7 @@ const NOTE_TEXT = {
   MISSING_EVENT_LOG: "This saved run holds no steps, so it cannot be replayed.",
   PARTIAL_EVENT_LOG: "This saved run holds the steps of some attempts only. The others keep their results but cannot be replayed.",
   CHECK_FAILED: "The check stopped on something it could not read.",
+  TERM_DISABLED: "One of the energy rules gave no usable number, so it was switched off for that settle. The others carried on.",
   MONOTONE_VIOLATED: "Fit found that a larger size is not always easier, so it checked extra sizes."
 };
 const NOTES_KEY = "fdip_expert_notes_v1";
@@ -779,6 +780,8 @@ function showOpenedRun(bp, done, fileName) {
     const f = done.folded.attempts.get(att.index);
     if (f && att.index !== winner && f.units.length && K.canonicalJson(att.spec.container) === here) sessions.push(make(att.index, att, f.units, f.metas));
   });
+  // What the engine remarked while the run was made. Only codes this page knows: the file cannot add its own words.
+  if (done.folded) new Set(done.folded.notes.map(n => n.code)).forEach(c => { if (Object.prototype.hasOwnProperty.call(NOTE_TEXT, c)) addTechNote(c); });
   leaderSessionId = sessions[0].id; sessions[0].status = "leader";
   K.setLastBlueprint(bp);
   rebuildViewportDOM(); refreshRunBar();

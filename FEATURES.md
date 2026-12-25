@@ -57,6 +57,10 @@ that it is a zip of the same file, or tick the box for the plain one. "Open run"
 Opening shows the run and checks it by replaying its saved steps: checksums, positions, overlaps, edges and efficiency. It never runs the
 formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
 
+The file also says how the run began and ended, who won and why, and what the engine remarked on the way. The replay check compares
+that story with the result. Remarks from an opened run appear in the technical notes of the Attempt Ledger. Nothing is ever cut from
+the log to save space.
+
 ![Save dialog](docs/images/save-export.png)
 ![A run opened from a file, replayed and checked](docs/images/open-run.png)
 
@@ -104,6 +108,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
-checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).
+checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. `runPipeline({ eventLevel })` logs more: `"standard"` adds every rejected
+placement, `"verbose"` adds how an energy settle progressed. The result is the same at every level. See the [contracts](docs/KERNEL_CONTRACTS.md).
 Small tools that are not part of the app, such as the shielding calculators, are in [experiments](experiments/README.md).
 **No picture:** code only.
