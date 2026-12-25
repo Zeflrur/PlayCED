@@ -98,6 +98,22 @@ Most browsers write the video as WebM, which plays in browsers and in players su
 
 **No picture:** the buttons are in the replay picture under [Read the results](#read-the-results).
 
+## Make a cut file
+**Use it to** cut a layout from real material with a laser cutter or CNC machine.
+**Steps:** open the results and press "Cut file for a laser or CNC". Say whether you keep the circles or the sheet, and how wide your cut is (the kerf). Save SVG or DXF.
+
+![The cut file window, with the gaps that are too tight marked](docs/images/cut-file.png)
+
+The window says whether the layout can be cut, and why not if it cannot. Circles that touch leave no room for the tool, so the first answer is often no. "Place them again with room for the cut" runs
+the sweep once more with that gap and margin and comes back here. Gaps are measured by code of its own, and every file is read back and measured before you get it.
+
+- **The circles:** the lines move outward by half a cut, so each piece keeps its size. **The sheet:** holes shrink by half a cut and the border grows by it, and the border is cut last.
+- Tick "My cutting program moves the lines" if your program makes room for the kerf itself. The gaps are still checked.
+- Fillers, holes and border are on layers of their own, in their own colours.
+- A run in plain numbers asks how large 1 is.
+
+DXF files cannot say their unit, so the file name does. Choose the same unit in your program, and compare one size before you cut. PlayCED does not know your machine or material: cut a test piece first.
+
 ## One summary everywhere
 **Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
 layout is sound. In Fit it also says how much container was saved.
@@ -229,6 +245,7 @@ The plugins that come with PlayCED:
 | Plugin | What it does |
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
+| **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out the circles, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |

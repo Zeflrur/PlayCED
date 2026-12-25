@@ -192,9 +192,10 @@
         const hostAllow = state.tolerance !== 0 ? null
           : runAllow !== null ? runAllow
           : typeof api.getAllowedOverlapUnits === "function" ? api.getAllowedOverlapUnits(r0) : null;
+        const fillerAllow = opts && typeof opts.allowFiller === "number" ? opts.allowFiller : hostAllow * 0.15;      // a gap counts less beside a small unit, unless the run says otherwise
         const pairTarget = hostAllow === null
           ? (a, b) => (a.r + b.r) * scale
-          : (a, b) => a.r + b.r - hostAllow * ((a.gen || b.gen) ? 0.15 : 1);
+          : (a, b) => a.r + b.r - ((a.gen || b.gen) ? fillerAllow : hostAllow);
         const inside = (opts && opts.inside) || (typeof api.containsCircle === "function" ? api.containsCircle : () => true);
         const wasInside = units.map(u => inside(u.x, u.y, u.r));
         const passes = Math.round(state.clumpStrength * 35);
@@ -282,7 +283,7 @@
             const sess = { units: sim };
             // Check the attempt's own container, which in Fit differs from the one on screen.
             const inside = view.container && view.contains && ((x, y, r) => view.contains({ id: -1, coords: [x, y], shape: "disk", params: { r } }));
-            compactSession(sess, { deterministic: true, inside, allow: ctx.tolerance === 0 ? 0 : -ctx.tolerance });
+            compactSession(sess, { deterministic: true, inside, allow: ctx.tolerance === 0 ? 0 : -ctx.tolerance, allowFiller: typeof ctx.fillerTolerance === "number" ? (ctx.fillerTolerance === 0 ? 0 : -ctx.fillerTolerance) : undefined });
             // The person asked for a spacing and did not get it: say so, with what they asked for.
             if (sess.compaction && sess.compaction.reverted && Math.abs(state.tolerance) >= 1e-6 && ctx.log) ctx.log("SPACING_NOT_APPLIED", { mode: state.mode, value: state.tolerance });
             for (let i = 0; i < sim.length; i++) {

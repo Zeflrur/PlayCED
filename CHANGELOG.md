@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.14.0 - 2026-12-25 - Cut files
+
+### Added
+- **Cut files for laser cutters and CNC machines** (roadmap U.6, 3.5 and 3.6, [features](FEATURES.md#make-a-cut-file)): SVG or DXF at real size, in millimetres or inches. Cut out the circles, or cut them as holes, with the lines moved for the width of your cut.
+- **A layout that cannot be cut is not written.** The file code measures every gap itself, apart from the engine, marks what is too tight, and offers to place the units again with the room your cut needs. Every file is read back and compared with the plan before you get it.
+- What is left of the sheet, how long the cut is, and what each piece costs.
+- "Small Fillers Keep the Whole Gap": a gap you ask for then holds beside small fillers too. Off by default, so layouts stay as they are.
+- For plugins: `FDIP.cut` ([contract 22](docs/KERNEL_CONTRACTS.md#22-cut-files-corefdip_cutjs)), `FDIP.runAgain(changes)`, and `ctx.fillerTolerance` for a stage.
+
 ## 0.7.13.0 - 2026-12-25 - Rectangular sheets
 
 ### Added

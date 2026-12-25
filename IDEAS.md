@@ -26,15 +26,15 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 - 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 - 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 - 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 - 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
-- 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
 
 **What's next**
 
-- Cut files for laser cutters and CNC machines, only written when the layout passes its check (queue row 10).
+- How good is this layout? Straight and staggered rows as a placement of their own, and lines in the graph for the best known layouts, with their sources (queue row 10).
 
 **Not yet approved** (waiting for the maintainer)
 

@@ -154,9 +154,8 @@ Left for later: GIF needs our own encoder to stay free of dependencies.
 
 U.6 also carries the ceiling, preview and receipt labels (IDEAS 12.1).
 
-- **Check this layout:** an independent geometry check on the result, shown as "no overlaps, all inside".
-- **Real units:** done in 0.7.12.0. The engine counts in millimetres; other units only show them. Left: a kerf, and the offcut area and material cost.
-- SVG, then DXF, of the border and units. A layout that fails the check is not written as a cut file.
+**Done:** real sizes (0.7.12.0), rectangular sheets (0.7.13.0), and cut files with their own layout check, kerf, offcut and cost (0.7.14.0).
+
 - **Reference lines for the efficiency graph.** Replace the single "equal-circle limit" line with sourced pieces:
   the best-known layout for this count in this container (source named) and the proven limit above it where one
   exists; and the ceiling for the filler rounds in use (equal circles 90.69%; one round of fillers in a hexagonal
@@ -165,7 +164,7 @@ U.6 also carries the ceiling, preview and receipt labels (IDEAS 12.1).
   offline file with its source named, never typed from memory. The best density also rises and falls with the
   number of units (it peaks at certain counts), which is the honest version of the old "median" curve.
 
-Done when: an exported SVG and DXF have the stated sizes in mm, and a deliberately broken layout is refused.
+Done when: the graph shows where a layout stands between its sourced reference lines.
 
 ## 11. Shapes and borders (U.7)
 

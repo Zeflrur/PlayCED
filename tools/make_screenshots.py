@@ -172,6 +172,16 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "sheet.png")
 
     pg = fresh()
+    if not ONLY or "cut-file.png" in ONLY:
+        pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 20, attempts: 3, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+        pg.evaluate("FDIP.openResults()")
+        pg.click("#openCutFile")
+        pg.fill("#cutKerf", "0.2")
+        pg.wait_for_timeout(800)
+    shot(pg, "cut-file.png")
+
+    pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
     pg.wait_for_selector("#tcTolRange")
     pg.wait_for_timeout(100)

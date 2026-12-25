@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.13.0"
+VERSION = "0.7.14.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -346,6 +346,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row"><label><input type="checkbox" id="topSeedCheck" checked /> Start Seed at Top (when Bounded)</label></div>
     <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Gen-1 Interstitial Step-Down Fill</label></div>
     <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill Gaps After Every Force</label></div>
+    <div class="row"><label title="A gap you ask for counts for 15% beside a small filler. Tick this to give small fillers the whole gap, as a cut file needs"><input type="checkbox" id="fullGapCheck" /> Small Fillers Keep the Whole Gap</label></div>
   </div>
 
   <div class="btn-grid">
@@ -548,7 +549,7 @@ const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
 const byId = id => document.getElementById(id);
 const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", width: "widthNum", height: "heightNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
-  mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
+  mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", fullGap: "fullGapCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
 let lastSettings = null;
 // The engine's numbers are millimetres when real sizes are on. The controls show them in the person's own unit; a control keeps
 // the exact number behind what it shows, so looking at a size in inches never rounds it.
@@ -942,7 +943,7 @@ function runFinished(bp, entry) {
 const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
-  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
+  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
   [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
 function settingName(path) {
   const hit = SETTING_NAMES.find(([re]) => re.test(path));
@@ -1076,7 +1077,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const rExpr = plain(legacy.rExpr), thetaExpr = plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
-    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; };
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
@@ -1742,6 +1743,14 @@ function runAgain(e) {
   if (busyWork()) return sayInHistory("Stop the sweep on the main screen first.");
   takeSettings(e.settings, e, () => { closeHistory(); againFrom = e.id; document.getElementById("toggleRunBtn").click(); againFrom = null; });
 }
+// The run on screen once more, with some settings changed: runAgain({ margin: 2 }). false when it cannot start.
+function runWith(changes) {
+  if (busyWork()) return false;
+  const K = window.FDIP.kernel, base = !runRecord ? readSettings() : runRecord.opened ? runRecord.usable : runRecord.settings;
+  if (!base) { ask("The formula of this file is code, so its settings are not taken over. Type your own settings and start a sweep.", []); return false; }
+  const s = K.cleanSettings(base); Object.keys(changes || {}).forEach(k => K.putSetting(s, k, settingFor(k, changes[k]).good.value));
+  return takeSettings(s, null, () => document.getElementById("toggleRunBtn").click());
+}
 let againFrom = null;                      // the run that the next sweep repeats
 
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
@@ -1981,6 +1990,8 @@ window.FDIP = {
   addNote: (code, text) => addTechNote(code, text),   // a technical detail: run history only, unless expert mode is on
   getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
+  runAgain: (changes) => runWith(changes),            // the run on screen again with these settings changed; false when it cannot start
+  get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
@@ -2335,6 +2346,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_KERNEL__*/
 
 /*__FDIP_DRAW__*/
+/*__FDIP_CUT__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
@@ -3060,10 +3072,11 @@ def read_page_file(name, required=True):
 
 
 DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
+CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False),)                     # the same summary as on the main screen
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS)
 CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)

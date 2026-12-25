@@ -1157,7 +1157,7 @@ window.FDIP.kernel = (function () {
       return v;
     }
     function mkCtx(entry, stepN) {
-      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, limits: limits, params: jsonClone(stageParams[entry.id] || {}), log: (code, data) => { note({ code, stage: entry.id, data: data === undefined ? null : data }); } };
+      return { rng: makeRng(cfg.seed | 0, attemptIndex, stepN, entry.id), tolerance: tol, fillerTolerance: cfg.legacy && cfg.legacy.fullGap ? tol : tol * 0.15, limits: limits, params: jsonClone(stageParams[entry.id] || {}), log: (code, data) => { note({ code, stage: entry.id, data: data === undefined ? null : data }); } };
     }
     // Calls a handler. A KernelHalt stops the run. Any other error is recorded; three in a row disable the handler.
     function call(entry, view, ctx) {
@@ -1534,7 +1534,7 @@ window.FDIP.kernel = (function () {
     if (r1 < 1.5) return patchOf([]);
     const scanR = L.bounded ? L.R : g.legacyEnclosingRadius(I.units());
     const step = Math.max(r1 * 1.15, 2.5);
-    const tolF = -(-I.tol * 0.15);          // legacy passes overlapUnits * 0.15, and tol = -overlapUnits
+    const tolF = L.fullGap ? I.tol : -(-I.tol * 0.15);          // legacy passes overlapUnits * 0.15, and tol = -overlapUnits
     const ops = [], pend = [], tmp = { id: -1, coords: [0, 0], params: { r: r1 } };
     for (let y = -scanR; y <= scanR; y += step) {
       for (let x = -scanR; x <= scanR; x += step) {
@@ -3533,6 +3533,7 @@ window.FDIP.kernel = (function () {
     { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true },
     { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
     { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false, when: { key: "stepDown", is: true } },
+    { key: "fullGap", label: "Small units keep the whole gap", kind: "switch", start: false, when: { key: "stepDown", is: true }, help: "Without it a gap counts for 15% beside a small unit." },
     { key: "attempts", label: "Attempts", kind: "whole", min: 1, max: 100000, start: 6, main: true, unusedIn: ["fit"], help: "Each attempt starts the formula a little further on. The best one wins." },
     { key: "jitter", label: "Offset step", kind: "number", above: 0, start: 0.18, unusedIn: ["fit"], help: "How much further each attempt starts." },
     { key: "offset", label: "First offset", kind: "number", start: 0 },
@@ -3600,6 +3601,7 @@ window.FDIP.kernel = (function () {
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
+    if (s.fullGap && over < 0) { config.fillerTolerance = -over; config.legacy.fullGap = true; }      // only for a gap, and only when asked
     if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
     if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
     return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };

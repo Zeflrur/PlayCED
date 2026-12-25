@@ -16,6 +16,24 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
+## core/fdip_cut.js (203 lines)
+- js circlesOf(bp, scale)
+- js borderOf(bp, scale)
+- js areaOf(v)
+- js crossesItself(v)
+- js toSegment(x, y, a, b)
+- js roomInside(c, border)
+- js gapsBetween(circles, need)
+- js movedBorder(border, d)
+- js plan(bp, o)
+- js drawing(p, unit)
+- js toSvg(p, unit, words)
+- js toDxf(p, unit, words)
+- js readSvg(text)
+- js readDxf(text, unit)
+- js proof(text, p, unit)
+- js write(p, kind, unit, words)
+
 ## core/fdip_draw.js (157 lines)
 - js fitCanvas(cvs)
 - js watchCanvas(cvs, fn)
@@ -23,7 +41,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3748 lines)
+## core/fdip_kernel.js (3750 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -223,7 +241,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3337 lines)
+## fdip_host.py (3350 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -328,6 +346,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js compareKeptRuns()
 - js takeSettings(settings, entry, then)
 - js runAgain(e)
+- js runWith(changes)
 - js sweepReady()
 - js solveUnitSize(n, done)
 - js askAboutRun(out)
@@ -464,6 +483,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/core_ui_layout.js (102 lines)
 - (no functions)
 
+## plugins/cut_files.js (176 lines)
+- (no functions)
+
 ## plugins/hot_reload_plugins.js (69 lines)
 - (no functions)
 
@@ -485,7 +507,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step3_series.js (43 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (385 lines)
+## plugins/tolerance_and_clumping.js (386 lines)
 - (no functions)
 
 ## plugins/version_history.js (135 lines)
@@ -581,7 +603,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (383 lines)
+## tools/make_screenshots.py (393 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

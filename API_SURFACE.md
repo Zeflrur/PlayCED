@@ -23,6 +23,8 @@
 | FDIP.saveRun | Yes | Yes |
 | FDIP.saveFile | Yes | Yes |
 | FDIP.getUnit | Yes | Yes |
+| FDIP.runAgain | Yes | Yes |
+| FDIP.cut | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |

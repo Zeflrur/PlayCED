@@ -1233,6 +1233,16 @@ Added 2026-12-25, additive.
 - `read(sheet)`, `run(sheet, example)`, `impact(sheet, example, share)`, `reach(sheet, example, name)` and `curve(...)` are pure. `report(sheet, share)` puts them together as `playced.report`: outcome, method and example, as plain data.
 - `reach` searches from 0 to a thousand times the present value in steps, so it can miss a change that comes and goes between two steps. A report says that it is about one example and not a proof.
 
+## 22. Cut files (`core/fdip_cut.js`)
+
+Added in 0.7.14.0, additive. `PLAYCED_CUT` (on the main screen `FDIP.cut`) reads a run's record and nothing else. It shares no code with the engine, so its measuring is a second opinion.
+
+- `plan(record, { keep, kerf, between, moved, fillers, border, scale })` returns `{ ok, problems: [{ code, ... }], notes, cuts: [{ x, y, r, small, own }], border, figures, tight }`. Every number is in millimetres. `keep` is `units` (the circles are the parts), `sheet` (they are holes) or `lines` (nothing is moved and only overlaps are refused). `moved` leaves the lines at true size but still checks the room. `scale` is the number of millimetres in 1, for a record without `config.length`.
+- Two circles must be `kerf + between` apart when they are parts, and `between`, but more than nothing, when they are holes. Holes keep the same strip to the border. One micrometre is forgiven.
+- Codes: `NOT_CIRCLES`, `NO_SCALE`, `NO_CHOICE`, `NO_KERF`, `BAD_BORDER`, `BORDER_TOO_FINE`, `EMPTY`, `OVERLAP`, `NO_ROOM_FOR_CUT`, `HOLES_TOO_CLOSE`, `OUTSIDE`, `HOLES_AT_EDGE`, `HOLE_SMALLER_THAN_CUT`. The note `CUT_OVER_EDGE` does not refuse.
+- `write(plan, "svg" | "dxf", "mm" | "in", words?)` gives the text of a file, or throws. It writes, reads its own text back and measures it against the plan (`proof`). SVG has its size in the unit and one step in the drawing is one unit. DXF is release 12 (`AC1009`): `CIRCLE` and closed `POLYLINE` on the layers `FILLERS`, `UNITS` and `BORDER`. It has no field for the unit; a comment at the top names it.
+- The setting `fullGap` sets `config.fillerTolerance` to the whole gap and `legacy.fullGap` to true, for a gap only. A stage reads it as `ctx.fillerTolerance`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.
