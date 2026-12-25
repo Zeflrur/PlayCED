@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.6.0"
+VERSION = "0.7.7.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -341,7 +341,7 @@ HTML_APP = r"""<!DOCTYPE html>
       <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:#fbbf24; border:1px solid #92400e;"></button>
     </div>
     <div id="pluginToolbar">
-      <button id="openUpdaterBtn" class="amber">Software Updater / Plugins (<span id="pluginCount">0</span>)</button>
+      <button id="openUpdaterBtn" class="amber" data-group="system" title="Install a plugin, or load the ones in the plugins folder">Software Updater / Plugins (<span id="pluginCount">0</span>)</button>
     </div>
   </div>
 
@@ -403,7 +403,7 @@ HTML_APP = r"""<!DOCTYPE html>
       Plugins are saved to <code>./plugins/</code> and auto-load every time you launch <code>fdip_host.py</code>.
     </div>
     <div class="row">
-      <label>Plugin Module Name (e.g. <code>step2a_results</code>)</label>
+      <label>Plugin Module Name (for example <code>my_feature</code>)</label>
       <input type="text" id="pluginNameInput" placeholder="my_feature_update" style="width:240px;" />
       <button id="reloadPluginsBtn">Reload ./plugins/</button>
     </div>
@@ -1555,6 +1555,26 @@ const pluginInfo = new Map();             // name -> what the plugin says about 
 function onPluginUnload(undo) { if (pluginNow) pluginNow.push(undo); }
 function dropFrom(list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); }
 
+// One owner each. What a plugin adds is its own: another plugin can add something beside it, never take its place by accident.
+const owners = new Map();                 // "button Efficiency Graph" -> the plugin's name, "" for the app itself
+function own(kind, id) {
+  const key = kind + " \"" + id + "\"", me = pluginRunning ? pluginRunning.name : "", has = owners.get(key);
+  if (has !== undefined && has !== me) throw new Error("The " + key + " belongs to " + (has ? "the plugin " + has : "the app itself") + ". Give yours another name.");
+  if (has === me) return;
+  owners.set(key, me); onPluginUnload(() => { if (owners.get(key) === me) owners.delete(key); });
+}
+
+// --- The toolbar. A button may name its group. A plugin that offers a home for a group (a menu, a card) takes those buttons
+// off the bar; without one they stay on the bar, so nothing is ever out of reach.
+const groupHomes = new Map();             // group -> called when its buttons change
+const barButtons = () => Array.from(document.getElementById("pluginToolbar").children);
+function arrangeToolbar() {
+  barButtons().forEach(b => { b.hidden = groupHomes.has(b.dataset.group); });
+  groupHomes.forEach((changed, group) => { if (changed) try { changed(); } catch (e) { console.error("Toolbar group " + group + ":", e); } });
+}
+const buttonStates = new WeakMap();       // button -> how things stand now, in a few words
+const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o === "object" ? o : {};      // it was a class name once
+
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
 const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Attempt Ledger", "line"], "save.summary": ["Save window", "line"] };
@@ -1594,7 +1614,7 @@ function fillPlaces() {
 function recordChanged() { partRecord = undefined; fillPlaces(); }
 function openResults() {
   ["logModal", "saveRunModal"].forEach(id => document.getElementById(id).classList.remove("open"));
-  const b = document.querySelector('#promptActions [data-fdip-label="View Test Results & Analysis"]');
+  const b = document.querySelector('#promptActions [data-opens="results"]');
   if (b) b.click(); else document.getElementById("statusBanner").textContent = "The results window is switched off.";
 }
 
@@ -1626,6 +1646,7 @@ window.FDIP = {
   registerPart: (part) => {
     if (!part || typeof part.id !== "string" || !part.id || part.apiVersion !== 1 || typeof part.name !== "string" || typeof part.mount !== "function" || !Array.isArray(part.places) || !part.places.every(p => Object.prototype.hasOwnProperty.call(PLACES, p)))
       throw new Error("A part needs id, apiVersion 1, name, places (" + Object.keys(PLACES).join(", ") + ") and mount(box, api).");
+    own("screen part", part.id);
     if (parts.has(part.id)) throw new Error("There is already a part called " + part.id + ". Give yours its own id; people can switch the other one off.");
     parts.set(part.id, part); fillPlaces();
     onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
@@ -1660,7 +1681,9 @@ window.FDIP = {
   },
   getSettings: () => readSettings(),                  // what the next run will use: plain data, a copy (contract 20)
   setSettings: (changes) => { const keys = Object.keys(changes || {}); keys.forEach(k => settingFor(k, changes[k])); keys.forEach(k => setSetting(k, changes[k])); return readSettings(); },      // all of them or none
+  openResults: () => openResults(),
   registerFormula: (key, label, rExpr, thetaExpr) => {
+    own("formula", key);
     PRESETS[key] = [rExpr, thetaExpr]; presetNames[key] = label;
     const sel = document.getElementById("formulaPreset");
     if (sel && ![...sel.options].some(o => o.value === key)) {
@@ -1668,25 +1691,44 @@ window.FDIP = {
       opt.value = key; opt.textContent = label;
       sel.appendChild(opt);
     }
+    onPluginUnload(() => { delete PRESETS[key]; delete presetNames[key]; if (sel) Array.from(sel.options).filter(o => o.value === key).forEach(o => o.remove()); });
   },
-  addToolbarButton: (label, onClick, className = "") => {
+  // options: { group, state, className }. group: "results", "system", "sidebar" or your own word. state(): how things stand, in a few words.
+  addToolbarButton: (label, onClick, options) => {
+    const o = barOptions(options);
+    own("button", label);
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.dataset.fdipLabel = label;
     if (pluginRunning && (pluginInfo.get(pluginRunning.name) || {}).summary) btn.title = pluginInfo.get(pluginRunning.name).summary;
-    if (className) btn.className = className;
+    if (o.className) btn.className = o.className;
+    if (o.group) btn.dataset.group = String(o.group);
+    if (typeof o.state === "function") buttonStates.set(btn, o.state);
     btn.addEventListener("click", onClick);
     const bar = document.getElementById("pluginToolbar");
     // Re-registering the same label (e.g. after a hot reload) replaces the old button.
     const old = Array.from(bar.children).find(b => b.dataset && b.dataset.fdipLabel === label);
     if (old) old.replaceWith(btn); else bar.appendChild(btn);
-    onPluginUnload(() => btn.remove());
+    onPluginUnload(() => { btn.remove(); arrangeToolbar(); });
+    arrangeToolbar();
     return btn;
   },
-  addCompletionAction: (label, onClick, className = "success") => {
+  // Gives a group of buttons a home of your own. `changed` is called when they change; getToolbar lists them.
+  registerToolbarGroup: (group, changed) => {
+    own("toolbar group", group); groupHomes.set(group, changed || null); onPluginUnload(() => { groupHomes.delete(group); arrangeToolbar(); });
+    arrangeToolbar();
+  },
+  // The buttons of one group, or all: { label, group, note, state, press }.
+  getToolbar: (group) => barButtons().filter(b => group === undefined || b.dataset.group === group).map(b => ({ label: b.textContent.trim(), group: b.dataset.group || null, note: b.title || "",
+    state: () => { try { return buttonStates.has(b) ? String(buttonStates.get(b)()) : ""; } catch (e) { return ""; } }, press: () => b.click() })),
+  // options: { opens: "results", className }. The first one that opens the results is what every "Full results" button uses.
+  addCompletionAction: (label, onClick, options) => {
+    const o = barOptions(options);
+    own("result button", label);
     const btn = document.createElement("button");
     btn.textContent = label;
-    if (className) btn.className = className;
+    btn.className = o.className === undefined ? "success" : o.className;
+    if (o.opens) btn.dataset.opens = String(o.opens);
     btn.dataset.fdipLabel = label;
     btn.addEventListener("click", onClick);
     const bar = document.getElementById("promptActions");
@@ -1698,7 +1740,7 @@ window.FDIP = {
   // `key` lets a plugin name its hook; by default the function's source is the key,
   // so a hot-reloaded plugin replaces its old hook instead of running twice.
   onSweepComplete: (fn, key) => {
-    const k = key || String(fn);
+    const k = (pluginRunning ? pluginRunning.name : "") + " " + (key || String(fn));
     const list = pluginHooks.onSweepComplete;
     const i = list.findIndex(h => h._fdipKey === k);
     fn._fdipKey = k;
@@ -1707,7 +1749,7 @@ window.FDIP = {
   },
   // Called with the finished run's Blueprint, frozen all the way down, after every sweep. Same `key` rule as above.
   onRunComplete: (fn, key) => {
-    const k = key || String(fn), list = pluginHooks.onRunComplete, i = list.findIndex(h => h._fdipKey === k);
+    const k = (pluginRunning ? pluginRunning.name : "") + " " + (key || String(fn)), list = pluginHooks.onRunComplete, i = list.findIndex(h => h._fdipKey === k);
     fn._fdipKey = k;
     if (i >= 0) list[i] = fn; else list.push(fn);
     onPluginUnload(() => dropFrom(list, fn));
@@ -1720,6 +1762,7 @@ window.FDIP = {
   },
   closePluginModal: () => {
     document.getElementById("pluginModalBackdrop").classList.remove("open");
+    arrangeToolbar();
   },
   containsCircle: (x, y, r) => containsCircle(x, y, r),          // current container, boundary rule included
   getAllowedOverlapUnits: (r0) => getAllowedOverlapUnits(r0),    // > 0 overlap allowed, < 0 gap required
@@ -2476,16 +2519,16 @@ document.getElementById("clearLogBtn").addEventListener("click", () => { checkpo
 const loadedPluginNames = new Set();
 const loadedPlugins = new Map();        // name -> { code, undo: [], builtIn }; a built-in one came with a one-file bundle
 
-// Engine parts a plugin registers are taken out with it, unless another plugin has replaced them since.
-const partOwner = new Map();
-[["registerStage", (a) => a[0] + ":" + ((a[2] || {}).id), (a) => window.FDIP.kernel.unregisterStage(a[0], a[2].id)],
- ["registerConstraintTerm", (a) => "term:" + (a[0] || {}).id, (a) => window.FDIP.kernel.unregisterConstraintTerm(a[0].id)]
-].forEach(([name, keyOf, remove]) => {
+// Engine parts a plugin registers are its own, and are taken out with it. The built-in ones belong to the app.
+Object.entries(window.FDIP.kernel.listStages()).forEach(([stage, list]) => list.forEach(s => owners.set('stage "' + stage + ":" + s.id + '"', "")));
+[["registerStage", "stage", (a) => a[0] + ":" + ((a[2] || {}).id), (a) => window.FDIP.kernel.unregisterStage(a[0], a[2].id)],
+ ["registerConstraintTerm", "energy term", (a) => (a[0] || {}).id, (a) => window.FDIP.kernel.unregisterConstraintTerm(a[0].id)]
+].forEach(([name, kind, idOf, remove]) => {
   const add = window.FDIP.kernel[name];
   window.FDIP[name] = (...args) => {
-    const out = add(...args), key = keyOf(args), mark = {};
-    partOwner.set(key, mark);
-    onPluginUnload(() => { if (partOwner.get(key) === mark) { partOwner.delete(key); remove(args); } });
+    own(kind, idOf(args));
+    const out = add(...args);
+    onPluginUnload(() => remove(args));
     return out;
   };
 });

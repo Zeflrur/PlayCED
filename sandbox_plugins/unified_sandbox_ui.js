@@ -254,6 +254,8 @@
           }
           if (typeof mod.mount === "function") mod.mount(api);
         }
+        const taken = SANDBOX.taken(modName, api);
+        if (taken) return fail(new Error(taken));
 
         report.style.color = "#22c55e";
         report.textContent =

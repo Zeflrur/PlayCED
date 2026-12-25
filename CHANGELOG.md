@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.7.0 - 2026-12-25 - One owner each
+
+### Added
+- **One owner for every button, stage, formula and part** (roadmap W.2, [guide](docs/PLUGINS.md#names-and-owners)). A plugin that wants a name another one has does not start and says whose it is, instead of quietly replacing it. The sandbox warns before you install it. The engine's built-in stages belong to the app.
+- **Buttons say which group they belong to,** and a menu or card is the home of a group. Without a home they stay on the bar, so nothing is out of reach when the menus are switched off. Before, the menus looked for known words in every button on the page.
+- A plugin can have a card in the sidebar that says how things stand. Tolerance & Clumping uses it: "Clumping 65%, no gap or overlap" ([picture](FEATURES.md#control-growth-and-spacing)).
+- For plugins: `addToolbarButton(label, press, { group, state })`, `registerToolbarGroup`, `getToolbar`, `openResults`, `addCompletionAction(label, press, { opens: "results" })`.
+
+### Changed
+- The Focus Mode plugin (`ui_drawer_toggle`) is now part of "Menus and sidebar". The side tab and the H key hide the controls, as before; the third way, a button in a menu, is gone. Folding sections can be opened with the keyboard.
+- H together with Ctrl, Alt or Cmd is left to the browser.
+
+### Fixed
+- Two plugins that listened for a finished sweep with the same text took each other's place. Both are called now. No picture: code only.
+- A formula added by a plugin stayed in the list after the plugin was taken out. No picture: one entry in a list.
+
 ## 0.7.6.0 - 2026-12-25 - Calculator
 
 ### Added

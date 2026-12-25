@@ -184,7 +184,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## fdip_host.py (2933 lines)
+## fdip_host.py (2976 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -271,6 +271,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js circleAround(pts)
 - js onPluginUnload(undo)
 - js dropFrom(list, x)
+- js own(kind, id)
+- js arrangeToolbar()
 - js recordForParts()
 - js emptyPlace(box)
 - js fillPlaces()
@@ -366,11 +368,12 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (650 lines)
+## fdip_sandbox.py (688 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - inject_about(page, app_name)
+- host_names(folder)
 - class LocalServer:
 - class SandboxHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
@@ -392,7 +395,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - install_windows()
 - install_macos()
 
-## plugins/core_ui_layout.js (251 lines)
+## plugins/core_ui_layout.js (110 lines)
 - (no functions)
 
 ## plugins/hot_reload_plugins.js (69 lines)
@@ -416,10 +419,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step3_series.js (208 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (376 lines)
-- (no functions)
-
-## plugins/ui_drawer_toggle.js (174 lines)
+## plugins/tolerance_and_clumping.js (378 lines)
 - (no functions)
 
 ## plugins/version_history.js (135 lines)
@@ -515,7 +515,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (331 lines)
+## tools/make_screenshots.py (337 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

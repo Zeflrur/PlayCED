@@ -1,10 +1,10 @@
-// @visualTitle: Step2c Replay
+// @visualTitle: Slow-Motion Replay
 // Plugin: step2c_replay.js — Slow-Motion Placement & Live Formula Calculation Replay
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay", version: "1.1.3",
+      name: "step2c_replay", version: "1.1.4",
       title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
       features: ["Play, single steps and four speeds", "Shows the math of each step"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
@@ -217,7 +217,7 @@
           </div>
         `);
         setTimeout(() => attachReplayController("step2cSolo", "step2cSoloCanvas"), 25);
-      });
+      }, { group: "results" });
     }
   };
 

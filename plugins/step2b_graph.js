@@ -1,10 +1,10 @@
-// @visualTitle: Step2b Graph
+// @visualTitle: Efficiency Graph
 // Plugin: step2b_graph.js — Sweep attempt efficiency graph
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "1.1.2",
+      name: "step2b_graph", version: "1.1.3",
       title: "Efficiency graph", summary: "Draws the efficiency of every attempt.",
       features: ["Marks the winner and the median", "Shows the limit for equal circles"],
       requires: new Array("getSessions", "getLeader", "getConfig", "addToolbarButton", "openPluginModal", "fitCanvas", "watchCanvas")
@@ -192,7 +192,7 @@
           ${buildGraphCardHtml("step2bStandaloneCanvas")}
         `);
         setTimeout(() => drawChart("step2bStandaloneCanvas"), 20);
-      });
+      }, { group: "results" });
     }
   };
 

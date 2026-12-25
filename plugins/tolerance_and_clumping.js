@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.4.0",
+      name: "tolerance_and_clumping", version: "1.4.1",
       title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
       features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -365,7 +365,9 @@
             clumpVal.textContent = Math.round(state.clumpStrength * 100) + "%";
           };
         }, 20);
-      });
+      }, { group: "sidebar",
+        state: () => (state.clumpStrength ? "Clumping " + Math.round(state.clumpStrength * 100) + "%" : "No clumping") + ", " +
+          (Math.abs(state.tolerance) < 1e-6 ? "no gap or overlap" : (state.tolerance > 0 ? "overlap " : "gap ") + Math.abs(state.tolerance).toFixed(2) + (state.mode === "ratio" ? " of the unit radius" : "")) });
     }
   };
 

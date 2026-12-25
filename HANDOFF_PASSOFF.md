@@ -15,8 +15,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.7.6.0. Release numbers follow the rule in CONTRIBUTING.md.
-- Row 5 is done. A GPT model reviewed 0.7.0.0 by reading; its three code findings are fixed in 0.7.2.1. Sonnet reviewed it by running it; its findings are fixed in 0.7.5.0 (KI-29 to KI-37). Neither is an independent audit. Row 6 is done: readout parts, the shared summary, the layout check (contract 19) and plugins that describe themselves (`meta.title`, `summary`, `features`). Row 7 has begun: settings are data (contract 20) and the calculator face is done (0.7.6.0). Next: controls and views as parts. Tier F rules 5 and 6 apply: every part can be replaced; one purpose, one place. The systems experiment (G.12) waits for a reader to try the new cards.
+- Version 0.7.7.0. Release numbers follow the rule in CONTRIBUTING.md.
+- Row 5 is done. A GPT model reviewed 0.7.0.0 by reading; its three code findings are fixed in 0.7.2.1. Sonnet reviewed it by running it; its findings are fixed in 0.7.5.0 (KI-29 to KI-37). Neither is an independent audit. Row 6 is done: readout parts, the shared summary, the layout check (contract 19) and plugins that describe themselves (`meta.title`, `summary`, `features`). Row 7 has begun: settings are data (contract 20) and the calculator face is done (0.7.6.0). Buttons, groups and owners are done (0.7.7.0, contract 19.2). Next: row 8, with the picture views as parts. Tier F rules 5 and 6 apply: every part can be replaced; one purpose, one place. The systems experiment (G.12) waits for a reader to try the new cards.
 - Row 4 is done. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "hot_reload_plugins", version: "1.0.3",
+      name: "hot_reload_plugins", version: "1.0.4",
       title: "Plugin sync", summary: "Loads new and changed plugins without reloading the page.",
       features: ["Sync New Plugins button", "Auto-Sync checks every few seconds", "Keeps the version that worked if a new one cannot start"],
       requires: new Array("addToolbarButton", "syncPlugins")
@@ -39,7 +39,7 @@
         }
       }
 
-      api.addToolbarButton("Sync New Plugins", () => syncPluginsFromDisk(false));
+      api.addToolbarButton("Sync New Plugins", () => syncPluginsFromDisk(false), { group: "system" });
 
       api.addToolbarButton("Auto-Sync: OFF", (ev) => {
         const btn = ev && ev.target;
@@ -58,7 +58,7 @@
           }
           syncPluginsFromDisk(false);
         }
-      });
+      }, { group: "system" });
     }
   };
 

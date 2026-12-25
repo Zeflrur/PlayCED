@@ -101,9 +101,9 @@ Also W.1 (plugins describe themselves) and W.4 (layout health line). Design the 
 
 Done in 0.7.5.0: settings as plain data with one table (contract 20), used by the page, sweep sets and the size search. Done in 0.7.6.0: the calculator face (`faces/calculator.html`), with the drawing code and the size search moved out of the main screen.
 
-- Move the current controls, viewports, results, replay and graph onto parts.
-- Include the old cleanup: merge `ui_drawer_toggle` into the layout, explicit button groups instead of label matching, and a hot-reload leak check.
-- Give each button, stage, hook and setting one owner (W.2).
+Done in 0.7.7.0: button groups with a home, one owner for each name (W.2), and `ui_drawer_toggle` merged into the layout.
+
+Left for row 8, because they need the same view contract: the viewport, results, replay and graph as parts.
 
 Done when: the calculator face runs with none of the current face's code loaded, and the current face behaves as before.
 

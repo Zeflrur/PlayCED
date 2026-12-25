@@ -103,14 +103,13 @@ class TestPluginReload(PageCase):
         pg.evaluate("unloadPlugin('core_ui_layout')")
         self.assertTrue(pg.is_visible("#sidebar"))
         self.assertTrue(pg.is_visible("#pluginToolbar button:has-text('Efficiency Graph')"))
-        pg.keyboard.press("h")                                # the other plugin's Focus Mode now answers the key, once
-        self.assertFalse(pg.is_visible("#sidebar"))
-        pg.evaluate("unloadPlugin('ui_drawer_toggle')")
+        self.assertTrue(pg.is_visible("#pluginToolbar button:has-text('Tolerance & Clumping')"))
+        pg.keyboard.press("h")                                # nobody answers the key now
         self.assertTrue(pg.is_visible("#sidebar"))
 
     DEMO = """window.ran = window.ran || [];
       FDIP.onSweepComplete(() => { ran.push("hook %(v)s"); });
-      FDIP.addToolbarButton("Efficiency Graph demo", () => { ran.push("button %(v)s"); });
+      FDIP.addToolbarButton("Efficiency Graph demo", () => { ran.push("button %(v)s"); }, { group: "results" });
       FDIP.registerStage("adjust", () => null, { id: "demo_%(v)s", scope: "settle" });"""
 
     def test_an_update_applies_at_once_and_replaces_the_old_version(self):
@@ -143,14 +142,57 @@ class TestPluginReload(PageCase):
         self.assertEqual(pg.evaluate("ran.at(-1)"), "hook one")
         self.assertEqual(pg.evaluate("FDIP.syncPlugins()"), {"changed": 0, "failed": []})   # not retried until it changes
 
-    def test_taking_one_plugin_out_never_removes_another_ones_part(self):
-        stage = "FDIP.registerStage('adjust', () => null, { id: 'shared', scope: 'settle', order: %d });"
-        pg = self.page({"zz_a": stage % 1, "zz_b": stage % 2})
-        find = "(FDIP.kernel.listStages().adjust.find(s => s.id === 'shared') || {}).order"
-        pg.evaluate("unloadPlugin('zz_a')")                   # b replaced a's stage, so it stays
-        self.assertEqual(pg.evaluate(find), 2)
-        pg.evaluate("unloadPlugin('zz_b')")
-        self.assertIsNone(pg.evaluate(find))
+    def test_no_plugin_can_take_the_place_of_another_by_accident(self):
+        """Roadmap W.2: one owner for each button, stage, formula and result button."""
+        adds = {"stage": "FDIP.registerStage('adjust', () => null, { id: 'shared', scope: 'settle', order: %d });", "button": "FDIP.addToolbarButton('Shared', () => { ran = %d; });",
+                "formula": "FDIP.registerFormula('shared', 'Shared', 'n', 'n * %d');", "result button": "FDIP.addCompletionAction('Shared', () => { ran = %d; });", "energy term": "FDIP.registerConstraintTerm({ id: 'shared', apiVersion: 1, kind: 'soft', optIn: true, weight: %d, unitEnergy: () => 0, unitGradient: () => [0, 0] });"}
+        for kind, code in adds.items():
+            with self.subTest(kind):
+                pg = self.page({"zz_a": code % 1, "zz_b": code % 2})
+                self.assertEqual(pg.evaluate("['zz_a', 'zz_b'].map(n => loadedPlugins.has(n))"), [True, False])
+                self.assertRegex(pg.evaluate("pluginErrors.get('zz_b')"), "^The " + kind + ".* belongs to the plugin zz_a")
+                pg.evaluate("unloadPlugin('zz_a')")
+                self.assertTrue(pg.evaluate("c => loadPlugin('zz_b', c)", code % 2))       # free again
+                self.assertTrue(pg.evaluate("c => loadPlugin('zz_b', c)", code % 3))       # a new version of the same plugin takes its own place
+                pg.evaluate("unloadPlugin('zz_b')")
+                self.assertFalse(pg.evaluate("'shared' in PRESETS || FDIP.kernel.listStages().adjust.some(s => s.id === 'shared') || [...document.querySelectorAll('button, option')].some(b => b.textContent === 'Shared')"))
+                self.assertEqual(self.errors, [])
+        pg = self.page({"zz_c": "FDIP.registerStage('adjust', () => null, { id: 'legacy_circle_snap' });", "zz_d": "FDIP.registerFormula('swirl', 'x', 'n', 'n');"})
+        self.assertIn("belongs to the app itself", pg.evaluate("pluginErrors.get('zz_c')"))
+        self.assertIn("belongs to the app itself", pg.evaluate("pluginErrors.get('zz_d')"))
+        hook = "FDIP.onSweepComplete(() => { window.hooked = (window.hooked || 0) + 1; });"                      # the same text in two plugins: both are called
+        pg = self.page({"zz_a": hook, "zz_b": hook})
+        pg.evaluate("pluginHooks.onSweepComplete.forEach(f => f(null, []))")
+        self.assertEqual(pg.evaluate("window.hooked"), 2)
+
+    def test_buttons_go_where_their_group_has_a_home(self):
+        extra = {"zz_x": "FDIP.addToolbarButton('Mine', () => {}, { group: 'system', state: () => 'fine' }); FDIP.addToolbarButton('Lonely', () => {}, { group: 'nobody' }); FDIP.addToolbarButton('Old style', () => {}, 'amber');"
+                         "FDIP.addToolbarButton('Card', () => { window.ran = 1; }, { group: 'sidebar', state: () => 'Set to 5' });"}
+        pg = self.page(extra)
+        shown = "[...document.querySelectorAll('#pluginToolbar button')].filter(b => b.offsetParent).map(b => b.textContent)"
+        self.assertEqual(pg.evaluate(shown), ["Results & Analysis", "System & Settings", "Lonely", "Old style"])
+        pg.click("#pluginToolbar button:has-text('System & Settings')")
+        self.assertIn("Mine", pg.inner_text("#menuBody"))
+        pg.evaluate("FDIP.closePluginModal()")
+        self.assertIn("Set to 5", pg.inner_text("#sidebarPluginCards"))
+        pg.click("#sidebarPluginCards button[aria-label='Change Card']")
+        self.assertEqual(pg.evaluate("window.ran"), 1)
+        pg.evaluate("unloadPlugin('zz_x')")
+        self.assertNotIn("Set to 5", pg.inner_text("#sidebarPluginCards"))
+        pg.evaluate("unloadPlugin('core_ui_layout')")                        # no menus: everything is on the bar again
+        self.assertIn("History & Health", pg.evaluate(shown))
+        self.assertIn("Tolerance & Clumping", pg.evaluate(shown))
+        self.assertEqual(self.errors, [])
+
+    def test_the_sidebar_card_says_how_clumping_stands(self):
+        pg = self.page()
+        self.assertIn("Clumping 65%, no gap or overlap", pg.inner_text("#sidebarPluginCards"))
+        pg.click("#sidebarPluginCards button")
+        pg.wait_for_selector("#tcTolRange")
+        pg.wait_for_timeout(60)
+        pg.evaluate("() => { for (const [id, v] of [['tcTolRange', -0.3], ['tcClumpRange', 0]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } }")
+        pg.click("#pluginModalBody button:has-text('Close')")
+        self.assertIn("No clumping, gap 0.30 of the unit radius", pg.inner_text("#sidebarPluginCards"))
 
     def test_what_a_plugin_adds_later_is_taken_out_too(self):
         pg = self.page({"zz_late": "setTimeout(() => { FDIP.addToolbarButton('Late one', () => {}); const t = setInterval(() => {}, 1000); FDIP.onCleanup(() => clearInterval(t)); }, 50);"})

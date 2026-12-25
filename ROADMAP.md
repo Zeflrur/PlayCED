@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 - 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
 - 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
 - 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
-- 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 
 **What's next**
 
-- The rest of the main screen on parts, with one owner for each button (queue row 7).
+- The results window, with the finished layout, the replay and the graph as parts (queue row 8).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -62,8 +62,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, 0.7.4 | Done |
-| 7 | Current face moved onto parts; calculator face as proof (F.5 done in 0.7.6) | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | **In progress** |
-| 8 | Results window | U.4 | next | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | 0.7.5 to 0.7.7 | Done, but for the views (row 8) |
+| 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | next | **Next** |
 | 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | Planned |
@@ -108,7 +108,7 @@ Face = which parts go where
 |---|---|---|---|
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
 | F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come |
-| F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules) |
+| F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules). Done: settings (0.7.5.0), summary (0.7.3.0), buttons and menus (0.7.7.0). Left: the picture views, with row 8 |
 | F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished. **Done in 0.7.6.0:** it needed only the engine, the drawing code (now `core/fdip_draw.js`) and the run summary part |
 
 ## Tier U - Interface (from tester feedback)
@@ -150,7 +150,7 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | # | Item | Size | Notes |
 |---|---|---|---|
 | W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check. Done in 0.7.4.0 |
-| W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Duplicates are flagged in the sandbox. The backup engine is the agreed exception for the first release, guarded by a test |
+| W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Done in 0.7.7.0: the app refuses a name that is taken and the sandbox flags it. The backup engine is the agreed exception for the first release, guarded by a test |
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date. Done: `tools/check_docs.py` and the generators, run by the tests |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests. Done in 0.7.3.0 |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does. Done as a test (`test_backup_engine_stays_usable`) that runs both and compares the layouts |
@@ -366,7 +366,7 @@ Everything later (Solve Mode, non-circle units, README screenshots) is drawn by 
 | # | Item | Size | Notes |
 |---|---|---|---|
 | 1.3 | **Replay from the final solved coordinates.** Read post-snap, post-clumping `(x, y, r)`; show measured distance/angle next to the formula; Gen 1+ speed slider and "Jump to Gen 1+" | M | Today the readout labels measured values with the formula text |
-| 1.4 | **UI cleanup.** Merge `ui_drawer_toggle` into `core_ui_layout`; explicit button groups (`addToolbarButton(label, fn, {group})`) instead of label matching; dock Spacing & Compaction in the sidebar; remove "Step 2A/2B/2C/3" wording from user text | M | |
+| 1.4 | **UI cleanup.** Merge `ui_drawer_toggle` into `core_ui_layout`; explicit button groups (`addToolbarButton(label, fn, {group})`) instead of label matching; dock Spacing & Compaction in the sidebar; remove "Step 2A/2B/2C/3" wording from user text | M | Done in 0.7.7.0. The file names `step2a_results.js` and so on stay, because other things refer to them |
 
 Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 

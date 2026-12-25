@@ -160,6 +160,12 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "gap-asked.png")
 
+    pg = fresh()
+    pg.evaluate("document.getElementById('sidebar').scrollTop = 99999")
+    pg.wait_for_timeout(300)
+    save_png(Image, pg.screenshot(clip={"x": 0, "y": 500, "width": 380, "height": 300}), "sidebar-card.png")
+    pg.close()
+
     pg = fresh("calculator")
     for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):
         pg.check('input[name="goal"][value="%s"]' % goal)

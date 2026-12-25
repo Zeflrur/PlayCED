@@ -1161,6 +1161,16 @@ Added 2026-12-24. `meta` may hold `title`, `summary` and `features[]` beside `na
 which also runs `validate` and `mount`. They are text from outside: cut to 60, 160 and 100 characters and never shown as HTML. For a plugin that is off, title and summary are
 read from its source without running it. `FDIP.getPlugins()` returns `{ name, running, on, error, title, summary, version, features }` for each.
 
+### 19.2 Names, buttons and groups (W.2, F.4)
+
+Added 2026-12-25, additive.
+
+- A name has one owner: `button`, `result button`, `stage`, `energy term`, `formula`, `screen part` and `toolbar group`. Registering a name of another running plugin, or of the app, throws. Unloading a plugin frees its names.
+- `FDIP.addToolbarButton(label, press, options)`: `options` is `{ group?, state?, className? }` or, as before, a class name. `FDIP.addCompletionAction` takes `{ opens?, className? }`.
+- `FDIP.registerToolbarGroup(group, changed?)` makes the caller the home of a group; its buttons leave the bar while the home exists. `FDIP.getToolbar(group?)` returns `{ label, group, note, state(), press() }`.
+- `FDIP.openResults()` presses the first result button with `opens: "results"`.
+- `onSweepComplete` and `onRunComplete` keep one hook for each plugin and key.
+
 ## 20. Settings (F.4)
 
 Added 2026-12-25, additive. Everything a run depends on is one plain JSON object.

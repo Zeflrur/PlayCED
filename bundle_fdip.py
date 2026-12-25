@@ -175,7 +175,7 @@ const BUNDLED_MODS = JSON.parse(decodeURIComponent(escape(atob("{b64_payload}"))
 
   const label = "Bundled Plugins (" + BUNDLED_MODS.length + ")";
   if (window.FDIP && typeof FDIP.addToolbarButton === "function") {{
-    FDIP.addToolbarButton(label, openBundledManifest);
+    FDIP.addToolbarButton(label, openBundledManifest, {{ group: "system" }});
   }} else if (window.SANDBOX && typeof SANDBOX.addSandboxToolbarButton === "function") {{
     SANDBOX.addSandboxToolbarButton(label, openBundledManifest);
   }}

@@ -33,11 +33,31 @@
 })(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
 ```
 
-Host API highlights: `getLeader`, `getSessions`, `getConfig`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+Host API highlights: `getLeader`, `getSessions`, `getConfig`, `getSettings` / `setSettings`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+
 ## Say what it does
 `title`, `summary` and `features` in `meta` are what people see: in "History & Health", when the plugin is installed, and when the pointer rests on its button.
 Write plain sentences. The sandbox refuses a plugin without a title and a summary. The app still runs one, but says that it does not say what it does.
 `FDIP.getPlugins()` lists every plugin with these words, whether it is on, and what went wrong if it could not start.
+
+## Names and owners
+Buttons, result buttons, stages, energy terms, formulas, screen parts and toolbar groups have one owner each. If a plugin wants a name that another one has, it does not start and the
+person is told whose it is. So add yours beside the other one, under its own name. A new version of the same plugin takes its own places again. The sandbox checks this too.
+
+## Buttons
+```javascript
+api.addToolbarButton("Edge glow", open, { group: "sidebar", state: () => glow ? "On, " + glow + "%" : "Off" });
+```
+
+| Group | Where people find it |
+|---|---|
+| `"results"` | The "Results & Analysis" menu |
+| `"system"` | The "System & Settings" menu |
+| `"sidebar"` | A card in the sidebar. `state()` says in a few words how things stand |
+| none, or a word nobody has a home for | On the bar at the top |
+
+To make a home for a group, such as a menu of your own, call `api.registerToolbarGroup("my-group", changed)` and draw what `api.getToolbar("my-group")` lists: `{ label, note, state(), press() }`.
+A button after a sweep comes from `addCompletionAction`. Give it `{ opens: "results" }` if it opens a results window; `api.openResults()` then opens it from anywhere.
 
 ## Screen parts
 A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.

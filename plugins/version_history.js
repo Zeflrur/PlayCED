@@ -4,7 +4,7 @@
   const STORE_KEY = "fdip_compressed_history_v1";
   const STATE_KEY = "fdip_disabled_modules_v1";
   // This plugin wraps FDIP itself, so it works on the shared object and only hands over its description here.
-  if (FDIP.registerSkeleton) FDIP.registerSkeleton({ meta: { name: "version_history", version: "1.1.0",
+  if (FDIP.registerSkeleton) FDIP.registerSkeleton({ meta: { name: "version_history", version: "1.1.1",
       title: "History and health", summary: "Lists the plugins, shows their health and switches them on and off.",
       features: ["What each plugin does", "On and off without a reload", "A log of changes"], requires: [] }, validate: () => ({ ok: true, missing: [] }) });
   FDIP.healthRegistry = FDIP.healthRegistry || {};
@@ -131,5 +131,5 @@
     renderHistoryModal();
   };
 
-  FDIP.addToolbarButton("History & Health", renderHistoryModal);
+  FDIP.addToolbarButton("History & Health", renderHistoryModal, { group: "system" });
 })(window.FDIP);

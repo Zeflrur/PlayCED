@@ -46,6 +46,10 @@ units apart does not always work. When it does not, PlayCED says so and offers t
 
 ![The app offering to place the units with the gap](docs/images/gap-asked.png)
 
+The card at the end of the sidebar says how clumping is set and opens its window.
+
+![The sidebar card of Tolerance & Clumping](docs/images/sidebar-card.png)
+
 ## Read the results
 **Use it to** see the winner, efficiency by attempt and how the layout was built.
 **Steps:** press "View Test Results", then Play or +1 Step for the replay.
@@ -153,7 +157,7 @@ The calculator uses the engine alone. The main screen also runs plugins such as 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
 **Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
-"Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told.
+"Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told. No plugin can take the place of another by accident: if a name is taken, the newcomer does not start and "History & Health" says whose it is.
 
 ![Module list](docs/images/history.png)
 ![Sandbox testing a plugin](docs/images/sandbox.png)
@@ -166,9 +170,8 @@ The plugins that come with PlayCED:
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Ranks the preset formulas against your winner. Ranking table; Keeps the last 25 layouts in this browser. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
-| **Focus mode** (`ui_drawer_toggle.js`) | Hides the controls and folds the sidebar sections. Focus Mode button; Sections that fold and unfold. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
-| **Menus and side tab** (`core_ui_layout.js`) | Gathers the buttons into two menus and adds the tab that hides the sidebar. Results & Analysis and System & Settings menus; Side tab, also on the H key; A shortcut to clumping in the sidebar. |
+| **Menus and sidebar** (`core_ui_layout.js`) | Gathers the buttons into two menus and folds or hides the sidebar. Results & Analysis and System & Settings menus; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
 | **Results window** (`step2a_results.js`) | Shows the winning layout large, with its summary and formula. Large picture of the winner; The proven smallest circle for round containers. |
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Can be hidden or replaced in Screen Parts. |

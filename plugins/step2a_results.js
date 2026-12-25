@@ -1,10 +1,10 @@
-// @visualTitle: Step2a Results
+// @visualTitle: Results Window
 // Plugin: step2a_results.js — Enlarged Winner Geometry & Highlighted Formula Modal
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "1.3.1",
+      name: "step2a_results", version: "1.3.2",
       title: "Results window", summary: "Shows the winning layout large, with its summary and formula.",
       features: ["Large picture of the winner", "The proven smallest circle for round containers"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
@@ -120,7 +120,7 @@
             toggle.onchange = () => { api.layoutPrefs.showRTheo = toggle.checked; if (cvs._fdipRedraw) cvs._fdipRedraw(); };
           }
         }, 20);
-      });
+      }, { opens: "results" });
     }
   };
 

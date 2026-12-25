@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "screen_parts", version: "1.0.1",
+    meta: { name: "screen_parts", version: "1.0.2",
       title: "Screen parts", summary: "Lets you choose which parts of the screen are shown where.",
       features: ["One tick per part and place", "Remembers your choice in this browser"],
       requires: ["getFace", "showPart", "addToolbarButton", "openPluginModal"] },
@@ -32,7 +32,7 @@
             l.append(c, " " + x.name); list.appendChild(l);
           });
         });
-      });
+      }, { group: "system" });
     }
   };
 

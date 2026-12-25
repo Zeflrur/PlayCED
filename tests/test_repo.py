@@ -522,7 +522,7 @@ class TestBrowser(unittest.TestCase):
             pg.evaluate("""async () => {
               const list = await (await fetch('/api/plugins')).json();
               for (const p of list) if (['tolerance_and_clumping','step2b_graph','step3_series'].includes(p.name))
-                new Function('FDIP', p.code)(window.FDIP);
+                loadPlugin(p.name, p.code);
             }""")
         labels = pg.eval_on_selector_all("#pluginToolbar button", "els => els.map(e => e.dataset.fdipLabel || e.textContent.trim())")
         self.assertEqual(len(labels), len(set(labels)), labels)

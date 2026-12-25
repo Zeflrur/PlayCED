@@ -1,10 +1,10 @@
-// @visualTitle: Step3 Series
+// @visualTitle: Compare Formulas
 // Plugin: step3_series.js — Blueprint Storage & Comparative Series Benchmark
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series", version: "1.0.5",
+      name: "step3_series", version: "1.0.6",
       title: "Compare formulas", summary: "Ranks the preset formulas against your winner.",
       features: ["Ranking table", "Keeps the last 25 layouts in this browser"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "saveRun")
@@ -197,7 +197,7 @@
       observer.observe(document.body, { childList: true, subtree: true });
       if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); });
 
-      api.addToolbarButton("Series & Blueprints", openSeriesBenchmarkModal);
+      api.addToolbarButton("Series & Blueprints", openSeriesBenchmarkModal, { group: "results" });
     }
   };
 

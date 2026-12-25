@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.6.0"
+VERSION = "0.7.7.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -154,6 +154,7 @@ function unlockPromotion(name, code) {
 }
 
 function buildMockHostAPI(stageEl, onRuntimeErr) {
+  const claims = [], claim = (kind, id) => { claims.push({ kind, id: String(id) }); };      // what the plugin adds under a name of its own
   stageEl.innerHTML = "";
   const api = {
     TAU, PHI: (1 + Math.sqrt(5)) / 2, PRESETS: {},
@@ -166,13 +167,18 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     containsCircle: (x, y, r) => Math.hypot(x, y) + r <= 150 + 1e-6,
     getAllowedOverlapUnits: () => 0,
     theoreticalRadiusFor: (units) => api.theoreticalMinRadius((units || []).length, ((units || [])[0] || { r: 10 }).r),
-    registerFormula: (k, label) => { const d = document.createElement("div"); d.textContent = "+ Formula: " + label; stageEl.appendChild(d); },
+    registerFormula: (k, label) => { claim("formula", k); const d = document.createElement("div"); d.textContent = "+ Formula: " + label; stageEl.appendChild(d); },
     addToolbarButton: (label, fn) => {
+      claim("button", label);
       const b = document.createElement("button"); b.textContent = "[Toolbar] " + label;
       b.onclick = () => { try { fn(); } catch (e) { onRuntimeErr(e); } };
       stageEl.appendChild(b);
     },
+    registerToolbarGroup: (group) => { claim("toolbar group", group); },
+    getToolbar: () => [],
+    openResults: () => {},
     addCompletionAction: (label, fn) => {
+      claim("result button", label);
       const b = document.createElement("button"); b.textContent = "[Action] " + label; b.className = "primary";
       b.onclick = () => { try { fn(); } catch (e) { onRuntimeErr(e); } };
       stageEl.appendChild(b);
@@ -188,6 +194,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     closePluginModal: () => {},
     onCleanup: () => {},
     registerPart: (part) => {
+      claim("screen part", part.id);
       const record = Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] });
       part.places.forEach(place => {
         const box = document.createElement("div"); box.style.cssText = "margin-top:8px;padding:8px;border:1px dashed #475569;border-radius:6px;"; stageEl.appendChild(box);
@@ -290,12 +297,13 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       };
     })(),
     registerGeometry: (g) => api.kernel.registerGeometry(g),
-    registerStage: (s, fn, opts) => api.kernel.registerStage(s, fn, opts),
+    registerStage: (s, fn, opts) => { claim("stage", s + ":" + ((opts || {}).id)); return api.kernel.registerStage(s, fn, opts); },
     registerSolverMode: (m) => api.kernel.registerSolverMode(m),
     runPipeline: (req) => api.kernel.runPipeline(req),
     registerConstraintTerm: (t) => api.kernel.registerConstraintTerm(t),
     blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v), analyzeFit: () => api.kernel.analyzeEffectiveFit(), verify: () => api.kernel.verifyBlueprint(), export: () => api.kernel.exportBlueprint(), import: () => api.kernel.importBlueprint(), diff: () => api.kernel.diffBlueprints(), effectiveFit: () => api.kernel.analyzeEffectiveFit(), fold: () => api.kernel.foldEventLog() },
-    registerSkeleton: (mod) => { api._captured = mod; }
+    registerSkeleton: (mod) => { api._captured = mod; },
+    _claims: claims
   };
   return api;
 }
@@ -314,6 +322,12 @@ window.SANDBOX = {
   },
   onTestRun: [],
   // What the plugin says about itself, or what is missing. Both ways of testing a plugin ask here.
+  // Names this plugin wants that an installed one has already. The app would refuse to start it, so say it here.
+  hostNames: [],
+  taken: (name, api) => {
+    const hit = (api._claims || []).map(c => ({ c, by: window.SANDBOX.hostNames.find(h => h.kind === c.kind && h.id === c.id && h.plugin !== name) })).find(x => x.by);
+    return hit ? "The " + hit.c.kind + " \"" + hit.c.id + "\" belongs to the installed plugin " + hit.by.plugin + ". Give yours another name, or save it as " + hit.by.plugin + " if it is a new version of that plugin." : "";
+  },
   describe: (mod) => {
     const m = (mod && mod.meta) || {};
     if (!m.title || !m.summary) return { problem: "Say what the plugin does: add title and summary to meta. People see them before they switch it on. For example: title: 'Edge glow', summary: 'Lights up units that touch the edge.', features: ['Adjustable color']" };
@@ -380,6 +394,8 @@ document.getElementById("testBtn").addEventListener("click", () => {
         mod.mount(api);
       }
     }
+    const taken = window.SANDBOX.taken(modName, api);
+    if (taken) return fail(taken);
 
     report.style.color = "#22c55e";
     const says = mod && mod.meta ? window.SANDBOX.describe(mod).text + "\n\n" : "";
@@ -407,6 +423,8 @@ document.getElementById("toggleUpdaterBtn").addEventListener("click", () => {
   const d = document.getElementById("updaterDrawer");
   d.style.display = d.style.display === "none" ? "flex" : "none";
 });
+
+fetch("/api/host_names").then(r => r.json()).then(list => { window.SANDBOX.hostNames = list; }).catch(() => {});
 
 async function loadSandboxPlugins() {
   const res = await fetch("/api/sandbox_plugins");
@@ -536,6 +554,23 @@ def inject_about(page, app_name):
     return page.replace("</body>", block + "</body>", 1)
 
 
+NAME_CALLS = (("button", r"addToolbarButton\(\s*([\"'`])(.+?)\1"), ("result button", r"addCompletionAction\(\s*([\"'`])(.+?)\1"),
+              ("formula", r"registerFormula\(\s*([\"'`])(.+?)\1"), ("toolbar group", r"registerToolbarGroup\(\s*([\"'`])(.+?)\1"),
+              ("screen part", r"registerPart\(\s*\{[^{}]*?\bid:\s*([\"'`])(.+?)\1"))
+
+
+def host_names(folder):
+    """The names the installed plugins use, read from their text. The app itself decides when a plugin starts."""
+    out = []
+    for fname in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if fname.endswith(".js"):
+            with open(os.path.join(folder, fname), "r", encoding="utf-8") as f:
+                code = f.read()
+            out += [{"plugin": fname[:-3], "kind": "stage", "id": ":".join(hit)} for hit in re.findall(r"registerStage\(\s*[\"'](\w+)[\"'].*?\{\s*id:\s*[\"']([^\"']+)", code, re.S)]
+            out += [{"plugin": fname[:-3], "kind": kind, "id": hit[1]} for kind, pattern in NAME_CALLS for hit in re.findall(pattern, code)]
+    return out
+
+
 class LocalServer(socketserver.ThreadingTCPServer):
     """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
     daemon_threads = True
@@ -591,6 +626,9 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
                     # Tombstones stay listed: the Manage Loose Plugins UI filters them itself.
                     items.append({"name": fname[:-3], "code": code})
             return self._send_json(items)
+
+        if path == "/api/host_names":
+            return self._send_json(host_names(HOST_PLUGIN_DIR))
 
         if path.startswith("/api/"):
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)

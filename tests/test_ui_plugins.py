@@ -163,6 +163,31 @@ class PluginControlsTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_the_sandbox_flags_a_name_that_is_taken(self):
+        """Roadmap W.2. The app would refuse to start such a plugin; the sandbox says so first."""
+        server, url = serve(fdip_sandbox.SandboxHandler)
+        code = "FDIP.registerSkeleton({ meta: { name: '%s', version: '1.0.0', title: 'Demo', summary: 'Does a demo.', requires: [] }, validate: () => ({ ok: true, missing: [] }), mount(api) { %s } });"
+        adds = (("button", "api.addToolbarButton('Efficiency Graph', () => {});", "step2b_graph"), ("screen part", "api.registerPart({ id: 'run-summary', apiVersion: 1, name: 'x', places: [], mount() {} });", "run_summary"),
+                ("stage", "api.registerStage('adjust', () => null, { id: 'tc_clump_settle', scope: 'settle' });", "tolerance_and_clumping"))
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto(url)
+                page.wait_for_function("SANDBOX.hostNames.length > 5")
+                for kind, add, owner in adds:
+                    for name, taken in (("demo", True), (owner, False)):       # a new version of the owner itself is fine
+                        page.fill("#codeArea", code % (name, add))
+                        page.click("#testBtn")
+                        page.wait_for_timeout(400)
+                        said = page.inner_text("#reportBox")
+                        self.assertEqual("belongs to the installed plugin " + owner in said, taken, said)
+                        self.assertEqual("PASS" in said, not taken, said)
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_plugin_energy_term_is_not_a_default(self):
         server, url = serve(fdip_host.ModularHandler)
         try:
