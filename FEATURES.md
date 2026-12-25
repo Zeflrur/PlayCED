@@ -10,15 +10,20 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Two attempts side by side, leader outlined](docs/images/host-sweep.png)
 
-**Something missing?** The app asks instead of guessing. Leave out the unit size, the count or the container size, and it can work
-that one out from the other two, or use the default. The size search can be stopped; it finds a size that fits with your formula,
-not a proven largest one. A message also appears when the formula gives no usable position.
+### Something missing?
+**Use it to** start with only two of the three numbers. The app asks instead of guessing.
+**Steps:** leave out the unit size, the count or the container size and press Start Sweep. It can work that one out from the other two,
+or use the default. The size search can be stopped; it finds a size that fits with your formula, not a proven largest one. A message
+also appears when the formula gives no usable position.
+
+![The app asking for a missing unit size](docs/images/ask-missing.png)
 
 ## Choose what to solve for
 **Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).
 **Steps:** choose Solve Mode, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
 
 ![Fit result for five circles](docs/images/fit-five.png)
+![Fill result: as many units as fit](docs/images/fill-mode.png)
 
 ## Shape the container
 **Use it to** match a real outline: circle, square, hexagon or your own polygon.
@@ -29,6 +34,8 @@ not a proven largest one. A message also appears when the formula gives no usabl
 ## Control growth and spacing
 **Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping, then gap filling.
 **Steps:** open "Overlap & Formula" in the sidebar, change values, run.
+
+![A sweep with a required gap between units](docs/images/spacing-gap.png)
 
 ## Read the results
 **Use it to** see the winner, efficiency by attempt and how the layout was built.
@@ -47,6 +54,7 @@ Opening shows the run and checks it by replaying its saved steps: checksums, pos
 formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
 
 ![Save dialog](docs/images/save-export.png)
+![A run opened from a file, replayed and checked](docs/images/open-run.png)
 
 "Keep layout" in the results window keeps the last 25 layouts in this browser. Those are pictures, not runs that can be checked.
 
@@ -93,3 +101,5 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
 checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. See the [contracts](docs/KERNEL_CONTRACTS.md).
+Small tools that are not part of the app, such as the shielding calculators, are in [experiments](experiments/README.md).
+**No picture:** code only.

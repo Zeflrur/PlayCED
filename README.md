@@ -8,10 +8,38 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.6.5.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.6.5.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
+
+## Status at a glance
+
+<!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
+**Recently added**
+
+- 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
+- 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
+- 0.6.3.0: saved runs keep the settings that shaped them; technical notes stay in the ledger unless expert mode is on.
+
+**What's next**
+
+- Fill the gaps again after clumping (A.7), and one rule for the winner in Fill mode (A.8).
+- A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
+- Screen parts that can be swapped (queue row 6).
+
+**Not yet approved** (waiting for the maintainer)
+
+- How the block builder's rule checker reports what it found: outcome, method and an example, instead of true or false.
+- Refusing unit-of-measure labels in blocks until they are enforced.
+- A promise that a block operation's name never changes meaning.
+- Whether exploring other mathematical systems is a product direction or a side project.
+
+**Bugs you may notice**
+
+- Fill mode can name one winner on screen and another in the saved file ([KI-23](KNOWN_ISSUES.md)).
+- Clumping leaves gaps that nothing refills ([KI-24](KNOWN_ISSUES.md)).
+<!-- status:end -->
 
 ## Quick start
 
@@ -43,7 +71,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 The full list is in [FEATURES.md](FEATURES.md).
 
-**Recently:** the engine moved into its own file, Manual and Fill sweeps now write a Blueprint, a run can be saved and opened again, and the launcher sweep uses the same engine. A stopped sweep can no longer be saved. A backup of the older engine is at `?engine=v1`.
+A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
 
@@ -70,7 +98,7 @@ The full list is in [FEATURES.md](FEATURES.md).
 In order (details in the [roadmap](ROADMAP.md)):
 
 1. **Separate core and face:** the math runs on its own, and the screen is built from small parts you can swap.
-2. **Better results:** solve-mode summaries, a larger results window, reloadable run files, and SVG/DXF cut files in real units.
+2. **Better results:** solve-mode summaries, a larger results window, comparing runs, and SVG/DXF cut files in real units.
 3. **Shapes and showcases:** custom borders and unit shapes, then laser nesting, turbine arrays, 3D slices and more.
 4. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 

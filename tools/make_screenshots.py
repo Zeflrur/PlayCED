@@ -9,7 +9,8 @@ This is a DEVELOPER tool, not part of FDIP itself (FDIP stays zero-dependency). 
     pip install playwright pillow
     python3 -m playwright install chromium
 
-Usage:   python3 tools/make_screenshots.py            (writes docs/images/*.png and replay.gif)
+Usage:   python3 tools/make_screenshots.py                          (writes docs/images/*.png and replay.gif)
+         python3 tools/make_screenshots.py ask-missing.png ...      (writes only the pictures named)
 
 The sweeps are deterministic, so running it twice produces the same pictures. Re-run it
 (and commit the images) whenever the interface changes noticeably.
@@ -24,6 +25,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "images")
 VIEWPORT = {"width": 1280, "height": 800}
+ONLY = set(sys.argv[1:])
 
 
 def need(module, hint):
@@ -55,6 +57,8 @@ def stop(proc):
 
 def save_png(Image, png_bytes, name):
     """Quantise to a small palette: the dark UI compresses very well and the repo stays light."""
+    if ONLY and name not in ONLY:
+        return
     im = Image.open(io.BytesIO(png_bytes)).convert("RGB")
     im = im.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     path = os.path.join(OUT, name)
@@ -62,11 +66,25 @@ def save_png(Image, png_bytes, name):
     print(f"  {name}: {os.path.getsize(path) // 1024} KB")
 
 
-def run_sweep(pg, shape="circle", units=40, viewports=2):
+def save_run(pg):
+    pg.click("#saveRunBtn")
+    with pg.expect_download() as got:
+        pg.click("#saveRunGo")
+    with open(got.value.path(), "rb") as f:
+        return {"name": got.value.suggested_filename, "mimeType": "application/octet-stream", "buffer": f.read()}
+
+
+def open_run(pg, saved):
+    pg.set_input_files("#openRunFile", saved)
+    pg.wait_for_function("() => !fileCheck && runRecord && runRecord.opened")
+    pg.wait_for_timeout(300)
+
+
+def run_sweep(pg, shape="circle", units=40, viewports=2, size="16"):
     pg.select_option("#shapeSelect", shape)
     pg.fill("#viewportCountNum", str(viewports))
     pg.fill("#targetNNum", str(units))
-    pg.fill("#innerRNum", "16")
+    pg.fill("#innerRNum", size)
     pg.click("#toggleRunBtn")
     for _ in range(120):
         pg.wait_for_timeout(500)
@@ -115,6 +133,58 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     pg.click("#saveRunBtn")
     shot(pg, "save-export.png")
+
+    pg = fresh()
+    pg.fill("#innerRNum", "")
+    pg.click("#toggleRunBtn")
+    shot(pg, "ask-missing.png")
+
+    pg = fresh()
+    pg.select_option("#solveModeSelect", "fill")
+    run_sweep(pg, "hexagon", 40, 1)
+    shot(pg, "fill-mode.png")
+
+    pg = fresh()
+    pg.evaluate("""() => { for (const [id, v] of [["strictOverlap", false], ["overlapNum", -0.4]]) { const e = document.getElementById(id);
+      if (e.type === "checkbox") e.checked = v; else { e.disabled = false; e.value = v; }
+      e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } }""")
+    run_sweep(pg, "circle", 40, 1)
+    shot(pg, "spacing-gap.png")
+
+    # A run saved to a file, opened again, and the rerun question it asks first.
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 1)
+    saved = save_run(pg)
+    pg.click("#clearResultsBtn")
+    open_run(pg, saved)
+    pg.click("#rerunCheckBtn")
+    shot(pg, "open-run.png")
+
+    # KI-24: the cracks, close up.
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 1)
+    box = pg.locator(".attempt-canvas").first.bounding_box()
+    side = min(box["width"], box["height"]) * 0.62
+    clip = {"x": box["x"] + (box["width"] - side) / 2 - side * 0.2, "y": box["y"] + box["height"] - side * 1.02, "width": side * 1.4, "height": side}
+    save_png(Image, pg.screenshot(clip=clip), "clump-gaps.png")
+    pg.close()
+
+    # KI-23: one Fill sweep, on screen and then opened from its own file.
+    pg = fresh()
+    pg.select_option("#solveModeSelect", "fill")
+    pg.fill("#maxAttemptsNum", "4")
+    run_sweep(pg, "circle", 40, 1, "20")
+    halves = [pg.screenshot(clip={"x": 365, "y": 0, "width": 915, "height": 190})]
+    saved = save_run(pg)
+    open_run(pg, saved)
+    halves.append(pg.screenshot(clip={"x": 365, "y": 0, "width": 915, "height": 190}))
+    pg.close()
+    both = Image.new("RGB", (915, 400), "#ffffff")
+    for i, half in enumerate(halves):
+        both.paste(Image.open(io.BytesIO(half)).convert("RGB"), (0, i * 210))
+    data = io.BytesIO()
+    both.save(data, "PNG")
+    save_png(Image, data.getvalue(), "fill-two-winners.png")
 
     pg = fresh()
     run_sweep(pg, "circle", 40, 2)

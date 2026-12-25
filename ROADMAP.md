@@ -1,15 +1,43 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-17. License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-24. License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
 **The shape we are building toward:** a *core* that does the math with no screen attached (a request goes in, a result record comes out), and a *face* made of small swappable parts (controls, readouts, views) on top of it. The current face is one for packing, visual simulation and the classroom; a calculator face or an N-dimensional face should be able to use the same core. See [Tier F](#tier-f---core-and-face).
 
+## Status at a glance
+
+<!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
+**Recently added**
+
+- 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
+- 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
+- 0.6.3.0: saved runs keep the settings that shaped them; technical notes stay in the ledger unless expert mode is on.
+
+**What's next**
+
+- Fill the gaps again after clumping (A.7), and one rule for the winner in Fill mode (A.8).
+- A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
+- Screen parts that can be swapped (queue row 6).
+
+**Not yet approved** (waiting for the maintainer)
+
+- How the block builder's rule checker reports what it found: outcome, method and an example, instead of true or false.
+- Refusing unit-of-measure labels in blocks until they are enforced.
+- A promise that a block operation's name never changes meaning.
+- Whether exploring other mathematical systems is a product direction or a side project.
+
+**Bugs you may notice**
+
+- Fill mode can name one winner on screen and another in the saved file ([KI-23](KNOWN_ISSUES.md)).
+- Clumping leaves gaps that nothing refills ([KI-24](KNOWN_ISSUES.md)).
+<!-- status:end -->
+
 ## How to read this roadmap
 
 1. **The work queue** says what happens next, in order, and its status. Status of open work is recorded only there. Finished items leave the catalogue and are listed in [FEATURES.md](FEATURES.md); open bugs are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
-2. **The item catalogue** below it describes every item by ID (tiers F, U, A, 1 to 6 and K).
+2. **The item catalogue** below it describes every item by ID (tiers F, U, A, W, K, 1 to 6, L and G). Every item table has the same columns: ID, item, size, notes.
 3. **The release gate** says what must be true for v1.0.0.
 
 Session-level detail and "done when" checks are in [docs/SESSIONS.md](docs/SESSIONS.md). Release history is in [CHANGELOG.md](CHANGELOG.md). Earlier logs and finished phase tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md).
@@ -33,7 +61,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
+| 5 | Engine and test loose ends | A.7, A.8, A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
@@ -48,9 +76,9 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 17 | Server and quantum bridge | K6 | next | Planned |
 | 18 | Block builder, math atlas, classroom | K7 | next | Planned |
 | 19 | Scheduler, thin client, community exchange | K8, K9 | next | Planned |
-| 20 | Release gate | see [Release gate](#release-gate-v100) | 1.0.0 | Planned |
+| 20 | Cleaning sweep, then the release gate | W.7; see [Release gate](#release-gate-v100) | 1.0.0 | Planned |
 
-Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kernel, K1), 0.4.5 (Blueprint, K2), 0.5.0 (N-D containers, Fill and Fit, K3 core).
+Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kernel, K1), 0.4.5 (Blueprint, K2), 0.5.0 (N-D containers, Fill and Fit, K3 core), 0.6.0 (rows 0 to 4), then small releases listed in the [changelog](CHANGELOG.md).
 
 ---
 
@@ -59,6 +87,7 @@ Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kern
 **Goal:** "a computer without makeup", plus a face that can be stripped, swapped and replaced part by part.
 
 **Rules**
+
 1. The core never touches the page. It takes a plain-data request and returns a plain-data result record.
 2. A part sees only the request and the record. Parts never read each other's elements.
 3. A face is a list of parts and where each goes. A "suite" is a face, not one large hook.
@@ -85,13 +114,16 @@ Face = which parts go where
 | U.3 | Units, size and material achieved for each solve mode | M | |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
-| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13 Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1. |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
 | U.14 | **Run history you can return to:** every run is kept, including stopped, paused and failed ones; click one to restore its settings or run it again | M | The Attempt Ledger grows into this, so there is one history. Survives a reload, "Clear" can be undone. Includes pause and resume, and the session autosave from 3.11. A stopped entry is a recipe, never a saveable layout. Design: IDEAS section 10 |
 | U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. **Scale from the drawing:** the grid has a unit (px, mm, cm, in or custom), so the first dot after the origin gives a real distance. Units made here carry that size, and it replaces the fixed default of 16 when a sweep has no size. Design: IDEAS sections 9 and 11 |
+| U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
+| U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |
+| U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
 | U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Replaces clicking on a viewport card (KI-9). Same design model as the Studio, so nothing is built twice |
 | U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
 | U.21 | ✦ **Live yield strip:** count, yield, waste, Fit, ceiling and headroom, cut length, narrowest web; a one-number mode | M | Every figure is labelled ceiling, preview or receipt (IDEAS 12.1). Needs the layout checker (W.4) and units (U.6); also shown in the small canvas (U.19) once both exist |
@@ -100,16 +132,15 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
-| U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
-| U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option. |
-| U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
 
 ## Tier A - Audit follow-ups
 
-| # | Item | Size |
-|---|---|---|
-| A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Blueprint diff | L |
-| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M |
+| # | Item | Size | Notes |
+|---|---|---|---|
+| A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Blueprint diff | L | |
+| A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | |
+| A.7 | **Fill, clump, fill again.** By default the gap fill runs once more after all forces. A switch, "Fill after every step", is for people chaining several acts | S-M | Decided 2026-12-24. Measured on 24 setups with no overlap or gap: average efficiency 71.8% to 76.5% for about 8% more time; swapping the order alone gained 0.07 points and a third round 0.3. Closes KI-24. Clumping in other directions belongs to 3.2 |
+| A.8 | **One winner rule in Fill mode:** the most full-size units, then efficiency, on screen and in the saved run | S | Decided 2026-12-24. Closes KI-23 |
 
 ## Tier W - Wishes: one source for each thing
 
@@ -122,23 +153,14 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does |
-
-## Tier 1 - Rendering foundation
-
-Everything later (Solve Mode, non-circle units, README screenshots) is drawn by this code, so it comes first.
-
-| # | Item | Size | Notes |
-|---|---|---|---|
-| 1.3 | **OPEN** - **Replay from the final solved coordinates.** Read post-snap, post-clumping `(x, y, r)`; show measured distance/angle next to the formula; Gen 1+ speed slider and "Jump to Gen 1+" | M | Today the readout labels measured values with the formula text |
-| 1.4 | **OPEN** - **UI cleanup.** Merge `ui_drawer_toggle` into `core_ui_layout`; explicit button groups (`addToolbarButton(label, fn, {group})`) instead of label matching; dock Spacing & Compaction in the sidebar; remove "Step 2A/2B/2C/3" wording from user text | M | |
-
-Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
+| W.7 | **Cleaning sweep before 1.0:** go through the whole repository for leftovers | M | One pass, listed first and approved by the maintainer before anything is removed. Covers: text pasted from chats, unused files and functions, repeated documentation (IDEAS 16 is also copied in Tier G), old names such as "Step 2A", stale pictures, and files no test or page uses. Ideas are never dropped by it: approved text, including IDEAS 16.3, moves whole or stays. The writing rules and checks that prevent new leftovers are already in place ([rules](CONTRIBUTING.md#writing-rules-for-the-docs)) |
 
 ## Tier K - Microkernel & security architecture
 
 **Goal:** a frozen, assumption-free core that accepts any geometry, solver strategy or physical constraint without core rewrites, runs untrusted community code inside strict capability boundaries, and emits one complete mathematical solution record. Tiers 2-4 below are then built as plugins on these contracts: Solve Mode (2.1) = a solver mode (K1.3), Interior Shapes (3.1) = a geometry provider (K1.2), Forces and clumping (3.2) = Adjust-stage plugins (K1.1). The hub (Tier 4) opens only after Phase K4.
 
 **Frozen contract principles** *(note)*
+
 1. The kernel knows only dimension `d`, opaque units and providers; all metric questions go to the active geometry.
 2. Public data is plain JSON (no functions, `NaN`, `Infinity`, `-0`). The only typed-array exception is `PackBuffer` (K1.7), a derived snapshot that is never a source of truth.
 3. Sign convention: positive means free slack. A pair is valid iff `clearance >= tolerance`.
@@ -153,6 +175,7 @@ Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 
 **Pure representation principle** *(note, 2026-12-21; extends principle 4 from kernel stages to every act)*
 Every act PlayCED performs is defined by a pure representation: a plain-data description of what is done, with its units, guarantees and approximations, kept apart from the code that computes it. An act is written as a short program of pure steps (explicit inputs and outputs, no hidden state, no clock, no unseeded randomness). Its cost can then be counted per step as a function of the data, and a wrong or skewed result shows at the first step that differs, as the event-log fold does.
+
 1. **Scope.** The principle binds how PlayCED itself is developed. It cannot be imposed on community plugins, which are handled by verification (sandbox validation, host recompute, canary cases, the provenance card of IDEAS 14.1) and never by trust in their purity.
 2. **Act card.** Each act has one: name and purpose; inputs and outputs with units of measure; the rule in plain text; its steps; guarantees (a bound, a conserved quantity, a determinism class of exact, seeded or analogue); assumptions and validity range; tiers ("degrees") from cheapest to fullest, with cost in operations and never in seconds; canary cases; failure codes; checked references (nothing from memory, as in 3.13). One screen at most, and only the fields that apply.
 3. **Tiers.** The default is the cheapest tier that answers the question asked. The tier is declared and recorded, never chosen from machine speed. A cheaper tier is a labelled approximation with an error bound where one exists, and a device that cannot finish a tier says so with an operation estimate.
@@ -160,6 +183,7 @@ Every act PlayCED performs is defined by a pure representation: a plain-data des
 5. **Limits.** Pure means no hidden state. It does not mean bit-identical across engine builds (principle 7) and it does not mean true: canary cases and references keep a model honest.
 
 ### Phases K1 and K2 (done: v0.4.0 and v0.4.5)
+
 The N-dimensional microkernel, then the Blueprint, effective-fit analyzer, event log and QUBO terms. Full tables are in [docs/history/roadmap-history.md](docs/history/roadmap-history.md); the contracts are in `docs/KERNEL_CONTRACTS.md`.
 
 ### Phase K3 - Alien-plugin stress tests and contract probes (v0.5.0)
@@ -175,6 +199,7 @@ The N-dimensional microkernel, then the Blueprint, effective-fit analyzer, event
 As of 2026-12-14: K3.5 is done; K3.1 is done except a custom stop rule; K3.2 and K3.4 are open (A.3); K3.3 is now F.4.
 
 ### Phase K4 - Zero-trust runtime and anti-evasion verification (v0.6.0)
+
 Make bypassing static checks structurally useless at runtime. The same runner artifact and policy are used in production, CI and the sandbox, so there is no "test mode" for a plugin to detect.
 
 | # | Item | Size | Deliverable and guarantee |
@@ -187,6 +212,7 @@ Make bypassing static checks structurally useless at runtime. The same runner ar
 | K4.5 | **Build provenance and trust labels** | M | Brand and build identity derived by the host from signed hashes: `brand.json`, optional `branding.json`, a signed `MANIFEST.json`, a host-computed `BuildIdentity`, badge states `verified-playced` / `custom-build` / `developer-build` / `unverified-build`, tier-versus-label separation, `stamp.build`, host-drawn badges and a `RESERVED_TERM` review flag. Stage 1 (v0.4.5, unsigned) and stage 2 (v0.6.0, signing and tier gating) |
 
 **K4.1 contract details**
+
 - **Tiers** (assigned by the host from the bundled `MANIFEST` or hub catalog hash, never from the plugin's own claim): `official` (in-page, and only when its hash is listed in a manifest signed by an official key, see K4.5), `verified` (hub, hash-pinned, isolated), `unverified` (manual install, isolated, labelled), and `executor` (a separate user-installed class for WebGPU, WASM, server and annealer back ends; in-page or in the launcher, explicit warning, never one-click from the hub until it has its own review policy).
 - **Envelope:** `{v, kind: hello/init/call/result/error/event/cancel/bye, channel, id, seq, method, params, result, error}`. Every inbound message is re-validated as plain JSON (depth, size, key denylist, no prototypes) after the browser's structured clone.
 - **Handshake:** the host sends `init` (api version, instance id, code hash, granted capabilities, limits); the plugin answers `hello` with its manifest and all registrations. Registrations are accepted only inside `hello`; late registration is denied. The runner reports the hash of the bytes it executes; a mismatch kills it.
@@ -197,6 +223,7 @@ Make bypassing static checks structurally useless at runtime. The same runner ar
 - **Residual risks (honest limits):** DNS prefetch and similar browser leaks are only partly covered by CSP; side channels such as spin-loop timing are out of scope; dormant input-keyed triggers can evade fuzzing; and no review proves harmlessness. The design layers defences rather than trusting any single check. The only data an isolated plugin can ever exfiltrate is what the host chooses to send it.
 
 **K4.5 contract details**
+
 - **Marks.** *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. The code itself stays AGPL-3.0-or-later. Descriptive attribution is explicitly permitted: compliant forks may say `[Fork Name] — based on FDIP Engine`, and plugins may say `for PlayCED` or `FDIP-compatible`. The legal wording belongs in `TRADEMARK.md` (L.3; the maintainer and ideally a lawyer, since this roadmap is not legal advice). **Name forms:** the short form (logo, badge, window-title icon) is `PlayCED`. Wherever PlayCED is not just the logo or the short form, the full slogan `PlayCED - An FDIP Engine` is used. Product strings must come from one constant (`PRODUCT_NAME` plus `PRODUCT_DESCRIPTOR`).
 - **Honest limits.** Software cannot stop a fork from lying; the AGPL allows modification. The design makes the honest path automatic, lets users verify a build outside the app, and ties privileges to signed hashes. Remedies for misuse of the marks are legal, not technical.
 - **Files.**
@@ -221,6 +248,7 @@ Make bypassing static checks structurally useless at runtime. The same runner ar
 *Precedence (note):* verified first; then an official-key manifest with differences gives `custom-build`; then a valid `branding.json` gives `custom-build`; then no manifest gives `developer-build`; otherwise `unverified-build`. The reserved marks appear as a build's own name only in the verified state.
 
 ### Phase K5 - Showcase examples (`plugins/examples/`, v0.5.5)
+
 *Needs the custom shapes in U.7 and an N-D placement stage (not yet built) for K5.3 to K5.5. K5.6 to K5.8 are post-1.0 examples.*
 
 Prepackaged presets that prove the contracts with real-world-shaped problems. Each example is a folder `plugins/examples/<name>/` with its plugin file(s), a `preset.json` recipe, a short `README.md` guide, and a test, and it uses the **public API only**. They can ship once K3.3 freezes the kernel; once K4 exists they also run through the K4 verification as dogfood. Engineering numbers (spacings, densities, tolerances) are **preset parameters that cite a source**, never claims from memory (see 3.13). These are layout demonstrations, not engineering sign-off tools.
@@ -239,6 +267,7 @@ Prepackaged presets that prove the contracts with real-world-shaped problems. Ea
 *Shared acceptance:* each example loads in the Lite Sandbox mock, produces a Blueprint whose recipe hash is stable, passes `verify` in both modes, and ships a headless run recipe for the launcher.
 
 ### Phase K6 - Polyglot server and quantum bridge (v0.7.0)
+
 Lets high-performance servers and quantum hardware run plugins in their native languages (Python, Rust, C++, CUDA, Qiskit or OpenQASM wrappers) over the `fdip-bridge@1` protocol (spec: K1.9), consuming `PackBuffer`, `BatchJob` JSON or `QUBOProblem` and returning results that the host validates in f64. In-browser accelerators (inline, Worker, WebGPU) stay in the K4.1 `executor` class and do not use the bridge. Roles S and Q ship first because they are far cheaper to build than a full native executor.
 
 | # | Item | Size | Deliverable and guarantee |
@@ -250,6 +279,7 @@ Lets high-performance servers and quantum hardware run plugins in their native l
 | K6.5 | **Role E native executor** *(stretch)* | L | A native port of the default geometry and stack: `supports.stack` declares which JS `codeHash`es it ports, and an unsupported entry returns `UNSUPPORTED_STACK` so the host can fall back to `InlineExecutor`. Must pass the conformance vectors first |
 
 **K6 contract details**
+
 - **Roles.** S receives a `PackBuffer` plus terms and returns a delta or `Patch`. E receives a `BatchJob` and streams `AttemptResult`s. Q receives a `QUBOProblem` plus `{shots, timeLimitMs, seed?}` and returns `QuboSamples` (bitstrings, energies, occurrences, solver kind and backend).
 - **Host validation.** S: `unpack` to an atomic Patch, fixed rows untouched, a displacement cap, Validate in f64. E: revalidate units, recompute metrics and `unitsHash`. Q: recompute each sample's energy from `Q` in f64 (annealer coefficient precision then affects quality, never correctness), `decodeQUBO` with optional repair, Validate.
 - **Provenance.** `AttemptResult.executor` gains `transport`, `language`, `hardware?` and `deterministic`; the recipe records `config.executor`. A non-deterministic source makes `verify(recompute)` return `NONREPRODUCIBLE_SOURCE`; fold-verify and revalidation still apply.
@@ -258,6 +288,7 @@ Lets high-performance servers and quantum hardware run plugins in their native l
 - *Acceptance:* reference endpoints pass conformance; the host rejects an endpoint that returns inflated metrics, overlapping units, `NaN`, an oversized frame or a wrong protocol version; QUBO energies are always host-recomputed; a non-deterministic run blocks recompute-verify.
 
 ### Phase K7 - Visual block builder, math atlas, axiom sweep and classroom (v0.8.0)
+
 A visual builder for geometry, solver and projector rules that compiles an auditable JSON IR (`fdip.blocks`) into ordinary isolated plugins. Blocks are a small pure language with no I/O ops, so strangers can share IR instead of JavaScript. It depends on K1, K2 and K4 because it compiles to them. Contracts: `docs/KERNEL_CONTRACTS.md` sections 14 and 15. **Spike K7-S0** measures a 400 to 500 node SVG graph on the Steam Deck browser before the editor is built.
 
 | # | Item | Size | Deliverable and guarantee |
@@ -273,6 +304,7 @@ A visual builder for geometry, solver and projector rules that compiles an audit
 | K7.9 | **Lesson builder and player (`fdip.lesson@1`)** | L | Offline authoring and course-player plugin, **separate from the community forum**. Teachers record milestones (Blueprint, blocks, locked or guided projector controls, markdown) into portable `.playced-lesson.json` bundles. Auto-grading uses `Blueprint.verify` and host-recomputed metrics. Absorbs the authoring side of 3.14 |
 
 **K7 contract details**
+
 - **Safety principle.** The op set has no I/O, so IR from anyone is data. It is validated, compiled locally and run in the isolated runner. Recompute-verify of an IR-only recipe may run without the `js-legacy` confirmation.
 - **Static guards.** Cycles, size bombs, unknown ops, non-finite literals and unbounded loops are rejected before any execution. No reassociation or algebraic rewriting. Constant folding is limited to Exact ops. `sqrt`, `div` and `log` need domain guards. Output ports are finiteness-checked at run time.
 - **Atlas rules.** Presets are data only. Real-world analogies are labelled as analogies, with a caveat, and any numeric claim needs a cited source (the 3.13 rule).
@@ -282,6 +314,7 @@ A visual builder for geometry, solver and projector rules that compiles an audit
 - *Acceptance:* the K5 wake geometry rebuilt from blocks gives the same `resultHash` as the hand-written plugin; a hostile-IR corpus is rejected statically; the same IR gives the same bytes and `codeHash` across runs (and across engines for exact and portable IR); AD passes the gradient check on every atlas entry; all atlas golden checks pass; a tampered Blueprint fails lesson fold-verify and forged metrics are ignored; the editor handles 400 nodes within a frame-time budget measured on the Steam Deck (the number is recorded, not assumed).
 
 ### Phase K8 - Distributed scheduler and thin-client display (v0.9.0)
+
 Contracts: `docs/KERNEL_CONTRACTS.md` section 16. Depends on K1.6, K2.4 and K6.
 
 | # | Item | Size | Deliverable and guarantee |
@@ -290,6 +323,7 @@ Contracts: `docs/KERNEL_CONTRACTS.md` section 16. Depends on K1.6, K2.4 and K6.
 | K8.2 | **Headless compute and thin-client display** | L | `--headless-stream`: heavy computation and the projector run on a remote host; the viewer receives authenticated, bandwidth-adaptive `fdip-stream@1` frames (key and delta `Scene` data, frames at most 256 KB) over NDJSON-over-HTTP. Viewer-only by default. The same frames can be produced from an `EventLog`, so `seek` works on recorded runs |
 
 **K8 contract details**
+
 - **Routing independence.** Attempt rng derives from `(baseSeed, index)` and handlers are stateless, so a resumed or re-routed attempt ends with the same `unitsHash` as an uninterrupted one. This is a conformance vector. Plugins that keep state declare `meta.stateful` and make their jobs non-preemptible.
 - **Capabilities are hints.** A node's self-reported profile is never trusted; the coordinator calibrates it, and a node that fails host revalidation is dropped for the session.
 - **Bandwidth is the real limit.** 256 KB at 60 fps is about 15 MB/s (roughly 123 Mbit/s), so the frame cap is a ceiling. The server adapts fps, delta frames, quantized coordinates and level of detail to the viewer's bitrate, and any reduced-detail frame is marked.
@@ -298,6 +332,7 @@ Contracts: `docs/KERNEL_CONTRACTS.md` section 16. Depends on K1.6, K2.4 and K6.
 - *Acceptance:* interrupted-then-resumed equals uninterrupted; a stale-epoch result is discarded; a lying node is rejected by revalidation; the viewer survives malformed, oversized and out-of-order frames; the stream cannot change a Blueprint.
 
 ### Phase K9 - Community exchange (v0.9.0)
+
 Contracts: `docs/KERNEL_CONTRACTS.md` section 17. **Separate from the classroom (K7.9).**
 
 | # | Item | Size | Deliverable and guarantee |
@@ -305,6 +340,7 @@ Contracts: `docs/KERNEL_CONTRACTS.md` section 17. **Separate from the classroom 
 | K9.1 | **Community exchange (`fdip.post@1`, `fdip.index`)** | M | Git-backed or static signed JSON indexes plus links to GitHub Discussions (4.6) for sharing Blueprints, `fdip.blocks` IR, lessons and atlas entries. Read-mostly: no accounts and no uploads in the app. One-click import is `mode: 'view'`, hash-checked against the index, and runs no JavaScript. IR runs only after an explicit "Run" using the local compiler. Labelled `Community` and "signed by key", never "Verified". Subscribing to an index is a user action with a fingerprint confirmation |
 
 ### Phase K10 - Builder for the world (v1.1.0 and later, candidates)
+
 Six additions that extend existing rows. Only the accessibility baseline is proposed for the v1.0.0 gate.
 
 | # | Item | Size | Deliverable and guarantee |
@@ -315,6 +351,17 @@ Six additions that extend existing rows. Only the accessibility baseline is prop
 | K10.4 | **Units-of-measure analysis** | M | Stage 2 of the reserved `num` dimension annotation in K7.1: static dimensional checking catches mixing metres and seconds, which matters for space-time axes (`Axis.unit` already exists) and for teaching |
 | K10.5 | ✦ **Local physics domain packs** | L | Six packs from IDEAS 14: acoustic and RF arrays, thermal hotspots, granular settling, solar and optical shading, magnetic and electrostatic fields, structural lightening holes. Staged: a built-in analytic tier first (no bridge, pure maths, with canary cases), then bridge solvers over `fdip-bridge@1` on 127.0.0.1 with fallback to the built-in tier. Each pack ships a provenance card, canaries, presets and a failure playground. Extends the Tier 6 domain packs |
 | K10.6 | ✦ **Shielding and line of sight** (promoted by the maintainer 2026-12-24) | L | A seventh domain beside K10.5, from [IDEAS](IDEAS.md) 19: exact open angles, the worst straight-line gap and baffle picking, as a built-in tool with a provenance card and canary cases. First versions of the exact calculators are in `experiments/shielding/`. A wave simulation matched the exact answer for solid discs within 10% in a trial on 2026-12-24 (not independently reviewed); the wave picture ships with those checks as permanent tests. Fixed label: *toy geometric model, not a shielding prediction* |
+
+## Tier 1 - Rendering foundation
+
+Everything later (Solve Mode, non-circle units, README screenshots) is drawn by this code, so it comes first.
+
+| # | Item | Size | Notes |
+|---|---|---|---|
+| 1.3 | **Replay from the final solved coordinates.** Read post-snap, post-clumping `(x, y, r)`; show measured distance/angle next to the formula; Gen 1+ speed slider and "Jump to Gen 1+" | M | Today the readout labels measured values with the formula text |
+| 1.4 | **UI cleanup.** Merge `ui_drawer_toggle` into `core_ui_layout`; explicit button groups (`addToolbarButton(label, fn, {group})`) instead of label matching; dock Spacing & Compaction in the sidebar; remove "Step 2A/2B/2C/3" wording from user text | M | |
+
+Scheduled: the rest of 1.3 is in U.4; 1.4 is in F.4.
 
 ## Tier 2 - Solve Mode, calibration, structure
 
@@ -339,17 +386,18 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 
 ### Other Tier 2 items
 
-| # | Item | Size |
-|---|---|---|
-| 2.2 | `r_theo_calibrator.js`: N- and radius-scaled boundary offset + tuner slider (see note below) | M |
-| 2.3 | `attempt_inspector.js`: clickable viewport cards and log rows, Quick-Inspect popup, expandable diagnostics | M-L |
-| 2.4 | `core_modules/` (built into the host) vs `plugins/` (community only) split | M |
-| 2.5 | `plugin_dropzone.js`: drag-and-drop `.js` importer that runs the validate/dry-run contract first; retire the copy/paste "Software Updater". Manual installs stay available but are always labelled **unverified** | S-M |
-| 2.6 | Launcher: headless sweep polish (progress, CSV/JSON export) sharing one solver with the tests | M |
-| 2.7 | Sandbox: explicit `@requires` / `@order` headers instead of alphabetical load order ✦ | S |
+| # | Item | Size | Notes |
+|---|---|---|---|
+| 2.2 | `r_theo_calibrator.js`: N- and radius-scaled boundary offset + tuner slider (see note below) | M | |
+| 2.3 | `attempt_inspector.js`: clickable viewport cards and log rows, Quick-Inspect popup, expandable diagnostics | M-L | |
+| 2.4 | `core_modules/` (built into the host) vs `plugins/` (community only) split | M | |
+| 2.5 | `plugin_dropzone.js`: drag-and-drop `.js` importer that runs the validate/dry-run contract first; retire the copy/paste "Software Updater". Manual installs stay available but are always labelled **unverified** | S-M | |
+| 2.6 | Launcher: headless sweep polish (progress, CSV/JSON export) sharing one solver with the tests | M | |
+| 2.7 | Sandbox: explicit `@requires` / `@order` headers instead of alphabetical load order ✦ | S | |
 
 ### R_theo note
-`R_theo = r0 * (sqrt(N / eta_ideal) + 0.5)`. Against best-known circle-in-circle packings as I recall them (**verify at packomania.com**):
+
+`R_theo = r0 * (sqrt(N / eta_ideal) + 0.5)`. Against best-known circle-in-circle packings from memory (**verify at packomania.com**):
 
 | N | Formula (c = 0.5) | Best known R/r | Implied offset |
 |---|---|---|---|
@@ -406,10 +454,12 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 6. **Revocation.** If something harmful is found later, the version goes on a revocation list; the launcher checks it and disables the plugin on the user's next start, with an explanation.
 
 ### What users see before installing
+
 - **Preview of what it adds** (generated automatically in step 3, not written by the author): list of toolbar buttons / popups / hooks / formulas, "before and after" screenshots or a short capture, the permissions it uses in plain language, and a diff against the previous verified version.
 - The author's description, license, tags and compatibility (plugin API version).
 
 ### Badges and tags
+
 | Badge | Meaning |
 |---|---|
 | **Verified by Security Team** | Passed steps 2-4 for this exact hash; shows reviewers and date |
@@ -447,13 +497,13 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 
 ## Tier 5 - Tooling & efficiency
 
-| # | Item | Size |
-|---|---|---|
-| 5.1 | **Speed** ✦: compile each formula once (today it is rebuilt on every evaluation); grid-accelerated overlap checks in the host (clumping already uses one); **Web Worker** sweeps so the page never freezes and "Concurrent" is real parallelism (the worker pool is the first non-trivial `BatchExecutor`, K1.6) | M |
-| 5.2 | **Bundler:** `MANIFEST.json` with SHA-256 of every bundled plugin + auto changelog ✦; custom build wizard with presets *Classroom / Maker / Researcher* ✦; dependency-aware ordering ✦; single double-clickable `.pyz` via `zipapp` ✦; size/health report ✦; release helper (bundle, test, manifest, release notes) ✦; the manifest is signed and builds are reproducible (K4.5) | M |
-| 5.3 | **Sandbox:** real fixtures (stored blueprints, empty, N = 5000, jammed, non-circular) ✦; plugin wizard that scaffolds a skeleton ✦; profiler for mount time and observers ✦ | M |
-| 5.4 | **Launcher:** **Plugin Bisect** ✦ (finds *which* plugin breaks the UI by disabling halves and asking "better?"); profiles ("Classroom", "Dev", "Minimal") ✦; headless CLI + queue (`--headless recipe.json --out results/`) ✦; update checker (notify only) ✦; diagnostics bundle (one zip) ✦; workspace health with one-click fixes ✦; gamepad-friendly launcher and documented "add to Steam" steps ✦ | M |
-| 5.5 | Launcher language picker (after 4.13) ✦ | S |
+| # | Item | Size | Notes |
+|---|---|---|---|
+| 5.1 | **Speed** ✦: compile each formula once (today it is rebuilt on every evaluation); grid-accelerated overlap checks in the host (clumping already uses one); **Web Worker** sweeps so the page never freezes and "Concurrent" is real parallelism (the worker pool is the first non-trivial `BatchExecutor`, K1.6) | M | |
+| 5.2 | **Bundler:** `MANIFEST.json` with SHA-256 of every bundled plugin + auto changelog ✦; custom build wizard with presets *Classroom / Maker / Researcher* ✦; dependency-aware ordering ✦; single double-clickable `.pyz` via `zipapp` ✦; size/health report ✦; release helper (bundle, test, manifest, release notes) ✦; the manifest is signed and builds are reproducible (K4.5) | M | |
+| 5.3 | **Sandbox:** real fixtures (stored blueprints, empty, N = 5000, jammed, non-circular) ✦; plugin wizard that scaffolds a skeleton ✦; profiler for mount time and observers ✦ | M | |
+| 5.4 | **Launcher:** **Plugin Bisect** ✦ (finds *which* plugin breaks the UI by disabling halves and asking "better?"); profiles ("Classroom", "Dev", "Minimal") ✦; headless CLI + queue (`--headless recipe.json --out results/`) ✦; update checker (notify only) ✦; diagnostics bundle (one zip) ✦; workspace health with one-click fixes ✦; gamepad-friendly launcher and documented "add to Steam" steps ✦ | M | |
+| 5.5 | Launcher language picker (after 4.13) ✦ | S | |
 
 ## Tier 6 - Research & long term
 
@@ -466,7 +516,7 @@ All ✦ unless noted.
 - **Packings as sound or art:** a hook for outreach and education. Accessibility and sonification are promoted to K10.2.
 - **Packings with memory and community hooks** ✦ (IDEAS 12.3 to 12.6): failure playgrounds, packing golf, offline marking by replay, content-addressed presets, QR share, a sourced record table, paper-ready figures, reverse design.
 
-## Licensing & policy (AGPL-3.0-or-later)
+## Tier L - Licensing & policy (AGPL-3.0-or-later)
 
 Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or later** so that it cannot be taken closed-source. Releases 0.1.0 - 0.2.1 were published under MIT and stay available under it to those who received them. Open questions to settle (and, where it matters, to confirm with a lawyer; none of this is legal advice):
 
@@ -480,61 +530,66 @@ Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or lat
 
 ## Tier G - Approved backlog (Gemini 2026-12-19; Claude notes and 17.9 and 18, 2026-12-20)
 
-**Status: approved by the maintainer, 2026-12-19.** The text below is verbatim from a Gemini (Google) brainstorming session. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Section 16 is credited to Gemini. Credits for the rest of Tier G: Claude for the notes and G.1 to G.11; Grok (xAI) for IDEAS 17.9; and for IDEAS 18 a merged synthesis from Gemini (Google) and the strong-solver brainstorm, building on rescued Grok twists.
+**Status: approved by the maintainer, 2026-12-19.** The wording of Section 16 below is Gemini's (Google), from a brainstorming session; only the formatting was tidied. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Section 16 is credited to Gemini. Credits for the rest of Tier G: Claude for the notes and G.1 to G.11; Grok (xAI) for IDEAS 17.9; and for IDEAS 18 a merged synthesis from Gemini (Google) and the strong-solver brainstorm, building on rescued Grok twists.
 
 Scheduling: these items are After 1.0 and do not displace any queue row until the maintainer promotes one. [IDEAS.md](IDEAS.md) section 17 maps the overlaps with planned items and adds Claude's notes.
 
-### 16. New & replacement backlog (2026-12-19, non-overlapping)
+### IDEAS 16. New & replacement backlog (2026-12-19, non-overlapping)
 
-✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.  
+✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.
+
 #### 16.1 Rare, cool & game-like replacements
 
-• Stress-Echo & "Screaming Unit" Mode [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.  
-• "Drafting-Table Ghosts" (Multiverse Fork Diff) [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.  
-• "Shadow Puppets" (Blind-Projection Puzzle Mode) [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.  
-• "Sabotage Roulette" (Daily Bug-Hunt Challenge) [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.  
-• "Bounty Board" (Self-Healing Counterexample Hunts) [M]: Post community targets (beat \eta or falsify a formula by >2\% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.  
-• "Ghost vs. Machine" Blind Arena [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.  
-• "Museum of Beautiful Failures" [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.  
-• "Trading Card" Blueprint Export [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, \eta, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.  
-• "Time-Capsule Diorama" HTML Export [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.  
-• "Crash Autopsy" Replay Snapshot [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.  
-• "Butterfly-Effect" Sensitivity Sparkline [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts \eta on the current seed. Trap: compute from cached previews only; never block the UI.  
-• Counterexample Hunter (Adversarial Seeding) [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.  
-• Steam Deck Chord & Quick-Radial Cheat Sheet [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.  
+- **Stress-Echo & "Screaming Unit" Mode** [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.
+- **"Drafting-Table Ghosts" (Multiverse Fork Diff)** [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.
+- **"Shadow Puppets" (Blind-Projection Puzzle Mode)** [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.
+- **"Sabotage Roulette" (Daily Bug-Hunt Challenge)** [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.
+- **"Bounty Board" (Self-Healing Counterexample Hunts)** [M]: Post community targets (beat η or falsify a formula by >2% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.
+- **"Ghost vs. Machine" Blind Arena** [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.
+- **"Museum of Beautiful Failures"** [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.
+- **"Trading Card" Blueprint Export** [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, η, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.
+- **"Time-Capsule Diorama" HTML Export** [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.
+- **"Crash Autopsy" Replay Snapshot** [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.
+- **"Butterfly-Effect" Sensitivity Sparkline** [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts η on the current seed. Trap: compute from cached previews only; never block the UI.
+- **Counterexample Hunter (Adversarial Seeding)** [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.
+- **Steam Deck Chord & Quick-Radial Cheat Sheet** [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.
+
 #### 16.2 Math atlas, calculators & falsifiable probes
 
-• Unit-Distance & n^{1+\epsilon} Pair Explorer [M/L]: Track pair-distance multiplicities, near-unit shells (\vert{}d(u,v)-1\vert{} < \delta), and empirical \hat{\epsilon}(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.  
-• Dimensional Class Field Tower Lab [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.  
-• Multidimensional Euler & Cascade Navier-Stokes Force Stack [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.  
-• Multi-Degree Möbius Tensor Tables [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.  
-• Higher-Degree Lattices & Proof-Workbench Mode [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.  
-• User-Authored Calculator Faces [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.  
+- **Unit-Distance & n^(1+ε) Pair Explorer** [M/L]: Track pair-distance multiplicities, near-unit shells (|d(u,v)-1| < δ), and empirical ε̂(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.
+- **Dimensional Class Field Tower Lab** [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.
+- **Multidimensional Euler & Cascade Navier-Stokes Force Stack** [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.
+- **Multi-Degree Möbius Tensor Tables** [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.
+- **Higher-Degree Lattices & Proof-Workbench Mode** [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.
+- **User-Authored Calculator Faces** [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.
+
 #### 16.3 Project-specific neural networks in the math block coder (fdip.blocks)
 
-• Neural-as-Blocks (Bounded Tensor Macros) [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.  
-• First-Class Parameter Banks & Weight Blueprints [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.  
-• Dual-Role Training: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.  
-• Parameter Surgery & Ablation Inspector [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.  
-• Distillation & Symbolic Snap-Back [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.  
-• Promotion & Starter Brains: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.  
+- **Neural-as-Blocks (Bounded Tensor Macros)** [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.
+- **First-Class Parameter Banks & Weight Blueprints** [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.
+- **Dual-Role Training**: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
+- **Parameter Surgery & Ablation Inspector** [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.
+- **Distillation & Symbolic Snap-Back** [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.
+- **Promotion & Starter Brains**: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.
+
 #### 16.4 Security, edge-case & reliability blind spots
 
-• Canonical JSON / Float-Boundary Drift [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.  
-• Bundle & Manifest Supply-Chain Mismatches [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.  
-• Bridge & Localhost Hardening [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).  
-• Visible Degradation Badges [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.  
+- **Canonical JSON / Float-Boundary Drift** [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.
+- **Bundle & Manifest Supply-Chain Mismatches** [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.
+- **Bridge & Localhost Hardening** [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).
+- **Visible Degradation Badges** [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.
+
 #### 16.5 Smallest non-overlapping spikes
 
-1. Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days): JSON tensor-table evaluator + verify-compatible witness hash check.  
-2. Unit-Distance n^{1+\epsilon} Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days): N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.  
-3. "Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days): Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.  
+1. **Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days):** JSON tensor-table evaluator + verify-compatible witness hash check.
+2. **Unit-Distance n^(1+ε) Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days):** N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.
+3. **"Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days):** Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.
 
-### Claude's notes on Tier G (IDEAS 17), approved 2026-12-20
+### IDEAS 17. Claude's notes on Tier G (approved 2026-12-20)
 
 Two lanes, one judge (IDEAS 17.9 and 18). **Full-strength research lane:** rich models, RL, evolutionary search and bridge workers sit outside the kernel and outside the release gate, and are not cut down to fit a handheld. **Hard-receipt lane:** every claim they make is re-checked in f64 or exact integer arithmetic, with provenance. `NONREPRODUCIBLE_SOURCE` already exists in the contracts; `REPLAY_VERIFIED` is a proposed name to define with K6.4.
 
-Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Items inside the verbatim blocks are referred to by section number (16.2, 18.1 and so on); they get IDs when one is promoted into the queue. All are After 1.0 unless promoted.
+Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Items inside the Section 16 to 18 blocks are referred to by section number (16.2, 18.1 and so on); they get IDs when one is promoted into the queue. All are After 1.0 unless promoted.
 
 | # | Item | Size | Notes |
 |---|---|---|---|
@@ -550,7 +605,7 @@ Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Item
 | G.10 | ✦ **Assignment files (`assignment@1`)** and a prediction ledger | M | Offline checker, no LMS |
 | G.11 | ✦ **Reproduction receipts and status chips** | M | Chained as in 15.5 |
 
-#### IDEAS 17.9 and 18 (full text lives in IDEAS.md)
+### IDEAS 17.9 and 18 (full text lives in IDEAS.md)
 
 The full text of Sections 17, 17.9 and 18 is in [IDEAS.md](IDEAS.md), so nothing is maintained twice. (Section 16 is also copied verbatim above, as first approved.) Summaries:
 
@@ -575,19 +630,21 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 | Documentation | User guide, teacher guide (K7.9), developer guides (`docs/PLUGIN_AUTHORING.md`, `API_SURFACE.md`), security notes, updated `README.md` and `CHANGELOG.md` | Documentation test (`TestDocs`) plus a read-through |
 | Accessibility | *Approved 2026-12-05:* K10.2 stage 1 (text description of any `Scene` and keyboard inspection) | Manual checklist |
 | Performance | Reference timings are measured on the Steam Deck baseline and recorded in the release notes. Budgets are set from those measurements, not guessed | Benchmark script |
+| Clean repository | The cleaning sweep (W.7) is done and its list is archived in `docs/audits/` | Read-through, plus `tools/check_docs.py --check` |
 | Versioning | Semantic versioning; additive-only schema changes until 2.0; deprecations announced two minor releases ahead | `CHANGELOG.md` rule, tested by the golden fixtures |
 
 **Triage (approved 2026-12-05)**
 
 | Class | Items |
 |---|---|
-| **Required** | Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
+| **Required** | W.7, Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
 | **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.6, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 
 ## Working method
+
 - One queue row (or a clear slice of one) per session. Start from a fresh ZIP and the session handoff.
 - Reproduce a bug before fixing it. Test with plugins on. Take a screenshot before and after a screen change.
 - Deliver patches; apply with `git apply --index`, run `python3 -m unittest discover -s tests -t "." -v`, then commit and push.

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.6.5.1 - 2026-12-24 - Docs, tools
+
+### Docs
+- **Status at a glance** in the README, roadmap and ideas: recently added, what's next, not yet approved, and bugs you may notice. It is written once and copied.
+- The roadmap and ideas are formatted alike throughout. Sections 16, 17.9 and 18 were pasted chat text with bullets and maths codes GitHub does not show properly; they are now real lists. No idea was removed. One leftover chat sentence and notes such as "(yours)" are gone.
+- Roadmap: tiers in one order and with the same columns; A.7 (fill again after clumping) and A.8 (one winner rule in Fill mode), both decided 2026-12-24; W.7, a cleaning sweep required before 1.0.
+- Writing rules and a checklist for every patch in [CONTRIBUTING.md](CONTRIBUTING.md#writing-rules-for-the-docs).
+- New pictures: a missing size, Fill mode, a required gap, an opened run ([features](FEATURES.md)), and KI-23 and KI-24 ([known issues](KNOWN_ISSUES.md)).
+
+### Tools
+- `check_docs.py` also checks formatting, the status blocks, that every feature has a picture or a reason, and that no section of the ideas disappears or shrinks. The neural-network section, 16.3, is checked in the roadmap as well.
+- `make_screenshots.py` can retake only the pictures named.
+
 ## 0.6.5.0 - 2026-12-24 - Save and open runs
 
 ### Added

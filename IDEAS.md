@@ -19,6 +19,36 @@ Nothing here is committed work; it is the reasoning behind the starred (✦) ite
 7. **No frozen contract broken.** It names the contract clauses it touches; changing a frozen one needs a written maintainer decision.
 8. **Costed.** It states its size and the operation-count budget of its cheapest and fullest tiers.
 
+## Status at a glance
+
+Copied from the roadmap. The status of each section is in its own first lines.
+
+<!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
+**Recently added**
+
+- 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
+- 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
+- 0.6.3.0: saved runs keep the settings that shaped them; technical notes stay in the ledger unless expert mode is on.
+
+**What's next**
+
+- Fill the gaps again after clumping (A.7), and one rule for the winner in Fill mode (A.8).
+- A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
+- Screen parts that can be swapped (queue row 6).
+
+**Not yet approved** (waiting for the maintainer)
+
+- How the block builder's rule checker reports what it found: outcome, method and an example, instead of true or false.
+- Refusing unit-of-measure labels in blocks until they are enforced.
+- A promise that a block operation's name never changes meaning.
+- Whether exploring other mathematical systems is a product direction or a side project.
+
+**Bugs you may notice**
+
+- Fill mode can name one winner on screen and another in the saved file ([KI-23](KNOWN_ISSUES.md)).
+- Clumping leaves gaps that nothing refills ([KI-24](KNOWN_ISSUES.md)).
+<!-- status:end -->
+
 ---
 
 ## 1. Forces, tolerance and clumping (design note)
@@ -34,6 +64,7 @@ The three ideas people mix up are really three different jobs:
 **Recommended model:** forces *propose* movement, one contact solver *enforces* the tolerance rule. Then clumping is simply the "inward gravity" force, the tolerance slider stays the single source of truth, and every new force is overlap-safe by construction. Nothing is lost by the hard version: the old springy behaviour was never a feature, it was the bug.
 
 Possible extras once forces exist:
+
 - **Soft contact** [M]: let units compress with a stiffness setting instead of a hard stop. Useful for squishy things (tree canopies, foam, cells, cushions) where "a little overlap costs a little" is the truth. Optional, off by default.
 - **Anisotropic gravity** [S]: wind, slope, "stack toward this edge" for sheet nesting.
 - **Shake / anneal** [M]: small random jostle with cooling to escape jammed layouts (the straight-inward slide cannot reach those). Fixed seeds keep it reproducible.
@@ -44,6 +75,7 @@ Possible extras once forces exist:
 ## 2. Community & ecosystem
 
 ### 2.1 Trusted plugin hub inside the launcher (maintainer's design)
+
 Browse, search, install, update and uninstall community plugins without leaving the launcher, **with only verified plugins ever listed**. (First draft of this section proposed an "Unreviewed" tier; the maintainer rightly rejected it: the hub must never serve code a stranger posted just because it exists.)
 
 - **Verified-only.** A plugin reaches the one-click list only after: automated contract tests and a static permission scan -> a run in a **throwaway virtual environment** (disposable CI machine, headless browser, network blocked, behaviour recorded) -> review by at least two security reviewers (never the author) -> pinned by **SHA-256 hash**. Any code change is a new version and starts over.
@@ -58,27 +90,34 @@ Browse, search, install, update and uninstall community plugins without leaving 
 - **Honest limits:** no review can prove a plugin harmless (harmful behaviour can be hidden or delayed), so the defences are layered: scan, disposable-VM behaviour, two reviewers, hash pinning, previews, revocation, Safe Mode, Plugin Bisect, rollback.
 
 ### 2.2 The forum (maintainer's preference)
+
 A community-run, community-moderated forum, with a **separate Security Reviewer group** (forum moderators keep order; reviewers sign off plugins). Practical start: **GitHub Discussions**, which is free, searchable and sits next to the issues, with roles mapping to moderators and reviewers; the project can move to a dedicated forum later if the community outgrows it. Make it feel native:
+
 - **"Report a problem" button** in launcher and host [S]: builds the post automatically (FDIP version, OS, Python, plugin list + versions, last error, optionally the recipe), shown to the user to review and redact before anything is sent. Saves the "what version are you on?" round trip.
 - **"Share to Gallery"** [S]: opens a pre-filled post containing a recipe string (see 2.4).
 - Categories: Show & Tell, Plugin Help, Plugin Submissions, Formula Lab, Ideas, Q&A.
 - A published reviewer policy [S-M]: how reviewers are chosen, the checklist, conflict-of-interest rule, appeals.
 
 ### 2.3 Formula packs: the safest first thing to share **-> Roadmap**
+
 Most contributors don't write plugins; they discover *formulas*. Make formulas **data, not code** [M]:
+
 - A pack is JSON: name, author, `r(n)`, `theta(n)`, notes, and the best result they found (N, container, eta).
 - Needs a **safe expression evaluator in the browser** (a small parser, no `eval` / `new Function`). Today formulas run through `new Function(...)`, which means a downloaded formula could run arbitrary JavaScript. The launcher already has the same idea in Python (an allow-list of operators, numbers, variables and math functions); the host needs its JavaScript twin.
 - Bonus: a parsed expression can be compiled once and reused. Today `evalCustomFormula` builds a fresh function on every evaluation, which is wasted time in big sweeps.
 
 ### 2.4 Verifiable challenges **-> Roadmap**
+
 - **Recipes** [S/M]: one short text string that fully describes a run (formula, container, N, r0, tolerance, offsets, engine version). Paste it anywhere (Discussion, chat, paper appendix); another install reproduces it.
 - **"Verify" button** [S]: recomputes a pasted recipe locally and confirms the claimed efficiency. Trust by recomputation, no server.
 - **Monthly challenges** [S]: "most units in a hexagon of R = 200", "smallest container for N = 100". Rank by verified recipes. Needs recipes + Solve Mode (roadmap 2.1).
 
 ### 2.5 Contribution on-ramps that need no coding
+
 Translations (a JSON string table, [M] to enable) / formula packs / reference datasets / example presets / documentation fixes / screenshots and short captures. Label starter issues `good first issue`.
 
 ### 2.6 Repository hygiene that signals "real project" [S each]
+
 - `CITATION.cff` so researchers can cite the software; connect the repo to **Zenodo** to mint a DOI per release (permanent, citable credit to you as author).
 - `CODE_OF_CONDUCT.md` (Contributor Covenant is the common choice), issue templates (bug report asks for diagnostics), pull request template, `CODEOWNERS`.
 - **Plugin API versioning** [S/M]: `FDIP.apiVersion = "1.0"`, plugins declare `meta.api`, semantic versioning with a written deprecation policy. **This must exist before a hub does**; otherwise one core change silently breaks every community plugin.
@@ -192,6 +231,7 @@ Keep entries through a reload, make "Clear" undoable, and star the ones to keep.
 ## 11. Design Studio: decisions and the approved idea pool (2026-12-17)
 
 **Decided by the maintainer**
+
 - PlayCED is a general, math-focused **design engine**: it calculates with variables and is built for people to add their own use cases. Packing is one use.
 - **Creators come before classrooms.** Classroom features get fitted to what a given class needs.
 - The **Design Studio is its own app**. The main app keeps a small canvas for quick tracing, with a way into the Studio.
@@ -200,6 +240,7 @@ Keep entries through a reload, make "Clear" undoable, and star the ones to keep.
 - Real dimensions in px, mm or inches, so it works somewhat like CAD without the price.
 
 **Approved pool** ✦ (brainstormed by Claude, Anthropic; all approved; scheduled as each becomes concrete)
+
 - **Canvas:** layer roles, exact entry, snapping, boolean shapes, offset, fillet and chamfer, pattern tools, text, measuring.
 - **Objects:** custom and mixed units, parametric and formula shapes, constraints, components, variants.
 - **Solid and time:** extrude, revolve, stack, slice, unfold, keyframes and animation.
@@ -215,7 +256,7 @@ Keep entries through a reload, make "Clear" undoable, and star the ones to keep.
 
 ## 12. Packing as a design partner, and packings that move through time
 
-✦ Brainstormed 2026-12-17 by Claude (Anthropic), from two directions by the maintainer. Items marked **(yours)** are the
+✦ Brainstormed 2026-12-17 by Claude (Anthropic), from two directions by the maintainer. Items marked **(maintainer)** are the
 maintainer's seeds; everything else is ✦. Nothing here is scheduled or promised, and the roadmap is untouched.
 Questions asked: rare features (12.4), editing (12.5), community and classroom (12.6), traps (12.7).
 
@@ -232,42 +273,49 @@ spot is instant. Budgets are counted in **steps, never seconds**: a wall-clock l
 
 ### 12.2 Direction A: packing as a design partner
 
-**Live yield strip (yours).** Beyond count, yield, waste and Fit:
+**Live yield strip (maintainer).** Beyond count, yield, waste and Fit:
+
 - ceiling line and headroom (12.1);
 - for makers: total cut length and pierce count, because a layout with the same count can cost less to cut;
 - narrowest web (material left between neighbours) against a minimum the user sets;
 - one-number mode for small screens: a single coloured figure that expands on tap.
 
-**Ghost overlay (yours).** Several faint layers, each switchable:
+**Ghost overlay (maintainer).** Several faint layers, each switchable:
+
 - the formula's placements;
 - *next unit*: where the rule puts one more, so a student sees the rule step by step;
 - *void map*: shade each empty spot by the largest unit that would fit there, which answers "why is there a gap";
 - anchored ghosts: drag one to pin it (see 12.5).
 
-**Pinch points and nudge to fit (yours).** Packing counts jump in steps, so a single "suggestion" hides the truth.
+**Pinch points and nudge to fit (maintainer).** Packing counts jump in steps, so a single "suggestion" hides the truth.
+
 - **Count landscape:** under any handle (a corner, a hole, a size), a small step graph of count against how far it moves. Flat stretches are room to spare; cliffs are danger.
 - **Robustness margin:** how far a size can drift before the count drops. Good for materials that vary by half a millimetre.
 - **Nudge:** the smallest move that gains a unit, shown as a ghost handle to accept or reject, undoable like any edit.
 - Expect jumps. Formula layouts are not smooth, so the graph is shown instead of promised monotone.
 
-**Offcut to stock (yours).** The empty space after a run becomes new containers.
+**Offcut to stock (maintainer).** The empty space after a run becomes new containers.
+
 - Split into separate islands, drop slivers below a size the user sets, and say how many were dropped.
 - **Material genealogy:** each offcut records the hash of the run that made it, so a scrap's history (sheet, offcut, offcut of the offcut) can be verified.
 - Optional: remaining stock list with sizes, for a workshop's real shelf.
 
-**Pattern and perforation fill (yours).** Formulas inside any drawn shape for grilles, vents, inlays and pin arrays.
+**Pattern and perforation fill (maintainer).** Formulas inside any drawn shape for grilles, vents, inlays and pin arrays.
+
 - **Web width heat map** instead of only spacing, since the material between holes decides if a part holds together and cuts cleanly.
 - **Graded edge:** holes shrink near the border so a minimum web remains.
 - **Density field:** hole size follows a formula of position, for gradient grilles.
 - **Open-area ratio** shown. Airflow or heat are not simulated: report spacing and open area, and at most textbook one-line formulas, labelled as such.
 
-**Race my design (yours).**
+**Race my design (maintainer).**
+
 - **Photo finish:** efficiency against step for each formula, and the step where the lead changes.
 - **Shared seed:** someone else races the same shape and gets the same race.
 - **Verified leaderboard:** entries are Blueprints, checked by replay, so a score cannot be faked.
 - Synced slow-motion across viewports, with onion-skin trails.
 
 **Other ideas for the studio.**
+
 - **Variable sweep:** pick any variable (U.20), run ten values, and plot count against it. The sweep engine already does this for offsets.
 - **Trade-off view:** yield against cut length against narrowest web, showing which layouts beat all others on all three.
 - **Layout linter:** warnings such as "unit within 0.3 mm of the edge" or "this keep-out leaves an unreachable pocket".
@@ -285,18 +333,21 @@ Three different things share the name, and it helps to keep them apart:
 **Chains and paths.** A chain is units placed in order, with a *transition rule* between neighbours: step length, turn angle,
 bend radius, and clearance from non-neighbours. In N dimensions the same idea reads: the next point must lie in the
 *reachable set* of the last (a ball, a cone, a shell).
+
 - **Why blocked:** when a path gets stuck, show the candidates it tried and what stopped each one (curvature ×7, clearance ×5).
 - **What would it take:** for each limit, find by bisection the value at which the path would complete ("bend radius 7.1 mm or more works"). Deterministic, and it makes failure teachable.
 - Search with a fixed candidate order and a step cap. Stuck is an answer, not a hang.
 - The simplest teaching case is cutting a wire into pieces (1D cutting stock).
 
 **Space-time and configuration space.**
+
 - **Closest-approach map:** for two bodies moving in straight lines there is a closed form for when they are nearest (t = −Δp·Δv / |Δv|²). Show a table or heat map of the minimum separation for every pair, so crossing in a projection is not mistaken for a collision.
 - **Twin view:** a two-joint arm on the left, its configuration space on the right. The space is a torus (each angle wraps), obstacles become blobs, and dragging either side moves the other. A classic, and very clear.
 - **Wrap-around spaces** (torus, cylinder) as geometry plugins.
 - **Minimum-move transitions:** when the container changes between keyframes, match old and new units so total distance moved is smallest. A **stickiness** dial trades best packing per frame against calm motion, and prevents popping. Matching is costly for thousands of units, so large cases need a cheaper approximate match.
 
 **Overlays.**
+
 - **Curvature comb:** the CAD-style spikes along a curve whose length follows curvature, with a limit line.
 - **Strain margin:** for a round wire of diameter d bent to radius R, the outer-fibre strain is about (d/2)/R. Compare with a yield strain the user types in. Say plainly: elastic, small bend, no springback, a textbook estimate and not an approval.
 - **Clearance halos:** a translucent ring of the required clearance around each unit; overlapping rings are violations.
@@ -304,6 +355,7 @@ bend radius, and clearance from non-neighbours. In N dimensions the same idea re
 - Never use colour alone: add pattern, line weight or a number on hover, and keep a palette that works in glare on a handheld.
 
 **Flow settle (not "fluid"; we are not simulating fluids).**
+
 - **Vector-field settle:** the user writes a flow as formulas or blocks (inward, spiral inward along the formula's own arms, along the edge, away from a hole). Units follow it until they touch. This removes straight spokes, and is editable maths.
 - **Tilt and friction:** gravity as a direction and a friction number. A unit slides only if the slope is steep enough, like a block on a ramp. Real heaps are messier, so say so.
 - **Slide round obstacles:** follow the distance field's gradient along the obstacle edge. Distance grids grow too large above about three dimensions, so use exact distances to balls, boxes and holes there.
@@ -311,9 +363,10 @@ bend radius, and clearance from non-neighbours. In N dimensions the same idea re
 - **Determinism recipe:** fixed iteration count, fixed unit order, integer-hash jitter (never random), and the settle **recorded as patches** in the event log, which already works this way. Replay copies the record, so it is exact, and an optional "deep verify" reruns the physics and accepts a small tolerance.
 - A **variation seed** dial: same by default, different but repeatable on request.
 
-### 12.4 Rare features: a short list (answers question 1)
+### 12.4 Rare features: a short list
 
 Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that none exist):
+
 1. Ceiling, preview and receipt side by side, each labelled (12.1).
 2. Count landscape and robustness margin under any handle.
 3. Material genealogy: offcuts that carry a verifiable history.
@@ -327,7 +380,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 11. Wrap-around spaces as plugins.
 12. A verified leaderboard where entries are checked by replay.
 
-### 12.5 Editing without fighting the maths (answers question 2)
+### 12.5 Editing without fighting the maths
 
 - **Firmness switch per rule:** hard (never broken), soft (a cost, using the existing term weights), or advisory (a warning). Over-constrained paths become soft ones instead of dead ends.
 - **Pin and push:** drag a unit or waypoint; neighbours give way within a radius, like a rubber band.
@@ -338,7 +391,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 - **Equation drawer:** the maths behind the current selection, beside the picture, updating as it is dragged.
 - Hit areas large enough for thumbs and a trackpad, and every handle reachable from the keyboard.
 
-### 12.6 Community and classroom (answers question 3)
+### 12.6 Community and classroom
 
 - **Failure playground:** curated designs that break, with a task: find the three pinch points, name the limit that stops the wire, fix it with one change. Answers are checked by replay.
 - **Packing golf:** a par for each puzzle; strokes are the number of hand edits. Quick to learn and fun to share.
@@ -350,7 +403,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 - **Paper-ready:** a figure with its hash in the caption and one command that verifies it offline.
 - **Makers:** a wire, hose and cable planner, the same chain maths with real units and bend limits.
 
-### 12.7 Traps and how to stay honest (answers question 4)
+### 12.7 Traps and how to stay honest
 
 | Trap | Why it bites | Plan |
 |---|---|---|
@@ -371,6 +424,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 ### 12.8 Smallest experiments before any commitment
 
 Each can be tried cheaply and thrown away.
+
 1. **Ceiling line only:** area bound beside today's count, no engine changes.
 2. **Count landscape for one handle** on a polygon, to see how jagged real curves are.
 3. **Cross-browser test:** make a Blueprint in Chromium and verify it in Firefox (needs a Firefox test run).
@@ -399,6 +453,7 @@ starting another. A workflow note, not a feature; nothing here is scheduled.
 | Maintainer | referee and merger: runs the tests and applies patches | everything |
 
 **Mechanics**
+
 - **Task cards:** one small file per job with goal, files it may touch, tests that must pass, and done-when. `docs/SESSIONS.md` rows are already close to this.
 - **One branch per helper,** merged one at a time with the full test run after each.
 - **Ownership map:** two helpers never hold the same file at once, which avoids most conflicts.
@@ -429,6 +484,7 @@ provenance requirement in K6.2 to K6.4.
 Every adapter declares, in `hello`: its domain; the governing equations in plain text; its assumptions; validity ranges
 with units; the numerical method and grid; cited references (nothing from memory, as in 3.13); whether it is
 `deterministic`; and a few **canary cases** with known answers. The host then:
+
 - shows the card, with the label *analysis model, not engineering certification* taken from the host, never from the plugin;
 - recomputes the canary cases and cheap invariants in f64, and revalidates placements as before;
 - marks material values the user typed as "user-supplied";
@@ -496,10 +552,10 @@ hole in a large plate under tension shows a peak stress of three times the appli
 ## 15. Card Table: a visual task-card app for the dev team
 
 ✦ Brainstormed 2026-12-17 by Claude (Anthropic), from the maintainer's concept; the maintainer's seeds are marked
-**(yours)**. Nothing here is scheduled. Working name **Card Table** (the table where decks sit), because "Deck" collides
+**(maintainer)**. Nothing here is scheduled. Working name **Card Table** (the table where decks sit), because "Deck" collides
 with Steam Deck in every sentence.
 
-### 15.1 The concept as I understood it (yours)
+### 15.1 The maintainer's concept
 
 1. Several stacks of cards, one per goal. Order in a stack is priority, top first.
 2. Click a card's name and it flips out to the side with details: what to do, the files it will be given, the kind of model that suits it.
@@ -510,7 +566,7 @@ with Steam Deck in every sentence.
 7. Progress for the project, each stack and each person; a reward token to paste on the forum; a forum changelog; names so bad code can be traced.
 8. A ticker counts items added since the last review and recommends an audit on the progress page (the left bar).
 
-### 15.2 Design rules I would suggest
+### 15.2 Suggested design rules
 
 - **Files are truth; the app is a face.** Cards stay Markdown in `tasks/` (already checked by `tools/check_tasks.py`), everything works from the command line without the app, and statistics are derived from git and those files, never from a hidden database.
 - **Stack order is priority; dependencies are written down.** A `Needs:` line per card, with cycle checks. A card whose need is unfinished slides under its stack with a lock and says what it waits for. Order alone is fragile: re-sorting a stack would silently change its meaning.
@@ -536,6 +592,7 @@ Start at level 1. It already removes most of the friction.
 
 A streaming panel, not a full terminal (safer and simpler), where the reply file is dropped. Each step is green or red and
 names the exact place:
+
 1. **Shape:** only files the card lists, no binaries, sensible sizes, no edits to protected paths.
 2. **Philosophy lint:** no new dependency (imports outside the standard library), no network calls, no clock or randomness in deterministic code, SPDX header present, no running of text as code, nothing written outside the project.
 3. **Fail before, pass after:** new tests run on the old code and must fail, then pass on the new. This automates "reproduce first".
@@ -641,53 +698,58 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
 
 ---
 
-**Status: approved by the maintainer, 2026-12-19.** The text below is verbatim from a Gemini (Google) brainstorming session. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Section 16 is credited to Gemini.
-
 ## 16. New & replacement backlog (2026-12-19, non-overlapping)
 
-✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.  
+**Status: approved by the maintainer, 2026-12-19.** The wording below is Gemini's (Google), from a brainstorming session; only the formatting was tidied. The ✦ in its first line is Gemini's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude, so Section 16 is credited to Gemini.
+
+✦ Brainstormed with Gemini as an unscheduled drop-in supplement to Sections 1–15 (keeping ROADMAP.md as the plan of record). Rules of thumb: kernel as judge, not theorem prover; steps over wall-clock time; explicit provenance & degradation labels.
+
 ### 16.1 Rare, cool & game-like replacements
 
-• Stress-Echo & "Screaming Unit" Mode [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.  
-• "Drafting-Table Ghosts" (Multiverse Fork Diff) [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.  
-• "Shadow Puppets" (Blind-Projection Puzzle Mode) [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.  
-• "Sabotage Roulette" (Daily Bug-Hunt Challenge) [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.  
-• "Bounty Board" (Self-Healing Counterexample Hunts) [M]: Post community targets (beat \eta or falsify a formula by >2\% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.  
-• "Ghost vs. Machine" Blind Arena [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.  
-• "Museum of Beautiful Failures" [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.  
-• "Trading Card" Blueprint Export [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, \eta, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.  
-• "Time-Capsule Diorama" HTML Export [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.  
-• "Crash Autopsy" Replay Snapshot [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.  
-• "Butterfly-Effect" Sensitivity Sparkline [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts \eta on the current seed. Trap: compute from cached previews only; never block the UI.  
-• Counterexample Hunter (Adversarial Seeding) [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.  
-• Steam Deck Chord & Quick-Radial Cheat Sheet [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.  
+- **Stress-Echo & "Screaming Unit" Mode** [S/M]: Highlight the units fighting the formula hardest with pulsing heat rings and directional force-whiskers, paired with an optional, muted-by-default audio "sonar ping" scrub keyed to anchor displacement. Trap: keep audio opt-in and off by default for classrooms and Steam Deck.
+- **"Drafting-Table Ghosts" (Multiverse Fork Diff)** [M]: Freeze a run, fork up to three manual tweaks as translucent colored layers, and scrub a 3-way tug-of-war slider comparing density, robustness, and sawtooth cliffs. Trap: cap at three forks so small screens stay legible.
+- **"Shadow Puppets" (Blind-Projection Puzzle Mode)** [S/M]: Hide true 3D/4D coordinates behind 2D orthogonal shadows while players try to place/nudge a unit into a gap, then flip the reveal to check true-space clearance. Trap: strictly a teaching/game view over ViewProjector; never mask real collisions in Solve Mode.
+- **"Sabotage Roulette" (Daily Bug-Hunt Challenge)** [S]: Seed a valid Blueprint with one silent flaw (off-by-one tolerance, flipped sign, stale override, swapped axis, bad canary) and give a 3-guess budget before revealing the verifyBlueprint diff. Trap: watermark sabotaged Blueprints so they cannot enter galleries or leaderboards.
+- **"Bounty Board" (Self-Healing Counterexample Hunts)** [M]: Post community targets (beat η or falsify a formula by >2% clearance); accepted witness Blueprints automatically generate regression cards for the next release. Trap: credit/karma only, never money, and require local recompute.
+- **"Ghost vs. Machine" Blind Arena** [M]: Put a human designer, a deterministic formula, and a local AI proposer on the same container/seed under hidden labels (Challenger A/B/C), voting before revealing parameter counts, pairChecks, and origin. Trap: flag AI-assisted runs NONREPRODUCIBLE_SOURCE for strict recompute-verify unless weights and seeds are pinned locally.
+- **"Museum of Beautiful Failures"** [S]: Playable gallery of legitimate worst-case packings and degenerate shapes (sharp sawtooth drops, slivers, jamming arches) with one-click "Try to rescue this." Trap: enforce fixture size caps for offline bundles.
+- **"Trading Card" Blueprint Export** [S]: Export a run as a printable SVG/PNG card with miniature layout art, dim, N, η, formula name, ceiling-ratio rarity badge, and bottom-edge QR/recipe hash. Trap: tie rarity strictly to sourced ceiling ratios.
+- **"Time-Capsule Diorama" HTML Export** [M]: Self-contained replay with a cinematic scrubber highlighting exact spiral-break or jamming moments and auto-generated freeze-frame captions. Trap: enforce event-log size caps on large runs.
+- **"Crash Autopsy" Replay Snapshot** [S]: On plugin throw or 3-strike disable, freeze the exact recipe, last 10 EventLog entries, and active plugin hashes for step-back debugging. Trap: scrub local paths and secrets before export.
+- **"Butterfly-Effect" Sensitivity Sparkline** [S]: Next to changed sliders, render a 5-dot sparkline of how much that knob alone shifts η on the current seed. Trap: compute from cached previews only; never block the UI.
+- **Counterexample Hunter (Adversarial Seeding)** [M]: Solver mode that maximizes violation (worst clearance drift, sharpest sawtooth drop, tightest near-unit cluster) and saves failing Blueprints as regression fixtures. Trap: don't confuse adversarial seeds with typical layouts.
+- **Steam Deck Chord & Quick-Radial Cheat Sheet** [S]: Toggleable overlay mapping D-pad, bumpers, and back paddles to run/pause, scrub, and Clear sweep results. Trap: avoid pointer/keyboard focus traps on desktop.
+
 ### 16.2 Math atlas, calculators & falsifiable probes
 
-• Unit-Distance & n^{1+\epsilon} Pair Explorer [M/L]: Track pair-distance multiplicities, near-unit shells (\vert{}d(u,v)-1\vert{} < \delta), and empirical \hat{\epsilon}(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.  
-• Dimensional Class Field Tower Lab [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.  
-• Multidimensional Euler & Cascade Navier-Stokes Force Stack [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.  
-• Multi-Degree Möbius Tensor Tables [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.  
-• Higher-Degree Lattices & Proof-Workbench Mode [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.  
-• User-Authored Calculator Faces [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.  
+- **Unit-Distance & n^(1+ε) Pair Explorer** [M/L]: Track pair-distance multiplicities, near-unit shells (|d(u,v)-1| < δ), and empirical ε̂(n) across dims 1–32 and non-Euclidean norms (offloading large-n sweeps via fdip-bridge@1 Role S). Trap: report confidence intervals and regime caveats for finite-n swings.
+- **Dimensional Class Field Tower Lab** [L]: Model finite ramification/splitting towers, Frobenius classes, conductor/discriminant valuations, and N-D projections to probe growth-vs-collapse thresholds offline. Trap: restrict v1 to bounded finite-quotient/local models with explicit truncation metadata.
+- **Multidimensional Euler & Cascade Navier-Stokes Force Stack** [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.
+- **Multi-Degree Möbius Tensor Tables** [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.
+- **Higher-Degree Lattices & Proof-Workbench Mode** [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.
+- **User-Authored Calculator Faces** [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.
+
 ### 16.3 Project-specific neural networks in the math block coder (fdip.blocks)
 
-• Neural-as-Blocks (Bounded Tensor Macros) [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.  
-• First-Class Parameter Banks & Weight Blueprints [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.  
-• Dual-Role Training: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.  
-• Parameter Surgery & Ablation Inspector [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.  
-• Distillation & Symbolic Snap-Back [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.  
-• Promotion & Starter Brains: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.  
+- **Neural-as-Blocks (Bounded Tensor Macros)** [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.
+- **First-Class Parameter Banks & Weight Blueprints** [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.
+- **Dual-Role Training**: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
+- **Parameter Surgery & Ablation Inspector** [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.
+- **Distillation & Symbolic Snap-Back** [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.
+- **Promotion & Starter Brains**: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.
+
 ### 16.4 Security, edge-case & reliability blind spots
 
-• Canonical JSON / Float-Boundary Drift [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.  
-• Bundle & Manifest Supply-Chain Mismatches [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.  
-• Bridge & Localhost Hardening [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).  
-• Visible Degradation Badges [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.  
+- **Canonical JSON / Float-Boundary Drift** [M]: Cross-verify -0, subnormals, 1e-12–1e12 scales, and PackBuffer round-trips across JS and Python.
+- **Bundle & Manifest Supply-Chain Mismatches** [M]: Guard bundle_fdip.py against stale markers, tombstones, or BOM/CRLF drift breaking hashes; never treat in-page new Function bundling as a security boundary.
+- **Bridge & Localhost Hardening** [M]: Defend fdip-bridge@1 against DNS rebinding/tab-napping, orphan child processes, oversized binary PackBuffer frames, and shell-string interpolation (strict argv arrays only).
+- **Visible Degradation Badges** [S/M]: Visibly badge ?engine=v1, 3-strike disabled handlers, and EMPTY_FREE_SPACE / PAIR_BUDGET halts instead of swallowing errors in try/catch.
+
 ### 16.5 Smallest non-overlapping spikes
 
-1. Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days): JSON tensor-table evaluator + verify-compatible witness hash check.  
-2. Unit-Distance n^{1+\epsilon} Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days): N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.  
-3. "Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days): Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.  
+1. **Multi-Degree Möbius + fdip-expr@1 Witness Format (1–2 days):** JSON tensor-table evaluator + verify-compatible witness hash check.
+2. **Unit-Distance n^(1+ε) Shell Reporter & Tiny MLP-in-IR Weight-Hash Round-Trip (2–3 days):** N-D pair-check budget probe plus 2-layer forward pass against f64 reference loops confirming single-weight edits flip resultHash.
+3. **"Sabotage Roulette" & "Ghost vs. Machine" Stub (2–3 days):** Seeded single-flaw Blueprints + mock proposer rejected/logged by validatePatch and verifyBlueprint.
 
 ---
 
@@ -700,7 +762,7 @@ scheduled. Section 16's roadmap block (Tier G) stays After 1.0 unless the mainta
 
 ### 17.1 One thing, once: where Section 16 overlaps what is already planned
 
-I would keep Section 16 verbatim, and build it through these merges so nothing is made twice.
+Section 16 keeps its wording, and is built through these merges so nothing is made twice.
 
 | Section 16 item | Already planned | Suggestion |
 |---|---|---|
@@ -798,72 +860,84 @@ Sabotage Roulette as a verifier mutation test; evidence labels. All small, and n
 
 ### 17.9 Strong-solver lanes and a five-area expansion (verbatim, approved 2026-12-20)
 
-**Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
+**Status: approved by the maintainer, 2026-12-20.** The wording below is the original; only the formatting was tidied.
 
-**Credit:** Grok (xAI), per the maintainer. The text below is verbatim.
+**Credit:** Grok (xAI).
 
 **Note:** `NONREPRODUCIBLE_SOURCE` already exists in the contracts and the engine; `REPLAY_VERIFIED` is a proposed label, to be defined with K6.4.
 
-• Full-strength research lane (outside the kernel & outside the release gate): Rich architectures, multi-scale priors, learned warm starts, RL/evolutionary/differentiable policies, continuous weights, and local fdip-bridge@1 training/offload workers—none of those get "dumbed down" to fit a handheld or a toy block set.   
-• Hard-receipt lane (inside the kernel): Every claim a model makes—density, clearance, repair, runtime/step savings—is independently re-checked in f64 or exact fixed-point/integer arithmetic with explicit provenance (NONREPRODUCIBLE_SOURCE vs. REPLAY_VERIFIED).   
-Here is an un-sanitized expansion you can drop into IDEAS.md across all five areas.  
-1. Cool & Rarely-Seen Features (Strong Models + N-D Geometry + Bridge)  
-• Curriculum & Hard-Instance Synthesizers: Use N-D containers, non-convex cutouts, and sawtooth-cliff seeds to automatically generate escalating training distributions (easy → jammed → adversarial) so solvers can't coast on uniform disks.  
-• Portfolio / Mixture-of-Solvers Routing: Let a learned router pick which solver family gets the next budget slice (exact/constructive formula, local search, GNN/MLP proposer, bridge heuristic) based on live feature sketches—while logging every handoff in the event log.  
-• Dual-Scale "Propose Heavy, Settle Exact": A bridge-hosted or local model proposes batches of candidate placements or move-orders; PlayCED's f64 settler resolves overlaps, projects onto constraints, and records which proposals survived intact.  
-• Learned Conflict & Bottleneck Heatmaps: Train a scorer to predict which pairs or regions will jam next during a sweep, then overlay those predictions next to actual pairChecks so you can spot blind spots in the model.  
-• Counterexample-Driven RL / Self-Play Loops: Pair a Proposer (maximizes packing/coverage) against a Saboteur (picks worst shapes, tightest clearances, or nasty N-D projections) with every winning round exported as a regression Blueprint.  
-• Cross-Dimension Transfer Probes: Train or tune a solver on 2D/3D regimes, then test zero-shot and few-shot transfer up to higher core/fdip_kernel.js dimensions (e.g., 4D/8D/16D) to measure real geometric generalization vs. coordinate overfitting.   
-2. Practical Day-to-Day Utility & Editability (Maker, Engineer & Steam Deck)  
-• Model-vs-Baseline Telemetry Diffs: Side-by-side cards comparing a neural proposer against a dead-simple heuristic on the exact same step budget—showing net gain, pairChecks saved, and wall-clock overhead separately.  
-• Surgical Weight & Layer "What-If" Scrubbing: Freeze, mask, quantize, or scale individual heads/layers and immediately re-run a fixed validation suite to see which parameters actually carry the solving power.  
-• Failure-First Dataset Export: One-click export of rejected proposals (overlaps, out-of-bounds, stall states) alongside winners—because supervised/contrastive solvers usually starve on near-misses.  
-• Checkpoint & Manifest Pinning: Store model weights as content-addressed artifacts with training-regime metadata (optimizer, seed, container family, quantization mode) so you never confuse two "v2" checkpoints.  
-• Steam Deck / Low-RAM Inference Profiles: Keep training off the Deck, while letting the Deck run compact quantized/distilled policies for interactive sketching, live nudges, and offline verification.   
-3. Bugs, Edge Cases & Security Blind Spots (Before v1.0.0)  
-• Reward Hacking via Solver Bugs: A strong model will find any loophole in tolerance, boundary rounding, or PAIR_BUDGET early-exits—treat surprising model "wins" as automatic verifier audit triggers.  
-• Train/Eval Leakage Across Seeds & Transforms: Isometries (rotations, reflections, scale shifts, index permutations) can leak memorization; enforce canonicalized or randomized transform suites before calling a model "strong."  
-• Silent Precision Mismatches: Mixed f16/bf16/f32 bridge outputs silently drifting past collision tolerances—require explicit dtype tags and host-side f64 re-verification.   
-• Poisoned / Oversized Weight Blobs: Malicious or corrupted tensor packs causing OOMs, NaN propagation, or parser hangs—enforce strict header caps, finite-value checks, and sandboxed bridge framing.   
-• Stale Cache Masquerading as Model Progress: Cache keys that omit model hash, quantization mode, or kernel version can make an un-retrained checkpoint look like a breakthrough.   
-4. Classroom & Learning Hooks (Offline, No Bloated LMS)  
-• "Beat the Heuristic" Benchmarks: Students inspect a clean greedy/formula baseline, then test whether a learned proposer actually beats it under identical step budgets.  
-• Overfitting Safari: Intentional tasks where a model crushes the training shapes and face-plants on rotated or higher-N holdouts—teaching generalization viscerally.  
-• Distillation Labs: Compare a raw learned policy, a pruned/quantized version, and a symbolic/fdip-expr@1 approximation on accuracy vs. determinism.   
-• Verifier Red-Teaming: Let students try to trick verifyBlueprint using adversarial model outputs—turning bugs into concrete lessons on invariants.   
-5. Community & Ecosystem Ideas (Share, Remix, Verify)  
-• Model-Card + Witness Bundles: Share a compact bundle containing the recipe, benchmark suite, verifier receipt, and honest failure cases—not just a cherry-picked screenshot.  
-• Reproducible "Claim" Threads: Separate unverified model claims from locally re-checked runs with automatic status chips so non-coders can tell what held up.   
-• Challenge Packs for External Trainers: Publish hard N-D/maker problem suites that PyTorch/JAX/Rust researchers can attack offline and submit back as Blueprints + receipts.  
-• Hall of Surprises (Not Just High Scores): Highlight models that found weird valid strategies (e.g., unusual ordering or low-check escapes) even if their raw score wasn't #1.  
+- **Full-strength research lane (outside the kernel & outside the release gate)**: Rich architectures, multi-scale priors, learned warm starts, RL/evolutionary/differentiable policies, continuous weights, and local fdip-bridge@1 training/offload workers—none of those get "dumbed down" to fit a handheld or a toy block set.
+- **Hard-receipt lane (inside the kernel)**: Every claim a model makes—density, clearance, repair, runtime/step savings—is independently re-checked in f64 or exact fixed-point/integer arithmetic with explicit provenance (NONREPRODUCIBLE_SOURCE vs. REPLAY_VERIFIED).
+
+#### 17.9.1 Cool & Rarely-Seen Features (Strong Models + N-D Geometry + Bridge)
+
+- **Curriculum & Hard-Instance Synthesizers**: Use N-D containers, non-convex cutouts, and sawtooth-cliff seeds to automatically generate escalating training distributions (easy → jammed → adversarial) so solvers can't coast on uniform disks.
+- **Portfolio / Mixture-of-Solvers Routing**: Let a learned router pick which solver family gets the next budget slice (exact/constructive formula, local search, GNN/MLP proposer, bridge heuristic) based on live feature sketches—while logging every handoff in the event log.
+- **Dual-Scale "Propose Heavy, Settle Exact"**: A bridge-hosted or local model proposes batches of candidate placements or move-orders; PlayCED's f64 settler resolves overlaps, projects onto constraints, and records which proposals survived intact.
+- **Learned Conflict & Bottleneck Heatmaps**: Train a scorer to predict which pairs or regions will jam next during a sweep, then overlay those predictions next to actual pairChecks so you can spot blind spots in the model.
+- **Counterexample-Driven RL / Self-Play Loops**: Pair a Proposer (maximizes packing/coverage) against a Saboteur (picks worst shapes, tightest clearances, or nasty N-D projections) with every winning round exported as a regression Blueprint.
+- **Cross-Dimension Transfer Probes**: Train or tune a solver on 2D/3D regimes, then test zero-shot and few-shot transfer up to higher core/fdip_kernel.js dimensions (e.g., 4D/8D/16D) to measure real geometric generalization vs. coordinate overfitting.
+
+#### 17.9.2 Practical Day-to-Day Utility & Editability (Maker, Engineer & Steam Deck)
+
+- **Model-vs-Baseline Telemetry Diffs**: Side-by-side cards comparing a neural proposer against a dead-simple heuristic on the exact same step budget—showing net gain, pairChecks saved, and wall-clock overhead separately.
+- **Surgical Weight & Layer "What-If" Scrubbing**: Freeze, mask, quantize, or scale individual heads/layers and immediately re-run a fixed validation suite to see which parameters actually carry the solving power.
+- **Failure-First Dataset Export**: One-click export of rejected proposals (overlaps, out-of-bounds, stall states) alongside winners—because supervised/contrastive solvers usually starve on near-misses.
+- **Checkpoint & Manifest Pinning**: Store model weights as content-addressed artifacts with training-regime metadata (optimizer, seed, container family, quantization mode) so you never confuse two "v2" checkpoints.
+- **Steam Deck / Low-RAM Inference Profiles**: Keep training off the Deck, while letting the Deck run compact quantized/distilled policies for interactive sketching, live nudges, and offline verification.
+
+#### 17.9.3 Bugs, Edge Cases & Security Blind Spots (Before v1.0.0)
+
+- **Reward Hacking via Solver Bugs**: A strong model will find any loophole in tolerance, boundary rounding, or PAIR_BUDGET early-exits—treat surprising model "wins" as automatic verifier audit triggers.
+- **Train/Eval Leakage Across Seeds & Transforms**: Isometries (rotations, reflections, scale shifts, index permutations) can leak memorization; enforce canonicalized or randomized transform suites before calling a model "strong."
+- **Silent Precision Mismatches**: Mixed f16/bf16/f32 bridge outputs silently drifting past collision tolerances—require explicit dtype tags and host-side f64 re-verification.
+- **Poisoned / Oversized Weight Blobs**: Malicious or corrupted tensor packs causing OOMs, NaN propagation, or parser hangs—enforce strict header caps, finite-value checks, and sandboxed bridge framing.
+- **Stale Cache Masquerading as Model Progress**: Cache keys that omit model hash, quantization mode, or kernel version can make an un-retrained checkpoint look like a breakthrough.
+
+#### 17.9.4 Classroom & Learning Hooks (Offline, No Bloated LMS)
+
+- **"Beat the Heuristic" Benchmarks**: Students inspect a clean greedy/formula baseline, then test whether a learned proposer actually beats it under identical step budgets.
+- **Overfitting Safari**: Intentional tasks where a model crushes the training shapes and face-plants on rotated or higher-N holdouts—teaching generalization viscerally.
+- **Distillation Labs**: Compare a raw learned policy, a pruned/quantized version, and a symbolic/fdip-expr@1 approximation on accuracy vs. determinism.
+- **Verifier Red-Teaming**: Let students try to trick verifyBlueprint using adversarial model outputs—turning bugs into concrete lessons on invariants.
+
+#### 17.9.5 Community & Ecosystem Ideas (Share, Remix, Verify)
+
+- **Model-Card + Witness Bundles**: Share a compact bundle containing the recipe, benchmark suite, verifier receipt, and honest failure cases—not just a cherry-picked screenshot.
+- **Reproducible "Claim" Threads**: Separate unverified model claims from locally re-checked runs with automatic status chips so non-coders can tell what held up.
+- **Challenge Packs for External Trainers**: Publish hard N-D/maker problem suites that PyTorch/JAX/Rust researchers can attack offline and submit back as Blueprints + receipts.
+- **Hall of Surprises (Not Just High Scores)**: Highlight models that found weird valid strategies (e.g., unusual ordering or low-check escapes) even if their raw score wasn't #1.
 
 ---
 
-**Status: approved by the maintainer, 2026-12-20.** The text below is verbatim.
+## 18. Merged synthesis: strong solvers + rescued Grok twists (2026-12-20, unscheduled)
+
+**Status: approved by the maintainer, 2026-12-20.** The wording below is the original; only the formatting was tidied.
 
 **Credit:** a merged synthesis from Gemini (Google) and the strong-solver brainstorm (Section 17.9), building on rescued Grok twists. Section 18 itself is not credited to Grok. The ✦ in its first line is the source's own; elsewhere in this repository ✦ marks ideas brainstormed by Claude.
 
-## 18. Merged synthesis: strong solvers + rescued Grok twists (2026-12-20, unscheduled)
+✦ Merged brainstorm building on Sections 16–17 (Tier G) and the un-watered-down solving-model directions, without changing ROADMAP.md or touching the v1.0.0 release gate. Core rule: two lanes, one judge—external/bridge models stay full-strength (continuous weights, RL, evolutionary search, multi-scale priors), while every claimed result still carries provenance, step budgets, and f64/fixed-point re-checks.
 
-✦ Merged brainstorm building on Sections 16–17 (Tier G) and the un-watered-down solving-model directions, without changing ROADMAP.md or touching the v1.0.0 release gate. Core rule: two lanes, one judge—external/bridge models stay full-strength (continuous weights, RL, evolutionary search, multi-scale priors), while every claimed result still carries provenance, step budgets, and f64/fixed-point re-checks.  
 ### 18.1 Upgraded capabilities (fusing Grok + strong solver research)
 
-• Formula Genealogy + Divergence-N Probes [M/L]: Track explicit remix/mutation edges (never numeric-similarity guesses) and record the first N where efficiency diverged, paired with cross-dimension transfer curves (2D → 4D → 8D → 16D) to separate real geometric priors from seed overfitting.  
-• Queryable Constraint Heatmap as a Proposal Prior [M]: Render a coarse, memory-capped scalar field of proximity-to-violation that neural/heuristic movers can query as a prior while the f64 kernel remains the final arbiter of overlaps and clearances.  
-• "Propose Heavy, Settle Exact" Hybrid Loops [L]: Let bridge-hosted or local models propose batches of placements, deltas, or move orders, then pass them through PlayCED's settler/verifier with explicit survival and repair telemetry.  
-• Portfolio / Mixture-of-Solvers Routing [L]: Route step budgets across formulas, local search, GNN/MLP proposers, and bridge heuristics using live feature sketches, logging every handoff in the event log.  
-• Causal Event-Log Slicing + Failure-First Exports [M]: Pre-compute forward/backward slices of units and constraints affected by event t (never recomputing on every scrub frame), and export rejected/near-miss proposals alongside winners for training stronger solvers.  
-• Bridge "What-If Ensemble" Summaries [M]: Return compact, hashable outcome distributions (η, first-failure step, jam zones) from fdip-bridge@1 Role-S without shipping full unit lists or trusting unverified summaries locally.  
-• Curriculum & Adversarial Self-Play Synthesizers [L]: Escalate training distributions from easy containers to sawtooth cliffs and N-D cutouts, pairing Proposers against Saboteurs that export winning attacks as regression Blueprints.  
-• Words-First "Postcard" + Witness Bundles [S/M]: Share a 3-line human note plus recipe hash and local lookup (zero executable payload), linked to provenance cards and honest failure notes.  
+- **Formula Genealogy + Divergence-N Probes** [M/L]: Track explicit remix/mutation edges (never numeric-similarity guesses) and record the first N where efficiency diverged, paired with cross-dimension transfer curves (2D → 4D → 8D → 16D) to separate real geometric priors from seed overfitting.
+- **Queryable Constraint Heatmap as a Proposal Prior** [M]: Render a coarse, memory-capped scalar field of proximity-to-violation that neural/heuristic movers can query as a prior while the f64 kernel remains the final arbiter of overlaps and clearances.
+- **"Propose Heavy, Settle Exact" Hybrid Loops** [L]: Let bridge-hosted or local models propose batches of placements, deltas, or move orders, then pass them through PlayCED's settler/verifier with explicit survival and repair telemetry.
+- **Portfolio / Mixture-of-Solvers Routing** [L]: Route step budgets across formulas, local search, GNN/MLP proposers, and bridge heuristics using live feature sketches, logging every handoff in the event log.
+- **Causal Event-Log Slicing + Failure-First Exports** [M]: Pre-compute forward/backward slices of units and constraints affected by event t (never recomputing on every scrub frame), and export rejected/near-miss proposals alongside winners for training stronger solvers.
+- **Bridge "What-If Ensemble" Summaries** [M]: Return compact, hashable outcome distributions (η, first-failure step, jam zones) from fdip-bridge@1 Role-S without shipping full unit lists or trusting unverified summaries locally.
+- **Curriculum & Adversarial Self-Play Synthesizers** [L]: Escalate training distributions from easy containers to sawtooth cliffs and N-D cutouts, pairing Proposers against Saboteurs that export winning attacks as regression Blueprints.
+- **Words-First "Postcard" + Witness Bundles** [S/M]: Share a 3-line human note plus recipe hash and local lookup (zero executable payload), linked to provenance cards and honest failure notes.
+
 ### 18.2 Consolidated into existing backlog (no separate bullets needed)
 
-• Already covered by Sections 16–17 / roadmap hooks: Plain-English Recipe Diff, Pin Seed, Maker Pack (SVG/DXF/CSV/HTML replay), Receipt Chain, Remix Lineage Browser, Lab Shelf, spatialized audio, -0/subnormal/NaN canonicalization, hot-reload stage leak guards, bridge frame/type checks, locale-invariant hashing, and ?engine=v1 badges.  
+- **Already covered by Sections 16–17 / roadmap hooks**: Plain-English Recipe Diff, Pin Seed, Maker Pack (SVG/DXF/CSV/HTML replay), Receipt Chain, Remix Lineage Browser, Lab Shelf, spatialized audio, -0/subnormal/NaN canonicalization, hot-reload stage leak guards, bridge frame/type checks, locale-invariant hashing, and ?engine=v1 badges.
+
 ### 18.3 Non-dumbed-down spikes (after 1.0 unless promoted)
 
-1. Constraint-Field Prior + f64 Settler Spike: Coarse queryable field + mock neural proposer → host f64 re-check + resultHash diff.  
-2. Causal Slice + Rejection-Dataset Export: Event-log slice + rejected-candidate dump for external solver training.  
-3. Divergence-N Genealogy + Postcard Verify: Hash-only lineage graph + offline receipt check (preserving AGPL-3.0 source-offer links on any networked deployment).  
+1. **Constraint-Field Prior + f64 Settler Spike:** Coarse queryable field + mock neural proposer → host f64 re-check + resultHash diff.
+2. **Causal Slice + Rejection-Dataset Export:** Event-log slice + rejected-candidate dump for external solver training.
+3. **Divergence-N Genealogy + Postcard Verify:** Hash-only lineage graph + offline receipt check (preserving AGPL-3.0 source-offer links on any networked deployment).
 
 ---
 

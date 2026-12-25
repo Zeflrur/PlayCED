@@ -1,0 +1,82 @@
+# Words in each section of IDEAS.md. A check fails if a section disappears or shrinks.
+# Only the maintainer lowers or deletes a line, and the changelog says so. Written by tools/check_docs.py --write.
+1 | 235 | Forces, tolerance and clumping (design note)
+2 | 0 | Community & ecosystem
+2.1 | 330 | Trusted plugin hub inside the launcher (maintainer's design)
+2.2 | 150 | The forum (maintainer's preference)
+2.3 | 116 | Formula packs: the safest first thing to share **-> Roadmap**
+2.4 | 76 | Verifiable challenges **-> Roadmap**
+2.5 | 26 | Contribution on-ramps that need no coding
+2.6 | 89 | Repository hygiene that signals "real project" [S each]
+3 | 416 | Host (the simulator)
+4 | 259 | Sandbox
+5 | 117 | Bundler
+6 | 165 | Launcher
+7 | 121 | Wilder ideas (research / long term)
+8 | 111 | Suggested picks (biggest payoff for least effort)
+9 | 166 | Shape studio (design note for U.15)
+10 | 65 | Run history (design note for U.14)
+11 | 292 | Design Studio: decisions and the approved idea pool (2026-12-17)
+12 | 52 | Packing as a design partner, and packings that move through time
+12.1 | 127 | One rule for everything live: ceiling, preview, receipt
+12.2 | 511 | Direction A: packing as a design partner
+12.3 | 650 | Direction B: packings with memory
+12.4 | 132 | Rare features: a short list
+12.5 | 213 | Editing without fighting the maths
+12.6 | 213 | Community and classroom
+12.7 | 325 | Traps and how to stay honest
+12.8 | 157 | Smallest experiments before any commitment
+13 | 507 | Working with several AI helpers at once
+14 | 70 | Local physics bridge: fields and solvers behind a placement
+14.1 | 101 | The provenance card (the main guardrail)
+14.2 | 393 | The six domains
+14.3 | 295 | Rare, high-payoff features
+14.4 | 145 | Editing and community
+14.5 | 229 | Traps and guardrails
+14.6 | 60 | Suggested staging
+15 | 41 | Card Table: a visual task-card app for the dev team
+15.1 | 188 | The maintainer's concept
+15.2 | 235 | Suggested design rules
+15.3 | 167 | Handing a card to a model: four honest levels
+15.4 | 236 | The check console
+15.5 | 210 | Receipts, points and credits
+15.6 | 114 | The progress page and the audit ticker
+15.7 | 204 | New ideas
+15.8 | 112 | Cool and educational
+15.9 | 144 | Rare ideas
+15.10 | 265 | Bugs, issues and traps
+15.11 | 97 | Smallest experiments, and a staging
+15.12 | 319 | Decisions and answers (2026-12-17, maintainer)
+16 | 88 | New & replacement backlog (2026-12-19, non-overlapping)
+16.1 | 545 | Rare, cool & game-like replacements
+16.2 | 220 | Math atlas, calculators & falsifiable probes
+16.3 | 232 | Project-specific neural networks in the math block coder (fdip.blocks)
+16.4 | 104 | Security, edge-case & reliability blind spots
+16.5 | 83 | Smallest non-overlapping spikes
+17 | 57 | Building on Section 16: overlaps, sharper picks and new ideas
+17.1 | 233 | One thing, once: where Section 16 overlaps what is already planned
+17.2 | 336 | Cool and rarely seen (new, combining the above)
+17.3 | 152 | Practical day-to-day utility
+17.4 | 226 | Bugs, edge cases and security (beyond 16.4)
+17.5 | 158 | Classroom hooks
+17.6 | 154 | Community and ecosystem
+17.7 | 166 | A critical read of Section 16 itself
+17.8 | 37 | If the maintainer promotes anything
+17.9 | 126 | Strong-solver lanes and a five-area expansion (verbatim, approved 2026-12-20)
+17.9.1 | 219 | Cool & Rarely-Seen Features (Strong Models + N-D Geometry + Bridge)
+17.9.2 | 147 | Practical Day-to-Day Utility & Editability (Maker, Engineer & Steam Deck)
+17.9.3 | 134 | Bugs, Edge Cases & Security Blind Spots (Before v1.0.0)
+17.9.4 | 89 | Classroom & Learning Hooks (Offline, No Bloated LMS)
+17.9.5 | 105 | Community & Ecosystem Ideas (Share, Remix, Verify)
+18 | 130 | Merged synthesis: strong solvers + rescued Grok twists (2026-12-20, unscheduled)
+18.1 | 279 | Upgraded capabilities (fusing Grok + strong solver research)
+18.2 | 50 | Consolidated into existing backlog (no separate bullets needed)
+18.3 | 59 | Non-dumbed-down spikes (after 1.0 unless promoted)
+19 | 62 | Shielding, line of sight and wave analogues (2026-12-21, unscheduled)
+19.1 | 186 | One thing, once: where this fits
+19.2 | 476 | What the physics notes get right, and what to call a hypothesis
+19.3 | 438 | The four task cards, reviewed
+19.4 | 1142 | Ideas by area
+19.5 | 75 | Traps that need a decision
+19.6 | 182 | Three small experiments to run first
+19.7 | 157 | References (looked up 2026-12-21)

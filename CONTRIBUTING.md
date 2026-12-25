@@ -93,8 +93,28 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `HANDOFF_PASSOFF.md` | Where things stand | end of every session |
 | `docs/SCREENSHOTS.md` and `docs/images/` | Picture backlog and pictures | the screen changes, or a picture is missing |
 | `docs/KERNEL_CONTRACTS.md`, `docs/PLUGINS.md`, `API_SURFACE.md` | Engine and plugin interfaces | an interface changes |
+| `docs/KEPT_IDEAS.txt` | The size of each section of `IDEAS.md` (generated) | a section is added or grows: run `python3 tools/check_docs.py --write` |
 | `docs/REPO_MAP.md` | Every function, one line each (generated) | code changes: run `python3 tools/make_repo_map.py` |
 | `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
+
+### Every patch
+
+- **Something added:** a section in `FEATURES.md` with what it is for, the steps and a picture. If a picture makes no sense, write `**No picture:**` and why; if it has to wait, add a row to `docs/SCREENSHOTS.md`. Then a changelog entry, and the item leaves the roadmap.
+- **A bug found:** `KNOWN_ISSUES.md` with steps and a picture (or the reason there is none), even when the fix comes later. If a fix is planned, name the roadmap item.
+- **The status block** in `ROADMAP.md` has four lists: recently added, what's next, not yet approved, and bugs you may notice. Update it there, then run `python3 tools/check_docs.py --write` to copy it to `README.md` and `IDEAS.md`.
+- **A decision by the maintainer** goes into the roadmap item it settles, with its date, and leaves "not yet approved".
+
+## Writing rules for the docs
+
+`python3 tools/check_docs.py --check` tests the ones marked (checked), and so does the test suite.
+
+- **Plain words, short sentences.** Say what a thing does before how it works.
+- **Real Markdown.** Lists use `- ` or `1. `, never a pasted `•` (checked). Leave a blank line around headings in `ROADMAP.md` and `IDEAS.md` (checked). No spaces at the end of a line (checked). Maths is written with ordinary characters (η, ε, n²), not codes such as `\eta` (checked).
+- **One look per kind of entry.** Roadmap items are table rows: ID, item, size, notes. Ideas are `- **Name** [S]: what it is. Trap: what to watch.` Every table row has as many cells as its header (checked).
+- **Pasted text is edited first.** Text from an AI chat or another tool loses its chat phrases ("Here is...", "Let me know...", "yours") (common ones checked) and gets the same formatting as the rest. Keep the credit and the date. Its wording and its ideas stay.
+- **Approved ideas are never quietly removed or shortened,** whoever disagrees with them. Only the maintainer removes one, and the changelog says so. `docs/KEPT_IDEAS.txt` records the size of every section of `IDEAS.md`, and a check fails if one disappears or shrinks (checked). This includes the neural-network work in 16.3, which is checked in the roadmap too.
+- **Say it once.** Give details in one file and link to them.
+- **Dates and numbers are real.** No promise of a date, and no number from memory.
 
 ## Commit conventions
 Short imperative subject, then why. When an AI tool helped write the change, say so with a trailer:

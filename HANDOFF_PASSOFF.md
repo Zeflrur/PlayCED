@@ -1,4 +1,4 @@
-# PlayCED - An FDIP Engine: Handoff (v0.6.0, 2026-12-17)
+# PlayCED - An FDIP Engine: Handoff (2026-12-24)
 
 Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; release zips omit it - never overwrite it). Assistance credited: Gemini (Google AI, ref FDIP-SANDBOX-PIPELINE-TAU), Claude (Anthropic), ChatGPT (OpenAI).
 
@@ -15,9 +15,9 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.5.0. Release numbers follow the rule in CONTRIBUTING.md.
-- Row 5 is under way: KI-6 and KI-7 are fixed.
-- Row 4 is done. Next: row 5. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
+- Version 0.6.5.1. Release numbers follow the rule in CONTRIBUTING.md.
+- Row 5 is under way. Next: A.7 (fill again after clumping) and A.8 (one winner rule in Fill), then the event log, Blueprint diff and QUBO export (A.2).
+- Row 4 is done. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - At the end of a session, go through every file in the "Keep the docs current" table in [CONTRIBUTING.md](CONTRIBUTING.md), not only the one for the change.
@@ -25,6 +25,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Direction: a math-focused design engine, creators before classrooms. The Design Studio is a separate app (U.15) with a small canvas in the main app (U.19).
 
 - Ideas approved 2026-12-17 (IDEAS 11, 12, 14) are scheduled in the roadmap. Decided 2026-12-19: Tier U items added since 2026-12-14 are After 1.0 in the release-gate triage.
+
+- Writing rules for the docs are in CONTRIBUTING.md and checked by `python3 tools/check_docs.py --check`. Approved ideas are never removed or shortened; IDEAS 16.3 (neural networks in blocks) is approved work.
 
 - Card Table stage 1 exists: `python3 tools/card_table.py status|bundle|handoff|meter|serve`. Generate the session handoff with `handoff --write`.
 
@@ -46,6 +48,6 @@ Additive, versioned API; plugins return patches and never mutate live state; bum
 - **Pure representation principle (2026-12-21):** every act PlayCED itself performs is a short program of pure steps described by an *Act card* (inputs and outputs with units of measure, rule, guarantees, tiers costed in operations, canary cases, failure codes, checked references). Tiers are declared and recorded, never picked from machine speed. It binds our own development, not community plugins, which are verified rather than trusted. Full text: ROADMAP.md, Tier K, "Pure representation principle".
 - Remote executors need per-use consent and are never part of any telemetry. Bridge endpoints come only from the user's local `bridge.json`, never from the hub.
 - **Name forms:** the short form (logo, badge) is `PlayCED`; wherever PlayCED is not just the logo or short form, use the full slogan **PlayCED - An FDIP Engine**.
-- **License:** AGPL-3.0-or-later (README and file headers). If you intended AGPL-3.0-only, say so and the headers, README and `SECURITY.md` wording change together.
+- **License:** AGPL-3.0-or-later (README and file headers). Changing it to AGPL-3.0-only would change the headers, README and `SECURITY.md` together.
 - **Marks:** *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. Descriptive attribution is permitted: forks `[Fork Name] — based on FDIP Engine`, plugins `for PlayCED` or `FDIP-compatible`. The legal wording goes in `TRADEMARK.md` (L.3). Provenance is derived by the host from signed hashes, never claimed by plugins or blueprints.
 - Open licensing items (plugin license rule L.1, DCO vs CLA L.2, name policy L.3, source-offer L.4) are in ROADMAP "Licensing & policy".

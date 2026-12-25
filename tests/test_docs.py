@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import os
 import re
+import shutil
+import tempfile
 import unittest
 import warnings
+from pathlib import Path
+
+from tools import check_docs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -42,6 +47,48 @@ class DocsTest(unittest.TestCase):
             since += 1
         if since >= 12 or max(int(p) for p in versions[0].split(".")) >= 100:
             warnings.warn("Time to publish a GitHub Release: %d numbered changes since the last tier release" % since)
+
+    def test_formatting_status_and_kept_ideas(self):
+        self.assertEqual(check_docs.check_content(ROOT), [])
+
+    def broken(self, name, change):
+        """The problems found after changing one file in a copy of the docs."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for path in list(Path(ROOT).glob("*.md")) + [Path(ROOT, check_docs.KEPT)]:
+                target = Path(tmp, path.relative_to(ROOT))
+                target.parent.mkdir(exist_ok=True)
+                shutil.copy(path, target)
+            path = Path(tmp, name)
+            before = path.read_text(encoding="utf-8")
+            after = change(before)
+            self.assertNotEqual(before, after)
+            path.write_text(after, encoding="utf-8")
+            found = check_docs.check_content(tmp)
+            check_docs.write_docs(tmp)
+            return found, check_docs.check_content(tmp)
+
+    def test_an_idea_cannot_vanish_or_shrink_quietly(self):
+        def drop(text):
+            return re.sub(r"(?ms)^### 16\.3 .*?(?=^### 16\.4)", "", text)
+        def cut(text):
+            return re.sub(r"(?m)^- \*\*Parameter Surgery.*\n", "", text)
+        for change, word in ((drop, "is gone"), (cut, "shrank")):
+            found, after_write = self.broken("IDEAS.md", change)
+            self.assertTrue(any("16.3" in p and word in p for p in found), found)
+            self.assertTrue(any("16.3" in p and word in p for p in after_write), "--write must not accept a loss")
+        self.assertTrue(any("16.3" in p for p in self.broken("ROADMAP.md", cut)[0]))
+
+    def test_pasted_text_and_a_stale_status_are_found(self):
+        cases = (("ROADMAP.md", "\u2022 A pasted point", "pasted bullet"), ("IDEAS.md", "Here is an expansion you can use", "chat phrase"),
+                 ("README.md", "beat \\eta by 2", "maths code"), ("FEATURES.md", "two spaces  ", "spaces at the end"),
+                 ("KNOWN_ISSUES.md", "| a | b |\n|---|---|\n| a |", "different number of cells"), ("FEATURES.md", "## New thing\nIt works.", "no picture"))
+        for name, extra, words in cases:
+            with self.subTest(words):
+                found, _ = self.broken(name, lambda text: text + "\n" + extra + "\n")
+                self.assertTrue(any(words in p for p in found), found)
+        found, fixed = self.broken("ROADMAP.md", lambda text: text.replace("**What's next**\n", "**What's next**\n\n- One more thing.\n", 1))
+        self.assertTrue(any("status block differs" in p for p in found))
+        self.assertEqual(fixed, [])
 
     def test_pictures_exist(self):
         for name in ("README.md", "FEATURES.md", "KNOWN_ISSUES.md"):

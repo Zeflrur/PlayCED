@@ -1,6 +1,8 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Check relative Markdown links, heading fragments, and image files."""
+"""Check the docs: links, pictures, formatting, the shared status block and that no approved idea is lost.
+
+--write copies the status block from ROADMAP.md and records new or longer idea sections. The rules are in CONTRIBUTING.md."""
 import argparse
 import html
 import os
@@ -174,19 +176,121 @@ def check_docs(root):
     return sorted(set(problems))
 
 
+STATUS = re.compile(r"<!-- status:start.*?<!-- status:end -->", re.S)
+STATUS_COPIES = ("README.md", "IDEAS.md")
+KEPT = "docs/KEPT_IDEAS.txt"
+FORMATTED = ("README.md", "ROADMAP.md", "IDEAS.md", "FEATURES.md", "KNOWN_ISSUES.md", "CONTRIBUTING.md", "HANDOFF_PASSOFF.md")
+_CHAT = re.compile(r"\b(Here is an? .*you can|Here are some|Certainly[,!]|As requested|Let me know if|Hope this helps|as an AI|un-sanitized)\b|\(yours\)", re.I)
+_TEX = re.compile(r"\\(eta|epsilon|vert|delta|hat|frac|theta|cdot|times)\b|\\%")
+
+
+def _cells(line):
+    return len(re.split(r"(?<!\\)\|", line.rstrip()))
+
+
+def check_format(name, text):
+    """Formatting that GitHub shows wrongly, and leftovers from pasted chats."""
+    problems, lines, raw = [], _mask_code(text).split("\n"), text.split("\n")
+    for i, line in enumerate(lines):
+        before = lines[i - 1] if i else ""
+        def bad(what):
+            problems.append(f"{name}:{i + 1}: {what}")
+        if line.lstrip().startswith("\u2022"):
+            bad("pasted bullet; use '- '")
+        if raw[i].endswith(" ") and line.strip():
+            bad("spaces at the end of the line")
+        if _CHAT.search(line):
+            bad("chat phrase left in: " + _CHAT.search(line).group())
+        if _TEX.search(line):
+            bad("maths code; use ordinary characters")
+        if line.startswith("|") and before.startswith("|") and _cells(line) != _cells(before):
+            bad("table row with a different number of cells")
+        if name in ("ROADMAP.md", "IDEAS.md") and i and ((_HEADING.match(line) and before.strip()) or (_HEADING.match(before) and line.strip())):
+            bad("no blank line around a heading")
+    return problems
+
+
+def idea_sections(text):
+    """Words in each numbered section of IDEAS.md, subsections counted on their own."""
+    parts = re.split(r"(?m)^#{2,4} (\d+(?:\.\d+)*)\.? (.*)$", text)
+    return {parts[i]: (len(re.findall(r"\w+", parts[i + 2])), parts[i + 1]) for i in range(1, len(parts), 3)}
+
+
+def _kept(root):
+    path = root / KEPT
+    rows = [line.split(" | ", 2) for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")] if path.exists() else []
+    return {number: (int(words), title) for number, words, title in rows}
+
+
+def _section(text, number):
+    match = re.search(r"(?ms)^#+ " + re.escape(number) + r" .*?\n(.*?)(?=^#|\Z)", text)
+    return match.group(1).strip() if match else None
+
+
+def check_content(root):
+    """Status copies, the newest feature, pictures of features, and ideas that must stay."""
+    root, problems = Path(root), []
+    text = {name: (root / name).read_text(encoding="utf-8") for name in FORMATTED + ("CHANGELOG.md",)}
+    for name in FORMATTED:
+        problems += check_format(name, text[name])
+    source = STATUS.search(text["ROADMAP.md"])
+    if not source:
+        return problems + ["ROADMAP.md: the status block is missing"]
+    for name in STATUS_COPIES:
+        copy = STATUS.search(text[name])
+        if not copy or copy.group() != source.group():
+            problems.append(f"{name}: the status block differs from ROADMAP.md; run tools/check_docs.py --write")
+    newest = re.search(r"(?m)^## (\d+\.\d+\.\d+\.0) ", text["CHANGELOG.md"])
+    if newest and newest.group(1) not in source.group():
+        problems.append(f"ROADMAP.md: 'Recently added' does not mention {newest.group(1)}")
+    for part in re.split(r"(?m)^(?=#{2,3} )", text["FEATURES.md"])[1:]:
+        if "![" not in part and "**No picture:**" not in part:
+            problems.append("FEATURES.md: no picture, and no reason, under " + part.split("\n")[0].strip("# "))
+    now = idea_sections(text["IDEAS.md"])
+    kept = _kept(root)
+    for number, (words, title) in kept.items():
+        if number not in now:
+            problems.append(f"IDEAS.md: section {number} ({title}) is gone")
+        elif now[number][0] < words:
+            problems.append(f"IDEAS.md: section {number} ({title}) shrank from {words} to {now[number][0]} words")
+    problems += [f"{KEPT}: section {number} is not recorded; run tools/check_docs.py --write" for number in now if number not in kept]
+    if not _section(text["IDEAS.md"], "16.3") or _section(text["IDEAS.md"], "16.3") != _section(text["ROADMAP.md"], "16.3"):
+        problems.append("ROADMAP.md: section 16.3 must be present and the same as in IDEAS.md")
+    return problems
+
+
+def write_docs(root):
+    """Copy the status block and record sections that are new or longer. Never lowers a recorded size."""
+    root = Path(root)
+    block = STATUS.search((root / "ROADMAP.md").read_text(encoding="utf-8")).group()
+    for name in STATUS_COPIES:
+        text = (root / name).read_text(encoding="utf-8")
+        (root / name).write_text(STATUS.sub(lambda _: block, text), encoding="utf-8")
+    kept = _kept(root)
+    for number, (words, title) in idea_sections((root / "IDEAS.md").read_text(encoding="utf-8")).items():
+        if words > kept.get(number, (-1, ""))[0]:
+            kept[number] = (words, title)
+    order = sorted(kept, key=lambda n: [int(p) for p in n.split(".")])
+    head = "# Words in each section of IDEAS.md. A check fails if a section disappears or shrinks.\n# Only the maintainer lowers or deletes a line, and the changelog says so. Written by tools/check_docs.py --write.\n"
+    (root / KEPT).write_text(head + "".join(f"{n} | {kept[n][0]} | {kept[n][1]}\n" for n in order), encoding="utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]),
                         help="repository root (default: parent of tools/)")
     parser.add_argument("--check", action="store_true", help="check links (accepted for consistency with repo tools)")
+    parser.add_argument("--write", action="store_true", help="update the copied status block and the list of kept ideas, then check")
     args = parser.parse_args(argv)
-    problems = check_docs(args.root)
+    if args.write:
+        write_docs(args.root)
+    problems = check_docs(args.root) + check_content(args.root)
     if problems:
-        print("Documentation link check failed:", file=sys.stderr)
+        print("Documentation check failed:", file=sys.stderr)
         for problem in problems:
             print(" - " + problem, file=sys.stderr)
         return 1
-    print("Docs links verified.")
+    print("Docs verified.")
     return 0
 
 
