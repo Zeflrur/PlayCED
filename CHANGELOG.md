@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.7.15.0 - 2026-12-25 - Placement in rows
+
+### Added
+- **Placement in rows** ([features](FEATURES.md#place-in-rows)): "In Rows, No Formula" under "Placement Mode" puts units in staggered or straight rows and picks the arrangement that holds the most. It is a plain yardstick for the formulas, and often the best way to fill a sheet: 104 discs of 25 mm on a sheet of 300 by 200 mm, where the Swirl formula places 79.
+- "Compare with other formulas" and sweep sets can put rows beside the formulas.
+- Small fillers sit right in the middle between the units of a row.
+- For code: `mode: "rows"`, `rowsText`, and a propose stage may answer `{ done: true, message }` when it has no more places ([contract 5](docs/KERNEL_CONTRACTS.md)).
+
+### Changed
+- **The calculator starts with rows,** because they give the best quick answer. A formula is one choice away under "More settings", and your last question is kept as before.
+- An attempt that ends early shows its fillers and its efficiency at once, not only after the sweep.
+
 ## 0.7.14.0 - 2026-12-25 - Cut files
 
 ### Added

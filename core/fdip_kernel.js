@@ -1222,6 +1222,10 @@ window.FDIP.kernel = (function () {
         if (err instanceof KernelHalt) { halted = { code: err.code, message: err.message }; progress.lastOutcome = "halt"; return { outcome: "halt", code: err.code, message: err.message }; }
         throw err;
       }
+      if (proposal && proposal.done === true) {              // the stage has no more places to offer
+        terminal = { code: "NO_MORE_PLACES", message: String(proposal.message || "No more places") }; progress.terminal = true; progress.terminalMessage = terminal.message; progress.lastOutcome = "terminal";
+        return { outcome: "terminal", code: terminal.code, message: terminal.message };
+      }
       if (!proposal || !proposal.unit) { emitEv("step.skip", stepN, { n: stepN, code: "NO_PROPOSAL" }); return endStep("skipped", "NO_PROPOSAL"); }
       let unit = proposal.unit, extra = { anchor: proposal.anchor || null, formula: proposal.formula || null, n: stepN }, retry = 0;
       for (;;) {
@@ -1458,9 +1462,56 @@ window.FDIP.kernel = (function () {
   const fineness = (r0) => isNum(r0) && r0 > 0 ? Math.min(1, r0 / 3) : 1;
   const patchOf = (ops) => ({ schemaVersion: 1, ops: ops });
 
+  // Placement in rows: no formula, but the places of a plain grid, staggered (every second row half a step along) or straight.
+  // Rows can run both ways, start in a corner or lie around the middle, and be shifted; the arrangement that holds the most
+  // units is used. Every attempt tries other shifts. Returns { places: [[x, y]], holes: [[x, y]], tags } in the order of placing.
+  const rowPlans = new WeakMap(), ROW_SHIFTS = 24, ROW_CELLS = 400000;
+  function rowPlan(view) {
+    const L = view.config.legacy, I = view.internal, known = rowPlans.get(I.state); if (known) return known;
+    const g = I.g, c = L.bounded ? I.container : null, r0 = L.r0, d = Math.max(0.5 * fineness(r0), 2 * r0 + I.tol), want = isInt(L.rowsWant) ? L.rowsWant : null, tmp = { coords: [0, 0], params: { r: r0 } };
+    const fits = (x, y) => { tmp.coords[0] = x; tmp.coords[1] = y; return !c || g.isContained(tmp, c); };
+    const ck = c && g.containers[c.kind], edge = r0 + (c && c.inset || 0), far = d * (Math.sqrt(want || 1) + 2), b = ck ? ck.bounds(c) : { min: [-far, -far], max: [far, far] };
+    const lo = c ? [b.min[0] + edge, b.min[1] + edge] : b.min, hi = c ? [b.max[0] - edge, b.max[1] - edge] : b.max, mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], most = view.limits && isInt(view.limits.maxUnits) ? view.limits.maxUnits : DEFAULT_LIMITS.maxUnits;
+    // One arrangement. along: 0 when the rows run along x, 1 along y. from: the first unit of the first row; rows go on in both directions.
+    const lay = (kind, along, from, odd) => {
+      const stag = kind === "staggered", h = stag ? d * Math.sqrt(3) / 2 : d, across = 1 - along, places = [], holes = [], slack = 1e-9 * d;
+      // The first row is the top one, or the one on the left when they stand upright.
+      const s = across === 1 ? -1 : 1, start = across === 1 ? hi[1] : lo[0], end = across === 1 ? lo[1] : hi[0], i0 = Math.ceil((s * (start - from[across]) - slack) / h), i1 = Math.floor((s * (end - from[across]) + slack) / h);
+      const t = along === 0 ? 1 : -1, a0 = along === 0 ? lo[0] : hi[1], a1 = along === 0 ? hi[0] : lo[1], at = (u, v) => along === 0 ? [u, v] : [v, u];
+      for (let i = i0; i <= i1; i++) {
+        const v = from[across] + s * i * h, shift = stag && ((i & 1) === 1) !== !!odd ? d / 2 : 0, begin = from[along] + t * shift, j0 = Math.ceil((t * (a0 - begin) - slack) / d), j1 = Math.floor((t * (a1 - begin) + slack) / d);
+        for (let j = j0; j <= j1; j++) { const p = at(begin + t * j * d, v); if (fits(p[0], p[1])) places.push(p); }
+        // The middles between three or four units, where a small filler sits best.
+        for (let j = j0 - 1; j <= j1; j++) for (const k of stag ? [1, 2] : [1.5]) holes.push(at(begin + t * (j + (k === 2 ? 1 : 0.5)) * d, v + s * h * k / 3));
+        if (places.length > most) break;
+      }
+      return { places, holes, tags: ["rows", kind, along === 0 ? "across" : "upright"] };
+    };
+    let best = null; const wide = (hi[0] - lo[0]) / d + 2, high = (hi[1] - lo[1]) / d + 2, few = wide * high * 60 > ROW_CELLS;
+    const score = (p) => want === null ? p.places.length : Math.min(p.places.length, want);
+    const consider = (p) => { if (!best || score(p) > score(best)) best = p; return want !== null && score(best) >= want; };
+    const search = () => {
+      if (!(hi[0] >= lo[0]) || !(hi[1] >= lo[1]) || wide * high > 4e6) return;
+      if (c) for (const kind of ["staggered", "straight"]) for (const along of [0, 1]) for (const odd of kind === "staggered" ? [false, true] : [false]) if (consider(lay(kind, along, [lo[0], hi[1]], odd))) return;
+      if (few && c) return;                                  // so many places that the shift hardly matters
+      const sets = [["staggered", 0, 0], ["staggered", 0.5, 0], ["staggered", 0.5, 1 / 3], ["straight", 0, 0], ["straight", 0.5, 0.5], ["straight", 0.5, 0]];
+      if (c) for (let k = 0; k < ROW_SHIFTS; k++) { const z = L.offset + k; sets.push([k % 4 === 3 ? "straight" : "staggered", ((z * 0.7548776662466927) % 1 + 1) % 1, ((z * 0.5698402909980532) % 1 + 1) % 1]); }
+      for (const [kind, u, w] of sets) for (const along of [0, 1]) {
+        const h = kind === "staggered" ? d * Math.sqrt(3) / 2 : d, from = along === 0 ? [mid[0] + u * d, mid[1] + w * h] : [mid[0] + w * h, mid[1] + u * d], p = lay(kind, along, from, false);
+        if (!c) {                                            // no container: the units around the middle, as close together as they get
+          const off = (q) => Math.hypot(q[0], q[1]); p.places.sort((a, q) => off(a) - off(q) || a[0] - q[0] || a[1] - q[1]); if (want !== null) p.places.length = Math.min(want, p.places.length);
+          const reach = p.places.length ? off(p.places[p.places.length - 1]) : 0; if (!best || reach < best.reach - 1e-9) best = Object.assign(p, { reach });
+        } else if (consider(p)) return;
+      }
+    };
+    search();
+    best = best || { places: [], holes: [], tags: ["rows"] };
+    rowPlans.set(I.state, best); return best;
+  }
   function legacySeed(view) {              // the findTopSeed scan, then the first unit
     const L = view.config.legacy, I = view.internal, g = I.g, c = I.container, r0 = L.r0;
     if (view.config.overrides && view.config.overrides.empty) return patchOf([]);
+    if (L.mode === "rows") { const p = rowPlan(view); return patchOf(p.places.length ? [{ op: "add", unit: diskUnit(p.places[0][0], p.places[0][1], r0), role: "seed", gen: 0, n: 0, tags: p.tags }] : []); }
     let sx = 0, sy = 0;
     if (L.bounded && L.topSeedCheck && c) {
       const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } }, by = r0 < 3 ? Math.max(fineness(r0), R / 500) : 1.0;
@@ -1483,6 +1534,7 @@ window.FDIP.kernel = (function () {
   }
   function legacyPropose(view) {           // the formula: a raw target position measured from the seed
     const L = view.config.legacy, seedU = view.internal.state.unit(0) || { coords: [0, 0] };
+    if (L.mode === "rows") { const at = rowPlan(view).places[view.step]; return at ? { unit: diskUnit(at[0], at[1], L.r0), anchor: at.slice() } : { done: true, message: "Every row is full" }; }
     let rad, ang;
     try {
       rad = evalFormula(L.rExpr, view.step, L.rStep, L.r0, L.R, L.offset);
@@ -1536,6 +1588,14 @@ window.FDIP.kernel = (function () {
     const step = Math.max(r1 * 1.15, 2.5);
     const tolF = L.fullGap ? I.tol : -(-I.tol * 0.15);          // legacy passes overlapUnits * 0.15, and tol = -overlapUnits
     const ops = [], pend = [], tmp = { id: -1, coords: [0, 0], params: { r: r1 } };
+    if (L.mode === "rows") {                 // first the middles between the units, where a filler fits exactly; the scan below often misses them
+      const small = Math.min(r1, r0 * 0.1547005), near = { id: -1, coords: [0, 0], params: { r: small } };
+      for (const [x, y] of rowPlan(view).holes) {
+        near.coords[0] = x; near.coords[1] = y;
+        if (!I.contained(near) || I.conflicts(near, tolF, undefined, true).length || pend.some(p => !separated(g, p, near, tolF))) continue;
+        pend.push({ id: -2, coords: [x, y], params: { r: small } }); ops.push({ op: "add", unit: diskUnit(x, y, small), role: "filler", gen: 1, n: view.step });
+      }
+    }
     for (let y = -scanR; y <= scanR; y += step) {
       for (let x = -scanR; x <= scanR; x += step) {
         tmp.coords[0] = x; tmp.coords[1] = y;
@@ -2851,6 +2911,12 @@ window.FDIP.kernel = (function () {
     const w = v[2][0], h = v[2][1];
     return w > 0 && h > 0 && [[-w, -h], [w, -h], [w, h], [-w, h]].every((q, i) => q[0] === v[i][0] && q[1] === v[i][1]) ? { width: 2 * w, height: 2 * h } : null;
   }
+  // How the winner's rows lie, in words, or null when a formula placed the units.
+  function rowsText(bp) {
+    if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows") return null;
+    const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
+    return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
+  }
   // What a run achieved, as plain numbers from its record. Every screen that sums up a run reads this one answer.
   function summarizeRun(bp) {
     if (validateBlueprint(bp)) return null;
@@ -2872,7 +2938,7 @@ window.FDIP.kernel = (function () {
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         change: start !== null && final !== null ? num(final - start) : null } : null,
-      length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
+      rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
       reach: reachOf(bp.finalUnits), overlapAllowed: layoutTolerance(bp).pair < 0 };
   }
@@ -3527,10 +3593,10 @@ window.FDIP.kernel = (function () {
     { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
     { key: "overlap.mode", label: "Overlap or gap", kind: "choice", start: "none", choices: [pick("none", "Just touching"), pick("ratio", "Part of the unit radius"), pick("units", "Fixed length")] },
     { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0, when: { key: "overlap.mode", not: "none" } },
-    { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says")] },
-    { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r },
-    { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t },
-    { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true },
+    { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says"), pick("rows", "In rows, without a formula")] },
+    { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r, when: { key: "mode", not: "rows" } },
+    { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t, when: { key: "mode", not: "rows" } },
+    { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true, when: { key: "mode", not: "rows" } },
     { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
     { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false, when: { key: "stepDown", is: true } },
     { key: "fullGap", label: "Small units keep the whole gap", kind: "switch", start: false, when: { key: "stepDown", is: true }, help: "Without it a gap counts for 15% beside a small unit." },
@@ -3601,8 +3667,10 @@ window.FDIP.kernel = (function () {
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
+    if (s.mode === "rows") Object.assign(config.legacy, { rowsWant: s.solveMode === "fill" ? null : s.targetN });      // how many the rows have to hold; null for as many as they can
     if (s.fullGap && over < 0) { config.fillerTolerance = -over; config.legacy.fullGap = true; }      // only for a gap, and only when asked
     if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
+    if (s.mode === "rows" && s.solveMode === "fit") config.fitTolerance = 0.002;                     // rows are quick, so the search can be finer
     if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
     return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
   }
@@ -3634,7 +3702,7 @@ window.FDIP.kernel = (function () {
     bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R, shown));
     if (s.margin && (s.bounded || s.solveMode !== "manual")) bits.push("edge margin " + lengthText(s.margin, s.length, shown));
     if (over !== "none") bits.push(over);
-    bits.push(f ? formulaName(f) : "own formula");
+    bits.push(s.mode === "rows" ? "in rows" : f ? formulaName(f) : "own formula");
     return bits.join(", ");
   }
   // The winner's positions as a table for a spreadsheet: full precision, x to the right and y up from the middle of the container.
@@ -3652,6 +3720,7 @@ window.FDIP.kernel = (function () {
   // The formula of a run in plain text, with what its names stand for, so someone can use it elsewhere.
   function formulaText(bp) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
+    if (rowsText(bp)) return ["A layout from PlayCED, without a formula", "", rowsText(bp) + ". Two units in a row are " + lengthText(2 * bp.config.unitDefaults.params.r + bp.config.tolerance, bp.config.length) + " apart, from middle to middle.", "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n");
     const term = (name) => String((bp.seedExpression.terms.find(t => t.name === name) || {}).source || ""), r = term("r"), t = term("theta"), l = isPlain(bp.config.legacy) ? bp.config.legacy : {}, sum = summarizeRun(bp), known = FORMULAS.find(f => f.r === r && f.t === t), size = sum && sum.container && sum.container.final.size;
     const say = (v) => lengthText(v, bp.config.length), units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? say(l.rStep) + ", the distance between two touching units" : ""], ["r0", isNum(l.r0) ? say(l.r0) + ", the unit radius" : ""],
       ["R", isNum(size) || isNum(l.R) ? say(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
@@ -3720,7 +3789,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rectangleOf, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

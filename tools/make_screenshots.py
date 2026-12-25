@@ -182,6 +182,13 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "cut-file.png")
 
     pg = fresh()
+    if not ONLY or "rows.png" in ONLY:
+        pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 12.5, attempts: 3, solveMode: 'fill', mode: 'rows' }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+        pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
+    shot(pg, "rows.png")
+
+    pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
     pg.wait_for_selector("#tcTolRange")
     pg.wait_for_timeout(100)

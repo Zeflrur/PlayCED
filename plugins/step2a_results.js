@@ -117,7 +117,8 @@
       api.registerPart({ id: "winning-formula", apiVersion: 1, name: "Winning formula", places: ["results.formula"], mount(box, part) {
         const w = winner(), cfg = api.getConfig(); if (!w) return;
         const line = (name, text) => { const d = make("div"); d.style.cssText = "font-family:monospace; font-size:13px; line-height:1.6; overflow-wrap:anywhere;"; d.append(make("b", name + " = "), text); return d; };
-        box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
+        const rows = part.record && part.summary().rows;
+        if (rows) box.append(make("div", rows + "."), make("div", "No formula was used. The rows hold as many units as any arrangement that was tried.", "rw-note")); else box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
         if (!part.record) { const full = w.units.filter(u => !u.gen).length; box.appendChild(make("div", "Efficiency " + ((w.eta || 0) * 100).toFixed(2) + "%. " + full + " units and " + (w.units.length - full) + " small fillers.", "rw-note")); }
       } });
     }

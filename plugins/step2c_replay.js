@@ -30,9 +30,10 @@
       const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       const pick = (id, label, options, chosen) => { const l = make("label", label + " ", "font-size:12px;"), s = make("select"); s.id = id; options.forEach(([v, t]) => { const o = make("option", t); o.value = v; s.appendChild(o); }); s.value = chosen; l.appendChild(s); return [l, s]; };
 
-      api.registerPart({ id: "slow-motion-replay", apiVersion: 1, name: "Slow-motion replay", places: ["results.replay"], mount(box) {
+      api.registerPart({ id: "slow-motion-replay", apiVersion: 1, name: "Slow-motion replay", places: ["results.replay"], mount(box, part) {
         const w = api.getLeader(), cfg = api.getConfig(); if (!w || !w.units || !w.units.length) return;
         const outline = api.getContainerOutline(), round = outline.shape === "circle", rExpr = w.rExpr || cfg.rExpr, tExpr = w.thetaExpr || cfg.thetaExpr, filler = u => (u.gen || 0) !== 0;
+        const rows = part && part.record ? part.summary().rows : null;
         const wrap = make("div", undefined, "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;"), cvs = make("canvas", undefined, "flex:1 1 240px;min-width:0;width:100%;max-width:calc(90vh - 190px);aspect-ratio:1;border-radius:6px;"), side = make("div", undefined, "flex:1 1 240px;min-width:0;");
         const play = make("button", "Play", "background:#22c55e;color:#052e16;border:none;"), back = make("button", "-1 step"), next = make("button", "+1 step"), first = make("button", "Start over"), bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;"), scrub = make("input"), say = make("div", undefined, "background:#090d16;border:1px solid #1e293b;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;line-height:1.55;color:#e2e8f0;overflow-wrap:anywhere;margin-top:8px;");
         const [speedBox, speed] = pick("replaySpeed", "Units", [["450", "0.5x"], ["220", "1x"], ["100", "2x"], ["35", "5x"]], "220"), [fillBox, fill] = pick("replayFillers", "Small fillers", [["once", "all at once"], ["fast", "10x faster"], ["same", "same speed"]], "once");
@@ -52,7 +53,7 @@
           const u = w.units[steps[at] - 1], n = u.step !== undefined ? u.step : steps[at] - 1, turn = (Math.atan2(u.y, u.x) + 2 * Math.PI) % (2 * Math.PI), together = filler(u) && fill.value === "once" ? steps[at] - (steps[at - 1] || 0) : 0, s = filler(u) ? null : fitOf(n);
           say.replaceChildren(make("div", "Step " + (at + 1) + " / " + steps.length + (together ? ": " + together + " small fillers" : filler(u) ? ": a small filler" : ": unit n = " + n), "color:#fbbf24;font-weight:700;"));
           if (together) return;
-          if (!filler(u)) say.append(row("Formula", "r(" + n + ") = " + rExpr + ", theta(" + n + ") = " + tExpr, "#86efac"));
+          if (!filler(u) && rows) say.append(row("Place", rows + ", place " + (n + 1), "#86efac")); else if (!filler(u)) say.append(row("Formula", "r(" + n + ") = " + rExpr + ", theta(" + n + ") = " + tExpr, "#86efac"));
           say.append(row("It ended at", "r = " + Math.hypot(u.x, u.y).toFixed(2) + ", theta = " + turn.toFixed(3) + " (" + (turn / (2 * Math.PI)).toFixed(3) + " turns), x = " + u.x.toFixed(2) + ", y = " + u.y.toFixed(2), "#38bdf8"));
           if (s) say.append(row("From the formula's place", s.displacement.toFixed(2) + " away (r " + (Number(s.delta[0]) || 0).toFixed(2) + ", theta " + (Number(s.delta[1]) || 0).toFixed(3) + ")", "#c084fc"));
         };

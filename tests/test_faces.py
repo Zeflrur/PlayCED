@@ -128,6 +128,8 @@ class CalculatorPageTest(FacePageTest):
         page.click("#rows button:has-text('Change')")
         self.assertEqual((page.evaluate("document.querySelector('input[name=goal]:checked').value"), page.input_value("#s-targetN")), ("fit", "7"))
         page.click("#more summary")
+        self.assertFalse(page.locator("#formula").is_visible(), "rows need no formula")
+        page.select_option("#s-mode", "tangent")
         page.fill("#s-rExpr", "nonsense(n)")
         self.assertEqual(page.input_value("#formula"), "")
         page.check('input[name="goal"][value="manual"]')
@@ -141,6 +143,8 @@ class CalculatorPageTest(FacePageTest):
 
     def test_the_main_screen_gives_the_same_answer_and_opens_the_file(self):
         page = self.page
+        page.click("#more summary")
+        page.select_option("#s-mode", "tangent")                                  # a formula, as on the main screen
         self.ask("manual", targetN=18, r0=21, R=120, shape="hexagon", attempts=3)
         with page.expect_download() as got:
             page.click("#rows button:has-text('Save run')")

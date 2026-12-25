@@ -75,7 +75,8 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
                 last = page.evaluate("sweepSet.axes[0].values.at(-1)")
                 page.click("#setClose")
                 if key == "formula":
-                    self.fields(rExprInput=last["value"][0], thetaExprInput=last["value"][1])
+                    self.assertEqual(last["value"], "rows")                    # rows stand beside the formulas
+                    self.fields(placementMode="rows")
                 elif key == "overlap":
                     self.fields(strictOverlap=False, overlapNum=0.2)
                 elif key.startswith("param"):
@@ -89,13 +90,15 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
                 page.evaluate("() => FDIP.kernel.clearLastBlueprint()")
                 self.sweep(maxAttemptsNum=2)
                 self.assertEqual(page.evaluate("FDIP.blueprint.get().attempts.map(a => a.unitsHash).join()"), hashes[-1])
+                if key == "formula":
+                    self.fields(placementMode="tangent")
         self.assertEqual(self.errors, [])
 
     def test_pause_reload_resume_and_nothing_on_screen_changes(self):
         page = self.page
         self.sweep(innerRNum=20, targetNNum=12, maxAttemptsNum=1)
         shown = page.evaluate("FDIP.blueprint.get().hashes.result")
-        self.plan("targetN", "mode", s1_from=10, s1_to=20, s1_count=6)
+        self.plan("targetN", "mode", s1_from=10, s1_to=20, s1_count=4)
         self.assertEqual(page.inner_text("#setCount"), "12 runs of 1 attempt.")
         page.click("#setStart")
         page.wait_for_function("sweepSet && setDone() >= 3")
@@ -117,7 +120,7 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         self.assertEqual(page.evaluate("n => JSON.stringify(sweepSet.rows.slice(0, n).map(r => r.hash))", done), kept)
         self.assertEqual(page.evaluate("async () => { const r = new Set(); for (let i = 0; i < 12; i++) r.add((await setRun(i)).config.legacy.r0); return [...r]; }"), [20])
         self.assertEqual(page.locator("#setTable tr").count(), 13)
-        self.assertEqual(page.locator("#setChart polyline").count(), 2)
+        self.assertEqual(page.locator("#setChart polyline").count(), 3)                 # one line for each placement
         self.assertFalse(page.locator("#setPlay").is_visible())
         self.assertFalse(page.evaluate("sweepSet.mixed"))
         self.assertEqual(self.errors, [])

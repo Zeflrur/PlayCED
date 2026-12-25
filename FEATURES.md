@@ -33,6 +33,17 @@ In Fill mode the attempt with the most full-size units wins, then the most effic
 ![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
 ![Tracing a polygon](docs/images/trace-polygon.png)
 
+## Place in rows
+**Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
+**Steps:** choose "In Rows, No Formula" under "Placement Mode" and start a sweep. "Fill" gives the most.
+
+![A sheet filled with staggered rows](docs/images/rows.png)
+
+Staggered rows are the densest way to lay equal circles on an endless plane. In a container the edge decides, so PlayCED tries staggered and straight rows, side to side and upright, from the corner and around
+the middle, and keeps what holds the most units. More attempts try more places for the rows. For a handful of units, or along a round edge, a freer layout can hold one or two more.
+
+To put rows beside the formulas, press "Compare with other formulas" in the results and leave "In rows" ticked.
+
 ## Work in real sizes
 **Use it to** design in millimetres, centimetres or inches instead of plain numbers.
 **Steps:** choose "Sizes In" under "Dimensions". Type sizes in that unit. The line below says how far things measure across.
@@ -213,7 +224,7 @@ Leave out a value and it offers to work that one out.
 
 Each answer shows the layout, the summary and the layout check. "Your calculations" keeps them while the page is open: show one again, change its
 question, save it as a run for the main screen, or copy the whole list into a spreadsheet. "More settings" holds overlap or gap, the formula and the rest.
-Answers found by searching say so; they are not proven to be the smallest or largest.
+Answers found by searching say so; they are not proven to be the smallest or largest. It places units [in rows](#place-in-rows) unless you choose a formula under "More settings".
 
 The calculator uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
 

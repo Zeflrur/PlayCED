@@ -69,6 +69,7 @@
         } else rows.push(["Container", "None. Covered is measured in the circle around the layout"]);
         rows.push(["Area used", in_.area(m.used) + (m.fillers ? ", of which fillers " + in_.area(m.fillers) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
         if (m.left !== null) rows.push(["Area left over", in_.area(m.left) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
+        if (s.rows) rows.push(["Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);
         if (s.steps && s.steps.unusable) rows.push(["Formula", unusableText(s)]);
         rows.push(["Farthest unit edge from the center", in_.len(s.reach, 2)]);
         rows.push(["Winner", (s.winner === null ? "none" : "attempt #" + s.winner) + " of " + s.attempts + (s.offset === null ? "" : ", offset " + num(s.offset, 4)) + ". Mode: " + (MODES[s.mode] || s.mode)]);

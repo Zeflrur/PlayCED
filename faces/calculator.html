@@ -122,6 +122,7 @@ function lacking(raw) { return K.checkSettings(raw).filter(x => !(goal() === SIZ
 function refresh() {
   const raw = read();
   controls.forEach(({ d, row, lack }) => { row.hidden = !K.settingMatters(d, raw) || (goal() === SIZE && ["r0", "bounded"].includes(d.key)); lack.hidden = true; });
+  formulaRow.hidden = raw.mode === "rows";
   const f = K.FORMULAS.findIndex(x => x.r === raw.rExpr && x.t === raw.tExpr); formulaPick.value = f < 0 ? "" : String(f);
   $("ways").replaceChildren();
   try { localStorage.setItem(KEEP, JSON.stringify({ goal: goal(), raw })); } catch (e) {}
@@ -220,7 +221,8 @@ $("copy").addEventListener("click", async () => {
 });
 $("ask").addEventListener("submit", e => { e.preventDefault(); calculate(); });
 let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {}
-const start = Object.assign(K.cleanSettings({}), { forces: [] }); try { const u = localStorage.getItem(UNIT_KEY); if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) { unit = u; start.length = "mm"; } } catch (e) {}
+const start = Object.assign(K.cleanSettings({ mode: "rows" }), { forces: [] });      // rows give the best quick answer; a formula is one choice away
+ try { const u = localStorage.getItem(UNIT_KEY); if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) { unit = u; start.length = "mm"; } } catch (e) {}
 if (was && goals.some(g => g.value === was.goal) && was.raw && typeof was.raw === "object") defs.forEach(d => { const v = K.settingValue(d, K.getSetting(was.raw, d.key)); if (v.ok) K.putSetting(start, d.key, v.value); });
 fill(start, was && goals.some(g => g.value === was.goal) ? was.goal : "manual");
 }

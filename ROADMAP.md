@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 - 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 - 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 - 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 - 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
-- 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
 
 **What's next**
 
-- How good is this layout? Straight and staggered rows as a placement of their own, and lines in the graph for the best known layouts, with their sources (queue row 10).
+- How good is this layout? Lines in the graph for the best known layouts and the proven limits, with their sources (queue row 10).
 
 **Not yet approved** (waiting for the maintainer)
 

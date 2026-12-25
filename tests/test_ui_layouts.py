@@ -215,7 +215,7 @@ class TestScreen(unittest.TestCase):
         page.evaluate("FDIP.openResults()")
         page.click("#resultsWindow button:has-text('Compare with other formulas')")
         self.assertEqual(page.input_value("#setPick1"), "formula")
-        self.assertIn("10 runs", page.inner_text("#setCount"))
+        self.assertIn("11 runs", page.inner_text("#setCount"))          # ten formulas, and rows
         page.set_viewport_size({"width": 400, "height": 800})
         page.evaluate("() => { document.getElementById('setClose').click(); FDIP.openResults(); }")
         page.wait_for_timeout(200)

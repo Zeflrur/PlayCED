@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.14.0"
+VERSION = "0.7.15.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -320,8 +320,11 @@ HTML_APP = r"""<!DOCTYPE html>
       <select id="placementMode">
         <option value="tangent">Tangent-Contact Snap</option>
         <option value="raw">Raw Formula Coordinates</option>
+        <option value="rows">In Rows, No Formula</option>
       </select>
     </div>
+    <div id="rowsHint" class="hint" hidden>Units stand in staggered or straight rows, whichever holds more. Each attempt tries other places for the rows.</div>
+    <div id="formulaRows">
     <div class="row">
       <label>Growth Pattern</label>
       <select id="formulaPreset">
@@ -331,6 +334,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <input type="text" id="rExprInput" value="r_step * sqrt(n + offset)" style="margin-bottom:4px;" />
     <label>theta(n) Expression</label>
     <input type="text" id="thetaExprInput" value="n * tau / (phi ** 2) + offset * tau" />
+    </div>
   </div>
 
   <div class="card">
@@ -583,6 +587,7 @@ function setUnit(unit, keep) {
 function sizeHint() {
   const sheet = !!byId("shapeSelect") && byId("shapeSelect").value === "rectangle", box = byId("sizeHint");
   if (byId("sheetRows")) byId("sheetRows").hidden = !sheet;
+  const rows = !!byId("placementMode") && byId("placementMode").value === "rows"; if (byId("rowsHint")) { byId("rowsHint").hidden = !rows; byId("formulaRows").hidden = rows; }
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet; });
   if (!box) return;
   const K = window.FDIP.kernel, s = readSettings(), across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
@@ -606,7 +611,7 @@ function rawSettings() {                     // as they are now, holes included,
   const K = window.FDIP.kernel;
   lastSettings = lastSettings || K.cleanSettings({});
   K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
-  if (K.getEngine() === "v1") lastSettings.solveMode = "manual";       // the backup engine knows no other
+  if (K.getEngine() === "v1") { lastSettings.solveMode = "manual"; if (lastSettings.mode === "rows") lastSettings.mode = "tangent"; }       // the backup engine knows no other
   return lastSettings;
 }
 const readSettings = () => window.FDIP.kernel.cleanSettings(rawSettings());
@@ -940,7 +945,7 @@ function runFinished(bp, entry) {
   pluginHooks.onRunComplete.forEach(fn => { try { fn(own); } catch (e) { console.error(e); } });
 }
 // Settings in the words of the sidebar. Several paths can hold one setting; it is shown once.
-const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container/, null], [/^config\.length$/, "Real sizes"],
+const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
   [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
@@ -1074,12 +1079,13 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const legacy = bp.config.legacy || {}, tol = bp.config.tolerance, first = bp.finalUnits[0].params.r, r0 = legacy.r0 > 0 ? legacy.r0 : first;
   // Plugins show formulas as HTML. A space after "<" means the same in a formula and can never start a tag.
   const plain = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
-  const rExpr = plain(legacy.rExpr), thetaExpr = plain(legacy.tExpr);
+  // Rows use no formula, so one that is code is not taken along from a file: it would run as soon as someone leaves the rows.
+  const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; }, idle = legacy.mode === "rows" && !(calm(legacy.rExpr) && calm(legacy.tExpr));
+  const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
     mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
-  const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; };
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
   const make = (id, att, units, metas) => {
@@ -1120,7 +1126,7 @@ function askRerun() {
   if (!bp || !runRecord || !runRecord.opened || busyWork()) return;
   const terms = (bp.seedExpression && bp.seedExpression.terms) || [], src = terms.map(t => t.name + " = " + t.source).join("   ");
   // Plain arithmetic is worked out without running anything as code, so there is nothing to ask (decided 2026-12-25).
-  if (terms.every(t => { const p = window.FDIP.kernel.parseExpr(t.source); return p.ok && p.sameAsJs; })) return rerunCheck(bp);
+  if (window.FDIP.kernel.rowsText(bp) || terms.every(t => { const p = window.FDIP.kernel.parseExpr(t.source); return p.ok && p.sameAsJs; })) return rerunCheck(bp);
   ask("This runs the file's own formula in your browser for " + bp.attempts.length + " attempts and compares every position. A formula is code: go on only if you trust where the file came from.   " + src,
     [["Run it", () => rerunCheck(bp)]]);
 }
@@ -1204,9 +1210,9 @@ function setAxes() {
   const now = readSettings(), params = forceParams(), forces = Object.keys(params), choices = key => window.FDIP.kernel.SETTINGS.find(d => d.key === key).choices;
   const range = (key, label, at, from, to, put, more) => Object.assign({ key, label, kind: "range", from: round(from), to: round(to), count: 5, now: at, put }, more), pick = (key, label, options, put) => ({ key, label, kind: "pick", options, put });
   const formulas = Object.keys(PRESETS).filter(k => Array.isArray(PRESETS[k])).map(k => ({ label: String(presetNames[k] || k).replace(/ \(.*/, ""), value: PRESETS[k].slice(0, 2) }));
-  if (!formulas.some(f => f.value[0] === now.rExpr && f.value[1] === now.tExpr)) formulas.unshift({ label: "Formula in the sidebar", value: [now.rExpr, now.tExpr] });
+  if (!formulas.some(f => now.mode === "rows" || f.value[0] === now.rExpr && f.value[1] === now.tExpr)) formulas.unshift({ label: "Formula in the sidebar", value: [now.rExpr, now.tExpr] });
   const list = [
-    pick("formula", "Formula", formulas, (s, v) => { s.rExpr = v[0]; s.tExpr = v[1]; }),
+    pick("formula", "Formula", formulas.concat({ label: "In rows", value: "rows" }), (s, v) => { if (v === "rows") { s.mode = "rows"; return; } s.rExpr = v[0]; s.tExpr = v[1]; if (s.mode === "rows") s.mode = "tangent"; }),
     range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
     range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001, length: now.length }),
     ...(now.shape === "rectangle" ? [range("width", "Sheet width", now.width, now.width * 0.75, now.width * 1.25, (s, v) => { s.width = v; }, { min: 0.001, length: now.length }), range("height", "Sheet height", now.height, now.height * 0.75, now.height * 1.25, (s, v) => { s.height = v; }, { min: 0.001, length: now.length })] : []),
@@ -1322,7 +1328,7 @@ function readPlan() {
   const attempts = Math.floor(parseFloat(document.getElementById("setAttempts").value)), parts = [readAxis(1), readAxis(2)].filter(Boolean), wrong = parts.find(p => typeof p === "string");
   if (wrong) return wrong;
   if (!parts.length) return "Choose what to change.";
-  const varied = parts.flatMap(p => p.axis.key === "formula" ? ["rExpr", "tExpr"] : [p.axis.key]), lack = setPlan.lack.find(x => !varied.includes(x.key));
+  const varied = parts.flatMap(p => p.axis.key === "formula" ? ["rExpr", "tExpr", "mode"] : [p.axis.key]), lack = setPlan.lack.find(x => !varied.includes(x.key));
   if (lack) return lack.message + " Set it in the sidebar first" + (setPlan.list.some(a => a.key === lack.key || a.key === "formula" && /Expr$/.test(lack.key)) ? ", or change it in this set." : ".");
   if (!(attempts >= 1)) return "Attempts per run must be 1 or more.";
   if (attempts > SET_MOST.attempts) return "A run can have at most " + SET_MOST.attempts.toLocaleString("en-US") + " attempts.";
@@ -2433,6 +2439,7 @@ function kernelAdvanceSession(sess, batchSize) {
     if (res.outcome === "terminal") {
       sess.done = true;
       sess.outcome = res.message || "Outer Boundary Breach";
+      runner.finish();                       // also an attempt that ended early gets its settling and fillers
       syncKernelUnitsMirror(sess);
       return { halted: false, completed: true };
     }
