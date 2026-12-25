@@ -50,6 +50,17 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 ![The edge of a shape found in a picture](docs/images/drawing-picture.png)
 
+## Keep areas free
+**Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
+**Steps:** press "Keep areas free" under Container Shape. Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
+
+![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.png)
+
+- Every size and place can be typed. "One in each corner" and "Repeat round the middle" make the rest of a pattern.
+- The edge margin counts around these areas too.
+- With "Fit" the container shrinks or grows around them; the areas stay where they are and keep their size.
+- A shape found in a picture can bring its openings along: press "Keep the openings in it free".
+
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
 **Steps:** choose "In Rows, No Formula" under "Placement Mode" and start a sweep. "Fill" gives the most.
@@ -289,7 +300,7 @@ The plugins that come with PlayCED:
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out the circles, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Drawing board** (`drawing_board.js`) | A place to draw your own border: click its corners, draw it by hand, type its sizes, or take it from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Undo, redo, and your last drawing is kept. |
+| **Drawing board** (`drawing_board.js`) | A place to draw your own border and areas to keep free: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Undo, redo, and your last drawing is kept. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |

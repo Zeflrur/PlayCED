@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.2.0",
+    meta: { name: "run_summary", version: "1.3.0",
       title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
       features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Real sizes in your own unit", "Can be hidden or replaced in Screen Parts"],
       requires: ["registerPart"] },
@@ -46,7 +46,7 @@
       function line(box, part) {
         const s = part.summary(), h = healthText(part.health()), in_ = sizes(s, part);
         const c = s.container, bits = [unitsText(s), s.units.fillers ? count(s.units.fillers, "small filler", "small fillers") : null, pct(s.material.share) + " covered"];
-        if (c) bits.push(c.change && c.start.size !== null ? c.sides ? named(s, c.final.size, part) + ", was " + in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : "size " + in_.len(c.start.size, 2) + " \u2192 " + in_.len(c.final.size, 2) : named(s, c.final.size, part));
+        if (c) bits.push(c.change && c.start.size !== null ? c.sides ? named(s, c.final.size, part) + ", was " + in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : "size " + in_.len(c.start.size, 2) + " \u2192 " + in_.len(c.final.size, 2) : named(s, c.final.size, part)); if (c && c.zones) bits.push(count(c.zones, "area", "areas") + " kept free");
         const row = make("div", undefined, "display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:13px;");
         bits.filter(Boolean).forEach(t => row.appendChild(make("span", t)));
         if (s.steps && s.steps.unusable) row.appendChild(make("span", "! " + unusableText(s), "color:#fbbf24;"));
@@ -67,6 +67,7 @@
           rows.push(["Container", named(s, c.final.size, part) + (c.change && c.start.size !== null ? ", at the start " + (c.sides ? in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : in_.len(c.start.size, 2)) : "") + (s.margin ? ", edge margin " + in_.len(s.margin, 2) : "")]);
           if (c.change) rows.push([c.change < 0 ? "Container area saved" : "Extra container area needed", in_.area(Math.abs(c.change)) + " (" + (Math.abs(c.change) / c.start.area * 100).toFixed(1) + "%)"]);
         } else rows.push(["Container", "None. Covered is measured in the circle around the layout"]);
+        if (c && c.zones) rows.push(["Kept free", count(c.zones, "area", "areas") + ". No unit is in them, and they do not count as container"]);
         rows.push(["Area used", in_.area(m.used) + (m.fillers ? ", of which fillers " + in_.area(m.fillers) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
         if (m.left !== null) rows.push(["Area left over", in_.area(m.left) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
         if (s.rows) rows.push(["Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);

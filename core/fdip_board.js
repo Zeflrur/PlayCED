@@ -3,7 +3,7 @@
 //
 // The drawing board without a screen: what a drawn border is, whether it is sound, how a click snaps, rounding corners, and
 // finding the edge of a shape in a picture. Points are [x, y] with y up, in the numbers of the engine. A border is a list of
-// corners in order; the last one joins the first. Contract 24.
+// corners in order; the last one joins the first. Areas to keep free are drawn the same way. Contract 24.
 
 // ==== BOARD BEGIN ====
 const PLAYCED_BOARD = (function () {
@@ -52,12 +52,13 @@ const PLAYCED_BOARD = (function () {
     const cross = crossings(w); if (cross.length) return [{ code: "CROSSING", sides: cross }];
     const box = boxOf(w); return Math.abs(areaOf(w)) > 1e-9 * (box.size[0] + box.size[1]) ** 2 ? [] : [{ code: "FLAT" }];
   }
-  // A border ready for a run: tidy, counter-clockwise, its middle at 0, 0. R is the distance to the farthest corner.
+  // A border ready for a run: tidy, counter-clockwise, its middle at 0, 0. R is the distance to the farthest corner. middle is
+  // where that middle was, so that whatever belongs to the border can move along.
   function settle(v) {
     const bad = problems(v); if (bad.length) { const e = new Error("This border cannot be used: " + bad[0].code); e.code = bad[0].code; throw e; }
     let w = tidy(v); if (areaOf(w) < 0) w.reverse();
     const mid = boxOf(w).middle; w = w.map(p => [round(p[0] - mid[0]), round(p[1] - mid[1])]);
-    return { points: w, R: round(w.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) + 5e-7) };
+    return { points: w, R: round(w.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) + 5e-7), middle: mid };
   }
   const fromCorner = (v) => { const b = boxOf(v); return b ? v.map(p => [round(p[0] - b.min[0]), round(p[1] - b.min[1])]) : []; };      // measured from its own lower left
 
@@ -141,26 +142,54 @@ const PLAYCED_BOARD = (function () {
 
   // --- A shape in a picture. picture: { width, height, data } with four bytes for each dot, as a canvas gives it. The shape is
   // everything joined to the dot at x, y whose colour is about the same. tolerance: 0 to 255. Holes inside it are ignored.
-  // Returns { points, dots, atEdge }, points in dots from the left and from the TOP, or null for a click outside the picture.
+  // Returns { points, dots, atEdge, holes: [{ points, dots }] }, points in dots from the left and from the TOP, or null for a
+  // click outside the picture. holes are the larger openings in the shape.
   function shapeAt(picture, x, y, tolerance) {
     const { width: w, height: h, data } = picture, x0 = Math.floor(x), y0 = Math.floor(y); if (!(x0 >= 0 && y0 >= 0 && x0 < w && y0 < h)) return null;
     const shade = (i, k) => { const a = data[i * 4 + 3] / 255; return data[i * 4 + k] * a + 255 * (1 - a); }, first = y0 * w + x0, want = [0, 1, 2].map(k => shade(first, k)), alike = (i) => { for (let k = 0; k < 3; k++) if (Math.abs(shade(i, k) - want[k]) > tolerance) return false; return true; };
-    const has = new Uint8Array(w * h), todo = [first]; has[first] = 1; let dots = 0, top = first, atEdge = false;
-    while (todo.length) {
-      const i = todo.pop(), px = i % w, py = (i - px) / w; dots++; if (i < top) top = i; if (px === 0 || py === 0 || px === w - 1 || py === h - 1) atEdge = true;
-      const visit = (j) => { if (!has[j] && alike(j)) { has[j] = 1; todo.push(j); } };
-      if (px > 0) visit(i - 1); if (px < w - 1) visit(i + 1); if (py > 0) visit(i - w); if (py < h - 1) visit(i + w);
-    }
-    // Walk round it along the edges of the dots, with the shape always on the right hand.
-    const inside = (a, b) => a >= 0 && b >= 0 && a < w && b < h && has[b * w + a] === 1, DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], sx = top % w, sy = (top - sx) / w, points = []; let cx = sx, cy = sy, d = 0;
-    const ahead = (dir, hand) => { const [a, b] = [[[0, -1], [0, 0]], [[0, 0], [-1, 0]], [[-1, 0], [-1, -1]], [[-1, -1], [0, -1]]][dir][hand]; return inside(cx + a, cy + b); };      // hand 0 left, 1 right
-    do {
-      points.push([cx, cy]); do { cx += DX[d]; cy += DY[d]; if (cx === sx && cy === sy) break; } while (!ahead(d, 0) && ahead(d, 1));      // straight on
-      if (ahead(d, 1)) d = (d + 3) % 4; else d = (d + 1) % 4;
-    } while (!(cx === sx && cy === sy) && points.length < 4 * w * h);
-    return { points, dots, atEdge };
+    // 0: not looked at. 1: the shape. 2: the ground around it. 3 and up: one opening each.
+    const mark = new Int32Array(w * h), flood = (from, name, fits, corners) => {
+      const todo = from.slice(); from.forEach(i => { mark[i] = name; }); let dots = 0, top = w * h, atEdge = false;
+      while (todo.length) {
+        const i = todo.pop(), px = i % w, py = (i - px) / w; dots++; if (i < top) top = i; if (px === 0 || py === 0 || px === w - 1 || py === h - 1) atEdge = true;
+        const visit = (dx, dy) => { const a = px + dx, b = py + dy, j = b * w + a; if (a >= 0 && b >= 0 && a < w && b < h && !mark[j] && fits(j)) { mark[j] = name; todo.push(j); } };
+        visit(-1, 0); visit(1, 0); visit(0, -1); visit(0, 1); if (corners) { visit(-1, -1); visit(1, -1); visit(-1, 1); visit(1, 1); }
+      }
+      return { dots, top, atEdge };
+    };
+    const edgeOf = (name, top) => {                      // walk round it along the edges of the dots, with it always on the right hand
+      const inside = (a, b) => a >= 0 && b >= 0 && a < w && b < h && mark[b * w + a] === name, DX = [1, 0, -1, 0], DY = [0, 1, 0, -1], sx = top % w, sy = (top - sx) / w, points = []; let cx = sx, cy = sy, d = 0;
+      const ahead = (dir, hand) => { const [a, b] = [[[0, -1], [0, 0]], [[0, 0], [-1, 0]], [[-1, 0], [-1, -1]], [[-1, -1], [0, -1]]][dir][hand]; return inside(cx + a, cy + b); };      // hand 0 left, 1 right
+      do {
+        points.push([cx, cy]); do { cx += DX[d]; cy += DY[d]; if (cx === sx && cy === sy) break; } while (!ahead(d, 0) && ahead(d, 1));      // straight on
+        if (ahead(d, 1)) d = (d + 3) % 4; else d = (d + 1) % 4;
+      } while (!(cx === sx && cy === sy) && points.length < 4 * w * h);
+      return points;
+    };
+    const shape = flood([first], 1, alike, false), rim = [], holes = [], small = Math.max(30, shape.dots * 0.0005);
+    for (let i = 0; i < w; i++) for (const j of [i, (h - 1) * w + i]) if (!mark[j]) { mark[j] = 2; rim.push(j); }
+    for (let i = 0; i < h; i++) for (const j of [i * w, i * w + w - 1]) if (!mark[j]) { mark[j] = 2; rim.push(j); }
+    flood(rim, 2, () => true, true);
+    for (let i = 0, name = 3; i < mark.length; i++) if (!mark[i]) { const f = flood([i], name, () => true, false); if (f.dots >= small) holes.push({ points: edgeOf(name, f.top), dots: f.dots }); name++; }
+    return { points: edgeOf(1, shape.top), dots: shape.dots, atEdge: shape.atEdge, holes: holes.sort((p, q) => q.dots - p.dots).slice(0, 200) };
   }
 
-  return { areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt };
+  // --- Areas to keep free: { at: [x, y], r } or { corners }. In a list they may touch, overlap and stick out of the border.
+  const zoneProblems = (z) => z && z.corners !== undefined ? problems(z.corners) : z && isPoint(z.at) && isNum(z.r) && z.r > 0 ? [] : [{ code: "NOT_POINTS" }];
+  const moveZone = (z, dx, dy) => z.corners ? { corners: z.corners.map(p => [round(p[0] + dx), round(p[1] + dy)]) } : { at: [round(z.at[0] + dx), round(z.at[1] + dy)], r: z.r };
+  const inside = (p, v) => { let on = false; v.forEach((a, i) => { const b = v[(i + 1) % v.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) on = !on; }); return on; };
+  const inZone = (p, z) => z.corners ? inside(p, z.corners) : dist(p, z.at) <= z.r;
+  // The same area, turned around a point: n areas in all, evenly spread over a full turn.
+  function repeatRound(z, n, middle) {
+    return Array.from({ length: n }, (_, k) => { const c = Math.cos(k * TAU / n), s = Math.sin(k * TAU / n), turn = (p) => [round(middle[0] + (p[0] - middle[0]) * c - (p[1] - middle[1]) * s), round(middle[1] + (p[0] - middle[0]) * s + (p[1] - middle[1]) * c)]; return z.corners ? { corners: z.corners.map(turn) } : { at: turn(z.at), r: z.r }; });
+  }
+
+  // The same area mirrored left to right, top to bottom and both, around a point. One that lies on the line itself stays one.
+  function repeatCorners(z, middle) {
+    const flip = (q, k) => { const f = (p) => { const a = p.slice(); a[k] = round(2 * middle[k] - p[k]); return a; }; return q.corners ? { corners: q.corners.map(f).reverse() } : { at: f(q.at), r: q.r }; }, key = (q) => { const b = q.corners ? boxOf(q.corners) : null; return JSON.stringify(q.corners ? [b.min.map(round), b.max.map(round), q.corners.map(String).sort()] : [q.at, q.r]); }, seen = new Set();
+    return [z, flip(z, 0), flip(z, 1), flip(flip(z, 0), 1)].filter(q => !seen.has(key(q)) && seen.add(key(q)));
+  }
+
+  return { areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners };
 })();
 // ==== BOARD END ====

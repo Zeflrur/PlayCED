@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.7.18.0 - 2026-12-25 - Keep areas free
+
+### Added
+- **Keep areas free** (roadmap 3.8, [features](FEATURES.md#keep-areas-free)) Bolt holes, knots, stains: mark them, and no unit goes there. Draw them round or in any shape, in every container, by hand, by size or from a picture. Copy one, put one in each corner, or repeat it round the middle.
+- Every goal and placement keeps out of them, and so do small fillers, clumping, the replay and the backup engine. The edge margin counts around them too.
+- A shape found in a picture can bring its openings along as areas to keep free.
+- **Cut files know about them:** the check measures the strip beside every area, and the areas can go in the file on a layer of their own, to look at only.
+- "Covered" and "left over" leave the areas out. Their size is measured exactly, also when they overlap or stick out of the border.
+- The proven limit now also uses the free area, which makes it sharper for shapes with a bay and for containers with areas kept free.
+- For developers: the setting `zones` and [contract 25](docs/KERNEL_CONTRACTS.md#25-areas-kept-free).
+
+### Changed
+- When not even one unit fits, the question names the container and the areas, and offers to change them.
+
+### Fixed
+- **KI-47** When not even one unit fitted but small fillers did, nothing was said and the picture showed fillers only. Now you are asked, as when the container stays empty.
+
 ## 0.7.17.0 - 2026-12-25 - Draw your own border
 
 ### Added

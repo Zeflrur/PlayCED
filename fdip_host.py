@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.17.0"
+VERSION = "0.7.18.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -250,6 +250,10 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row" id="borderRow">
       <span id="borderSays" class="hint"></span>
       <span id="borderMakers"></span>
+    </div>
+    <div class="row" id="zonesRow">
+      <span id="zonesSay" class="hint" title="Bolt holes, knots, damage: units stay out of them"></span>
+      <button type="button" id="zonesBtn" style="padding:4px 10px;"></button>
     </div>
   </div>
 
@@ -535,6 +539,7 @@ const HARDWARE = {
 };
 
 let customPolygon = [];
+let keptFree = [];                            // areas that units stay out of, as the setting "zones" holds them
 let sessions = [];
 let checkpoints = [];
 let running = false;
@@ -579,18 +584,19 @@ function setUnit(unit, keep) {
   document.querySelectorAll(".unit-tag").forEach(t => { t.textContent = unitShown ? K.LENGTH_UNITS[unitShown].label : ""; });
   syncOverlapLimits(); sizeHint(); refreshRunBar();
 }
+const boxed = s => s.bounded || s.solveMode !== "manual";       // is there a container?
 // --- The small picture beside Start: the container and one unit at the same scale, and the question in words.
 let askedSoon = 0;
 function refreshAsked() { if (!askedSoon) askedSoon = requestAnimationFrame(() => { askedSoon = 0; drawAsked(); }); }
 function drawAsked() {
   const cvs = byId("askedPicture"), words = byId("askedWords"); if (!cvs || !words) return;
-  const K = window.FDIP.kernel, s = readSettings(), boxed = s.bounded || s.solveMode !== "manual", missing = boxed && s.shape === "custom" && s.polygon.length < 3;
-  const c = !boxed || missing ? null : K.requestFrom(Object.assign({}, s, { bounded: true })).container, v = c && c.params.vertices, g = K.getGeometry("default_circle_geometry"), at = { coords: [0, 0], params: { r: s.r0 } };
+  const K = window.FDIP.kernel, s = readSettings(), missing = boxed(s) && s.shape === "custom" && s.polygon.length < 3;
+  const c = !boxed(s) || missing ? null : K.requestFrom(Object.assign({}, s, { bounded: true })).container, v = c && c.params.vertices, g = K.getGeometry("default_circle_geometry"), at = { coords: [0, 0], params: { r: s.r0 } };
   let spot = null;                             // the middle, or else the place nearest to it where one unit fits
   if (!c || g.isContained(at, c)) spot = [0, 0];
   else for (let i = 0, b = g.containers[c.kind].bounds(c); i < 1600; i++) { const q = [0, 1].map(k => b.min[k] + (b.max[k] - b.min[k]) * ((k ? Math.floor(i / 40) : i % 40) + 0.5) / 40); at.coords = q; if ((!spot || Math.hypot(...q) < Math.hypot(...spot)) && g.isContained(at, c)) spot = q; }
   const R = v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c ? s.R : 3 * s.r0;
-  PLAYCED_DRAW.layout(cvs, { units: [{ x: (spot || [0, 0])[0], y: (spot || [0, 0])[1], r: s.r0, gen: 0 }], outline: { R: c ? s.R : 3 * s.r0, vertices: v, bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
+  PLAYCED_DRAW.layout(cvs, { units: [{ x: (spot || [0, 0])[0], y: (spot || [0, 0])[1], r: s.r0, gen: 0 }], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
   words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
   words.style.color = missing || !spot && s.solveMode !== "fit" ? "#fbbf24" : "";
 }
@@ -602,6 +608,7 @@ function sizeHint() {
   const K = window.FDIP.kernel, s = readSettings(), drawn = s.shape === "custom" ? K.shapeVertices("custom", s.R, s.polygon) : null, wide = drawn && PLAYCED_BOARD.boxOf(drawn).size;
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
   if (byId("borderSays")) { byId("borderSays").textContent = drawn ? sizeSays(wide[0], s) + " by " + sizeSays(wide[1], s) + ", " + drawn.length + " corners" : s.shape === "custom" ? "Nothing drawn yet." : ""; drawBorderMakers(s.shape === "custom", !!drawn); }
+  if (byId("zonesRow")) { const m = Array.from(borderMakers.values()).find(x => x.zones); byId("zonesRow").hidden = !m && !s.zones.length || !boxed(s); byId("zonesSay").textContent = s.zones.length ? K.zonesText(s.zones) : "Nothing is kept free"; byId("zonesBtn").textContent = !m ? "Clear them" : s.zones.length ? "Change" : "Keep areas free"; }
   refreshAsked();
   if (!box) return;
   const across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
@@ -624,7 +631,7 @@ function fromControl(d) {                    // undefined when its control is no
 function rawSettings() {                     // as they are now, holes included, so that a missing one can be asked for
   const K = window.FDIP.kernel;
   lastSettings = lastSettings || K.cleanSettings({});
-  K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
+  K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : d.key === "zones" ? JSON.parse(JSON.stringify(keptFree)) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
   if (K.getEngine() === "v1") { lastSettings.solveMode = "manual"; if (lastSettings.mode === "rows") lastSettings.mode = "tangent"; }       // the backup engine knows no other
   return lastSettings;
 }
@@ -640,6 +647,7 @@ function setSetting(key, value) {
   const K = window.FDIP.kernel, { d, good } = settingFor(key, value);
   K.putSetting(rawSettings(), key, good.value);
   if (key === "polygon") { customPolygon = good.value; sizeHint(); renderAllViewports(); return; }
+  if (key === "zones") { keptFree = good.value; sizeHint(); renderAllViewports(); return; }
   if (key === "length") { if ((value === "mm") !== !!unitShown) { const was = unitPref(); setUnit(value === "mm" ? (was && was !== "none" ? was : "mm") : null); } return; }
   let e = byId(CONTROLS[key]);
   if (!e) return refreshRunBar();
@@ -959,7 +967,7 @@ function runFinished(bp, entry) {
   pluginHooks.onRunComplete.forEach(fn => { try { fn(own); } catch (e) { console.error(e); } });
 }
 // Settings in the words of the sidebar. Several paths can hold one setting; it is shown once.
-const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container/, null], [/^config\.length$/, "Real sizes"],
+const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container\.holes/, "Areas kept free"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
   [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
@@ -993,9 +1001,10 @@ function showComparison(before, now) {
   const showSize = (path, v) => real && typeof v === "number" && /^container\.(params\.R|inset)$|(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$|^config\.tolerance$/.test(path) ? K.lengthText(v, real, unitPref()) : showValue(v);
   const settings = new Map();
   d.recipe.forEach(x => { const n = settingName(x.path); if (n && !settings.has(n)) settings.set(n, [n].concat([x.a, x.b].map(v => /^constraintStack\.\w+:[^.]+$/.test(x.path) ? (v ? "on" : "off") : showSize(x.path, v)))); });
-  const shape = bp => { const c = bp.container, sides = K.rectangleOf(c); return !c ? "none" : c.kind === "disk" ? "circle" : sides ? K.describeContainer(Object.assign({ shape: "rectangle", length: bp.config.length }, sides), undefined, unitPref()) : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
+  const shape = bp => { const c = bp.container, sides = K.rectangleOf(c); return !c ? "none" : c.kind === "disk" ? "circle" : sides ? K.describeContainer(Object.assign({ shape: "rectangle", length: bp.config.length }, sides), undefined, unitPref()) : K.zonesOf(c) && (c.params || {}).preset === "custom" ? K.describeContainer(K.containerWords(K.summarizeRun(bp)), c.params.R, unitPref()) : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
   if (was !== is) { settings.set("Container shape", ["Container shape", was, is]); if (/^rectangle of/.test(was) || /^rectangle of/.test(is)) settings.delete("Container radius"); }
   else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
+  if (settings.has("Areas kept free")) { const [a, b] = [before.bp, now.bp].map(r => K.zonesOf(r.container) || []); settings.set("Areas kept free", ["Areas kept free", K.zonesText(a), K.zonesText(b) + (a.length === b.length && a.length ? ", but others" : "")]); }
   const code = d.recipe.some(x => /codeHash$/.test(x.path) && !(/^config\.solveMode\./.test(x.path) && before.bp.config.solveMode.id !== now.bp.config.solveMode.id)), head = [before.name, now.name];
   let say;
   if (d.same.recipe && d.same.result) say = "The two runs are identical.";
@@ -1016,7 +1025,7 @@ function showComparison(before, now) {
     key.append(el("span", "Filled blue: " + now.name), el("span", "Dashed orange: " + before.name), el("span", "Full-size units only", "color:var(--muted);"));
     body.append(cvs, key);
     const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => ({ x: x.coords[0], y: x.coords[1], r: x.params.r, n: (role.get(x.id) || {}).n })); };
-    const A = full(before.bp), B = full(now.bp), corners = b => b.shape === "circle" ? null : window.FDIP.kernel.shapeVertices(b.shape, b.R, b.polygon, b), outline = b => ({ R: b.R, vertices: corners(b), bounded: b.bounded });
+    const A = full(before.bp), B = full(now.bp), corners = b => b.shape === "circle" ? null : window.FDIP.kernel.shapeVertices(b.shape, b.R, b.polygon, b), outline = b => ({ R: b.R, vertices: corners(b), zones: b.zones, bounded: b.bounded });
     const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...corners(b).map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
     const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: "#090d16", palette: { gen0Fill: "rgba(56,189,248,0.35)", gen0Stroke: "#38bdf8" },
       overlay: (ctx, scale) => {
@@ -1077,13 +1086,13 @@ function drawableRun(bp) {
   if (bp.geometry.id !== "default_circle_geometry" || !bp.finalUnits.length) return null;
   if (!bp.finalUnits.every(u => u.coords.length === 2 && num(u.params.r) && u.params.r > 0)) return null;
   if (!c) return { shape: "circle", R: bp.config.legacy && num(bp.config.legacy.R) && bp.config.legacy.R > 0 ? bp.config.legacy.R : 160, polygon: [], bounded: false };
-  if (!num(p.R) || p.R <= 0 || (c.holes && c.holes.length)) return null;
+  const zones = window.FDIP.kernel.zonesOf(c); if (!num(p.R) || p.R <= 0 || !zones) return null;
   const margin = num(c.inset) && c.inset > 0 ? c.inset : 0;
-  if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true, margin };
+  if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true, margin, zones };
   const v = p.vertices;
   if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
-  const sides = window.FDIP.kernel.rectangleOf(c); if (sides) return Object.assign({ shape: "rectangle", R: p.R, polygon: [], bounded: true, margin }, sides);
-  return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true, margin };
+  const sides = window.FDIP.kernel.rectangleOf(c); if (sides) return Object.assign({ shape: "rectangle", R: p.R, polygon: [], bounded: true, margin, zones }, sides);
+  return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true, margin, zones };
 }
 function showOpenedRun(bp, done, fileName, fromHistory) {
   const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
@@ -1097,7 +1106,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; }, idle = legacy.mode === "rows" && !(calm(legacy.rExpr) && calm(legacy.tExpr));
   const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
-  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
+  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, zones: box.zones || [], length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
     mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
@@ -1780,23 +1789,29 @@ function drawBorderMakers(wanted, drawn) {
   const box = byId("borderMakers"), key = [wanted, drawn, ...borderMakers.keys()].join(); if (!box || key === makersShown) return; makersShown = key;
   box.replaceChildren(...Array.from(borderMakers.values()).map(m => { const b = document.createElement("button"); b.type = "button"; b.className = "border-maker" + (wanted && !drawn ? " primary" : ""); b.dataset.maker = m.id; b.textContent = drawn && m.again || m.name; b.style.cssText = "padding:4px 10px;margin-left:6px;"; b.addEventListener("click", () => openBorder(m)); return b; }));
 }
-function openBorder(m) {
+function openBorder(m, start) {
   const s = readSettings();
-  m.open(Object.freeze({ border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, settings: s, unit: unitShown, use: useBorder }));
+  m.open(Object.freeze({ border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, zones: JSON.parse(JSON.stringify(s.zones)), start: start === "zones" ? "zones" : "border", settings: s, unit: unitShown, use: useBorder }));
 }
-function useBorder(points) {                 // corners in the engine's numbers; throws when they cannot be a border
-  const b = PLAYCED_BOARD.settle(points);
-  setSetting("polygon", b.points); setSetting("R", b.R); setSetting("shape", "custom"); setSetting("bounded", true); closeAsk();
-  document.getElementById("statusBanner").textContent = "Your border is in place. Start a sweep to fill it.";
+// Corners in the engine's numbers, or null to keep the container there is; and the areas to keep free, measured the same way.
+// Throws when they cannot be used.
+function useBorder(points, zones) {
+  const B = PLAYCED_BOARD, b = points ? B.settle(points) : null, list = zones === undefined ? readSettings().zones : zones; if (!Array.isArray(list)) throw new Error("The areas to keep free are not a list.");
+  const own = list.map(z => { const bad = B.zoneProblems(z); if (bad.length) { const e = new Error("An area to keep free cannot be used: " + bad[0].code); e.code = bad[0].code; throw e; } const m = b && zones !== undefined ? b.middle : [0, 0]; return B.moveZone(z.corners ? { corners: B.tidy(z.corners) } : z, -m[0], -m[1]); });
+  if (b) { setSetting("polygon", b.points); setSetting("R", b.R); setSetting("shape", "custom"); }
+  setSetting("zones", own); setSetting("bounded", true); closeAsk();
+  document.getElementById("statusBanner").textContent = (b ? "Your border is in place." : "Saved: " + window.FDIP.kernel.zonesText(own).replace("none", "nothing is kept free") + ".") + " Start a sweep to fill it.";
 }
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
+const roomIn = s => { const K = window.FDIP.kernel, c = K.requestFrom(Object.assign({}, s, { bounded: true })).container; return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free
 function sweepReady() {
-  const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0] || ((now.bounded || now.solveMode !== "manual") && now.shape === "custom" && PLAYCED_BOARD.problems(now.polygon).length ? { key: "polygon" } : null), mode = now.solveMode, n = Math.floor(now.targetN);
+  const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0] || ((now.bounded || now.solveMode !== "manual") && now.shape === "custom" && PLAYCED_BOARD.problems(now.polygon).length ? { key: "polygon" } : boxed(now) && now.zones.length && !(roomIn(now) > 0) ? { key: "zones" } : null), mode = now.solveMode, n = Math.floor(now.targetN);
   if (!miss) return true;
   const start = () => document.getElementById("toggleRunBtn").click(), use = (key, v) => () => { setSetting(key, v); start(); }, have = key => K.settingValue(K.SETTINGS.find(d => d.key === key), K.getSetting(now, key)).ok;
   const canSolve = now.bounded && K.getEngine() === "v2", say = v => sizeSays(v, now), container = now.shape === "rectangle" ? "width" : "R";
-  if (miss.key === "polygon") {
+  if (miss.key === "zones") ask("The areas to keep free cover the whole container, so there is no room for any unit.", [["Change the areas", () => byId("zonesBtn").click()], ["Keep nothing free", use("zones", [])]]);
+  else if (miss.key === "polygon") {
     const crossing = (now.polygon || []).length > 2;
     ask(crossing ? "The sides of your border cross each other, so it has no clear inside." : "You chose your own border, but nothing is drawn yet.", Array.from(borderMakers.values()).map(m => [crossing && m.again || m.name, () => openBorder(m)]).concat([["Use a circle", use("shape", "circle")]]));
   } else if (miss.key === "R") {                         // Fit finds the container size itself
@@ -1860,8 +1875,10 @@ function askAboutRun(out) {
   const undef = (best && best.skippedSteps || []).filter(s => s.code === "DISTANCE_UNDEFINED").length;
   const spacing = (best && best.notes || []).find(n => n.code === "SPACING_NOT_APPLIED"), wanted = spacing && spacing.data;
   const K = window.FDIP.kernel, own = runRecord && runRecord.settings;
-  if (best && !best.count && own && own.bounded && !lost) ask("Not even one unit fits: the unit radius is " + sizeSays(own.r0, own) + " and the container radius is " + sizeSays(own.R, own) + (own.margin ? ", with an edge margin of " + sizeSays(own.margin, own) : "") + ". Use smaller units or a larger container.",
-    K.getEngine() === "v2" && own.solveMode !== "fit" ? [["Find the smallest container for " + own.targetN + " units", () => { setSetting("solveMode", "fit"); document.getElementById("toggleRunBtn").click(); }]] : []);
+  // Small fillers can still find room where no unit does.
+  if (best && own && own.bounded && !lost && !(out.blueprint ? (K.summarizeRun(out.blueprint) || { units: { placed: best.count } }).units.placed : best.count)) ask("Not even one unit fits: the unit radius is " + sizeSays(own.r0, own) + " and the container is a " + K.describeContainer(own, own.R, unitPref()) + (own.zones.length ? ", with " + K.zonesText(own.zones) : "") + (own.margin ? ", with an edge margin of " + sizeSays(own.margin, own) : "") + ". Use smaller units or a larger container.",
+    (K.getEngine() === "v2" && own.solveMode !== "fit" ? [["Find the smallest container for " + own.targetN + " units", () => { setSetting("solveMode", "fit"); document.getElementById("toggleRunBtn").click(); }]] : [])
+      .concat(own.zones.length ? [["Change the areas", () => document.getElementById("zonesBtn").click()], ["Keep nothing free", () => { setSetting("zones", []); document.getElementById("toggleRunBtn").click(); }]] : []));
   else if (wanted && typeof wanted.value === "number") ask((wanted.value < 0 ? "The gap" : "The overlap") + " set in Tolerance & Clumping could not be made after placing, so the units keep their old spacing. A gap or overlap set before placing always holds, but the number of units that fit can change.",
     [["Place with this " + (wanted.value < 0 ? "gap" : "overlap"), () => { setSetting("overlap.mode", wanted.mode === "units" ? "units" : "ratio"); setSetting("overlap.value", wanted.value); document.getElementById("toggleRunBtn").click(); }]]);
   else if (lost) ask("The formula gave no usable position for " + lost + " of " + (best.placed + best.skipped) + " steps, so those units were not placed. Only " + best.placed + " were placed by the formula; anything else on screen is the first unit or gap filler.", []);
@@ -2007,7 +2024,8 @@ window.FDIP = {
     parts.set(part.id, part); fillPlaces();
     onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
   },
-  // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), open(desk) }. desk: { border, settings, unit, use(corners) }. Contract 24
+  // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), zones (true when it
+  // also draws areas to keep free), open(desk) }. desk: { border, zones, start, settings, unit, use(corners, zones) }. Contract 24
   registerBorderMaker: (m) => {
     if (!m || typeof m.id !== "string" || !m.id || m.apiVersion !== 1 || typeof m.name !== "string" || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk).");
     own("border maker", m.id);
@@ -2237,7 +2255,8 @@ document.getElementById("formulaPreset").addEventListener("change", (e) => {
 
 document.getElementById("shapeSelect").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
 ["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
-document.getElementById("enforceBoundaryCheck").addEventListener("change", renderAllViewports);
+document.getElementById("enforceBoundaryCheck").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
+document.getElementById("zonesBtn").addEventListener("click", () => { const m = Array.from(borderMakers.values()).find(x => x.zones); if (m) openBorder(m, "zones"); else setSetting("zones", []); });
 ["input", "change"].forEach(e => document.getElementById("sidebar").addEventListener(e, refreshAsked));
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });
 
@@ -2254,9 +2273,11 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + b * vx), py - (ay + b * vy));
 }
 
+let zoneBox = { of: null, box: null };       // the container with its areas, made once for the settings it belongs to
 function containsCircle(x, y, unitR) {
-  const { bounded, shape, R } = shown();
+  const now = shown(), { bounded, shape, R, zones } = now;
   if (!bounded) return true;
+  if (zones.length) { const K = window.FDIP.kernel; if (zoneBox.of !== now) zoneBox = { of: now, box: K.requestFrom(Object.assign({}, now, { margin: 0 })).container }; return K.getGeometry("default_circle_geometry").isContained({ coords: [x, y], params: { r: unitR } }, zoneBox.box); }
   if (shape === "circle") return Math.hypot(x, y) + unitR <= R + 1e-6;
   if (shape === "square") return Math.abs(x) <= (R - unitR) + 1e-6 && Math.abs(y) <= (R - unitR) + 1e-6;
   const verts = getContainerVertices(shape, R);
@@ -2275,7 +2296,8 @@ function containsCircle(x, y, unitR) {
 }
 
 function containerArea() {
-  const { shape, R } = shown();
+  const { shape, R, zones } = shown();
+  if (zones.length) return roomIn(shown());
   if (shape === "circle") return 0.5 * TAU * R * R;
   if (shape === "square") return 4 * R * R;
   const verts = getContainerVertices(shape, R);
@@ -2530,7 +2552,7 @@ function updateLeaderPromotion() {
 
 // Describes the container so plugins can draw it. Vertices are in math coordinates (y up).
 function getContainerOutline() {
-  const { R, shape: shapeValue, bounded } = shown();
+  const { R, shape: shapeValue, bounded, zones } = shown();
   const verts = shapeValue === "circle" ? null : getContainerVertices(shapeValue, R);
   const polygon = !!(verts && verts.length >= 3);
   const extent = polygon ? verts.reduce((m, v) => Math.max(m, Math.hypot(v[0], v[1])), 0) : R;
@@ -2539,6 +2561,7 @@ function getContainerOutline() {
     R: R,
     bounded,
     vertices: polygon ? verts.map(v => [v[0], v[1]]) : null,
+    zones: bounded ? zones : [],
     extent: extent,
     area: containerArea()
   };

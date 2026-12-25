@@ -58,10 +58,17 @@ const PLAYCED_LIMITS = function (K, DATA) {
   }
   function boxOf(c, scale) {                           // null for a container this cannot judge
     const p = c && c.params, m = c && isNum(c.inset) ? c.inset : 0, R = p && p.R, v = p && (Array.isArray(p.vertices) && p.vertices.length >= 3 ? p.vertices : p.preset === "square" ? [[-R, -R], [R, -R], [R, R], [-R, R]] : null);
-    if (!p || (c.holes && c.holes.length)) return null;
+    if (!p) return null;
     if (c.kind === "disk") return { box: { circle: R * scale }, margin: m };
     return c.kind === "polygon" && v ? { box: { corners: v.map(q => [q[0] * scale, q[1] * scale]) }, margin: m } : null;
   }
+  // Circles that do not overlap cannot cover more than the free area. Weak in a plain circle, but it knows about areas that are
+  // kept free and about shapes with a bay, where the limit above only sees the whole. Infinity when circles may overlap.
+  function byArea(c, r, space) {
+    if (space < 2 * r - 1e-4 * r) return Infinity;
+    try { const a = K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c), s = Math.min(r, space / 2) - 1e-5 * r; return a >= 0 ? Math.floor(a / (Math.PI * s * s) + 1e-9) : Infinity; } catch (e) { return Infinity; }
+  }
+  const zoned = (c) => !!(c.holes && c.holes.length);
   // The table is for touching circles in a circle. Other spacings are the same question with larger or smaller circles.
   const knownCount = (R, r, space) => { const ratio = (R - r + space / 2) / (space / 2); if (!best.length || !(R - r >= -EPS) || ratio > best[best.length - 1]) return null; let n = 0; while (n < best.length && best[n] <= ratio + 1e-9) n++; return n; };
   const knownSize = (n, r, space, margin) => n >= 1 && n <= best.length ? best[n - 1] * space / 2 - space / 2 + r + margin : null;
@@ -70,7 +77,7 @@ const PLAYCED_LIMITS = function (K, DATA) {
   // and no promise about a formula; null when there would be too many to try. limit is proven. Null for a container it cannot judge.
   function previews(c, r, tolerance) {
     const at = boxOf(c, 1), tol = tolerance || 0, space = 2 * r + tol; if (!at || !(r > 0) || !(space > 0)) return null;
-    const round = at.box.circle !== undefined, limit = mostIn(round ? { circle: at.box.circle - at.margin } : at.box, round ? r - 1e-6 : r + at.margin - 1e-6, space - 2e-5), work = limit * (round ? 1 : at.box.corners.length);
+    const round = at.box.circle !== undefined, limit = Math.min(mostIn(round ? { circle: at.box.circle - at.margin } : at.box, round ? r - 1e-6 : r + at.margin - 1e-6, space - 2e-5), byArea(c, r, space)), work = limit * ((round ? 1 : at.box.corners.length) + (c.holes || []).reduce((n, h) => n + (h.params.vertices ? h.params.vertices.length : 1), 0));
     return { limit, rows: work > 1e6 ? null : K.rowArrangement({ container: c, r0: r, tolerance: tol, quick: work > 2e4 }).places };
   }
 
@@ -86,13 +93,13 @@ const PLAYCED_LIMITS = function (K, DATA) {
     if (bp.config.solveMode.id !== "fit") {
       const inner = round ? { circle: at.box.circle - at.margin } : at.box;
       return { asks: "count", mine: s.units.placed, asked: bp.config.solveMode.id === "fill" ? null : s.units.asked, rows: K.rowArrangement({ container: c, r0: r, tolerance: tol }).places.length,
-        known: round ? knownCount(inner.circle, r, 2 * r + tol) : null, limit: mostIn(inner, round ? r - 1e-6 : r + at.margin - 1e-6, fair), table };
+        known: round && !zoned(c) ? knownCount(inner.circle, r, 2 * r + tol) : null, limit: Math.min(mostIn(inner, round ? r - 1e-6 : r + at.margin - 1e-6, fair), byArea(c, r, fair)), table };
     }
     const n = s.units.asked, R = c.params.R, fits = (test) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { hi *= 1.3; if (i > 40) return null; } for (let i = 0; i < 60 && hi - lo > 1e-7 * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return hi; };
     const scale = (f) => { const x = K.getGeometry("default_circle_geometry").containers[c.kind].scale(c, f); return x; };
     const rows = fits(f => K.rowArrangement({ container: scale(f), r0: r, tolerance: tol, want: n }).places.length >= n);
-    const limit = fits(f => { const b = boxOf(c, f); return mostIn(round ? { circle: b.box.circle - at.margin } : b.box, round ? r - 1e-6 : r + at.margin - 1e-6, fair) >= n; });
-    return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: round ? knownSize(n, r, 2 * r + tol, at.margin) : null, limit: limit === null ? null : Math.min(R, limit * R), table };
+    const limit = fits(f => { const b = boxOf(c, f); return byArea(scale(f), r, fair) >= n && mostIn(round ? { circle: b.box.circle - at.margin } : b.box, round ? r - 1e-6 : r + at.margin - 1e-6, fair) >= n; });
+    return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: round && !zoned(c) ? knownSize(n, r, 2 * r + tol, at.margin) : null, limit: limit === null ? null : Math.min(R, limit * R), table };
   }
   // The least radius of a circle around N circles of radius r whose centres are `space` apart. Proven for every N.
   function leastCircle(n, r, space) {

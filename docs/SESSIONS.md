@@ -163,14 +163,13 @@ Also U.21 to U.26 and 3.20 (IDEAS 11 and 12). This row is large: take it as seve
 Also U.15 (shape studio): build the window first, then put tracing, zones and symbols in it.
 
 - **Done in 0.7.17.0:** the drawing window (corners, sizes, by hand, from a picture), "Is this your border?", and the small picture beside Start Sweep.
-- A design is a list of corners now; zones join it as a second list, drawn in the same window.
+- **Done in 0.7.18.0:** no-go zones (3.8) in the same window, in every goal, the layout check, the limits and the cut files.
+- A design is `{ corners, zones }`. The Studio (U.15) adds roles to it, not a second model.
 - Custom **unit** shapes are a separate, large engine feature: placement only handles circles. It needs polygon
   collision, rotation and a new placer (see ROADMAP, K5 laser nesting). Do not show a custom unit symbol that the
   engine will silently replace with a circle.
 
 A shape sent from the studio to the placer keeps its scale, units, role and no-go zones, also when it is opened again.
-
-No-go zones (3.8) are built here and nowhere earlier; see item 3.8 for the rules. The layout check and cut files from row 10 must accept zones.
 
 Also: and custom unit shapes (3.1), which may take several sessions.
 

@@ -149,6 +149,15 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "drawing-picture.png")
 
     pg = fresh()
+    if not ONLY or "keep-free.png" in ONLY:
+        pg.evaluate("""() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true }));
+          FDIP.setSettings({ shape: 'rectangle', width: 300, height: 200, r0: 12.5, mode: 'rows', solveMode: 'fill', attempts: 6, zones: [[-130, -80], [130, -80], [130, 80], [-130, 80]].map(at => ({ at, r: 5 })).concat([{ corners: [[-40, 20], [5, 35], [30, 5], [10, -25], [-20, -15]] }]) });
+          document.getElementById('toggleRunBtn').click(); }""")
+        pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+        pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
+    shot(pg, "keep-free.png")
+
+    pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
     pg.click("button:has-text('View Test Results')")
@@ -326,8 +335,9 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "series.png")
 
     pg = fresh("?engine=v1")
-    run_sweep(pg, "circle", 40, 2)
-    shot(pg, "backup-engine.png")
+    pg.wait_for_timeout(500)
+    save_png(Image, pg.locator("#sidebar").screenshot(), "backup-engine.png")
+    pg.close()
 
 
 def card_table_shot(browser, Image):

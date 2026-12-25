@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "cut_files", version: "1.0.0",
+      name: "cut_files", version: "1.1.0",
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
       features: ["Cut out the circles, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
       requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut"]
@@ -22,7 +22,7 @@
       const K = api.kernel, KEEP = "playced_cut_v1";
       const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       // What the person chose last time. Sizes are kept in millimetres; an empty kerf stays empty, because nobody but the person knows it.
-      const start = { keep: "units", kerf: null, between: 0, moved: false, fillers: false, border: false, unit: null, scale: 1, price: null };
+      const start = { keep: "units", kerf: null, between: 0, moved: false, fillers: false, border: false, zones: false, unit: null, scale: 1, price: null };
       let mine = Object.assign({}, start); try { mine = Object.assign(mine, JSON.parse(localStorage.getItem(KEEP) || "{}")); } catch (e) {}
       const remember = () => { try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch (e) {} };
       let waiting = false;                                 // a new sweep was started from here: open again when it is done
@@ -38,19 +38,20 @@
         NO_SCALE: () => "Say how large one unit of this run is.",
         NO_CHOICE: () => "Choose what you want to keep.",
         NO_KERF: () => "Type the width of your cut. It is the strip your tool burns or mills away; cut a test piece to measure it.",
-        BAD_BORDER: () => "The border of this run cannot be cut: its lines cross each other, or it has holes.",
+        BAD_BORDER: () => "The border of this run cannot be cut: its lines cross each other, or it holds something that is not known here.",
         BORDER_TOO_FINE: () => "The border has corners too sharp or edges too short to move by half a cut.",
         EMPTY: () => "There is nothing to cut. If the run holds only small fillers, tick them.",
         OVERLAP: p => many(p.count, "pair") + " of circles overlap" + (p.count === 1 ? "s" : "") + ", so they cannot be cut apart.",
         NO_ROOM_FOR_CUT: p => many(p.count, "gap") + (p.count === 1 ? " is" : " are") + " too narrow. The narrowest is " + len(p.least) + "; the cut needs " + len(p.need) + ".",
         HOLES_TOO_CLOSE: p => many(p.count, "strip") + " between holes " + (p.count === 1 ? "is" : "are") + " too thin. The thinnest is " + len(p.least) + (mine.between ? "; you asked for " + len(p.need) : ", so it would break") + ".",
+        IN_KEPT_FREE: p => many(p.count, "circle") + (p.count === 1 ? " lies" : " lie") + " partly in an area kept free.",
         OUTSIDE: p => many(p.count, "circle") + (p.count === 1 ? " crosses" : " cross") + " the border.",
-        HOLES_AT_EDGE: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " too close to the border. The thinnest strip there is " + len(p.least) + ".",
+        HOLES_AT_EDGE: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " too close to the border or to an area kept free. The thinnest strip there is " + len(p.least) + ".",
         HOLE_SMALLER_THAN_CUT: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " smaller than the cut itself.",
         CHECK_FAILED: () => "This run does not pass its own check, so nothing is written from it.",
-        CUT_OVER_EDGE: p => many(p.count, "cut") + (p.count === 1 ? " runs" : " run") + " over the edge of the sheet. That is fine when there is material or room beside it; an edge margin avoids it."
+        CUT_OVER_EDGE: p => many(p.count, "cut") + (p.count === 1 ? " runs" : " run") + " over the edge of the sheet or into an area kept free. That is fine when there is material or room; an edge margin avoids it."
       };
-      const ROOM = ["NO_ROOM_FOR_CUT", "HOLES_TOO_CLOSE", "HOLES_AT_EDGE", "OVERLAP", "OUTSIDE"];
+      const ROOM = ["IN_KEPT_FREE", "NO_ROOM_FOR_CUT", "HOLES_TOO_CLOSE", "HOLES_AT_EDGE", "OVERLAP", "OUTSIDE"];
 
       function open(record) {
         api.openPluginModal('<div id="cutWindow"></div>', { wide: true });
@@ -93,7 +94,8 @@
         const lists = group("What goes in the file");
         if (small) tick(lists, "cutFillers", "The " + many(small, "small filler"), "", mine.fillers, v => { mine.fillers = v; });
         const edge = record.container ? tick(lists, "cutBorder", "The edge of the sheet", "", mine.border, v => { mine.border = v; }) : null;
-        if (!small && !edge) lists.remove();
+        const freeAreas = (outer && outer.holes || []).length; if (freeAreas) tick(lists, "cutZones", "The " + many(freeAreas, "area") + " kept free, to look at only", "On a layer of its own. Leave that layer out when you cut", mine.zones, v => { mine.zones = v; });
+        if (!small && !edge && !freeAreas) lists.remove();
         const money = group("What it costs (optional)"); field(money, "cutPrice", "Price of the whole sheet", "In any currency", mine.price, v => { mine.price = v !== null && v >= 0 ? v : null; });
 
         // --- The answer
@@ -114,8 +116,8 @@
           if (!plan) return;
           const scale = real ? 1 : mine.scale || 1, c = outer, v = corners && corners.map(p => [p[0] * scale, p[1] * scale]);
           const lines = plan.cuts.length ? plan.cuts : record.finalUnits.map(u => ({ x: u.coords[0] * scale, y: u.coords[1] * scale, r: u.params.r * scale })), reach = lines.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6), R = c ? c.params.R * scale : reach;
-          const holes = mine.keep === "sheet", extent = Math.max(reach, v ? 0 : R);
-          api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
+          const holes = mine.keep === "sheet", zones = (c && c.holes || []).map(h => h.kind === "disk" ? { at: h.params.center.map(q => q * scale), r: h.params.R * scale } : { corners: h.params.vertices.map(q => q.map(k => k * scale)) }), extent = Math.max(reach, v ? 0 : R);
+          api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, zones, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
             fill: 0.47, background: "#090d16", extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
             palette: { gen0Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen0Stroke: "#f87171", gen1Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen1Stroke: "#60a5fa" },
             overlay: (ctx, px) => { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
@@ -130,13 +132,13 @@
           remember();
           const asks = mine.keep !== "lines"; ["cutKerf", "cutBetween", "cutMoved"].forEach(id => { document.getElementById(id).disabled = !asks; });
           if (edge) { edge.disabled = mine.keep === "sheet"; edge.checked = mine.keep === "sheet" || mine.border; }
-          plan = api.cut.plan(record, { keep: mine.keep, kerf: mine.kerf, between: mine.between, moved: mine.moved, fillers: mine.fillers && small > 0, border: mine.border, scale: mine.scale });
+          plan = api.cut.plan(record, { keep: mine.keep, kerf: mine.kerf, between: mine.between, moved: mine.moved, fillers: mine.fillers && small > 0, border: mine.border, zones: !!mine.zones, scale: mine.scale });
           const list = (sound ? [] : [{ code: "CHECK_FAILED" }]).concat(plan.problems), good = !list.length, f = plan.figures, missing = list.some(p => ["NO_KERF", "NO_SCALE", "NO_CHOICE"].includes(p.code));
           span.textContent = f ? "Circles " + len(f.across) + " across" + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
           answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:#1e293b;border:1px solid #475569;" : "background:#450a0a66;border:1px solid #991b1b;";
           answer.replaceChildren(make("strong", good ? "\u2713 This can be cut" : missing ? "One thing first" : "This cannot be cut yet"));
           list.forEach(p => answer.appendChild(make("div", (WHY[p.code] || (() => p.code))(p))));
-          if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one circle" : mine.keep === "lines" ? "no circles overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet") + "." + (replayed ? " Every step was replayed." : "")));
+          if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one circle" : mine.keep === "lines" ? "no circles overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
           plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:#fbbf24;")));
           const asksRoom = sound && (plan.problems.some(p => ROOM.includes(p.code)) || good && plan.notes.length);
           if (asksRoom && mine.keep === "sheet" && !mine.between) answer.appendChild(make("div", "Type how much to leave between the holes, then they can be placed again with that room."));
@@ -147,7 +149,7 @@
             const share = f.sheet ? " (" + (f.left / f.sheet * 100).toFixed(1) + "% of the sheet)" : "";
             rows.push(["In the file", (f.units ? many(f.units, "circle") : "") + (f.units && f.fillers ? " and " : "") + (f.fillers ? many(f.fillers, "small filler") : "")]);
             rows.push(["Length of the cut", far(f.cutLength)]);
-            if (f.sheet) { rows.push(["Sheet", area(f.sheet, f.sheet)]); rows.push([mine.keep === "units" ? "Left over" : "Cut away", area(f.left, f.sheet) + share]); }
+            if (f.sheet) { rows.push(["Sheet", area(f.sheet, f.sheet) + (f.closed > 1e-6 * f.sheet ? ", of which " + area(f.closed, f.sheet) + " kept free" : "")]); rows.push([mine.keep === "units" ? "Left over" : "Cut away", area(f.left, f.sheet) + share]); }
             if (mine.price !== null && f.sheet && f.units) rows.push(mine.keep === "units" ? ["Cost", "Each circle " + (mine.price / f.units).toFixed(2) + ". What is left over is worth " + (mine.price * f.left / f.sheet).toFixed(2) + " if you can use it."] : ["Cost", "The finished sheet " + mine.price.toFixed(2) + ", of which " + (mine.price * f.left / f.sheet).toFixed(2) + " is cut away."]);
           }
           facts.replaceChildren(...rows.map(([k, v]) => { const d = make("div"); d.append(make("b", k + ": "), v); return d; }));

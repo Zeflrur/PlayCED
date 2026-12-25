@@ -204,10 +204,21 @@ window.FDIP.kernel = (function () {
       }
       return true;
     }
-    function holesAllow(x, y, r, holes) {      // keep-out regions (disks only in this geometry)
+    // Keep-out regions: disks { center, R } and polygons { vertices }, each with an optional margin.
+    function cornersOf(h) {
+      const v = h.kind === "polygon" && h.params && h.params.vertices;
+      if (!v) throw new KernelError("UNSUPPORTED_CONTAINER", "default_circle_geometry supports disk and polygon holes only");
+      if (!Array.isArray(v) || v.length < 3 || !v.every(p => Array.isArray(p) && isNum(p[0]) && isNum(p[1])) || !isNum(h.margin || 0)) throw new KernelError("BAD_CONTAINER", "polygon hole needs three finite vertices or more and a finite margin");
+      return v;
+    }
+    const toEdge = (x, y, v) => { let d = Infinity; for (let i = 0; i < v.length; i++) { const a = v[i], b = v[(i + 1) % v.length]; d = Math.min(d, distToSegment(x, y, a[0], a[1], b[0], b[1])); } return d; };
+    function holesAllow(x, y, r, holes) {
       for (let i = 0; i < holes.length; i++) {
         const h = holes[i];
-        if (h.kind !== "disk") throw new KernelError("UNSUPPORTED_CONTAINER", "default_circle_geometry supports disk holes only");
+        if (h.kind !== "disk") {
+          const v = cornersOf(h); if (toEdge(x, y, v) < r + (h.margin || 0) - 1e-6 || insidePoly(x, y, v)) return false;
+          continue;
+        }
         const cx = h.params.center[0], cy = h.params.center[1], hr = h.params.R, m = h.margin || 0;
         if (!isNum(cx) || !isNum(cy) || !isNum(hr) || !isNum(m)) throw new KernelError("BAD_CONTAINER", "disk hole needs finite center, R and margin");
         if (hyp(x - cx, y - cy) < r + hr + m) return false;
@@ -215,13 +226,54 @@ window.FDIP.kernel = (function () {
       return true;
     }
 
-    function holeArea(c) {                     // holes are disjoint and inside by contract; wholly outside ones are ignored
-      let a = 0;
-      for (const h of c.holes || []) {
-        if (c.kind === "disk" && hyp(h.params.center[0], h.params.center[1]) >= c.params.R + h.params.R) continue;
-        a += Math.PI * h.params.R * h.params.R;
-      }
-      return a;
+    // The part of a container that its holes take away. Disks that lie inside and apart are simply added up. Anything else may
+    // stick out, touch or lie over another, so the area that is left is measured along its edge.
+    function holeArea(c, whole) {
+      const holes = c.holes || []; if (!holes.length) return 0;
+      const R = c.params.R, v = vertsOf(c), square = c.kind === "polygon" && c.params.preset === "square", outer = square ? { corners: [[-R, -R], [R, -R], [R, R], [-R, R]] } : c.kind === "polygon" && v ? { corners: v } : { x: 0, y: 0, R };
+      const list = holes.map(h => h.kind === "disk" ? { x: h.params.center[0], y: h.params.center[1], R: h.params.R } : { corners: cornersOf(h) });
+      const inside = (h) => outer.corners ? insidePoly(h.x, h.y, outer.corners) && toEdge(h.x, h.y, outer.corners) >= h.R : hyp(h.x, h.y) + h.R <= R, far = (h) => !outer.corners && hyp(h.x, h.y) >= R + h.R;
+      if (list.every((h, i) => !h.corners && (inside(h) || far(h)) && list.every((k, j) => j <= i || hyp(h.x - k.x, h.y - k.y) >= h.R + k.R))) return list.reduce((a, h) => far(h) ? a : a + Math.PI * h.R * h.R, 0);
+      return whole - freeArea(outer, list);
+    }
+    // Area inside one shape and outside all the others: { corners } or a circle { x, y, R }. Every edge is cut where another one
+    // meets it. A piece with free room on one side only is part of the edge of what is left, and Green's theorem adds those up.
+    function freeArea(outer, holes) {
+      const all = [outer].concat(holes), size = outer.corners ? outer.corners.reduce((m, p) => Math.max(m, Math.abs(p[0]), Math.abs(p[1])), 0) : hyp(outer.x, outer.y) + outer.R, e = 1e-7 * size, within = (s, x, y) => s.corners ? insidePoly(x, y, s.corners) : hyp(x - s.x, y - s.y) < s.R;
+      const free = (x, y) => { if (!within(outer, x, y)) return false; for (const h of holes) if (within(h, x, y)) return false; return true; }, away = (s, x, y) => s.corners ? toEdge(x, y, s.corners) : Math.abs(hyp(x - s.x, y - s.y) - s.R);
+      const onLine = (a, b, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], fx = a[0] - c.x, fy = a[1] - c.y, A = dx * dx + dy * dy, B = fx * dx + fy * dy, D = B * B - A * (fx * fx + fy * fy - c.R * c.R); return D < 0 || !A ? [] : [(-B - Math.sqrt(D)) / A, (-B + Math.sqrt(D)) / A]; };
+      const sides = (s) => s.corners.map((a, i) => [a, s.corners[(i + 1) % s.corners.length]]);
+      let sum = 0;
+      const piece = (i, x, y, nx, ny, area) => {               // (nx, ny) points to the left of the way it is walked
+        const left = free(x + e * nx, y + e * ny), right = free(x - e * nx, y - e * ny); if (left === right) return;
+        for (let k = 0; k < i; k++) if (away(all[k], x, y) < e / 4) return;                   // two edges on one line count once
+        sum += left ? area : -area;
+      };
+      all.forEach((s, i) => {
+        if (s.corners) for (const [a, b] of sides(s)) {
+          const dx = b[0] - a[0], dy = b[1] - a[1], L = hyp(dx, dy); if (!(L > 0)) continue; const cuts = [0, 1];
+          all.forEach((o, j) => {
+            if (j === i) return; if (!o.corners) { cuts.push(...onLine(a, b, o)); return; }
+            for (const [c, d] of sides(o)) {
+              const ex = d[0] - c[0], ey = d[1] - c[1], w = dx * ey - dy * ex; if (Math.abs(w) > 1e-12 * L * hyp(ex, ey)) cuts.push(((c[0] - a[0]) * ey - (c[1] - a[1]) * ex) / w);
+              for (const q of [c, d]) if (Math.abs((q[0] - a[0]) * dy - (q[1] - a[1]) * dx) < e * L) cuts.push(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (L * L));
+            }
+          });
+          const t = cuts.filter(x => x >= 0 && x <= 1).sort((x, y) => x - y);
+          for (let k = 1; k < t.length; k++) { const u = t[k - 1], w = t[k]; if (w - u < 1e-12) continue; const p = [a[0] + u * dx, a[1] + u * dy], q = [a[0] + w * dx, a[1] + w * dy]; piece(i, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, -dy / L, dx / L, (p[0] * q[1] - q[0] * p[1]) / 2); }
+        } else {
+          const at = (x, y) => { const g = Math.atan2(y - s.y, x - s.x); return g < 0 ? g + KTAU : g; }, cuts = [0, KTAU];
+          all.forEach((o, j) => {
+            if (j === i) return;
+            if (o.corners) { for (const [a, b] of sides(o)) for (const t of onLine(a, b, s)) if (t >= 0 && t <= 1) cuts.push(at(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))); return; }
+            const d = hyp(o.x - s.x, o.y - s.y); if (!(d > 0) || d > s.R + o.R || d < Math.abs(s.R - o.R)) return;
+            const m = Math.atan2(o.y - s.y, o.x - s.x), h = Math.acos(Math.max(-1, Math.min(1, (d * d + s.R * s.R - o.R * o.R) / (2 * d * s.R)))); cuts.push(((m - h) % KTAU + KTAU) % KTAU, ((m + h) % KTAU + KTAU) % KTAU);
+          });
+          const t = cuts.sort((x, y) => x - y);
+          for (let k = 1; k < t.length; k++) { const u = t[k - 1], w = t[k]; if (w - u < 1e-12) continue; const g = (u + w) / 2, cx = Math.cos(g), cy = Math.sin(g); piece(i, s.x + s.R * cx, s.y + s.R * cy, -cx, -cy, s.R * (s.R * (w - u) + s.x * (Math.sin(w) - Math.sin(u)) - s.y * (Math.cos(w) - Math.cos(u))) / 2); }
+        }
+      });
+      return Math.max(0, +sum.toPrecision(13));
     }
 
     const geometry = {
@@ -281,7 +333,10 @@ window.FDIP.kernel = (function () {
             s = (insidePoly(x, y, verts) ? d : -d) - r;
           }
         }
-        if (c.holes) for (const h of c.holes) s = Math.min(s, hyp(x - h.params.center[0], y - h.params.center[1]) - (u.params.r + h.params.R + (h.margin || 0)));
+        if (c.holes) for (const h of c.holes) {
+          if (h.kind === "disk") { s = Math.min(s, hyp(x - h.params.center[0], y - h.params.center[1]) - (u.params.r + h.params.R + (h.margin || 0))); continue; }
+          const v = cornersOf(h), d = toEdge(x, y, v); s = Math.min(s, (insidePoly(x, y, v) ? -d : d) - (u.params.r + (h.margin || 0)));
+        }
         return s;
       },
       // Written exactly as the legacy area expression so sums match to the bit.
@@ -301,7 +356,7 @@ window.FDIP.kernel = (function () {
         disk: {
           paramsSchema: { R: "number>0" },
           bounds(c) { const R = c.params.R; return { min: [-R, -R], max: [R, R] }; },
-          freeMeasure(c) { return Math.max(0, 0.5 * KTAU * c.params.R * c.params.R - holeArea(c)); },
+          freeMeasure(c) { const whole = 0.5 * KTAU * c.params.R * c.params.R; return Math.max(0, whole - holeArea(c, whole)); },
           scale(c, s) { return Object.assign({}, c, { params: Object.assign({}, c.params, { R: c.params.R * s }) }); },
         },
         polygon: {
@@ -314,7 +369,7 @@ window.FDIP.kernel = (function () {
             return { min: [x0, y0], max: [x1, y1] };
           },
           freeMeasure(c) {                           // port of containerArea(), net of holes
-            const net = (a) => Math.max(0, a - holeArea(c));
+            const net = (a) => Math.max(0, a - holeArea(c, a));
             const R = c.params.R;
             if (c.params.preset === "square") return net(4 * R * R);
             const verts = vertsOf(c);
@@ -1531,6 +1586,10 @@ window.FDIP.kernel = (function () {
         }
       }
       if (found) { sx = found[0]; sy = found[1]; }
+    }
+    if (L.bounded && c && c.holes && c.holes.length && !(L.topSeedCheck) && !g.isContained({ coords: [0, 0], params: { r: r0 } }, c)) {      // the middle is kept free: start at the nearest place that is not
+      const t = { coords: [0, 0], params: { r: r0 } }, by = Math.max(r0 / 8, L.R / 400);
+      out: for (let d = by; d <= 1.5 * L.R; d += by) for (let k = 0, m = Math.max(12, Math.ceil(KTAU * d / by)); k < m; k++) { t.coords = [d * Math.cos(k * KTAU / m), d * Math.sin(k * KTAU / m)]; if (g.isContained(t, c)) { sx = t.coords[0]; sy = t.coords[1]; break out; } }
     }
     // Not even one unit fits: place none, instead of one that sticks out and counts.
     if (L.bounded && c && !g.isContained({ coords: [sx, sy], params: { r: r0 } }, c)) return patchOf([]);
@@ -2941,7 +3000,7 @@ window.FDIP.kernel = (function () {
       steps: win && isInt(win.placed) && isInt(win.skipped) ? { placed: win.placed, skipped: win.skipped, unusable: bp.skipped.filter(s => s.code === "BAD_UNIT").length } : null,
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), span: box.params && box.params.preset === "custom" && Array.isArray(box.params.vertices) && box.params.vertices.length > 2 ? [0, 1].map(k => Math.max(...box.params.vertices.map(p => p[k])) - Math.min(...box.params.vertices.map(p => p[k]))) : null, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
-        change: start !== null && final !== null ? num(final - start) : null } : null,
+        zones: Array.isArray(box.holes) ? box.holes.length : 0, change: start !== null && final !== null ? num(final - start) : null } : null,
       rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
       reach: reachOf(bp.finalUnits), overlapAllowed: layoutTolerance(bp).pair < 0 };
@@ -3595,6 +3654,7 @@ window.FDIP.kernel = (function () {
     { key: "bounded", label: "Keep inside the container", kind: "switch", start: true, when: { key: "solveMode", is: "manual" } },
     { key: "margin", label: "Edge margin", kind: "number", length: true, min: 0, start: 0, when: { key: "bounded", is: true }, help: "Room to keep free along the edge of the container." },
     { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
+    { key: "zones", label: "Areas to keep free", kind: "zones", start: [], help: "Round ones { at: [x, y], r } and drawn ones { corners }, measured from the middle of the container." },
     { key: "overlap.mode", label: "Overlap or gap", kind: "choice", start: "none", choices: [pick("none", "Just touching"), pick("ratio", "Part of the unit radius"), pick("units", "Fixed length")] },
     { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0, when: { key: "overlap.mode", not: "none" } },
     { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says"), pick("rows", "In rows, without a formula")] },
@@ -3620,6 +3680,14 @@ window.FDIP.kernel = (function () {
     const path = key.split("."), last = path.pop(), at = path.reduce((o, k) => o[k] || (o[k] = {}), s);
     at[last] = value; return s;
   }
+  // An area that units have to stay out of, as the settings hold it: { at: [x, y], r } or { corners: [[x, y], ...] }.
+  const isPlace = (p) => Array.isArray(p) && isNum(p[0]) && isNum(p[1]), isZone = (z) => isPlain(z) && (z.corners !== undefined ? Array.isArray(z.corners) && z.corners.length > 2 && z.corners.every(isPlace) : isPlace(z.at) && isNum(z.r) && z.r > 0);
+  const holesFrom = (zones, margin) => zones.map(z => ({ kind: z.corners ? "polygon" : "disk", params: z.corners ? { vertices: z.corners.map(p => [p[0], p[1]]) } : { center: [z.at[0], z.at[1]], R: z.r }, margin: margin || 0 }));
+  // The same areas read back from a container, or null when it holds a kind that settings cannot say.
+  function zonesOf(c) {
+    const list = (c && c.holes || []).map(h => !isPlain(h) || !isPlain(h.params) ? null : h.kind === "disk" ? { at: h.params.center, r: h.params.R } : h.kind === "polygon" ? { corners: h.params.vertices } : null);
+    return list.every(z => z && isZone(z)) ? list.map(z => z.corners ? { corners: z.corners.map(p => [p[0], p[1]]) } : { at: [z.at[0], z.at[1]], r: z.r }) : null;
+  }
   // Is this value usable for this setting? Returns { ok, value }: the value in its exact form, or the start value.
   function settingValue(d, v) {
     const start = () => ({ ok: false, value: JSON.parse(JSON.stringify(d.start)) }), ok = (value) => ({ ok: true, value });
@@ -3632,6 +3700,7 @@ window.FDIP.kernel = (function () {
     if (d.kind === "switch") return typeof v === "boolean" ? ok(v) : start();
     if (d.kind === "formula") return typeof v === "string" && v.trim() ? ok(v) : start();
     if (d.kind === "points") return Array.isArray(v) && v.every(p => Array.isArray(p) && isNum(p[0]) && isNum(p[1])) ? ok(v.map(p => [p[0], p[1]])) : start();
+    if (d.kind === "zones") return Array.isArray(v) && v.every(isZone) ? ok(v.map(z => z.corners ? { corners: z.corners.map(p => [p[0], p[1]]) } : { at: [z.at[0], z.at[1]], r: z.r })) : start();
     if (d.kind === "names") return v === null || (Array.isArray(v) && v.every(x => typeof x === "string")) ? ok(v && v.slice()) : start();
     return isPlain(v) ? ok(JSON.parse(JSON.stringify(v))) : start();
   }
@@ -3669,6 +3738,7 @@ window.FDIP.kernel = (function () {
     const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s);
     const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon, s)) : null;
     if (container && s.margin) container.inset = s.margin;
+    if (container && s.zones.length) container.holes = holesFrom(s.zones, s.margin);      // the margin counts around them too
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
@@ -3702,12 +3772,14 @@ window.FDIP.kernel = (function () {
     return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + say(2 * R) : s.shape === "hexagon" ? " with sides of " + say(R) : (s.shape === "custom" ? " of size " : " of radius ") + say(R));
   }
   function describeOverlap(s, shown) { const o = s.overlap; return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + (o.mode === "ratio" ? short(Math.abs(o.value)) + " of the unit radius" : lengthText(Math.abs(o.value), s.length, shown)); }
+  const zonesText = (zones) => zones.length ? zones.length + (zones.length === 1 ? " area" : " areas") + " kept free" : "none";
   const formulaName = (f) => f.label.replace(/ \(.*/, "");
   function describeSettings(settings, leave, shown) {
     const s = cleanSettings(settings), skip = leave || [], bits = [], f = formulaOf(s), over = describeOverlap(s, shown);
     if (s.solveMode !== "fill" && !skip.includes("targetN")) bits.push(short(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
     if (!skip.includes("r0")) bits.push("unit radius " + lengthText(s.r0, s.length, shown));
     bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R, shown));
+    if (s.zones.length && (s.bounded || s.solveMode !== "manual")) bits.push(zonesText(s.zones));
     if (s.margin && (s.bounded || s.solveMode !== "manual")) bits.push("edge margin " + lengthText(s.margin, s.length, shown));
     if (over !== "none") bits.push(over);
     bits.push(s.mode === "rows" ? "in rows" : f ? formulaName(f) : "own formula");
@@ -3742,13 +3814,13 @@ window.FDIP.kernel = (function () {
   // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
   function changedSettings(before, after, shown) {
     const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);
-    const say = (d, s) => { const v = getSetting(s, d.key); if (d.kind === "switch") return v ? "yes" : "no"; if (d.kind === "choice") return choiceOf(d.key, v); if (d.kind === "number" || d.kind === "whole") return settingIsLength(d, s) ? lengthText(v, s.length, shown) : short(v); return d.kind === "formula" ? String(v) : ""; };
+    const say = (d, s) => { const v = getSetting(s, d.key); if (d.kind === "switch") return v ? "yes" : "no"; if (d.kind === "choice") return choiceOf(d.key, v); if (d.kind === "number" || d.kind === "whole") return settingIsLength(d, s) ? lengthText(v, s.length, shown) : short(v); return d.kind === "formula" ? String(v) : d.kind === "zones" ? zonesText(v) : ""; };
     for (const d of SETTINGS) {
       if (d.kind === "map" || !settingMatters(d, a) && !settingMatters(d, b) || canonicalJson(getSetting(a, d.key)) === canonicalJson(getSetting(b, d.key))) continue;
       if (d.key === "polygon" && a.shape !== "custom" && b.shape !== "custom") continue;
       if (d.kind === "formula" && fa && fb) { if (!out.some(x => x.key === "formula")) out.push({ key: "formula", label: "Formula", from: formulaName(fa), to: formulaName(fb) }); continue; }
       if (/^overlap\./.test(d.key)) { const x = describeOverlap(a, shown), y = describeOverlap(b, shown); if (x !== y && !out.some(o => o.key === "overlap")) out.push({ key: "overlap", label: "Overlap or gap", from: x, to: y }); continue; }
-      out.push({ key: d.key, label: d.label, from: say(d, a), to: say(d, b) });
+      out.push({ key: d.key, label: d.label, from: say(d, a), to: say(d, b) + (d.kind === "zones" && a.zones.length === b.zones.length ? ", but others" : "") });
     }
     const pa = a.params, pb = b.params, text = (v) => v === undefined ? "" : typeof v === "boolean" ? (v ? "yes" : "no") : isNum(v) ? short(v) : typeof v === "string" ? v : canonicalJson(v);
     for (const id of new Set(Object.keys(pa).concat(Object.keys(pb)))) for (const k of new Set(Object.keys(pa[id] || {}).concat(Object.keys(pb[id] || {})))) {
@@ -3766,6 +3838,7 @@ window.FDIP.kernel = (function () {
     const requestAt = (r) => requestFrom(Object.assign({}, s, { solveMode: "manual", bounded: true, r0: r, maxSteps: Math.min(s.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
     const cut = (r) => Math.floor(r * grain) / grain;     // test the size that will be used, not one that is rounded afterwards
     const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    if (!(top > 0)) return { best: 0 };                   // the areas kept free leave no room at all
     const grain = Math.pow(10, Math.max(3, 2 - Math.floor(Math.log10(top))));      // three decimals, or three digits for tiny ones
     let best = 0;
     function* fits(r) {
@@ -3797,7 +3870,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, zonesOf, zonesText, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

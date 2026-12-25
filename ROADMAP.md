@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 - 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 - 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 - 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
-- 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 
 **What's next**
 
-- Areas that units may not enter, such as bolt holes and knots, drawn in the new window (queue row 11).
+- Units of your own shape, such as squares, hexagons and capsules (queue row 11).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -119,7 +119,7 @@ Face = which parts go where
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Done in 0.7.12.0 to 0.7.16.0. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
-| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. Left: no-go zones (3.8) and custom unit shapes (3.1) |
+| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. No-go zones (3.8) are done in 0.7.18.0. Left: custom unit shapes (3.1) |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
@@ -427,7 +427,6 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.3 | **Soft contact option** ✦: units may compress with a stiffness setting instead of a hard stop (canopies, foam, cells); off by default | M | After 3.2 |
 | 3.4 | **Shake / anneal** ✦: small seeded jostle with cooling to escape jammed layouts; reproducible | M | After 3.2 |
 | 3.7 | **Interactive HTML export** ✦: one self-contained file with the final layout and slow-motion replay, no server needed | M | Teaching, forum posts, papers |
-| 3.8 | **No-go (keep-out) zones** ✦: areas units may not enter (bolt holes, wood knots, sheet defects, or a part of the container to leave empty) | M | Built in row 11 as part of U.7, before the showcases that use it. The engine holds zones as `Container.holes` (K1.2); today the circle container takes round holes only, and there is no drawing control. Every solve mode, the Blueprint, the layout check and the cut files respect zones. Until then, to use only one part of a space, draw that part as a custom border |
 | 3.9 | **Product presets** ✦: coins, washers, bottle caps, pipes, rods | M | Real sizes, the edge margin and the kerf are done. Extended by K10.1 (sourced material and stock library) |
 | 3.10 | **Robustness score** ✦: jitter sizes/positions by +/- x % many times and report how efficiency degrades | M | Tells engineers if a layout survives real tolerances |
 | 3.11 | **Undo and redo** ✦ | S | Compare (0.6.8.0) and keeping runs through a reload (0.7.10.0) are done; "Use settings" in the run history is the large step back |
@@ -442,7 +441,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.21 | ✦ **Minimum-move transitions and stickiness** between keyframes, a closest-approach table for straight-line movers, wrap-around geometries as plugins | M-L | IDEAS 12.3 |
 | 3.22 | ✦ **Flow settle set:** editable vector-field settle, tilt and friction, slide round obstacles, even-out relax | M | Adjust stages under 3.2, recorded as patches so replay is exact |
 
-Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and ordered (3.2 and 3.22, then 3.18 and 3.19, then 3.21) but not time-boxed, and are After 1.0. 3.1 and the drawing part of 3.8 are in U.7; 3.5, 3.6, 3.9 (units and kerf) and 3.13 are in U.6; 3.11 is in U.5; palettes and large text from 3.15 are in U.8.
+Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and ordered (3.2 and 3.22, then 3.18 and 3.19, then 3.21) but not time-boxed, and are After 1.0. 3.1 is in U.7 (3.8 is done); 3.5, 3.6, 3.9 (units and kerf) and 3.13 are in U.6; 3.11 is in U.5; palettes and large text from 3.15 are in U.8.
 
 ## Tier 4 - Trusted community platform (maintainer's design)
 

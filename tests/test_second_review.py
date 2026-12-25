@@ -140,7 +140,7 @@ class SettingsTest(unittest.TestCase):
           const s = K.cleanSettings({}), plain = x => JSON.parse(JSON.stringify(x));
           assert.deepStrictEqual(plain(s), s); assert.deepStrictEqual(K.checkSettings(s), []); assert.deepStrictEqual(K.cleanSettings(s), s);
           for (const d of K.SETTINGS) {
-            assert.ok(d.label && ["number", "whole", "choice", "switch", "formula", "points", "names", "map"].includes(d.kind), d.key);
+            assert.ok(d.label && ["number", "whole", "choice", "switch", "formula", "points", "zones", "names", "map"].includes(d.kind), d.key);
             const g = K.settingValue(d, d.start); assert.ok(g.ok || d.kind === "points", d.key); assert.deepStrictEqual(K.getSetting(s, d.key), g.value);
             for (const odd of [undefined, NaN, Infinity, "\u0000", Symbol.iterator]) if (d.kind !== "formula") assert.strictEqual(K.settingValue(d, odd).ok, false, d.key);
           }

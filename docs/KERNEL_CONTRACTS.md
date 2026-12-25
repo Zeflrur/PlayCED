@@ -1264,9 +1264,22 @@ Added in 0.7.17.0, additive. `PLAYCED_BOARD` (on the main screen `FDIP.board`) i
 - `roundCorners` draws a round as short straight sides that never take in more room than the true round, so what fits the drawing fits the real thing.
 - `shapeAt(picture, x, y, tolerance)` finds the edge of the shape at a dot of a picture. `simplify(corners, slack)` keeps every corner it was given within `slack` of the result.
 
-A plugin adds a way to make a border with `FDIP.registerBorderMaker({ id, apiVersion: 1, name, again, open(desk) })`. `again` is its name when there is a border to change. `desk` has `border` (corners or null), `settings`, `unit` (`mm`, `cm`, `in` or null) and `use(corners)`, which checks the border again and throws when it is not sound.
+A plugin adds a way to make a border with `FDIP.registerBorderMaker({ id, apiVersion: 1, name, again, open(desk) })`. `again` is its name when there is a border to change. `desk` has `border` (corners or null), `settings`, `unit` (`mm`, `cm`, `in` or null) and `use(corners)`, which checks the border again and throws when it is not sound. Since 0.7.18.0 it also has `zones` and `start` (`border` or `zones`), and `use(corners, zones)` takes areas in the same coordinates; `use(null, zones)` keeps the container there is. A maker with `zones: true` opens from "Keep areas free" too.
 
 `LIMITS.previews(container, r, tolerance)` returns `{ rows, limit }` for a container with nothing in it: what plain rows give, and the proven limit. `rows` is null when there would be too many to try.
+
+## 25. Areas kept free
+
+Added in 0.7.18.0, additive. The setting `zones` lists areas that no unit may enter: `{ at: [x, y], r }` or `{ corners: [[x, y], ...] }`, measured from the middle of the container.
+
+- In a request they are `container.holes`: `{ kind: "disk", params: { center, R }, margin }` or `{ kind: "polygon", params: { vertices }, margin }`. `default_circle_geometry` accepted disks only before. The edge margin is also the margin of every hole. `kernel.zonesOf(container)` reads them back, or gives null for a kind that settings cannot say.
+- Holes may touch, overlap and stick out. `freeMeasure` is the exact area that is left, found by adding up its edge. Round holes that lie inside and apart are subtracted one by one, to the same bits as before.
+- `Fit` scales the container and leaves the holes as they are. When they cover the start size whole, the run fails with `EMPTY_FREE_SPACE` as section 3 says, and the page asks about it beforehand.
+- The first unit starts at the nearest free place when the middle is kept free and it was asked to start there.
+- `summarizeRun(record).container.zones` is their number. Without holes every request, layout and hash is what it was.
+- Screens draw them with `outline.zones` (`PLAYCED_DRAW.zonesIn(container)`), and `FDIP.getContainerOutline().zones` gives the ones on screen.
+- `PLAYCED_CUT.plan` measures the strip beside each area on its own: `IN_KEPT_FREE` for a circle that lies partly in one. `zones: true` adds them on the layer `KEEP_FREE_ONLY_FOR_REFERENCE`. `figures.closed` is their share of the sheet.
+- `yardsticks` and `previews` stay proven: the limit is the smaller one of Oler's for the whole container and the free area divided by the area of a unit. The table of best known layouts is for empty circles, so `known` is null.
 
 ## Integrated deltas
 

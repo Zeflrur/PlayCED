@@ -67,7 +67,7 @@ FDIP.registerBorderMaker({ id: "my-kite", apiVersion: 1, name: "Kite",
   open(desk) { desk.use([[0, 0], [60, 90], [0, 140], [-60, 90]]); } });
 ```
 
-`desk` holds `border` (the corners there are now, or `null`), `settings`, `unit` and `use(corners)`. `use` throws when sides cross; `FDIP.board.problems(corners)` says so beforehand.
+`desk` holds `border` (the corners there are now, or `null`), `settings`, `unit` and `use(corners)`. `use(corners, zones)` also takes areas to keep free, and `use(null, zones)` leaves the container as it is; give your maker `zones: true` and it opens from "Keep areas free" too. `use` throws when sides cross; `FDIP.board.problems(corners)` says so beforehand.
 
 ## Screen parts
 A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.

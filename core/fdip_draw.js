@@ -43,7 +43,7 @@ const PLAYCED_DRAW = (function () {
   }
 
   // Draw a layout: container outline, optional reference rings, units. Returns the scale used.
-  // layout: { units: [{ x, y, r, gen }], outline: { R, vertices, bounded, extent } }   opts: see the keys read below (all optional).
+  // layout: { units: [{ x, y, r, gen }], outline: { R, vertices, bounded, extent, zones: [{ at, r } or { corners }] } }   opts: see the keys read below (all optional).
   function layout(cvs, layout, opts) {
     opts = opts || {};
     const fit = fitCanvas(cvs);
@@ -90,6 +90,7 @@ const PLAYCED_DRAW = (function () {
       ctx.stroke();
       ctx.restore();
     }
+    if (outline.zones && outline.zones.length && opts.showOutline !== false) drawZones(ctx, scale, outline.zones);
     if (opts.afterOutline) opts.afterOutline(ctx, scale);
 
     const rings = opts.rings || {};
@@ -134,6 +135,22 @@ const PLAYCED_DRAW = (function () {
     return { scale: scale, w: w, h: h, cx: w / 2, cy: h / 2 };
   }
 
+  // Areas that units stay out of: a red edge and slanted lines, so they read as closed without their colour too.
+  function drawZones(ctx, scale, zones) {
+    for (const z of zones) {
+      let lo, hi; ctx.save(); ctx.beginPath();
+      if (z.corners) { z.corners.forEach((p, i) => i ? ctx.lineTo(p[0], -p[1]) : ctx.moveTo(p[0], -p[1])); ctx.closePath(); lo = [0, 1].map(k => Math.min(...z.corners.map(p => p[k]))); hi = [0, 1].map(k => Math.max(...z.corners.map(p => p[k]))); }
+      else { ctx.arc(z.at[0], -z.at[1], z.r, 0, TAU); lo = z.at.map(v => v - z.r); hi = z.at.map(v => v + z.r); }
+      ctx.fillStyle = "rgba(248, 113, 113, 0.16)"; ctx.fill(); ctx.strokeStyle = "#f87171"; ctx.lineWidth = 1.6 / scale; ctx.stroke(); ctx.clip();
+      const step = 8 / scale, high = hi[1] - lo[1], count = Math.min(400, Math.ceil((hi[0] - lo[0] + high) / step)); ctx.strokeStyle = "rgba(248, 113, 113, 0.5)"; ctx.lineWidth = 1 / scale; ctx.beginPath();
+      for (let i = 0; i <= count; i++) { const x = lo[0] - high + i * step; ctx.moveTo(x, -lo[1]); ctx.lineTo(x + high, -hi[1]); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // The areas a container keeps free, in the form drawZones takes.
+  const zonesIn = (c) => (c && Array.isArray(c.holes) ? c.holes : []).map(h => h.kind === "disk" ? { at: h.params.center, r: h.params.R } : { corners: h.params.vertices });
+
   // A line with a round length in the corner, for layouts in real sizes. ruler: { label, per }, per = millimetres in one of them.
   function drawRuler(ctx, scale, ruler, w, h) {
     const px = scale * ruler.per, want = Math.min(w, h) * 0.2 / px, ten = Math.pow(10, Math.floor(Math.log10(want))), step = [5, 2, 1].find(k => k * ten <= want) * ten || ten, long = step * px, x = w - 10 - long, y = h - 10;
@@ -152,9 +169,9 @@ const PLAYCED_DRAW = (function () {
     const reach = units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6);
     if (!c) return { units, outline: { R: reach, vertices: null, bounded: false, extent: reach } };
     const v = c.kind === "polygon" ? c.params.vertices : null;
-    return { units, outline: { R: c.params.R, vertices: v, bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
+    return { units, outline: { R: c.params.R, vertices: v, zones: zonesIn(c), bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
   }
 
-  return { fitCanvas, watchCanvas, layout, fromRun };
+  return { fitCanvas, watchCanvas, layout, drawZones, zonesIn, fromRun };
 })();
 // ==== DRAW END ====
