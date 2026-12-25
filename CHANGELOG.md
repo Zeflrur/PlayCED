@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.7.10.0 - 2026-12-25 - Run history
+
+### Added
+- **Run history** (roadmap U.14, [features](FEATURES.md#run-history)). Fixes KI-10. The Attempt Ledger has grown into it. Every sweep you start is kept in this browser, also one you stop, one that fails and one that is cut off when the page closes. Each line has a small picture, the result, and what you changed since the run before. From there you can see the run again, bring its settings back, run it again, compare two, name it, star it or save it to a file.
+- **"Show last run"** after a restart or a reload, so a finished run is never lost by closing the page.
+- **Pause and Continue** while a sweep runs. The result is the same as without the pause.
+- **"Use its settings"** for a run you opened. For a file from somewhere else it appears only when the formula is plain arithmetic.
+- "Run it again" says whether the result is the same as the first time.
+- For plugins: a settle stage can take its settings back with `setParams` ([guide](docs/PLUGINS.md#settle-stages)). For code: `describeSettings`, `describeContainer` and `changedSettings` put settings and their differences in words.
+
+### Changed
+- Nothing in the history is ever removed by itself. "Clear" leaves the runs with a star and can be undone for a day. The window shows how much space the runs take, and a switch turns keeping them off.
+- Technical notes have their own "Clear notes".
+- `FDIP.getCheckpoints()` gives the attempts of the current sweep; it used to pile up all sweeps since the page was opened.
+
+### Fixed
+- **Saved runs named the wrong version (KI-40).** Every run said it was written by PlayCED 0.4.0. New runs carry the real version. The layouts and the checks were not affected. No picture: one line in a file.
+- **Compare could say that code had changed when only the goal had (KI-41),** for example "Place this many" against "Fill the container". No picture: one sentence too many.
+- **After a formula error the button still said "Stop Sweep" (KI-42).** No picture: one word on a button.
+
 ## 0.7.9.0 - 2026-12-25 - Results window
 
 ### Added

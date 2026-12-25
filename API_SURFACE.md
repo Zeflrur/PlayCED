@@ -131,6 +131,9 @@
 | FDIP.kernel.cleanSettings | Yes | Yes |
 | FDIP.kernel.checkSettings | Yes | Yes |
 | FDIP.kernel.settingMatters | Yes | Yes |
+| FDIP.kernel.describeSettings | Yes | Yes |
+| FDIP.kernel.describeContainer | Yes | Yes |
+| FDIP.kernel.changedSettings | Yes | Yes |
 | FDIP.kernel.requestFrom | Yes | Yes |
 | FDIP.kernel.unitSizeSteps | Yes | Yes |
 | FDIP.kernel.shapeVertices | Yes | Yes |

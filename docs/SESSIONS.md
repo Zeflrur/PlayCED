@@ -78,7 +78,7 @@ Directive: the solve modes must show units, border and material saved or achieve
 window and the other data screens.
 
 One summary, built from the run record, shown in all of these: viewport card, completion popup, results window,
-Attempt Ledger and export.
+run history and export.
 
 | Line | Manual | Fill | Fit |
 |---|---|---|---|
@@ -145,6 +145,8 @@ Recommendations:
   replay axes and graphs. There is no N-D placement stage yet, so do not design those views before there is data.
 
 ## 9. Run files, reload, compare (U.5)
+
+**Done in 0.7.10.0:** run history (U.14), keeping the last run, pausing. Left: formula only, CSV, replay video.
 
 Also U.14 (run history). Use one format for history entries and run files. A sweep set is one entry that holds its runs, so a run
 is found the same way wherever it came from; a set from a file still cannot be resumed. Any two runs can be compared from one place.

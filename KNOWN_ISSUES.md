@@ -31,12 +31,6 @@ Points are clicked onto a small viewport card. There is no drawing window, singl
 
 ![Three traced points on a viewport](docs/images/trace-polygon.png)
 
-### KI-10 The Attempt Ledger cannot take you back
-It is a text list of finished attempts. It keeps no settings, leaves out a stopped attempt, and is empty after a reload.
-**Steps:** run a sweep, then press "Attempt Ledger".
-
-![Attempt Ledger as a text list](docs/images/ledger.png)
-
 ### KI-18 Custom geometries are not checked for sound distances
 Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
 then be kept. No warning is given.

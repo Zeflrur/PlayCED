@@ -15,7 +15,7 @@
 7 | 121 | Wilder ideas (research / long term)
 8 | 111 | Suggested picks (biggest payoff for least effort)
 9 | 166 | Shape studio (design note for U.15)
-10 | 65 | Run history (design note for U.14)
+10 | 83 | Run history (design note for U.14)
 11 | 292 | Design Studio: decisions and the approved idea pool (2026-12-17)
 12 | 52 | Packing as a design partner, and packings that move through time
 12.1 | 127 | One rule for everything live: ceiling, preview, receipt

@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
 - 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
 - 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
 - 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 - 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
-- 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
 
 **What's next**
 
-- Run history: go back to any earlier sweep with its settings (queue row 9).
+- More ways out of a run: the formula as text, the positions as a table, and the replay as a video (queue row 9).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -32,7 +32,7 @@
 
 - There is no proper space to trace a shape yet ([KI-9](KNOWN_ISSUES.md)).
 - Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
-- The Attempt Ledger cannot take you back to earlier settings ([KI-10](KNOWN_ISSUES.md)).
+- The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
 
 ## How to read this roadmap
@@ -66,7 +66,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, 0.7.4 | Done |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | 0.7.5 to 0.7.7 | Done |
 | 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | 0.7.9 | Done |
-| 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | **Next** |
+| 9 | Run files, reload, compare | U.5, U.14 | next | **Next** |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | Planned |
 | 12 | Showcase examples | K5 | next | Planned |
@@ -119,13 +119,12 @@ Face = which parts go where
 |---|---|---|---|
 | U.3 | Units, size and material achieved for each solve mode | M | Done in 0.7.3.0 |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
-| U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, keep the last run through a reload | L | Absorbs 3.11. Saving, opening and comparing runs are done (0.6.5.0, 0.6.8.0) |
+| U.5 | Formula only, CSV and replay video | S | What is left of the run files. Saving, opening, comparing, pictures and keeping the last run are done (0.6.5.0 to 0.7.10.0) |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
-| U.14 | **Run history you can return to:** every run is kept, including stopped, paused and failed ones; click one to restore its settings or run it again | M | The Attempt Ledger grows into this, so there is one history. Survives a reload, "Clear" can be undone. Includes pause and resume, and the session autosave from 3.11. A stopped entry is a recipe, never a saveable layout. Design: IDEAS section 10 |
 | U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. **Scale from the drawing:** the grid has a unit (px, mm, cm, in or custom), so the first dot after the origin gives a real distance. Units made here carry that size, and it replaces the fixed default of 16 when a sweep has no size. Design: IDEAS sections 9 and 11 |
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |

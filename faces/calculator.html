@@ -161,25 +161,17 @@ async function calculate() {
   finally { work = null; $("go").textContent = "Calculate"; $("go").classList.remove("busy"); }
 }
 function freeze(o) { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; }
-const shapeName = s => K.SETTINGS.find(d => d.key === "shape").choices.find(c => c.value === s.shape).label.toLowerCase();
-const sized = (s, R) => shapeName(s) + (s.shape === "square" ? " with sides of " + num(2 * R) : s.shape === "hexagon" ? " with sides of " + num(R) : " of radius " + num(R));
 function headline(t) {
   const s = summaryOf(t), u = s.units, size = s.container && s.container.final.size, units = n => num(n) + (n === 1 ? " unit" : " units");
   if (t.record.status === "infeasible") return "No container size was found that holds " + units(t.settings.targetN);
   if (!u.placed) return "Not even one unit fits";
-  if (t.goal === "fit") return "A " + sized(t.settings, size) + " holds " + units(u.placed);
+  if (t.goal === "fit") return "A " + K.describeContainer(t.settings, size) + " holds " + units(u.placed);
   if (t.goal === "fill") return units(u.placed) + (u.placed === 1 ? " fits" : " fit");
   if (t.goal === SIZE) return "A unit radius of " + num(t.settings.r0) + " fits " + units(u.placed);
   return u.missing ? num(u.placed) + " of " + units(u.asked) + " fit" : "All " + units(u.placed) + " fit";
 }
 function question(t) {
-  const s = t.settings, bits = [];
-  if (t.goal !== "fill") bits.push(num(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
-  if (t.goal !== SIZE) bits.push("unit radius " + num(s.r0));
-  bits.push(s.bounded ? t.goal === "fit" ? shapeName(s) : sized(s, s.R) : "no container");
-  if (s.overlap.mode !== "none" && s.overlap.value) bits.push((s.overlap.value < 0 ? "gap " : "overlap ") + num(Math.abs(s.overlap.value)) + (s.overlap.mode === "ratio" ? " of the unit radius" : ""));
-  const f = K.FORMULAS.find(x => x.r === s.rExpr && x.t === s.tExpr); bits.push(f ? f.label.replace(/ \(.*/, "") : "own formula");
-  return bits.join(", ") + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
+  return K.describeSettings(t.settings, t.goal === SIZE ? ["r0"] : []) + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
 }
 // Nobody gave a first size when the smallest container was asked for, so "saved" compared with it would mean nothing here.
 function summaryOf(t) { const s = K.summarizeRun(t.record), c = s.container; if (t.goal === "fit" && c) { c.start = c.final; c.change = null; } return s; }

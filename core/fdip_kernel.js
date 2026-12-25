@@ -2473,7 +2473,7 @@ window.FDIP.kernel = (function () {
     const attempts = params.attempts || Array.of();
     const winnerInfo = params.winner || null;
     const status = params.status || "complete";
-    const engineVersion = (typeof VERSION !== "undefined") ? VERSION : "0.4.0";
+    const engineVersion = (typeof VERSION !== "undefined") ? VERSION : (window.FDIP_ABOUT || {}).version || "0.4.0";
 
     const geomHash = hashCanonical({ id: g.id, apiVersion: g.apiVersion, dim: g.dim, shapes: g.shapes });
     const modeHash = hashCanonical({ id: mode.id, apiVersion: mode.apiVersion, free: mode.free, parallelism: mode.parallelism });
@@ -3568,6 +3568,41 @@ window.FDIP.kernel = (function () {
     const v = d.when ? getSetting(raw, d.when.key) : undefined;
     return !d.when || (Object.prototype.hasOwnProperty.call(d.when, "is") ? v === d.when.is : v !== d.when.not);
   }
+  // Settings in words, so every screen says them the same way. leave: keys that are not part of the question.
+  const short = (v) => String(+(+v).toPrecision(6)), formulaOf = (s) => FORMULAS.find(f => f.r === s.rExpr && f.t === s.tExpr), choiceOf = (key, v) => { const d = SETTINGS.find(x => x.key === key), c = d.choices.find(x => x.value === v); return c ? c.label : String(v); };
+  function describeContainer(s, R) {
+    const name = choiceOf("shape", s.shape).toLowerCase();
+    return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + short(2 * R) : s.shape === "hexagon" ? " with sides of " + short(R) : " of radius " + short(R));
+  }
+  function describeOverlap(o) { return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + short(Math.abs(o.value)) + (o.mode === "ratio" ? " of the unit radius" : ""); }
+  const formulaName = (f) => f.label.replace(/ \(.*/, "");
+  function describeSettings(settings, leave) {
+    const s = cleanSettings(settings), skip = leave || [], bits = [], f = formulaOf(s), over = s.overlap;
+    if (s.solveMode !== "fill" && !skip.includes("targetN")) bits.push(short(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
+    if (!skip.includes("r0")) bits.push("unit radius " + short(s.r0));
+    bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R));
+    if (describeOverlap(over) !== "none") bits.push(describeOverlap(over));
+    bits.push(f ? formulaName(f) : "own formula");
+    return bits.join(", ");
+  }
+  // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
+  function changedSettings(before, after) {
+    const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);
+    const say = (d, s) => { const v = getSetting(s, d.key); if (d.kind === "switch") return v ? "yes" : "no"; if (d.kind === "choice") return choiceOf(d.key, v); if (d.kind === "number" || d.kind === "whole") return short(v); return d.kind === "formula" ? String(v) : ""; };
+    for (const d of SETTINGS) {
+      if (d.kind === "map" || !settingMatters(d, a) && !settingMatters(d, b) || canonicalJson(getSetting(a, d.key)) === canonicalJson(getSetting(b, d.key))) continue;
+      if (d.key === "polygon" && a.shape !== "custom" && b.shape !== "custom") continue;
+      if (d.kind === "formula" && fa && fb) { if (!out.some(x => x.key === "formula")) out.push({ key: "formula", label: "Formula", from: formulaName(fa), to: formulaName(fb) }); continue; }
+      if (/^overlap\./.test(d.key)) { const x = describeOverlap(a.overlap), y = describeOverlap(b.overlap); if (x !== y && !out.some(o => o.key === "overlap")) out.push({ key: "overlap", label: "Overlap or gap", from: x, to: y }); continue; }
+      out.push({ key: d.key, label: d.label, from: say(d, a), to: say(d, b) });
+    }
+    const pa = a.params, pb = b.params, text = (v) => v === undefined ? "" : typeof v === "boolean" ? (v ? "yes" : "no") : isNum(v) ? short(v) : typeof v === "string" ? v : canonicalJson(v);
+    for (const id of new Set(Object.keys(pa).concat(Object.keys(pb)))) for (const k of new Set(Object.keys(pa[id] || {}).concat(Object.keys(pb[id] || {})))) {
+      const x = (pa[id] || {})[k], y = (pb[id] || {})[k];
+      if (canonicalJson(x === undefined ? null : x) !== canonicalJson(y === undefined ? null : y)) out.push({ key: "params." + id + "." + k, label: k, from: text(x), to: text(y) });
+    }
+    return out;
+  }
   // Finds a unit size that holds every unit in every planned attempt. Smaller does not always fit better with these formulas,
   // so it walks down from the largest size the area allows until one fits, then looks for a larger one above it. The answer
   // fits with this formula and overlap; it is not a proven largest one. Yields { trying, best } before every attempt, so a
@@ -3607,7 +3642,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, describeSettings, describeContainer, changedSettings, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

@@ -104,9 +104,6 @@ A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer cop
 [plugin_skeleton_template.txt](plugin_skeleton_template.txt), and every host function is listed in
 [API_SURFACE.md](../API_SURFACE.md).
 
-**Coming change:** screen parts will get their own contract (queue row 6 in the [roadmap](../ROADMAP.md)), where a
-part sees only the request and the result record.
-
 ## Settle stages
 A stage with scope `settle` runs in the app's sweeps after placement and before the gap fill, and sees what earlier settle
 stages changed. Check boundaries with `view.contains(unit)`, because an attempt's container can differ from the one on screen.
@@ -121,6 +118,9 @@ api.registerStage("adjust", (view, ctx) => { /* use ctx.params.strength */ },
 The engine reads them once when a sweep starts and saves them in the Blueprint, so the run can be repeated later. Without
 `params`, a recheck that differs answers "cannot tell" (`SETTINGS_NOT_RECORDED`). Do not use `Math.random`; use `ctx.rng()`.
 
+Add `setParams: (p) => { ... }` and the run history can put those settings back when someone returns to an earlier run. Check each value and
+leave out what you do not know. Without it, people are told that your settings were not put back.
+
 If the stage presses units into each other on purpose, say how far, or the finished run counts as damaged:
 
 ```js
@@ -134,7 +134,7 @@ If it could not do what the person asked for, say so with `ctx.log("MY_CODE", { 
 units can never touch.
 
 ## Quiet notes
-`FDIP.addNote(code, text)` records a technical detail in the Attempt Ledger. It appears on the main screen only in expert
+`FDIP.addNote(code, text)` records a technical detail under the run history. It appears on the main screen only in expert
 mode, which is off by default. Use it for anything most people can ignore. Keep the main screen for things that stop or change what the person is doing.
 
 ## Sweep sets

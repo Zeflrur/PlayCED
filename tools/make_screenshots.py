@@ -223,9 +223,20 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "sweep-set.png")
 
     pg = fresh()
-    run_sweep(pg, "circle", 40, 2)
-    pg.click("#openLogBtn")
-    shot(pg, "ledger.png")
+    if not ONLY or "run-history.png" in ONLY:
+        run_sweep(pg, "circle", 40, 2)
+        run_sweep(pg, "hexagon", 40, 2)
+        run_sweep(pg, "square", 60, 2)
+        pg.evaluate("() => { FDIP.setSettings({ attempts: 500 }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => checkpoints.length > 1", timeout=300000)
+        pg.evaluate("() => document.getElementById('toggleRunBtn').click()")
+        pg.evaluate("() => { FDIP.setSettings({ solveMode: 'fill', attempts: 2 }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => history_.length === 5 && history_[0].packed", timeout=300000)
+        pg.evaluate("async () => { await changeRun(history_[3], { star: true, name: 'Best hexagon' }); await openHistory(); }")
+        pg.locator("#historyList input[type=checkbox]").nth(2).check()
+        pg.locator("#historyList input[type=checkbox]").nth(0).check()
+        pg.wait_for_timeout(300)
+    shot(pg, "run-history.png")
 
     for label, name in (("History & Health", "history.png"),):
         pg = fresh()

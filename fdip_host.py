@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.9.0"
+VERSION = "0.7.10.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -132,6 +132,7 @@ HTML_APP = r"""<!DOCTYPE html>
     border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
   button:hover { background: #475569; }
+  button:disabled { opacity: 0.5; cursor: default; }
   button.primary { background: var(--accent); color: #0f172a; border: none; }
   button.primary.running { background: var(--red); color: #fff; }
   button.success { background: var(--green); color: #052e16; border: none; }
@@ -328,7 +329,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div class="btn-grid">
     <button id="toggleRunBtn" class="primary">Start Sweep</button>
     <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
-    <button id="openLogBtn">Attempt Ledger</button>
+    <button id="openLogBtn" title="Every sweep you did. See one again, bring its settings back, or compare two">Run history</button>
     <button type="button" id="openRunBtn">Open run</button>
     <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
   </div>
@@ -363,8 +364,11 @@ HTML_APP = r"""<!DOCTYPE html>
 
   <div id="runBar" style="display:none; gap:12px; align-items:center; justify-content:flex-end; padding:8px 12px 0;">
       <div data-place="main.summary" style="flex:1 1 320px;"></div>
-      <span id="staleNote" style="color:#f59e0b; font-size:13px;"></span>
+      <span id="staleNote" style="font-size:13px;"></span>
+      <button type="button" id="pauseBtn" hidden>Pause</button>
+      <button type="button" id="showLastBtn" hidden>Show last run</button>
       <button type="button" id="rerunCheckBtn" hidden>Rerun to check</button>
+      <button type="button" id="useSettingsBtn" title="Put this run's settings in the sidebar" hidden>Use its settings</button>
       <button type="button" id="saveRunBtn">Save run</button>
       <button type="button" id="compareRunBtn">Compare</button>
       <button type="button" id="clearResultsBtn">Clear sweep results</button>
@@ -372,21 +376,25 @@ HTML_APP = r"""<!DOCTYPE html>
     <div id="viewportGrid"></div>
 </div>
 
-<!-- Attempt Ledger Modal -->
+<!-- Run history (the ledger of earlier versions) -->
 <div id="logModal" class="modal-backdrop">
   <div class="modal">
     <div class="row">
-      <h2 style="margin:0; font-size:15px; color:var(--accent);">Compressed Attempt &amp; Breach Ledger</h2>
+      <h2 style="margin:0; font-size:15px; color:var(--accent);">Run history</h2>
       <div>
-        <button id="clearLogBtn" style="margin-right:6px;">Clear</button>
+        <button type="button" id="historyCompare" style="margin-right:6px;" title="Tick two runs first" disabled>Compare</button>
+        <button type="button" id="clearLogBtn" style="margin-right:6px;" title="Takes away every run without a star. You can bring them back">Clear</button>
         <button id="closeLogBtn">Close</button>
       </div>
     </div>
     <div data-place="ledger.summary"></div>
-    <pre id="logContent">No runs logged yet.</pre>
+    <div id="historySay" role="status" class="hint"></div>
+    <div id="historyList"></div>
+    <div class="row" style="margin-top:10px; font-size:12px;"><label title="Your runs stay on this computer, in this browser"><input type="checkbox" id="historyKeep" checked /> Keep my runs in this browser</label><span id="historySize" style="color:#94a3b8;"></span></div>
     <div class="row" style="margin-top:10px;">
       <strong style="font-size:13px;">Technical notes (<span id="techNoteCount">0</span>)</strong>
-      <label style="font-size:12px;"><input type="checkbox" id="expertNotesToggle" /> Expert mode: also show these on the main screen</label>
+      <span><label style="font-size:12px;"><input type="checkbox" id="expertNotesToggle" /> Expert mode: also show these on the main screen</label>
+      <button type="button" id="clearNotesBtn" style="margin-left:8px; padding:3px 9px; font-size:12px;" hidden>Clear notes</button></span>
     </div>
     <pre id="techNoteList" style="max-height:180px; overflow:auto; white-space:pre-wrap;">Nothing to report.</pre>
   </div>
@@ -557,20 +565,26 @@ function setSetting(key, value) {
   e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
 }
 // The run on screen keeps the settings it was started with, so changing a control never redraws or alters it.
-let runRecord = null;                        // { settings, asked, opened? }
+let paused = false;                          // the running sweep waits for "Continue"
+let runRecord = null;                        // { settings, asked, opened?, usable? }
 const shown = () => runRecord ? runRecord.settings : readSettings();
 const settingsNow = () => window.FDIP.kernel.canonicalJson(rawSettings());
 function refreshRunBar() {
-  document.getElementById("runBar").style.display = runRecord ? "flex" : "none";
-  const opened = runRecord && runRecord.opened;
+  const opened = runRecord && runRecord.opened, last = !runRecord && !running && lastKept();
+  document.getElementById("runBar").style.display = runRecord || last ? "flex" : "none";
+  document.getElementById("pauseBtn").hidden = !running || !!fitHandle; document.getElementById("pauseBtn").textContent = paused ? "Continue" : "Pause";
+  document.getElementById("clearResultsBtn").hidden = !runRecord; document.getElementById("showLastBtn").hidden = !last;
+  document.getElementById("useSettingsBtn").hidden = !(runRecord && runRecord.usable);
   document.getElementById("rerunCheckBtn").hidden = !opened;
   document.getElementById("saveRunBtn").hidden = document.getElementById("compareRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
-  document.getElementById("staleNote").textContent = opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
+  document.getElementById("staleNote").style.color = last ? "#a3b3c9" : "#f59e0b";
+  document.getElementById("staleNote").textContent = last ? "Your last run is kept: " + runTime(last) + "." : opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
   if (fileCheck) fileCheck.stop = true;
   running = false; if (timerId) clearTimeout(timerId);
   if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
+  historyEnd(nowRun, "stopped");
   runRecord = null; leaderSessionId = null;
   window.FDIP.kernel.clearLastBlueprint();
   const btn = document.getElementById("toggleRunBtn");
@@ -581,7 +595,7 @@ function clearResults(message) {
   buildIdleViewports(); refreshRunBar(); recordChanged();
 }
 
-// --- Technical notes: details most people do not need. Always kept in the Attempt Ledger; shown on the main
+// --- Technical notes: details most people do not need. Always kept in the run history window; shown on the main
 // screen only in expert mode. A problem that stops someone's work belongs in the status banner instead.
 const NOTE_TEXT = {
   SETTINGS_NOT_RECORDED: "This saved run does not hold every setting it used, so the recheck cannot tell whether it is right.",
@@ -606,7 +620,7 @@ let techNotes = [], expertNotes = false;
 try { expertNotes = localStorage.getItem(NOTES_KEY) === "1"; } catch (e) {}
 function renderTechNotes() {
   const list = document.getElementById("techNoteList"), bar = document.getElementById("techNoteBar");
-  document.getElementById("techNoteCount").textContent = String(techNotes.length);
+  document.getElementById("techNoteCount").textContent = String(techNotes.length); document.getElementById("clearNotesBtn").hidden = !techNotes.length;
   list.textContent = techNotes.length ? techNotes.map(n => n.time + "  " + n.text + (n.times > 1 ? " (x" + n.times + ")" : "") + "  [" + n.code + "]").join("\n") : "Nothing to report.";
   bar.style.display = expertNotes && techNotes.length ? "block" : "none";
   bar.textContent = techNotes.length ? "Note: " + techNotes[0].text + (techNotes.length > 1 ? " (+" + (techNotes.length - 1) + " more)" : "") : "";
@@ -748,22 +762,24 @@ function describeSave() {
   document.getElementById("saveRunGo").disabled = !t || !!t.error;
 }
 function closeSaveRun() { saveTexts = null; document.getElementById("saveRunModal").classList.remove("open"); }
+// Writes a run's text to a file: plain when small or asked for, else a zip.
+async function saveText(text, bp, plainAsked, suffix) {
+  const size = new Blob([text]).size, plain = size <= PLAIN_LIMIT || !!plainAsked, name = "playced-run-" + bp.hashes.result.slice(0, 8) + (suffix || "");
+  const blob = plain ? new Blob([text], { type: "application/json" }) : await makeZip([[name + ".json", text], ["README.txt",
+    "A saved PlayCED run.\r\n\r\nTo open it, start PlayCED and press \"Open run\". Choose this zip or the .json file inside it.\r\n" +
+    "Opening a run shows its layout and checks it. It does not run the formula stored in it.\r\n\r\nThe .json file is plain text: the settings, every position and the steps that led there.\r\n" +
+    "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt + "\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]);
+  const a = document.createElement("a"), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name + (plain ? ".json" : ".zip"); a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  document.getElementById("statusBanner").textContent = "Saved " + a.download + " (" + sizeText(blob.size) + ").";
+}
 async function saveRunNow() {
   const which = pickedSave(), t = saveTexts[which], bp = window.FDIP.kernel.getLastBlueprint(), go = document.getElementById("saveRunGo"), note = document.getElementById("saveRunStatus");
-  const plain = t.size <= PLAIN_LIMIT || document.getElementById("saveRunPlain").checked;
-  const name = "playced-run-" + bp.hashes.result.slice(0, 8) + (which === "winner" ? "-winner" : "");
-  go.disabled = true; note.textContent = plain ? "Saving..." : "Packing...";
-  try {
-    const blob = plain ? new Blob([t.text], { type: "application/json" }) : await makeZip([[name + ".json", t.text], ["README.txt",
-      "A saved PlayCED run.\r\n\r\nTo open it, start PlayCED and press \"Open run\". Choose this zip or the .json file inside it.\r\n" +
-      "Opening a run shows its layout and checks it. It does not run the formula stored in it.\r\n\r\nThe .json file is plain text: the settings, every position and the steps that led there.\r\n" +
-      "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt + "\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]);
-    const a = document.createElement("a"), url = URL.createObjectURL(blob);
-    a.href = url; a.download = name + (plain ? ".json" : ".zip"); a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    closeSaveRun();
-    document.getElementById("statusBanner").textContent = "Saved " + a.download + " (" + sizeText(blob.size) + ").";
-  } catch (e) { note.textContent = "Not saved: " + e.message; go.disabled = false; }
+  const plain = document.getElementById("saveRunPlain").checked;
+  go.disabled = true; note.textContent = plain || t.size <= PLAIN_LIMIT ? "Saving..." : "Packing...";
+  try { await saveText(t.text, bp, plain, which === "winner" ? "-winner" : ""); closeSaveRun(); }
+  catch (e) { note.textContent = "Not saved: " + e.message; go.disabled = false; }
 }
 
 let fileCheck = null;                              // { stop } while a file is being opened or checked
@@ -844,8 +860,9 @@ function deepFreeze(root) {
   while (todo.length) { const v = todo.pop(); if (v === null || typeof v !== "object" || Object.isFrozen(v) && v !== root) continue; Object.freeze(v); for (const k of Object.keys(v)) todo.push(v[k]); }
   return root;
 }
-function runFinished(bp) {
-  if (!bp) return;
+function runFinished(bp, entry) {
+  if (!bp) return historyEnd(entry, "failed", "It gave no result");
+  historyEnd(entry, "done", null, bp);
   rememberRun(bp, "This sweep");
   if (!pluginHooks.onRunComplete.length) return;
   const own = JSON.parse(window.FDIP.kernel.exportBlueprint(bp));       // a copy: freezing the page's own record would reach the units on screen
@@ -887,7 +904,7 @@ function showComparison(before, now) {
   const shape = bp => { const c = bp.container; return !c ? "none" : c.kind === "disk" ? "circle" : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
   if (was !== is) settings.set("Container shape", ["Container shape", was, is]);
   else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
-  const code = d.recipe.some(x => /codeHash$/.test(x.path)), head = [before.name, now.name];
+  const code = d.recipe.some(x => /codeHash$/.test(x.path) && !(/^config\.solveMode\./.test(x.path) && before.bp.config.solveMode.id !== now.bp.config.solveMode.id)), head = [before.name, now.name];
   let say;
   if (d.same.recipe && d.same.result) say = "The two runs are identical.";
   else if (d.same.result) say = "The layouts are identical, although some settings differ.";
@@ -974,7 +991,7 @@ function drawableRun(bp) {
   if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
   return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true };
 }
-function showOpenedRun(bp, done, fileName) {
+function showOpenedRun(bp, done, fileName, fromHistory) {
   const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
   const why = a.firstMismatch || {}, unreadable = why.reason === "BAD_UNIT" || why.reason === "BAD_CONTAINER";
   if (!box || unreadable) throw new FileProblem(unreadable ? "This run holds units or a container that make no sense, so it cannot be drawn." : "This is a saved run, but the main screen can only draw flat circles, and this one uses " + bp.geometry.id + " or has no units.");
@@ -986,7 +1003,9 @@ function showOpenedRun(bp, done, fileName) {
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, bounded: box.bounded, polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
     mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
-  runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")" };
+  // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
+  const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; };
+  runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
   const make = (id, att, units, metas) => {
     const byId = new Map(metas.map(m => [m.id, m]));
@@ -1039,12 +1058,12 @@ function askRerun() {
 // --- Sweep sets: many sweeps in a row, each with one or two things changed, then all of them compared.
 // The set runs beside the page, one sweep at a time. Its plan and every finished run are kept in this browser, so it can be
 // paused, closed and carried on later. A run cut short is simply run again: the same recipe always gives the same run.
-const setStore = {                                // IndexedDB, or memory when the browser has none or it is full
+const browserStore = (dbName) => ({                // IndexedDB, or memory when the browser has none or it is full
   mem: new Map(), db: undefined, full: false,
   open() {
     if (this.db === undefined) this.db = new Promise(done => {
       try {
-        const r = indexedDB.open("playced_sweep_sets", 1);
+        const r = indexedDB.open(dbName, 1);
         r.onupgradeneeded = () => r.result.createObjectStore("kv");
         r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => done(null);
       } catch (e) { done(null); }
@@ -1058,8 +1077,14 @@ const setStore = {                                // IndexedDB, or memory when t
   },
   async put(key, value) { try { await this.use("readwrite", s => s.put(value, key)); this.mem.delete(key); } catch (e) { this.full = true; this.mem.set(key, value); } },
   async get(key) { if (this.mem.has(key)) return this.mem.get(key); try { return await this.use("readonly", s => s.get(key)); } catch (e) { return undefined; } },
+  async all(prefix) {                             // every value whose key starts like this
+    let kept = []; try { kept = await this.use("readonly", s => s.getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"))); } catch (e) {}
+    return kept.concat(Array.from(this.mem.entries()).filter(([k]) => k.startsWith(prefix)).map(([, v]) => v));
+  },
+  async drop(keys) { keys.forEach(k => this.mem.delete(k)); try { await this.use("readwrite", s => { keys.forEach(k => s.delete(k)); return {}; }); } catch (e) {} },
   async clear() { this.mem.clear(); this.full = false; try { await this.use("readwrite", s => s.clear()); } catch (e) {} }
-};
+});
+const setStore = browserStore("playced_sweep_sets");
 let sweepSet = null, setWork = null, setPicked = [], setSort = null;      // the set, { stop, handle } while it runs, ticked runs, { by, down }
 
 const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: Object.assign({}, window.FDIP.kernel.requestFrom(readSettings()).config.legacy) } }).stageParams;
@@ -1438,6 +1463,203 @@ function openSetWindow() {
   if (sweepSet) { sayInSet(sweepSet.viewOnly ? "Opened from a file: look, compare and show its runs. It cannot be resumed." : ""); showSet(); } else openPlanner();
 }
 
+// --- Run history (roadmap U.14). Every sweep is kept in this browser: its settings, how it ended, and the finished run
+// itself, packed. Each one has its own place in the store, so windows never write over each other. Nothing is ever thrown away
+// by itself; what a person takes away can be brought back until the page has been closed for a day.
+const historyStore = browserStore("playced_run_history"), WINDOW_ID = newSetId(), KEEP_KEY = "playced_keep_runs_v1", TRASH_MS = 24 * 3600 * 1000;
+const forceControls = new Map();           // stage id -> { params(), setParams?, plugin }
+let history_ = [], nowRun = null, historyOn = true, historyPicked = [], historyOpen = null, historyShown = 40;      // history_: newest first
+try { historyOn = localStorage.getItem(KEEP_KEY) !== "0"; } catch (e) {}
+if (navigator.locks) navigator.locks.request("playced-window-" + WINDOW_ID, () => new Promise(() => {}));      // held while this window lives, so others can tell a running sweep from a cut-off one
+const kept = () => history_.filter(e => !e.gone), lastKept = () => kept().find(e => e.end === "done" && e.packed) || null;
+const jsonCopy = v => JSON.parse(JSON.stringify(v)), putRun = e => historyStore.put("e/" + e.id, e);
+// A star, a name, or taking away. Another window may have finished this run meanwhile, so its newest form is read first.
+async function changeRun(e, change) {
+  const now = e === nowRun ? null : await historyStore.get("e/" + e.id);
+  Object.assign(e, now || {}, change); await putRun(e);
+}
+const smallPicture = bp => { try { const pic = PLAYCED_DRAW.fromRun(bp), c = document.createElement("canvas"); if (!pic) return null; c.width = c.height = 96; PLAYCED_DRAW.layout(c, pic, { fill: 0.48, background: "#090d16" }); return c.toDataURL("image/webp", 0.8); } catch (e) { return null; } };
+const paramsOf = bp => { const out = {}; (bp.constraintStack || []).forEach(s => { if (s.paramsDeclared && s.params) out[s.id] = jsonCopy(s.params); }); return out; };
+const packText = async text => typeof CompressionStream === "function" ? new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob() : new Blob([text]);
+async function unpackText(blob) {
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  return head[0] === 0x1f && head[1] === 0x8b ? new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text() : blob.text();
+}
+function historyBegin() {
+  nowRun = null;
+  if (!historyOn) return;
+  const s = jsonCopy(runRecord.settings), forces = window.FDIP.kernel.listStages();
+  if (!Object.keys(s.params).length) forceControls.forEach((c, id) => { try { s.params[id] = jsonCopy(c.params()); } catch (e) {} });
+  nowRun = { v: 1, id: Date.now().toString(36) + "-" + newSetId(), at: Date.now(), end: "running", win: WINDOW_ID, app: (window.FDIP_ABOUT || {}).version || "", engine: window.FDIP.kernel.getEngine(), settings: s,
+    forces: Object.values(forces).flat().filter(x => x.scope === "settle" && !x.builtin).map(x => x.id), again: runRecord.again || null, attempts: [], figures: null, star: false, name: "" };
+  history_.unshift(nowRun); putRun(nowRun);
+}
+async function historyEnd(e, end, why, bp) {
+  if (!e || e.end !== "running") return;
+  if (nowRun === e) nowRun = null;
+  e.end = end; e.why = why || null; e.ms = Date.now() - e.at;
+  e.attempts = bp ? bp.attempts.map(a => ({ n: a.index, offset: (a.spec.overrides || {}).offset || 0, units: a.metrics ? a.metrics.count : null, eff: a.metrics ? a.metrics.eta : null, size: e.settings.solveMode === "fit" && a.spec.container ? a.spec.container.params.R : null, how: a.status }))
+    : checkpoints.slice().reverse().map(c => ({ n: c.attempt, offset: c.offset, units: c.placed, eff: c.efficiency_pct / 100, size: null, how: c.outcome }));
+  if (bp) { e.figures = setRow(bp, e.ms); e.recipe = bp.hashes.recipe; e.pic = smallPicture(bp); }
+  else if (end === "done" && sessions[0]) { const u = sessions[0].units || [], full = u.filter(x => !x.gen).length; e.figures = { error: null, remark: null, eff: sessions[0].eta || 0, full, fillers: u.length - full, size: e.settings.bounded ? e.settings.R : null, attempts: e.attempts.length, hash: null }; }
+  const now = await historyStore.get("e/" + e.id); if (now) { e.star = now.star; e.name = now.name; e.gone = now.gone; }      // given in another window while it ran
+  await putRun(e);
+  const before = e.again && history_.find(x => x.id === e.again);
+  if (bp && before && before.figures && before.figures.hash) document.getElementById("statusBanner").textContent = before.figures.hash === e.figures.hash ? "Run again: the same result as " + runTime(before) + "." : "Run again: a different result than " + runTime(before) + ". " + (before.recipe === e.recipe ? "The engine gave other positions for the same recipe." : "Its settings, PlayCED or a plugin have changed since.");
+  if (bp) {
+    let text = null; const K = window.FDIP.kernel;
+    for (const which of ["all", "winner"]) if (text === null) try { text = K.exportBlueprint(bp, { attempts: which }); e.winnerOnly = which === "winner"; } catch (err) { console.error(err); }
+    try { if (text !== null) { const blob = await packText(text); await historyStore.put("r/" + e.id, blob); e.packed = blob.size; await putRun(e); } } catch (err) { console.error("Run not kept:", err); }
+  }
+  refreshRunBar(); drawHistory();
+}
+const storedRuns = async () => Array.from(new Map((await historyStore.all("e/")).filter(e => e && e.v === 1).map(e => [e.id, e])).values());
+async function loadHistory() {
+  const old = await storedRuns(), drop = old.filter(e => e.gone && Date.now() - e.gone > TRASH_MS), mine = new Set(history_.map(e => e.id));
+  if (drop.length) await historyStore.drop(drop.flatMap(e => ["e/" + e.id, "r/" + e.id]));
+  // A sweep that was running in a window that is gone was cut off.
+  let alive = null; try { alive = new Set((await navigator.locks.query()).held.map(l => l.name)); } catch (e) {}
+  for (const e of old) if (e.end === "running" && !mine.has(e.id) && (alive ? !alive.has("playced-window-" + e.win) : Date.now() - e.at > TRASH_MS)) { e.end = "cut"; await putRun(e); }
+  history_ = history_.concat(old.filter(e => !mine.has(e.id) && !drop.includes(e))).sort((a, b) => b.at - a.at);
+  document.getElementById("historyKeep").checked = historyOn;
+  refreshRunBar(); drawHistory();
+}
+function keepHistory(on) { historyOn = on; try { localStorage.setItem(KEEP_KEY, on ? "1" : "0"); } catch (e) {} sayInHistory(on ? "New runs will be kept." : "New runs will not be kept. The ones below stay until you clear them."); }
+const sayInHistory = (text, choices) => { const box = document.getElementById("historySay"); box.replaceChildren(text ? el("span", text) : "", ...(choices || []).map(([label, fn]) => { const b = el("button", label, "margin-left:8px; padding:2px 8px;"); b.type = "button"; b.addEventListener("click", fn); return b; })); };
+async function removeRuns(list) {
+  const now = Date.now(); list = list.filter(e => e.end !== "running");
+  if (!list.length) return sayInHistory("There is nothing to clear. Runs with a star stay.");
+  for (const e of list) await changeRun(e, { gone: now });
+  historyPicked = historyPicked.filter(id => !list.some(e => e.id === id)); sayInHistory(""); refreshRunBar(); drawHistory();
+}
+async function bringBack() { for (const e of history_.filter(x => x.gone)) await changeRun(e, { gone: 0 }); sayInHistory(""); refreshRunBar(); drawHistory(); }
+async function forgetRemoved() { const out = history_.filter(e => e.gone); await historyStore.drop(out.flatMap(e => ["e/" + e.id, "r/" + e.id])); history_ = history_.filter(e => !e.gone); drawHistory(); }
+
+const runTime = (e, exact) => e.name || runClock(e, exact);
+function runClock(e, exact) {
+  const d = new Date(e.at), now = new Date(), clock = d.toLocaleTimeString([], Object.assign({ hour: "2-digit", minute: "2-digit" }, exact ? { second: "2-digit" } : {})), days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return (days === 0 ? "today " : days === 1 ? "yesterday " : d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" }) + " ") + clock;
+}
+const pct2 = v => (v * 100).toFixed(2) + "%", unitsText = (n, one) => n.toLocaleString("en-US") + " " + (n === 1 ? one : one + "s");
+function outcomeText(e) {
+  const f = e.figures, n = e.attempts.length, of = e.settings.solveMode === "fit" ? "" : " of " + e.settings.attempts, tries = n ? " after " + n + of + " attempts" : "";
+  if (e.end === "running") return e === nowRun ? paused ? "Paused" : "Running now" : "Running in another window";
+  if (e.end === "stopped") return "Stopped" + tries;
+  if (e.end === "cut") return "Cut off when the page closed";
+  if (e.end === "failed" || !f) return e.why || "Failed";
+  if (f.error) return f.error;
+  return unitsText(f.full, "unit") + (f.fillers ? ", " + unitsText(f.fillers, "small filler") : "") + (f.eff === null ? "" : ", " + pct2(f.eff) + " covered") + (e.settings.solveMode === "fit" && f.size !== null ? ", " + window.FDIP.kernel.describeContainer(e.settings, f.size) : "");
+}
+// What a run did differently from the one before it. That is what people look for in a list.
+function changeText(e, before) {
+  const K = window.FDIP.kernel;
+  if (!before) return K.describeSettings(e.settings);
+  const list = K.changedSettings(before.settings, e.settings), name = c => { const m = /^params\.([^.]+)\.(.+)$/.exec(c.key), hit = m && settingName("constraintStack.adjust:" + m[1] + ".params." + m[2]); return m ? hit : c.label; };
+  if (!list.length) return "Same settings as the run before" + (e.figures && before.figures && e.figures.hash ? e.figures.hash === before.figures.hash ? ", same result" : ", other result" : "");
+  const text = v => v.length > 40 ? v.slice(0, 38) + "..." : v;
+  return list.slice(0, 3).map(c => name(c) + (c.from || c.to ? ": " + text(c.from || "none") + " \u2192 " + text(c.to || "none") : " changed")).join("; ") + (list.length > 3 ? "; and " + (list.length - 3) + " more" : "");
+}
+
+async function openHistory() {
+  document.getElementById("logModal").classList.add("open"); sayInHistory(""); drawHistory();
+  const seen = new Set(history_.map(e => e.id)), fresh = await storedRuns();      // what other windows did meanwhile
+  fresh.forEach(e => { const i = history_.findIndex(x => x.id === e.id); if (!seen.has(e.id)) history_.push(e); else if (history_[i] !== nowRun && history_[i].end === "running") history_[i] = e; });
+  history_.sort((a, b) => b.at - a.at); drawHistory();
+}
+function drawHistory() {
+  if (!document.getElementById("logModal").classList.contains("open")) return;
+  const list = document.getElementById("historyList"), all = kept(), gone = history_.filter(e => e.gone), rows = [];
+  const button = (text, title, fn, label) => { const b = el("button", text, "padding:3px 9px; font-size:12px;"); b.type = "button"; b.title = title || ""; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
+  all.slice(0, historyShown).forEach((e, i) => {
+    const pic = el(e.pic ? "img" : "div"), row = el("div", undefined, "display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:8px 4px; border-top:1px solid var(--border);"), words = el("div", undefined, "flex:1 1 200px; min-width:0;"), acts = el("div", undefined, "display:flex; gap:6px; margin-left:auto;"), when = runTime(e);
+    const tick = el("input"), star = button(e.star ? "\u2605" : "\u2606", e.star ? "Has a star, so Clear leaves it" : "Give it a star, so Clear leaves it", async () => { await changeRun(e, { star: !e.star }); drawHistory(); }, "Star for the run of " + when);
+    row.dataset.run = e.id; tick.type = "checkbox"; tick.disabled = !e.packed; tick.checked = historyPicked.includes(e.id); tick.setAttribute("aria-label", "Pick the run of " + when + " to compare"); tick.title = e.packed ? "Tick two runs to compare them" : "Only finished runs can be compared";
+    tick.addEventListener("change", () => { historyPicked = historyPicked.filter(id => id !== e.id).concat(tick.checked ? [e.id] : []).slice(-2); drawHistory(); });
+    star.style.cssText += "background:none; border:none; padding:0 4px; font-size:16px; color:" + (e.star ? "#fbbf24" : "#64748b") + ";"; star.setAttribute("aria-pressed", String(!!e.star));
+    const bad = e.end !== "done" || e.figures && e.figures.error;
+    words.append(el("div", (e.name ? e.name + ": " : "") + outcomeText(e), "font-size:13px; font-weight:600; overflow-wrap:anywhere;" + (bad ? "color:#fbbf24;" : "")), el("div", runClock(e) + " \u00b7 " + changeText(e, all[i + 1]), "font-size:12px; color:#a3b3c9; overflow-wrap:anywhere;"));
+    if (e.figures && e.figures.remark) words.appendChild(el("div", "! " + e.figures.remark, "font-size:12px; color:#fbbf24;"));
+    if (e.packed) acts.appendChild(button("Show", "See this run again on the main screen", () => showKeptRun(e), "Show the run of " + when));
+    if (e.end !== "running") acts.appendChild(button("Use settings", "Put its settings back in the sidebar", () => { if (takeSettings(e.settings, e)) closeHistory(); }, "Use the settings of " + when));
+    acts.appendChild(button(historyOpen === e.id ? "Less" : "More", "", () => { historyOpen = historyOpen === e.id ? null : e.id; drawHistory(); }, "More about the run of " + when)); acts.lastChild.setAttribute("aria-expanded", String(historyOpen === e.id));
+    if (e.pic) { pic.src = e.pic; pic.alt = ""; pic.style.cssText = "width:46px; height:46px; border-radius:6px; cursor:pointer;"; pic.addEventListener("click", () => showKeptRun(e)); }
+    else pic.style.width = "46px";
+    row.append(tick, star, pic, words, acts); rows.push(row);
+    if (historyOpen === e.id) rows.push(runDetails(e, button));
+  });
+  if (sweepSet && setDone()) { const row = el("div", undefined, "display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 4px; border-top:1px solid var(--border); font-size:13px;"); row.append(el("span", (sweepSet.viewOnly ? "Sweep set from a file" : "Your sweep set") + ": " + sweepSet.axes.map(a => a.label).join(" and ") + ", " + setDone() + " of " + setTotal() + " runs"), button("Open", "", () => { closeHistory(); openSetWindow(); }, "Open the sweep set")); rows.unshift(row); }
+  if (!rows.length) rows.push(el("p", historyOn ? "Nothing here yet. Every sweep you start is kept here, also when you stop it." : "Runs are not being kept.", "font-size:13px; color:#a3b3c9;"));
+  if (all.length > historyShown) rows.push(button("Show older runs (" + (all.length - historyShown) + ")", "", () => { historyShown += 40; drawHistory(); }));
+  if (gone.length) { const row = el("div", undefined, "display:flex; gap:8px; align-items:center; padding:8px 4px; border-top:1px solid var(--border); font-size:12px; color:#a3b3c9;"); row.append(el("span", unitsText(gone.length, "run") + " taken away."), button("Bring back", "", bringBack), button("Delete for good", "They cannot be brought back after this", forgetRemoved)); rows.push(row); }
+  list.replaceChildren(...rows);
+  document.getElementById("historyCompare").disabled = historyPicked.length !== 2;
+  const bytes = history_.reduce((n, e) => n + (e.packed || 0), 0);
+  document.getElementById("historySize").textContent = bytes ? unitsText(all.length, "run") + ", " + sizeText(bytes) + (historyStore.full ? ". This browser would not store every run: some stay only while this window is open, so save those to a file" : "") : "";
+}
+function runDetails(e, button) {
+  const box = el("div", undefined, "background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin:0 4px 10px; font-size:12px; line-height:1.6;"), acts = el("div", undefined, "display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;"), name = el("input"), label = el("label", "Name ");
+  box.appendChild(el("div", window.FDIP.kernel.describeSettings(e.settings) + "."));
+  if (e.attempts.length) {
+    const wrap = el("div", undefined, "overflow:auto; max-height:200px; margin-top:6px;"), fit = e.attempts.some(a => a.size !== null && a.size !== undefined);
+    wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), e.attempts.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
+  }
+  if (e.winnerOnly) box.appendChild(el("div", "Too large to keep whole: it holds the steps of the best attempt, and the results of the others.", "color:#a3b3c9;"));
+  name.type = "text"; name.maxLength = 80; name.value = e.name; name.placeholder = "Give it a name"; name.style.width = "180px"; name.addEventListener("change", async () => { await changeRun(e, { name: name.value.trim() }); refreshRunBar(); drawHistory(); }); label.appendChild(name);
+  acts.appendChild(label);
+  if (e.end !== "running") acts.appendChild(button(e.end === "done" ? "Run it again" : "Run it to the end", "Puts its settings back and starts. The same settings give the same run", () => runAgain(e)));
+  if (e.packed) acts.appendChild(button("Save to a file", "", async () => { const bp = await keptBlueprint(e); if (bp) saveText(window.FDIP.kernel.exportBlueprint(bp), bp); }));
+  if (e.end !== "running") acts.appendChild(button("Take away", "You can bring it back", () => removeRuns([e])));
+  box.appendChild(acts); return box;
+}
+const closeHistory = () => document.getElementById("logModal").classList.remove("open");
+async function keptBlueprint(e) {
+  const blob = await historyStore.get("r/" + e.id), res = blob ? window.FDIP.kernel.importBlueprint(await unpackText(blob).catch(() => "")) : null;
+  if (!res || !res.ok) { sayInHistory("This browser no longer has that run. Its settings are still here."); return null; }
+  return res.blueprint;
+}
+async function showKeptRun(e) {
+  if (busyWork()) return sayInHistory("Stop the sweep on the main screen first.");
+  const name = "the run of " + runTime(e);
+  await withFileCheck("Opening " + name + "...", async mine => {
+    const bp = await keptBlueprint(e); if (!bp) { document.getElementById("statusBanner").textContent = "This browser no longer has that run."; return; }
+    const done = await checkRun(bp, { mode: "fold" }, mine); if (!done) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
+    showOpenedRun(bp, done, name, e); rememberRun(bp, name); closeHistory();
+  });
+  refreshRunBar();
+}
+async function compareKeptRuns() {
+  const two = history_.filter(e => historyPicked.includes(e.id)).sort((a, b) => a.at - b.at), a = two[0] && await keptBlueprint(two[0]), b = a && two[1] && await keptBlueprint(two[1]), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  if (!b) return;
+  document.getElementById("compareWith").style.display = "none"; document.getElementById("compareStatus").textContent = "";
+  document.getElementById("compareModal").classList.add("open"); showComparison({ bp: a, name: cap(runTime(two[0], true)) }, { bp: b, name: cap(runTime(two[1], true)) });
+}
+// Puts settings back in the sidebar. What could not be put back is said, never skipped in silence.
+function takeSettings(settings, entry, then) {
+  if (busyWork()) { sayInHistory("Stop the sweep on the main screen first."); return false; }
+  const K = window.FDIP.kernel, want = K.cleanSettings(settings), notes = [], title = id => { const c = forceControls.get(id), i = c && pluginInfo.get(c.plugin); return i ? i.title : id; };
+  const skip = d => d.kind === "map" || d.kind === "names" || d.key === "polygon" && want.shape !== "custom";
+  for (let pass = 0; pass < 2; pass++) K.SETTINGS.forEach(d => { if (!skip(d)) try { setSetting(d.key, K.getSetting(want, d.key)); } catch (e) {} });      // twice: some controls limit each other
+  K.putSetting(rawSettings(), "params", {}); K.putSetting(rawSettings(), "forces", want.forces);
+  const now = readSettings(), left = K.SETTINGS.filter(d => !skip(d) && K.settingMatters(d, want) && K.canonicalJson(K.getSetting(now, d.key)) !== K.canonicalJson(K.getSetting(want, d.key))).map(d => d.label);
+  if (left.length) notes.push("These could not be put back: " + left.join(", ") + ".");
+  Object.keys(want.params).forEach(id => {
+    const c = forceControls.get(id); if (!c) return notes.push("It used " + id + ", which is not switched on now.");
+    if (c.setParams) try { c.setParams(jsonCopy(want.params[id])); } catch (e) {}
+    if (K.canonicalJson(c.params()) !== K.canonicalJson(want.params[id])) notes.push(title(id) + " could not take its old settings back.");
+  });
+  if (entry && entry.forces) forceControls.forEach((c, id) => { if (!entry.forces.includes(id)) notes.push(title(id) + " is on now, and was not then."); });
+  arrangeToolbar(); refreshRunBar(); closeAsk();
+  if (then && !notes.length) { then(); return true; }
+  if (notes.length) { closeHistory(); ask(notes.join(" ") + (then ? " So the result can differ." : ""), then ? [["Run it anyway", then]] : []); }
+  document.getElementById("statusBanner").textContent = entry ? "The settings of " + runTime(entry) + " are back. Press Start Sweep to run them." : "Its settings are in the sidebar. Press Start Sweep to run them.";
+  return true;
+}
+function runAgain(e) {
+  if (busyWork()) return sayInHistory("Stop the sweep on the main screen first.");
+  takeSettings(e.settings, e, () => { closeHistory(); againFrom = e.id; document.getElementById("toggleRunBtn").click(); againFrom = null; });
+}
+let againFrom = null;                      // the run that the next sweep repeats
+
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 function sweepReady() {
@@ -1581,7 +1803,7 @@ const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o
 
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
-const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Attempt Ledger", "line"], "save.summary": ["Save window", "line"],
+const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Run history", "line"], "save.summary": ["Save window", "line"],
   "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"] };
 const FACE_KEY = "playced_face_v1";
 const parts = new Map(), mounted = new Map();      // id -> part; box -> [{ part, undo }]
@@ -1669,7 +1891,7 @@ window.FDIP = {
   onCleanup: (fn) => { if (typeof fn === "function") onPluginUnload(fn); },
   syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
   TAU, PHI, PRESETS,
-  addNote: (code, text) => addTechNote(code, text),   // a technical detail: ledger only, unless expert mode is on
+  addNote: (code, text) => addTechNote(code, text),   // a technical detail: run history only, unless expert mode is on
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
@@ -2125,10 +2347,10 @@ function recordSweep() {
     s.settled = true;
   });
   updateLeaderPromotion();
-  const cfg = ran[0]._runner.config;
+  const cfg = ran[0]._runner.config, entry = nowRun;
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
-    .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint); }).catch(e => console.error("Blueprint not written:", e));
+    .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint, entry); }).catch(e => { historyEnd(entry, "failed", "It could not be recorded"); console.error("Blueprint not written:", e); });
 }
 
 function kernelFinalizeLeader() {
@@ -2310,6 +2532,7 @@ function finishSweep(headline) {
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   const winner = sessions[0];
+  if (window.FDIP.kernel.getEngine() === "v1") historyEnd(nowRun, "done");
   const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
   document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
   document.getElementById("promptHeadline").textContent = "Sweep Complete!";
@@ -2328,8 +2551,9 @@ function finishSweep(headline) {
 let fitHandle = null;
 function runFitSweep() {
   const s = shown(), req = window.FDIP.kernel.requestFrom(s);
-  const status = document.getElementById("statusBanner");
+  const status = document.getElementById("statusBanner"), entry = nowRun;
   const stop = (msg) => {
+    historyEnd(entry, "failed", msg);
     running = false; fitHandle = null;
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
@@ -2360,16 +2584,29 @@ function runFitSweep() {
     sess.rEff = sess.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
-    document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
     document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length +
       (res.winner && res.winner.monotone === "violated" ? " | Fit was not monotone: extra sizes checked" : "");
-    runFinished(res.blueprint);
+    runFinished(res.blueprint, entry);
     finishSweep("Fit Complete! Smallest container R = " + c.params.R.toFixed(2));
   }).catch(e => { if (fitHandle === handle) stop("Fit failed: " + e.message); });
 }
 
+// A pause keeps the sweep where it is, for as long as the page is open. Nothing is computed meanwhile.
+function pauseSweep() {
+  if (!running || fitHandle) return;
+  paused = !paused; if (timerId) clearTimeout(timerId);
+  if (paused) document.getElementById("statusBanner").textContent = "Paused at attempt " + (nextAttemptIdx - 1) + " of " + totalAttempts + ". Continue picks up right there.";
+  else stepSweep();
+  refreshRunBar();
+}
+function haltSweep(why) {
+  const btn = document.getElementById("toggleRunBtn");
+  running = false; btn.textContent = "Start Sweep"; btn.classList.remove("running");
+  document.getElementById("statusBanner").textContent = "Auto-Halted: Formula Error - " + why;
+  historyEnd(nowRun, "failed", "The formula failed: " + why); refreshRunBar();
+}
 function stepSweep() {
-  if (!running) return;
+  if (!running || paused) return;
   // How the page paces and shows the work may change while it runs. What is computed may not: that is the run's own settings.
   const hw = HARDWARE[(byId("hardwarePreset") || { value: "laptop" }).value];
   const execMode = (byId("execModeSelect") || { value: "sequential" }).value, nViews = viewCount();
@@ -2398,16 +2635,13 @@ function stepSweep() {
     if (sess._runner) {
       const adv = kernelAdvanceSession(sess, hw.batchSize);
       if (adv.halted) {
-        running = false;
-        document.getElementById("statusBanner").textContent = "Auto-Halted: Formula Error - " + adv.message;
-        return;
+        return haltSweep(adv.message);
       }
       if (adv.completed) {
         checkpoints.unshift({
           attempt: sess.id, offset: Number(sess.offset.toFixed(4)), placed: sess.units.length,
           r_eff: Number(sess.rEff.toFixed(2)), efficiency_pct: Number((sess.eta * 100).toFixed(2)), outcome: sess.outcome
         });
-        document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
       }
       continue;
     }
@@ -2420,7 +2654,6 @@ function stepSweep() {
           attempt: sess.id, offset: Number(sess.offset.toFixed(4)), placed: sess.units.length,
           r_eff: Number(sess.rEff.toFixed(2)), efficiency_pct: Number((sess.eta * 100).toFixed(2)), outcome: sess.outcome
         });
-        document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
         break;
       }
       let rad, ang;
@@ -2428,9 +2661,7 @@ function stepSweep() {
         rad = evalCustomFormula(rExpr, sess.stepK, rStep, r0, R, sess.offset);
         ang = evalCustomFormula(tExpr, sess.stepK, rStep, r0, R, sess.offset);
       } catch (err) {
-        running = false;
-        document.getElementById("statusBanner").textContent = "Auto-Halted: Formula Error - " + err.message;
-        return;
+        return haltSweep(err.message);
       }
       const seed = sess.units[0] || { x: 0, y: 0 };
       const rawX = seed.x + rad * Math.cos(ang), rawY = seed.y + rad * Math.sin(ang);
@@ -2471,6 +2702,7 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
     document.getElementById("statusBanner").textContent = "Stopped by User. Nothing to save: run it to the end.";
+    historyEnd(nowRun, "stopped");
     sessions.forEach(x => { x.stopped = true; });
     if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped by User.");
     return;
@@ -2478,10 +2710,11 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   closeAsk();
   if (!sweepReady()) return;
   document.getElementById("completionPrompt").classList.remove("show");
-  runRecord = { settings: readSettings(), asked: settingsNow() }; refreshRunBar();
+  runRecord = { settings: readSettings(), asked: settingsNow(), again: againFrom }; refreshRunBar();
   totalAttempts = runRecord.settings.attempts;
   window.FDIP.kernel.clearLastBlueprint(); recordChanged();
-  sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
+  sessions = []; checkpoints = []; leaderSessionId = null; nextAttemptIdx = 1; running = true; paused = false;
+  historyBegin();
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
   if (window.FDIP.kernel.getEngine() === "v2" && runRecord.settings.solveMode === "fit") runFitSweep();
@@ -2520,16 +2753,22 @@ document.getElementById("clearResultsBtn").addEventListener("click", () => clear
 ["input", "change", "click"].forEach(type => document.addEventListener(type, refreshRunBar));
 
 document.getElementById("dismissPromptBtn").addEventListener("click", () => document.getElementById("completionPrompt").classList.remove("show"));
-document.getElementById("openLogBtn").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
+document.getElementById("openLogBtn").addEventListener("click", openHistory);
+document.getElementById("showLastBtn").addEventListener("click", () => { const e = lastKept(); if (e) showKeptRun(e); });
+document.getElementById("useSettingsBtn").addEventListener("click", () => { if (runRecord && runRecord.usable && !busyWork()) takeSettings(runRecord.usable); });
+document.getElementById("pauseBtn").addEventListener("click", pauseSweep);
+document.getElementById("clearNotesBtn").addEventListener("click", () => { techNotes = []; renderTechNotes(); });
+document.getElementById("historyCompare").addEventListener("click", compareKeptRuns);
+document.getElementById("historyKeep").addEventListener("change", e => keepHistory(e.target.checked));
 document.getElementById("closeLogBtn").addEventListener("click", () => document.getElementById("logModal").classList.remove("open"));
 document.getElementById("expertNotesToggle").addEventListener("change", e => setExpertNotes(e.target.checked));
-document.getElementById("techNoteBar").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
+document.getElementById("techNoteBar").addEventListener("click", openHistory);
 setExpertNotes(expertNotes);
 if (window.FDIP.blueprint && window.FDIP.blueprint.verify) {
   const verify = window.FDIP.blueprint.verify;
   window.FDIP.blueprint.verify = (bp, opts) => { const r = verify(bp, opts); r.warnings.forEach(c => addTechNote(c)); return r; };
 }
-document.getElementById("clearLogBtn").addEventListener("click", () => { checkpoints = []; techNotes = []; renderTechNotes(); document.getElementById("logContent").textContent = "Log cleared."; });
+document.getElementById("clearLogBtn").addEventListener("click", () => removeRuns(kept().filter(e => !e.star)));
 
 // --- Software Updater / Plugin Loader Logic ---
 const loadedPluginNames = new Set();
@@ -2543,7 +2782,8 @@ Object.entries(window.FDIP.kernel.listStages()).forEach(([stage, list]) => list.
   const add = window.FDIP.kernel[name];
   window.FDIP[name] = (...args) => {
     own(kind, idOf(args));
-    const out = add(...args);
+    const out = add(...args), o = kind === "stage" && args[2] || {};
+    if (typeof o.params === "function") { forceControls.set(o.id, { params: o.params, setParams: typeof o.setParams === "function" ? o.setParams : null, plugin: pluginRunning ? pluginRunning.name : "" }); onPluginUnload(() => forceControls.delete(o.id)); }
     onPluginUnload(() => remove(args));
     return out;
   };
@@ -2697,6 +2937,7 @@ window.FDIP.kernel.setEngine(_engParam === "v1" ? "v1" : "v2");
 syncOverlapLimits();
 buildIdleViewports();
 fetchAndLoadPlugins();
+loadHistory();
 setStore.get("set").then(s => { if (s && s.v === 1 && !sweepSet) { sweepSet = s; sweepSet.at = null; showSet(); } });      // a set from an earlier visit, ready to resume
 </script>
 </body>

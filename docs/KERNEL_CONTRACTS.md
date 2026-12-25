@@ -1193,9 +1193,12 @@ A face is a page. It carries the engine, `core/fdip_draw.js` if it shows layouts
 
 `PLAYCED_DRAW` has `layout(canvas, { units, outline }, options)`, `fromRun(blueprint)`, `fitCanvas` and `watchCanvas`.
 
+- `describeSettings(settings, leave?)` says settings in one line, `describeContainer(settings, R?)` the container, and `changedSettings(before, after) -> [{ key, label, from, to }]` what differs. What neither run uses is left out. Every screen uses these, so settings read the same everywhere. (Added in 0.7.10.0.)
+
 ### 20.2 What a settle stage may leave
 
 - `registerStage(..., { allows(params, legacy) -> { pair?, filler? } | null })`: the overlap, as lengths, that a stage may leave on purpose with these settings. The answer is stored as `allows` in its `constraintStack` entry, so it is part of the recipe hash. `checkLayout`, `verifyBlueprint` and `summarizeRun` widen the run's own tolerance by the largest one.
+- `registerStage(..., { params, setParams(params) })`: `setParams` takes earlier settings back, so the run history can restore them. It must ignore what it does not know or cannot use. Without it the history says that the plugin's settings were not put back. The kernel does not call it. (Added in 0.7.10.0.)
 - A runner always finishes a complete attempt, also one that ended at the outer boundary.
 - `summarizeRun(bp).steps` is `{ placed, skipped, unusable }` for the winner, or `null`. `unusable` counts steps where the formula gave no position.
 - `verifyBlueprint` also compares `metrics.core.placed`, `requested`, `freeMeasure` and `rEff`, and picks the winner again with the run's solve mode. `WINNER_RULE_CHANGED` means the file is from a version with another rule.

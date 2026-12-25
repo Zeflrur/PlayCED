@@ -73,7 +73,7 @@ them is now. Small gap fillers are not counted.
 ## One summary everywhere
 **Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
 layout is sound. In Fit it also says how much container was saved.
-**Steps:** run a sweep. The line above the picture is the short version. "Full results" opens the full one. The Attempt Ledger and the
+**Steps:** run a sweep. The line above the picture is the short version. "Full results" opens the full one. The run history and the
 Save window show the same line, from the same source.
 
 ![The short summary above a finished layout](docs/images/summary-line.png)
@@ -94,7 +94,7 @@ Opening shows the run and checks it by replaying its saved steps: checksums, pos
 formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
 
 The file also says how the run began and ended, who won and why, and what the engine remarked on the way. The replay check compares
-that story with the result. Remarks from an opened run appear in the technical notes of the Attempt Ledger. Nothing is ever cut from
+that story with the result. Remarks from an opened run appear in the technical notes under the run history. Nothing is ever cut from
 the log to save space.
 
 ![Save dialog](docs/images/save-export.png)
@@ -137,13 +137,26 @@ settings, and the table ranks them.
 
 ![A sweep set that compares every formula](docs/images/series.png)
 
-## Attempt Ledger
-**Use it to** read what each finished attempt achieved.
-**Steps:** press "Attempt Ledger".
+## Run history
+**Use it to** go back to any sweep you did: see it again, bring its settings back, or compare it with another.
+**Steps:** press "Run history". The newest run is on top.
 
-![Attempt Ledger](docs/images/ledger.png)
+![Run history with a picture, the result and what changed for each run](docs/images/run-history.png)
 
-**Technical notes** sit under the ledger: details most people do not need, such as a recheck that cannot tell. They stay
+Each line says what came out, and below it what you changed since the run before. "Show" puts the run back on the main screen and checks it again.
+"Use settings" fills the sidebar the way it was, plugin settings included. Tick two runs and press "Compare". "More" has the attempts, a name, "Run it again",
+"Save to a file" and "Take away".
+
+A sweep that was stopped, failed or was cut off is kept too, as a recipe: its settings, without a layout. "Run it to the end" starts it afresh; the same settings
+give the same run. If something cannot be put back, such as a plugin that is switched off now, it says so before running.
+
+After a restart, "Show last run" brings back the last finished one. The runs are kept in your browser, on your computer, and nothing is removed by itself.
+"Clear" leaves the runs with a star, and you can bring the others back for a day. The browser keeps them for the address the app runs at, and clearing the browser's data removes them, so save a
+run you want to keep for good to a file. Untick "Keep my runs in this browser" to keep no new ones.
+
+**Pause:** while a sweep runs, "Pause" stops the work and "Continue" picks it up at the same point. (Fit cannot pause.)
+
+**Technical notes** sit under the runs: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
 ## Calculator

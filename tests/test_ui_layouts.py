@@ -242,7 +242,9 @@ class TestScreen(unittest.TestCase):
         page.click("#clearResultsBtn")
         self.assertEqual(page.evaluate(outline), ["square", 90, 9])
         self.assertEqual(page.evaluate("window.FDIP.getLeader().units.length"), 0)
-        self.assertFalse(page.is_visible("#runBar"))
+        for gone in ("#clearResultsBtn", "#saveRunBtn", "#compareRunBtn"):
+            self.assertFalse(page.is_visible(gone), gone)
+        self.assertTrue(page.is_visible("#showLastBtn"), "a cleared run is one press away")
         page.close()
 
 

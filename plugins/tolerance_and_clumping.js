@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.4.1",
+      name: "tolerance_and_clumping", version: "1.5.0",
       title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
       features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -290,6 +290,8 @@
           } finally { Object.assign(state, onScreen); }
           return { schemaVersion: 1, ops };
         }, { id: "tc_clump_settle", scope: "settle", order: 70, params: () => Object.assign({}, state),
+          // Run history gives a run's settings back.
+          setParams: (p) => { Object.keys(state).forEach(k => { if (typeof p[k] === typeof state[k] && (typeof p[k] !== "number" || isFinite(p[k])) && (k !== "mode" || p[k] === "ratio" || p[k] === "units")) state[k] = p[k]; }); },
           // The overlap this stage may leave with these settings. It is saved with the run, so a later check judges the run by it.
           allows: (p, legacy) => {
             const r0 = legacy.r0 || 0, over = p.mode === "ratio" ? Math.max(-2, Math.min(1, p.tolerance || 0)) * r0 : Math.max(-2 * r0, Math.min(r0, p.tolerance || 0));
