@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.7.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.8.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,10 +18,10 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
 - 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 - 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
 - 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
-- 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 
 **What's next**
@@ -30,6 +30,8 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **Not yet approved** (waiting for the maintainer)
 
+- The playground: is this the direction, and what should it answer next?
+- Whether "Rerun to check" may start without asking when an opened run's formula is plain arithmetic, now that it no longer runs as code.
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -65,6 +67,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 - Manual, Fill and Fit sweeps in circles, squares, hexagons and shapes you draw or trace, with replay and comparison.
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
+- A calculator for quick answers, and a playground for formulas and rules of your own.
 - Finished runs can be saved to a file, opened again and checked by replaying them.
 - A plugin system, a plugin test bench, a single-file bundler and a Control Center.
 

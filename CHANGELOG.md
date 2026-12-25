@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.7.8.0 - 2026-12-25 - Playground, formulas as data
+
+### Added
+- **The Playground** ([features](FEATURES.md#playground)), a first version of the maintainer's idea: a formula, a rule and an example go in, and a report comes out. It says whether the rule holds and with how much to spare, which number matters most, and how far each number can go before the rule breaks. Examples can be kept and are worked out again when the formula changes. A sheet can be saved and shared as a small file of text and numbers.
+- **Formulas as data** (roadmap 4.3, `fdip-expr@1`): arithmetic, comparisons and choices, worked out without running them as code. Mistakes are named with their place and in plain words. For code: `parseExpr`, `compileExpr`, `explainExpr`, and `core/fdip_sheet.js` for whole sheets.
+
+### Changed
+- **The growth formulas of the main screen no longer run as code** when they are plain arithmetic, which every built-in one is. The results are the same to the last bit; a test compares thousands of formulas. A formula that uses something else of JavaScript still runs as before.
+- The calculator and the playground share one look and link to each other.
+
 ## 0.7.7.0 - 2026-12-25 - One owner each
 
 ### Added

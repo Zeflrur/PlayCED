@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The calculator: a second face built on the engine alone (F.5). It must give the main screen's answers without its code."""
+"""The small faces: the calculator (F.5) and the playground. They must work without any code of the main screen."""
 import json
 import os
 import shutil
@@ -29,7 +29,9 @@ class CalculatorFileTest(unittest.TestCase):
             own = f.read()
         for name in ("getSessions", "viewportGrid", "toggleRunBtn", "sidebar", "/api/"):
             self.assertNotIn(name, own)
-        self.assertNotIn("/api/", page.replace(fdip_host.KERNEL_JS, ""))
+        for face in (page, fdip_host.PLAYGROUND_HTML):
+            self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""))
+            self.assertNotIn("__FDIP_", face)
 
     def test_a_standalone_build_carries_it_too(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,6 +44,7 @@ class CalculatorFileTest(unittest.TestCase):
             alone = load("fdip_standalone_calculator", os.path.join(tmp, "fdip_standalone.py"))
             self.assertEqual(alone.CALCULATOR_HTML, fdip_host.CALCULATOR_HTML)
             self.assertEqual(alone.DRAW_JS, fdip_host.DRAW_JS)
+            self.assertEqual(alone.PLAYGROUND_HTML, fdip_host.PLAYGROUND_HTML)
 
 
 @unittest.skipUnless(has_node(), "Node.js not installed")
@@ -60,7 +63,9 @@ class UnitSizeTest(unittest.TestCase):
 
 
 @unittest.skipUnless(sync_playwright, "Playwright not installed")
-class CalculatorPageTest(unittest.TestCase):
+class FacePageTest(unittest.TestCase):
+    PAGE = ""
+
     def setUp(self):
         self.httpd = fdip_host.LocalServer(("127.0.0.1", 0), fdip_host.ModularHandler)
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -74,7 +79,11 @@ class CalculatorPageTest(unittest.TestCase):
         self.base = "http://127.0.0.1:%d/" % self.httpd.server_address[1]
         self.page, self.errors = self.context.new_page(), []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
-        self.page.goto(self.base + "calculator")
+        self.page.goto(self.base + self.PAGE)
+
+
+class CalculatorPageTest(FacePageTest):
+    PAGE = "calculator"
 
     def ask(self, goal, **fields):
         page, before = self.page, self.page.locator("#rows li").count()
@@ -147,6 +156,94 @@ class CalculatorPageTest(unittest.TestCase):
         main.evaluate("() => { clearResults(); FDIP.kernel.clearLastBlueprint(); FDIP.setSettings({ targetN: 18, r0: 21, R: 120, shape: 'hexagon', attempts: 3, forces: [] }); document.getElementById('toggleRunBtn').click(); }")
         main.wait_for_function("FDIP.blueprint.get() !== null && !running", timeout=60000)
         self.assertEqual(main.evaluate("FDIP.blueprint.get().attempts.map(a => a.unitsHash)"), [a["unitsHash"] for a in want["attempts"]])
+        self.assertEqual(self.errors, [])
+
+
+class PlaygroundPageTest(FacePageTest):
+    PAGE = "playground"
+
+    def write(self, formula, rule="", **example):
+        self.page.fill("#formula", formula)
+        self.page.fill("#rule", rule)
+        self.page.wait_for_timeout(120)
+        for name, value in example.items():
+            self.page.fill("#x-" + name, str(value))
+        self.page.wait_for_timeout(120)
+
+    def test_formula_rule_and_example_in_report_out(self):
+        page = self.page
+        self.assertIn("cost = 33.12", page.inner_text("#headline"))                  # it opens with something to look at
+        self.write("side = 2 * r\narea = side ^ 2   # square", "area <= limit", r=3, limit=50)
+        self.assertEqual(page.inner_text("#headline"), "area = 36")
+        self.assertIn("Holds: area <= limit\n36 <= 50, 14 to spare", page.inner_text("#rules"))
+        rows = page.locator("#impact .row")
+        self.assertEqual(rows.count(), 2)
+        self.assertIn("r -19% / +21%", rows.nth(0).inner_text().replace("\n", " "))
+        self.assertIn("The rules hold up to about 3.536", rows.nth(0).inner_text())
+        self.assertIn("changes nothing", rows.nth(1).inner_text())
+        self.assertGreater(page.locator("#curve rect").count(), 0)
+        rows.nth(1).click()
+        self.assertEqual(page.inner_text("#curveTitle"), "area when limit changes")
+        page.click("text=Step by step")
+        self.assertEqual(page.locator("#steps li").all_inner_texts(), ["side = 2 * 3 = 6", "area = 6 ^ 2 = 36 square"])
+        page.fill("#x-r", "4")
+        page.wait_for_function("document.getElementById('rules').textContent.includes('Broken')")
+        self.assertIn("off by 14", page.inner_text("#rules"))
+        self.assertIn("The rules would hold from about 3.536 down", page.inner_text("#impact"))
+        page.set_viewport_size({"width": 400, "height": 800})
+        page.wait_for_timeout(200)
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 400)
+        self.assertEqual(self.errors, [])
+
+    def test_mistakes_are_named_and_typing_never_loses_a_number(self):
+        page = self.page
+        self.write("y = a * b", "", a=2, b=5)
+        self.assertEqual(page.inner_text("#headline"), "y = 10")
+        page.fill("#formula", "y = a * b + (")
+        page.wait_for_timeout(120)
+        self.assertIn("Formula, line 1: Something is missing at the end.", page.inner_text("#wrong"))
+        self.assertFalse(page.locator("#rest").is_visible())
+        page.fill("#formula", "y = a * b + c")
+        page.wait_for_timeout(120)
+        self.assertIn("c needs a number", page.inner_text("#wrong"))
+        self.assertEqual((page.input_value("#x-a"), page.input_value("#x-b"), page.inner_text("#headline")), ("2", "5", "Fill in the example"))
+        page.fill("#x-c", "1")
+        page.wait_for_function("document.getElementById('headline').textContent === 'y = 11'")
+        page.fill("#formula", "y = a / (b - 5)")
+        page.wait_for_function("document.getElementById('wrong').textContent.includes('divides by zero')")
+        self.assertEqual(self.errors, [])
+
+    def test_kept_examples_follow_the_formula_and_go_through_a_file(self):
+        page = self.page
+        self.write("y = a * 2", "y < 10", a=3)
+        page.click("#keep")
+        page.fill("#x-a", "6")
+        page.wait_for_timeout(120)
+        page.click("#keep")
+        page.click("#keep")
+        self.assertIn("kept already", page.inner_text("#say"))
+        cells = "[...document.querySelectorAll('#kept tr')].slice(1).map(r => [...r.cells].slice(0, 3).map(c => c.textContent))"
+        self.assertEqual(page.evaluate(cells), [["3", "6", "hold"], ["6", "12", "broken"]])
+        page.fill("#formula", "y = a * 3")
+        page.wait_for_timeout(120)
+        self.assertEqual(page.evaluate(cells), [["3", "9", "hold"], ["6", "18", "broken"]])
+        page.fill("#title", "My <b>sheet</b>")
+        with page.expect_download() as got:
+            page.click("#save")
+        self.assertEqual(got.value.suggested_filename, "my-bsheetb.playced-sheet.json")
+        with open(got.value.path(), "rb") as f:
+            data = f.read()
+        page.select_option("#starter", "3")
+        self.assertEqual((page.inner_text("#headline"), page.locator("#basket").is_visible()), ("Fill in a formula", False))
+        page.set_input_files("#file", {"name": "x.json", "mimeType": "application/json", "buffer": data})
+        page.wait_for_function("document.getElementById('headline').textContent === 'y = 18'")
+        self.assertEqual(page.inner_text("#name"), "My <b>sheet</b>")
+        self.assertEqual(page.evaluate(cells), [["3", "9", "hold"], ["6", "18", "broken"]])
+        page.set_input_files("#file", {"name": "x.json", "mimeType": "application/json", "buffer": b"{}"})
+        page.wait_for_function("document.getElementById('say').textContent.includes('not a PlayCED sheet')")
+        self.assertEqual(page.inner_text("#headline"), "y = 18")
+        page.reload()
+        self.assertEqual(page.inner_text("#headline"), "y = 18")                       # kept in this browser
         self.assertEqual(self.errors, [])
 
 

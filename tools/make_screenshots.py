@@ -160,6 +160,11 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "gap-asked.png")
 
+    pg = fresh("playground")
+    pg.click("#keep")
+    pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
+    shot(pg, "playground.png")
+
     pg = fresh()
     pg.evaluate("document.getElementById('sidebar').scrollTop = 99999")
     pg.wait_for_timeout(300)

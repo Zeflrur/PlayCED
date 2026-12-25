@@ -12,7 +12,7 @@ This is a schema and contract reference. It contains data shapes and rules only,
 **Includes** the approved deltas D1 (build and brand provenance, section 10.11) and D2 (polyglot server and quantum bridge, section 9.4), approved 2026-12-01, and the v0.8.0 to v1.0.0 additions (sections 14 to 18), approved 2026-12-03.
 
 ## Contents
-0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · 14. Block IR · 15. Lessons · 16. Scheduling and streaming · 17. Community exchange · 18. Compatibility and extension points · 19. Screen parts · 20. Settings · Integrated deltas · Change log
+0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · 14. Block IR · 15. Lessons · 16. Scheduling and streaming · 17. Community exchange · 18. Compatibility and extension points · 19. Screen parts · 20. Settings · 21. Formulas as data, sheets · Integrated deltas · Change log
 
 ---
 
@@ -1111,6 +1111,7 @@ Index { schemaVersion: 1, kind: 'fdip.index', publisher: { name, keyId },
 | `fdip.lesson` | 1 | 15 |
 | `fdip.post`, `fdip.index` | 1 | 17 |
 | `fdip.bundle` (K10.3) | reserved | ROADMAP K10.3 |
+| `playced.sweepset`, `playced.sheet` | 1 | the zip of a sweep set; 21.2 |
 | MANIFEST, `bridge.json`, `brand.json`, `branding.json` | 1 | 10.11, 9.4 |
 
 Every JSON document starts with `{ schemaVersion, kind }`, so any importer can route and reject by those two fields before reading anything else.
@@ -1197,6 +1198,23 @@ A face is a page. It carries the engine, `core/fdip_draw.js` if it shows layouts
 - `summarizeRun(bp).steps` is `{ placed, skipped, unusable }` for the winner, or `null`. `unusable` counts steps where the formula gave no position.
 - `verifyBlueprint` also compares `metrics.core.placed`, `requested`, `freeMeasure` and `rEff`, and picks the winner again with the run's solve mode. `WINNER_RULE_CHANGED` means the file is from a version with another rule.
 - `diff` works out both hashes itself, and a step differs when its unit's size, shape or orientation does.
+
+## 21. Formulas as data `fdip-expr@1`, and sheets
+
+Added 2026-12-25, additive.
+
+### 21.1 The language
+- Numbers, names, `+ - * / %`, `**` or `^` for a power, brackets, `< <= > >= = == != `, `and or not` (or `&& || !`), `test ? a : b`, and the functions in `kernel.EXPR_FUNCS`. `0 < x < 5` means both. `-x ^ 2` is `-(x ^ 2)`.
+- Every value is a number or a yes or no, and the two are never mixed. The constants are `pi`, `tau` and `phi`, also in capitals. Any other name is an input.
+- At most 2,000 signs and 120 levels. No loops, no text, no access to anything outside. The names of 14.3 are all there.
+- `parseExpr(text)` returns `{ ok: true, type: 'num' | 'bool', names[], tree, sameAsJs }` or `{ ok: false, at, message }`. `compileExpr(tree)` returns a function of `{ name: number }`. `explainExpr(tree, values)` returns `{ from, to, message }` for the first place that has no value, or `null`.
+- `sameAsJs` is true when JavaScript reads the same text the same way, to the last bit. A `js-legacy` formula for which it is true is worked out by this evaluator; its recipe, hashes and result do not change. One with `^`, which JavaScript reads as something else, still runs as JavaScript. The confirmation of section 8 is unchanged.
+- The functions are the browser's own, so this is the native tier of 14.3. Exact and portable tiers come with blocks.
+
+### 21.2 Sheets (`core/fdip_sheet.js`)
+- `playced.sheet`, version 1: `{ kind, schemaVersion, title, formula, rule, example: { name: number }, kept: [{ name: number }] }`. `formula` has one `name = expression` on each line, `rule` one comparison on each line, and `#` starts a note.
+- `read(sheet)`, `run(sheet, example)`, `impact(sheet, example, share)`, `reach(sheet, example, name)` and `curve(...)` are pure. `report(sheet, share)` puts them together as `playced.report`: outcome, method and example, as plain data.
+- `reach` searches from 0 to a thousand times the present value in steps, so it can miss a change that comes and goes between two steps. A report says that it is about one example and not a proof.
 
 ## Integrated deltas
 

@@ -118,6 +118,10 @@
 | FDIP.kernel.legacyUnitToUnit | Yes | Yes |
 | FDIP.kernel.evalFormula | Yes | Yes |
 | FDIP.kernel.FORMULA_PARAMS | Yes | Yes |
+| FDIP.kernel.parseExpr | Yes | Yes |
+| FDIP.kernel.compileExpr | Yes | Yes |
+| FDIP.kernel.explainExpr | Yes | Yes |
+| FDIP.kernel.EXPR_FUNCS | Yes | Yes |
 | FDIP.kernel.legacyStack | Yes | Yes |
 | FDIP.kernel.FORMULAS | Yes | Yes |
 | FDIP.kernel.SETTINGS | Yes | Yes |

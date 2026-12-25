@@ -1,0 +1,17 @@
+/* Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+   The look that the small faces share. Each page carries this text. */
+* { box-sizing: border-box; min-width: 0; }
+:root { --bg: #090d16; --card: #162033; --line: #33415580; --ink: #f1f5f9; --soft: #a3b3c9; --sky: #38bdf8; --leaf: #22c55e; --warn: #fbbf24; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 16px 20px 0; max-width: 1180px; margin: 0 auto; }
+h1 { font-size: 17px; margin: 0; } header a { color: var(--sky); } header p { margin: 0; color: var(--soft); font-size: 13px; flex: 1 1 260px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 2px 12px; align-items: center; margin: 9px 0; }
+.field.wide { grid-template-columns: minmax(0, 1fr); } .field.tick { grid-template-columns: minmax(0, 1fr) auto; } .field small { grid-column: 1 / -1; color: var(--soft); font-size: 12.5px; line-height: 1.35; }
+.field .lack { color: var(--warn); }
+input:not([type=radio], [type=checkbox], [type=file]), select, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #475569; border-radius: 7px; padding: 7px 9px; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sky); justify-self: end; margin: 0; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; } summary { cursor: pointer; color: var(--sky); }
+button { font: inherit; color: var(--ink); background: #334155; border: 1px solid #475569; border-radius: 8px; padding: 6px 12px; cursor: pointer; } button:hover { border-color: var(--sky); }
+[hidden] { display: none !important; }
+@media (max-width: 860px) { header { padding-inline: 16px; } }

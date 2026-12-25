@@ -8,11 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@@PRODUCT_NAME@@ Calculator</title>
 <style>
-  * { box-sizing: border-box; min-width: 0; }
-  :root { --bg: #090d16; --card: #162033; --line: #33415580; --ink: #f1f5f9; --soft: #a3b3c9; --sky: #38bdf8; --leaf: #22c55e; --warn: #fbbf24; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
-  header { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 16px 20px 0; max-width: 1180px; margin: 0 auto; }
-  h1 { font-size: 17px; margin: 0; } header a { color: var(--sky); } header p { margin: 0; color: var(--soft); font-size: 13px; flex: 1 1 260px; }
+/*__FDIP_FACE_CSS__*/
   main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
   form, #answer, #tape li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   form { padding: 16px; }
@@ -20,14 +16,6 @@
   .goal { display: block; border: 1px solid var(--line); padding: 9px 12px; cursor: pointer; } .goal + .goal { border-top: 0; }
   .goal:first-of-type { border-radius: 9px 9px 0 0; } .goal:last-of-type { border-radius: 0 0 9px 9px; }
   .goal:has(:checked) { background: #0c4a6e; border-color: var(--sky); } .goal input { accent-color: var(--sky); margin: 0 8px 0 0; }
-  .field { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 2px 12px; align-items: center; margin: 9px 0; }
-  .field.wide { grid-template-columns: minmax(0, 1fr); } .field.tick { grid-template-columns: minmax(0, 1fr) auto; } .field small { grid-column: 1 / -1; color: var(--soft); font-size: 12.5px; line-height: 1.35; }
-  .field .lack { color: var(--warn); }
-  input:not([type=radio], [type=checkbox]), select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #475569; border-radius: 7px; padding: 7px 9px; }
-  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sky); justify-self: end; margin: 0; }
-  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
-  details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; } summary { cursor: pointer; color: var(--sky); }
-  button { font: inherit; color: var(--ink); background: #334155; border: 1px solid #475569; border-radius: 8px; padding: 6px 12px; cursor: pointer; } button:hover { border-color: var(--sky); }
   #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: #05202e; font-weight: 700; font-size: 16px; } #go.busy { background: #7f1d1d; border-color: #b91c1c; color: #fff; }
   #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   #answer { padding: 18px 20px; } h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.15; margin: 0 0 14px; } #asked { margin: -8px 0 14px; color: var(--soft); }
@@ -35,8 +23,7 @@
   h3 { font-size: 15px; margin: 24px 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; } ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   #tape li { padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; } #tape li.on { border-color: var(--sky); } #tape strong { font-weight: 600; }
   #tape .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } #tape .acts button { font-size: 13px; padding: 4px 10px; } #tape .was { color: var(--soft); font-size: 13px; }
-  [hidden] { display: none !important; }
-  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } header { padding-inline: 16px; } }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } }
   @media (max-width: 560px) { .result, #tape li { grid-template-columns: minmax(0, 1fr); } #tape .acts { justify-content: flex-start; } }
 </style>
 </head>
@@ -44,7 +31,7 @@
 <header>
   <h1>@@PRODUCT_NAME@@ Calculator</h1>
   <p id="note">The engine alone. The main screen also uses plugins such as clumping, so its answer can differ.</p>
-  <a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
+  <a href="/playground">Playground</a><a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
   <form id="ask" novalidate>

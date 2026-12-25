@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     The playground: a formula, a rule and an example go in, a report comes out. Everything is worked out by core/fdip_sheet.js;
+     this page only shows it. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Playground</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
+  form, #report, #basket { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  textarea { font: 14px/1.55 ui-monospace, monospace; resize: vertical; min-height: 5.2em; white-space: pre-wrap; } textarea.short { min-height: 3em; }
+  .bar { display: flex; gap: 8px; margin-bottom: 12px; } .bar select { flex: 1; } .bar button, .acts button { font-size: 13.5px; white-space: nowrap; }
+  .block { display: block; margin-top: 12px; } .block > span { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; } .block small, .soft { color: var(--soft); font-size: 13px; }
+  .wrong { color: var(--warn); font-size: 13.5px; margin: 6px 0 0; }
+  h2 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.15; margin: 0; overflow-wrap: anywhere; } h3 { font-size: 16px; margin: 26px 0 4px; } h3 + .soft { margin: 0 0 10px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; } #say { min-height: 1.4em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
+  .rule { display: grid; grid-template-columns: 22px minmax(0, 1fr); margin-top: 10px; } .rule b { font-weight: 600; } .rule i { font-style: normal; font-weight: 700; } .yes i { color: #4ade80; } .no i, .no b { color: #fca5a5; } .open i { color: var(--warn); }
+  .row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.3fr); gap: 4px 16px; align-items: center; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; font-weight: 400; }
+  .row[aria-pressed=true] { background: #0c4a6e66; border-color: var(--sky); } .row strong { font-weight: 600; overflow-wrap: anywhere; } .row small { color: var(--soft); font-size: 13px; }
+  .span { position: relative; height: 18px; } .span::before { content: ""; position: absolute; inset: 0 auto 0 var(--mid); width: 1px; background: #64748b; } .span span { position: absolute; top: 3px; height: 12px; min-width: 2px; border-radius: 3px; } .less { background: #d97706; } .more { background: #0ea5e9; }
+  .key { display: flex; gap: 16px; font-size: 13px; color: var(--soft); margin: 0 10px 6px; } .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  svg { display: block; width: 100%; height: 220px; margin-top: 8px; } svg text { fill: var(--soft); font-size: 12px; }
+  .steps { margin: 8px 0 0; padding: 0; list-style: none; font: 13.5px/1.6 ui-monospace, monospace; } .steps li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .steps small { color: var(--soft); font-family: system-ui, sans-serif; }
+  #basket { margin-top: 18px; } #basket h3 { margin-top: 0; } .wide { overflow-x: auto; } table { border-collapse: collapse; font-size: 13.5px; } th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } th { color: var(--soft); font-weight: 600; } td button { font-size: 12.5px; padding: 3px 8px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } }
+  @media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr); } .span { height: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Playground</h1>
+  <p>Write a formula and a rule. It works out your example and shows what matters.</p>
+  <a href="/calculator">Calculator</a><a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <form id="ask" novalidate>
+    <div class="bar"><select id="starter" aria-label="Start with"></select><button type="button" id="open">Open</button><button type="button" id="save">Save</button><input type="file" id="file" accept=".json" hidden /></div>
+    <label class="block" for="title"><span>Name</span></label><input id="title" type="text" maxlength="200" />
+    <label class="block" for="formula"><span>Formula <small>one step on each line</small></span></label><textarea id="formula" rows="5" spellcheck="false" autocapitalize="off"></textarea>
+    <label class="block" for="rule"><span>Rule <small>what must be true, if anything</small></span></label><textarea id="rule" class="short" rows="2" spellcheck="false" autocapitalize="off"></textarea>
+    <div id="wrong" role="status" aria-live="polite"></div>
+    <div class="block"><span>Example <small>your numbers</small></span></div><div id="example"></div>
+    <details><summary>What can I write?</summary><p class="soft">Arithmetic: + - * / % ^ and brackets. Compare with &lt; &lt;= &gt; &gt;= = !=, join with and, or, not. Choose with x &gt; 3 ? 10 : 20. Numbers with a name: pi, tau, phi. After # comes a note.</p><p class="soft" id="functions"></p></details>
+  </form>
+  <div>
+    <section id="report">
+      <p class="soft" id="name" style="margin:0 0 4px"></p><h2 id="headline" aria-live="polite">Fill in a formula</h2><div id="rules"></div>
+      <div id="rest">
+        <h3>What matters most</h3>
+        <div class="key"><span><i class="less"></i><span id="lessKey"></span></span><span><i class="more"></i><span id="moreKey"></span></span><label>Change by <select id="share" style="width:auto;padding:2px 6px"><option value="0.01">1%</option><option value="0.1" selected>10%</option><option value="0.25">25%</option><option value="0.5">50%</option></select></label></div>
+        <div id="impact"></div>
+        <h3 id="curveTitle"></h3><p class="soft" id="curveNote"></p><svg id="curve" role="img"></svg>
+        <details><summary>Step by step</summary><ol class="steps" id="steps"></ol></details>
+        <details><summary>How this was worked out</summary><p class="soft" id="method"></p></details>
+      </div>
+      <div class="acts"><button type="button" id="keep">Keep this example</button><button type="button" id="copy">Copy the report</button></div><p id="say" role="status"></p>
+    </section>
+    <section id="basket" hidden><h3>Kept examples</h3><p class="soft">Change the formula and they are all worked out again.</p><div class="wide"><table id="kept"></table></div><div class="acts"><button type="button" id="copyKept">Copy as a table</button><button type="button" id="saveKept">Save all in a file</button></div></section>
+  </div>
+</main>
+<script>
+window.FDIP = {};
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+/*__FDIP_KERNEL__*/
+/*__FDIP_SHEET__*/
+</script>
+<script>
+"use strict";
+{
+const S = PLAYCED_SHEET, $ = id => document.getElementById(id), KEEP = "playced_playground_v1", NS = "http://www.w3.org/2000/svg";
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const words = name => name.replace(/_/g, " "), num = v => v === null || v === undefined ? "none" : S.short(v), pct = v => +(v * 100).toPrecision(2) + "%";
+const near = v => { const t = +v.toPrecision(4); return (Math.abs(t - v) <= 1e-9 * Math.abs(v) ? "" : "about ") + num(t); }, round = v => num(+v.toPrecision(6)), SIGN = { le: "<=", lt: "<", ge: ">=", gt: ">", eq: "=", ne: "!=" };
+
+const STARTERS = [
+  { title: "Paint for a wall", formula: "area = width * height - doors * 1.8   # square metres\nlitres = area * coats / 10   # one litre covers 10\ncost = litres * price", rule: "cost <= budget", example: { width: 6, height: 2.6, doors: 1, coats: 2, price: 12, budget: 40 } },
+  { title: "Circles in a circle", formula: "covered = units * (unit_radius / container_radius) ^ 2", rule: "covered <= pi / sqrt(12)     # no layout of equal circles covers more", example: { units: 55, unit_radius: 16, container_radius: 160 } },
+  { title: "A swing that beats once a second", formula: "beat = tau * sqrt(length / gravity) / 2     # seconds, for small swings", rule: "abs(beat - 1) < 0.01", example: { length: 0.98, gravity: 9.81 } },
+  { title: "", formula: "", rule: "", example: {} }
+];
+STARTERS.forEach((s, i) => { const o = make("option", s.title || "Empty page"); o.value = String(i); $("starter").appendChild(o); });
+$("functions").textContent = "Functions: " + window.FDIP.kernel.EXPR_FUNCS.join(", ") + ".";
+
+let doc = null, fields = new Map(), picked = null, last = null, timer = 0;       // fields: input name -> its box
+const share = () => parseFloat($("share").value);
+function load(d) {
+  doc = { title: d.title, formula: d.formula, rule: d.rule, example: Object.assign({}, d.example), kept: (d.kept || []).map(x => Object.assign({}, x)) };
+  $("title").value = doc.title; $("formula").value = doc.formula; $("rule").value = doc.rule; fields.clear(); $("example").replaceChildren(); picked = null; say(""); update();
+}
+// One box for every number the formula asks for. A box stays as it is while you type elsewhere.
+function askNumbers(names) {
+  for (const [n, f] of fields) if (!names.includes(n)) { f.row.remove(); fields.delete(n); }
+  names.forEach((n, i) => {
+    if (!fields.has(n)) {
+      const row = make("div", undefined, "field"), label = make("label", words(n)), box = make("input");
+      box.type = "number"; box.step = "any"; box.id = "x-" + n; label.htmlFor = box.id; box.value = Number.isFinite(doc.example[n]) ? String(doc.example[n]) : "";
+      box.addEventListener("input", () => { const v = parseFloat(box.value); if (isFinite(v)) doc.example[n] = v; else delete doc.example[n]; later(); });
+      row.append(label, box); fields.set(n, { row, box });
+    }
+    if ($("example").children[i] !== fields.get(n).row) $("example").insertBefore(fields.get(n).row, $("example").children[i] || null);
+  });
+}
+function later() { clearTimeout(timer); timer = setTimeout(update, 60); }
+function update() {
+  clearTimeout(timer);
+  doc.title = $("title").value; doc.formula = $("formula").value; doc.rule = $("rule").value;
+  const sheet = S.read(doc); askNumbers(sheet.inputs);
+  ["formula", "rule"].forEach(id => { const t = $(id); t.style.height = "auto"; t.style.height = Math.min(420, t.scrollHeight + 4) + "px"; });
+  try { localStorage.setItem(KEEP, S.save(doc)); } catch (e) {}
+  const r = last = S.report(doc, share()), empty = !doc.formula.trim();
+  $("wrong").replaceChildren(...(empty ? [] : r.problems).slice(0, 4).map(p => make("p", (p.where === "example" ? "" : (p.where === "rule" ? "Rule" : "Formula") + ", line " + p.line + ": ") + p.message, "wrong")));
+  $("name").textContent = doc.title;
+  $("headline").textContent = empty ? "Fill in a formula" : r.ok ? words(r.result.name) + " = " + round(r.result.value) : r.problems.every(p => p.where === "example") ? "Fill in the example" : "Not worked out yet";
+  $("rest").hidden = !r.ok; $("keep").disabled = $("copy").disabled = !r.ok;
+  $("rules").replaceChildren(...(r.ok ? r.rules : []).map(ruleLine));
+  if (r.ok) { drawImpact(r); drawCurve(r, sheet); $("steps").replaceChildren(...r.steps.map(s => { const li = make("li", s.name + " = " + s.filled + " = " + num(s.value)); if (s.note) li.append(" ", make("small", s.note)); return li; })); $("method").textContent = r.method; }
+  drawKept(sheet);
+}
+function ruleText(x) { return x.holds === null ? x.problem : (x.sides ? round(x.sides[0]) + " " + SIGN[x.op] + " " + round(x.sides[1]) : x.filled) + (x.room === null || !isFinite(x.room) ? "" : x.holds ? x.room > 0 ? ", " + near(x.room) + " to spare" : ", exactly at the limit" : ", off by " + near(Math.abs(x.room))); }
+function ruleLine(x) {
+  const d = make("div", undefined, "rule " + (x.holds === null ? "open" : x.holds ? "yes" : "no")), t = make("div");
+  t.append(make("b", (x.holds === null ? "Cannot tell: " : x.holds ? "Holds: " : "Broken: ") + x.text), make("div", ruleText(x), "soft")); if (x.note) t.append(make("div", x.note, "soft"));
+  d.append(make("i", x.holds === null ? "?" : x.holds ? "\u2713" : "\u2717"), t); return d;
+}
+// What a number may do before the rules change their mind.
+function reachText(r, name) {
+  const x = r.reach.find(y => y.name === name); if (!x) return "";
+  if (x.holds) return x.down === null && x.up === null ? "The rules hold as far as was tried" : x.down === null ? "The rules hold up to " + near(x.up) : x.up === null ? "The rules hold down to " + near(x.down) : "The rules hold from " + near(x.down) + " to " + near(x.up);
+  return x.down === null && x.up === null ? "This one alone cannot mend it" : "The rules would hold from " + [[x.down, " down"], [x.up, " up"]].filter(v => v[0] !== null).map(v => near(v[0]) + v[1]).join(", or from ");
+}
+function drawImpact(r) {
+  const base = r.result.value, all = r.impact.flatMap(x => [x.down.value, x.up.value]).filter(v => v !== null).concat(base), lo = Math.min(...all), hi = Math.max(...all), wide = hi - lo || 1, at = v => (v - lo) / wide * 100;
+  $("lessKey").textContent = pct(share()) + " less"; $("moreKey").textContent = pct(share()) + " more";
+  if (!r.impact.some(x => x.name === picked)) picked = r.impact.length ? r.impact[0].name : null;
+  $("impact").replaceChildren(...r.impact.map(x => {
+    const row = make("button", undefined, "row"), left = make("div"), span = make("div", undefined, "span"), right = make("small", reachText(r, x.name));
+    const part = v => v === null ? "no answer" : (v >= base ? "+" : "-") + (base === 0 ? num(Math.abs(v - base)) : pct(Math.abs((v - base) / base)));
+    row.type = "button"; row.setAttribute("aria-pressed", String(x.name === picked)); row.addEventListener("click", () => { picked = x.name; update(); });
+    left.append(make("strong", words(x.name)), " ", make("small", x.change === 0 ? "changes nothing" : part(x.down.value) + " / " + part(x.up.value)));
+    span.style.setProperty("--mid", at(base) + "%");
+    [["less", x.down.value], ["more", x.up.value]].forEach(([cls, v]) => { if (v === null || v === base) return; const b = make("span", undefined, cls); b.style.left = Math.min(at(v), at(base)) + "%"; b.style.width = Math.abs(at(v) - at(base)) + "%"; b.title = num(v); span.appendChild(b); });
+    row.append(left, span, right); return row;
+  }));
+}
+function drawCurve(r, sheet) {
+  const svg = $("curve"); svg.replaceChildren(); svg.style.display = $("curveTitle").hidden = !picked ? "none" : ""; if (!picked) { $("curveTitle").hidden = true; $("curveNote").textContent = ""; return; }
+  $("curveTitle").hidden = false; svg.style.display = "block";
+  const now = r.example[picked], from = now > 0 ? 0 : now < 0 ? 2 * now : -1, to = now > 0 ? 2 * now : now < 0 ? 0 : 1, pts = S.curve(sheet, r.example, picked, from, to, 201), W = Math.max(280, svg.clientWidth || 640), H = 220, L = 58, R = 14, T = 12, B = 34;
+  const mid = r.result.value, ys = pts.map(p => p.y).filter(v => v !== null), sorted = ys.slice().sort((a, b) => a - b), cut = q => sorted[Math.floor(q * (sorted.length - 1))], wild = sorted.length > 4 && sorted.at(-1) - sorted[0] > 8 * (cut(0.85) - cut(0.15));      // a spike must not flatten the rest
+  let lo = Math.min(mid, wild ? cut(0.15) : sorted[0]), hi = Math.max(mid, wild ? cut(0.85) : sorted.at(-1)); const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1; lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad; hi += pad;
+  const px = x => L + (x - from) / (to - from) * (W - L - R), py = y => T + (hi - y) / (hi - lo) * (H - T - B), add = (tag, a, text) => { const e = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); const step = px(pts[1].x) - px(pts[0].x), ruled = sheet.rules.length > 0;
+  if (ruled) for (let i = 0; i < pts.length;) { if (pts[i].holds !== false) { i++; continue; } let j = i; while (j + 1 < pts.length && pts[j + 1].holds === false) j++; const a = Math.max(L, px(pts[i].x) - step / 2), b = Math.min(W - R, px(pts[j].x) + step / 2); add("rect", { x: a, y: T, width: b - a, height: H - T - B, fill: "#7f1d1d", "fill-opacity": 0.45 }); i = j + 1; }
+  for (let g = 0; g <= 3; g++) { const v = lo + (hi - lo) * g / 3; add("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), stroke: "#334155" }); add("text", { x: L - 8, y: py(v) + 4, "text-anchor": "end" }, String(+v.toPrecision(3))); }
+  let path = "", pen = false; pts.forEach(p => { if (p.y === null || p.y < lo || p.y > hi) { pen = false; return; } path += (pen ? "L" : "M") + px(p.x).toFixed(1) + " " + py(p.y).toFixed(1); pen = true; });
+  add("path", { d: path, fill: "none", stroke: "#38bdf8", "stroke-width": 2.5, "stroke-linejoin": "round" });
+  add("line", { x1: px(now), x2: px(now), y1: T, y2: H - B, stroke: "#f1f5f9", "stroke-dasharray": "3 4" }); add("circle", { cx: px(now), cy: py(mid), r: 5.5, fill: "#f1f5f9", stroke: "#0c4a6e", "stroke-width": 2 });
+  [[from, "start"], [now, "middle"], [to, "end"]].forEach(([x, a], i) => { if (i !== 1 || (x !== from && x !== to)) add("text", { x: px(x), y: H - B + 18, "text-anchor": a }, num(x) + (i === 1 ? " now" : "")); });
+  $("curveTitle").textContent = words(r.result.name) + " when " + words(picked) + " changes";
+  $("curveNote").textContent = !ruled ? "" : pts.some(p => p.holds === false) ? "Red: a rule is broken there." : "No rule breaks in this range."; svg.setAttribute("aria-label", $("curveTitle").textContent + ". Now " + num(mid) + " at " + num(now) + ". " + reachText(r, picked));
+}
+// --- Kept examples: a basket of numbers. Their answers always come from the formula as it is now.
+function keptRows(sheet) { return doc.kept.map(k => { const r = sheet.ok && sheet.inputs.every(n => Number.isFinite(k[n])) ? S.run(sheet, k) : null; return { k, r, ok: r && r.ok }; }); }
+function keptTable(sheet) {
+  const head = sheet.inputs.map(words).concat(sheet.steps.length ? [words(sheet.steps.at(-1).name)] : [], sheet.rules.length ? ["rules"] : []);
+  return [head].concat(keptRows(sheet).map(x => sheet.inputs.map(n => Number.isFinite(x.k[n]) ? num(x.k[n]) : "missing").concat(sheet.steps.length ? [x.ok ? num(x.r.result.value) : "none"] : [], sheet.rules.length ? [!x.ok || x.r.rules.some(y => y.holds === null) ? "cannot tell" : x.r.rules.every(y => y.holds) ? "hold" : "broken"] : [])));
+}
+function drawKept(sheet) {
+  $("basket").hidden = !doc.kept.length; if (!doc.kept.length) return;
+  const rows = keptTable(sheet);
+  $("kept").replaceChildren(...rows.map((cells, i) => {
+    const tr = make("tr"); cells.forEach(c => tr.appendChild(make(i ? "td" : "th", c))); const end = make(i ? "td" : "th", i ? undefined : "");
+    if (i) [["Use", () => { doc.example = Object.assign({}, doc.kept[i - 1]); fields.forEach((f, n) => { f.box.value = Number.isFinite(doc.example[n]) ? String(doc.example[n]) : ""; }); update(); }], ["Remove", () => { doc.kept.splice(i - 1, 1); update(); }]].forEach(([t, fn]) => { const b = make("button", t); b.type = "button"; b.style.marginLeft = "6px"; b.setAttribute("aria-label", t + " example " + i); b.addEventListener("click", fn); end.appendChild(b); });
+    tr.appendChild(end); return tr;
+  }));
+}
+const say = text => { $("say").textContent = text; }, copy = async (text, done) => { try { await navigator.clipboard.writeText(text); say(done); } catch (e) { say("This browser did not allow copying."); } };
+function reportText(r) {
+  return [r.title || "Report", "", ...r.steps.map(s => s.name + " = " + s.filled + " = " + num(s.value) + (s.note ? "   (" + s.note + ")" : "")), "", ...r.rules.map(x => (x.holds === null ? "Cannot tell: " : x.holds ? "Holds: " : "Broken: ") + x.text + "   (" + ruleText(x) + ")"), "",
+    "What matters most, each number changed alone by " + pct(r.share) + ":", ...r.impact.map(x => "- " + words(x.name) + ": " + num(x.down.value) + " to " + num(x.up.value) + (reachText(r, x.name) ? ". " + reachText(r, x.name) : "")), "", r.method].join("\n").replace(/\n{3,}/g, "\n\n");
+}
+function saveFile() {
+  update();                                          // what is on screen now, also when typed a moment ago
+  const a = make("a"); a.href = URL.createObjectURL(new Blob([S.save(doc)], { type: "application/json" })); a.download = (doc.title || "sheet").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60).replace(/ +/g, "-").toLowerCase() + ".playced-sheet.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. Anyone can open it here; it holds text and numbers only.");
+}
+["title", "formula", "rule"].forEach(id => $(id).addEventListener("input", later));
+$("share").addEventListener("change", update); $("ask").addEventListener("submit", e => { e.preventDefault(); update(); });
+$("starter").addEventListener("change", () => load(STARTERS[+$("starter").value]));
+$("keep").addEventListener("click", () => { update(); if (!last.ok || doc.kept.length >= S.MOST.kept) return; const one = Object.assign({}, last.example); if (doc.kept.some(k => JSON.stringify(k) === JSON.stringify(one))) return say("This example is kept already."); doc.kept.push(one); update(); say("Kept."); });
+$("copy").addEventListener("click", () => copy(reportText(last), "Copied.")); $("copyKept").addEventListener("click", () => copy(keptTable(S.read(doc)).map(l => l.join("\t")).join("\n"), "Copied. Paste it into a spreadsheet."));
+$("save").addEventListener("click", saveFile); $("saveKept").addEventListener("click", saveFile);
+$("open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", async () => { const f = $("file").files[0]; $("file").value = ""; if (!f) return; const r = f.size > 2e6 ? { ok: false, message: "This file is too large to be a sheet." } : S.open(await f.text()); if (!r.ok) return say(r.message); load(r.sheet); say("Opened " + f.name + "."); });
+if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("curve").clientWidth; if (n && n !== w) { w = n; if (last && last.ok) drawCurve(last, S.read(doc)); } }).observe($("report")); }
+let was = null; try { was = S.open(localStorage.getItem(KEEP) || ""); } catch (e) {}
+if (was && was.ok && was.sheet.formula.trim()) { load(was.sheet); $("starter").value = String(Math.max(0, STARTERS.findIndex(s => s.title === was.sheet.title))); } else load(STARTERS[0]);
+}
+</script>
+</body>
+</html>

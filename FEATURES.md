@@ -154,6 +154,19 @@ Answers found by searching say so; they are not proven to be the smallest or lar
 
 The calculator uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
 
+## Playground
+**Use it to** try a formula and a rule of your own on an example, about anything: paint, circles, a swing.
+**Steps:** press "Playground" under the title of the main screen. Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
+such as `cost <= budget`. A box appears for every number that is missing. The report follows as you type.
+
+![A sheet about paint and its report](docs/images/playground.png)
+
+The report says what comes out, whether the rule holds and with how much to spare. "What matters most" changes each number alone and shows how far the answer moves. Beside it stands how far that
+number can go before the rule breaks, or what would mend it. Press a number to see the answer along it. "Step by step" shows every line with its numbers filled in.
+
+"Keep this example" puts it in a table below; change the formula and all kept examples are worked out again. "Save" writes a small file that anyone can open here. It holds text and
+numbers only, and nothing in it can run as code. The report is about your example; it is not a proof for other numbers.
+
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
 **Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.

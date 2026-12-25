@@ -11,10 +11,10 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
 - 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 - 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
 - 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
-- 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 
 **What's next**
@@ -23,6 +23,8 @@
 
 **Not yet approved** (waiting for the maintainer)
 
+- The playground: is this the direction, and what should it answer next?
+- Whether "Rerun to check" may start without asking when an opened run's formula is plain arithmetic, now that it no longer runs as code.
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -485,7 +487,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 |---|---|---|---|
 | 4.1 | **Plugin API versioning** ✦: `FDIP.apiVersion`, `meta.api`, written deprecation policy | S-M | Otherwise one core change silently breaks every community plugin |
 | 4.2 | **Sandbox contract tests + permission scanner** ✦ | M | The duplicate-button bugs fixed in 0.2.0 are what this catches |
-| 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Formulas currently run as JavaScript; required before sharing formulas, and a speed-up. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint |
+| 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Required before sharing formulas. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint. Evaluator done in 0.7.8.0 and used for every formula that JavaScript reads the same way. Left: the decision on rerunning opened runs without asking |
 | 4.4 | **Recipes + Verify** ✦: one text string describes a run; a button recomputes and confirms the claimed efficiency | S-M | Trust by recomputation; the recipe is the Blueprint `recipe` hash and Verify uses `recompute` mode |
 | 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout | S | Right after the repo is public |
 
@@ -570,7 +572,7 @@ Scheduling: these items are After 1.0 and do not displace any queue row until th
 - **Multidimensional Euler & Cascade Navier-Stokes Force Stack** [L]: Extend external_forces.js / Adjust with multi-scale octave forcing, dissipation, and CFL guards. Trap: require energy/enstrophy telemetry and hard rollback on non-finite states.
 - **Multi-Degree Möbius Tensor Tables** [M]: Generalize Möbius inversion to k-degree factor tables, Dirichlet tuple convolutions, and incidence algebras with canonical hashing. Trap: enforce sparse/CSR storage and degree caps.
 - **Higher-Degree Lattices & Proof-Workbench Mode** [M/L]: Graded/tensor lattices, kissing/Hermite probes, and a claim -> assumptions -> falsifier -> Blueprint-witness notebook format. Trap: never equate budget-bounded search with proof.
-- **User-Authored Calculator Faces** [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function.
+- **User-Authored Calculator Faces** [M]: Build domain calculators (Möbius, lattice density, CFL estimator, unit-distance bounds) on the core/face split using fdip-expr@1 / fdip.blocks instead of new Function. (First step in 0.7.8.0: a sheet in the playground is such a calculator, without a face of its own yet.)
 
 #### 16.3 Project-specific neural networks in the math block coder (fdip.blocks)
 

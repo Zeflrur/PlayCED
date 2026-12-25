@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.7.0"
+VERSION = "0.7.8.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -192,7 +192,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@ Modular Host</h1>
     <div class="hint">Offline packing engine with live plugins</div>
-    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a></div>
+    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/playground" target="_blank" title="Try a formula and a rule of your own on an example" style="color:#38bdf8;text-decoration:none;">Playground</a></div>
   </div>
 
   <div class="card">
@@ -2704,11 +2704,15 @@ def read_page_file(name, required=True):
 
 
 DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
+FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False),)                     # the same summary as on the main screen
 HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
+PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
+                   .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))
+FACES = {"/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -2905,8 +2909,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             page = inject_about(page, PRODUCT_NAME + " Modular Host")
             return self._send_bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")
 
-        if path == "/calculator":
-            return self._send_bytes(200, inject_about(CALCULATOR_HTML, PRODUCT_NAME + " Calculator").encode("utf-8"), "text/html; charset=utf-8")
+        if path in FACES:
+            page, name = FACES[path]
+            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name).encode("utf-8"), "text/html; charset=utf-8")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 

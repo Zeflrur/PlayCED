@@ -1320,6 +1320,123 @@ window.FDIP.kernel = (function () {
   }
 
   // ------------------------------------------------------------------------------------------
+  // fdip-expr@1: a formula as data (roadmap 4.3, contract 21). It can do arithmetic and compare, and nothing else: there are no
+  // names to reach the page with, no loops and no memory. Text goes in, a tree comes out, and the tree is worked out by the
+  // functions below. A formula from a stranger is therefore safe to work out.
+  // ------------------------------------------------------------------------------------------
+  const EXPR_FUNCS = { sin: [1, Math.sin], cos: [1, Math.cos], tan: [1, Math.tan], asin: [1, Math.asin], acos: [1, Math.acos], atan: [1, Math.atan], atan2: [2, Math.atan2], sqrt: [1, Math.sqrt],
+    log: [1, Math.log], log2: [1, Math.log2], log10: [1, Math.log10], exp: [1, Math.exp], abs: [1, Math.abs], floor: [1, Math.floor], ceil: [1, Math.ceil], round: [1, Math.round], sign: [1, Math.sign],
+    min: [-1, Math.min], max: [-1, Math.max], hypot: [-1, Math.hypot], pow: [2, (a, b) => a ** b] };
+  const EXPR_CONSTS = { pi: Math.PI, tau: KTAU, phi: KPHI, PI: Math.PI, TAU: KTAU, PHI: KPHI }, EXPR_MOST = { text: 2000, depth: 120 };
+  const EXPR_SIGNS = { "\u00d7": "*", "\u00b7": "*", "\u00f7": "/", "\u2212": "-", "\u2264": "<=", "\u2265": ">=", "\u2260": "!=", "\u03c0": "pi", "\u03c4": "tau", "\u03c6": "phi" };
+  const EXPR_COMPARE = { "<": "lt", "<=": "le", ">": "gt", ">=": "ge", "==": "eq", "=": "eq", "===": "eq", "!=": "ne", "!==": "ne" };
+  const EXPR_OPS = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b, mod: (a, b) => a % b, pow: (a, b) => a ** b, neg: a => -a,
+    lt: (a, b) => a < b, le: (a, b) => a <= b, gt: (a, b) => a > b, ge: (a, b) => a >= b, eq: (a, b) => a === b, ne: (a, b) => a !== b, not: a => !a };
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // { ok: true, type: "num" | "bool", names, tree, sameAsJs } or { ok: false, at, message }. sameAsJs: JavaScript reads the same
+  // text the same way, bit for bit, so an old formula may be worked out here instead of being run as code.
+  function parseExpr(text) {
+    const wrong = (at, message) => { const e = new Error(message); e.at = at; e.expr = true; return e; };
+    try {
+      if (typeof text !== "string") throw wrong(0, "This is not text.");
+      if (text.length > EXPR_MOST.text) throw wrong(EXPR_MOST.text, "This formula is longer than " + EXPR_MOST.text + " signs.");
+      let js = true; const toks = [], names = new Set(), used = new Set();
+      for (let i = 0; i < text.length;) {
+        const rest = text.slice(i), c = text[i]; let m;
+        if (/\s/.test(c)) { i++; continue; }
+        if (hasOwn(EXPR_SIGNS, c)) { const t = EXPR_SIGNS[c]; toks.push({ kind: /[a-z]/.test(t) ? "name" : "sign", t, at: i, to: i + 1 }); js = false; i++; continue; }
+        if ((m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(rest))) { if (/^0\d/.test(m[0])) js = false; toks.push({ kind: "num", t: m[0], v: Number(m[0]), at: i, to: i + m[0].length }); i += m[0].length; continue; }
+        if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) { const word = { and: "&&", or: "||", not: "!" }[m[0]]; if (word) js = false; toks.push({ kind: word ? "sign" : "name", t: word || m[0], at: i, to: i + m[0].length }); i += m[0].length; continue; }
+        if ((m = /^(?:===|!==|\*\*|<=|>=|==|!=|&&|\|\||[-+*\/%^()<>=!?:,])/.exec(rest))) { if (m[0] === "^" || m[0] === "=") js = false; toks.push({ kind: "sign", t: m[0], at: i, to: i + m[0].length }); i += m[0].length; continue; }
+        throw wrong(i, "\"" + c + "\" does not belong in a formula.");
+      }
+      if (!toks.length) throw wrong(0, "There is nothing here yet.");
+      let p = 0, depth = 0;
+      const end = text.length, peek = (...t) => p < toks.length && toks[p].kind === "sign" && t.includes(toks[p].t), here = () => p < toks.length ? toks[p].at : end;
+      const need = (node, type) => { if (node.type !== type) throw wrong(node.from, type === "num" ? "A number is needed here, and this is a yes or no." : "A yes or no is needed here, such as x > 3, and this is a number."); return node; };
+      const make = (op, args, type) => ({ op, args, type, from: args[0].from, to: args.at(-1).to });
+      const deeper = (fn) => { if (++depth > EXPR_MOST.depth) throw wrong(here(), "This formula is nested too deeply."); const r = fn(); depth--; return r; };
+      const close = (from) => { if (!peek(")")) throw wrong(here(), p < toks.length ? "A sign is missing before \"" + toks[p].t + "\"." : "The bracket at place " + (from + 1) + " is never closed."); return toks[p++].to; };
+      const choice = () => deeper(() => {
+        const c = either(); if (!peek("?")) return c;
+        need(c, "bool"); p++; const a = choice(); if (!peek(":")) throw wrong(here(), "A \":\" with the other value is missing here."); p++;
+        return make("select", [c, a, need(choice(), a.type)], a.type);
+      });
+      const either = () => { let a = both(); while (peek("||")) { need(a, "bool"); p++; a = make("or", [a, need(both(), "bool")], "bool"); } return a; };
+      const both = () => { let a = compare(); while (peek("&&")) { need(a, "bool"); p++; a = make("and", [a, need(compare(), "bool")], "bool"); } return a; };
+      const compare = () => {                      // 0 < x < 5 means both, as in mathematics
+        let left = sum(), all = null;
+        while (peek("<", "<=", ">", ">=", "=", "==", "===", "!=", "!==")) {
+          const op = EXPR_COMPARE[toks[p++].t]; need(left, "num"); const right = need(sum(), "num"), one = make(op, [left, right], "bool");
+          if (all) js = false;
+          all = all ? make("and", [all, one], "bool") : one; left = right;
+        }
+        return all || left;
+      };
+      const sum = () => { let a = product(); while (peek("+", "-")) { const op = toks[p++].t === "+" ? "add" : "sub"; need(a, "num"); a = make(op, [a, need(product(), "num")], "num"); } return a; };
+      const product = () => { let a = signed(); while (peek("*", "/", "%")) { const op = { "*": "mul", "/": "div", "%": "mod" }[toks[p++].t]; need(a, "num"); a = make(op, [a, need(signed(), "num")], "num"); } return a; };
+      const signed = () => deeper(() => {
+        if (!peek("-", "+", "!")) return power();
+        const t = toks[p++], a = signed();
+        if (a.op === "pow" && !a.wrapped) js = false;             // JavaScript refuses -x ** 2; here it is -(x ** 2)
+        if (t.t === "+") { need(a, "num"); return Object.assign({}, a, { from: t.at }); }
+        return { op: t.t === "-" ? "neg" : "not", args: [need(a, t.t === "-" ? "num" : "bool")], type: a.type, from: t.at, to: a.to };
+      });
+      const power = () => { const a = atom(); if (!peek("**", "^")) return a; p++; need(a, "num"); return make("pow", [a, need(signed(), "num")], "num"); };
+      const atom = () => {
+        const t = toks[p];
+        if (!t) throw wrong(end, "Something is missing at the end.");
+        if (t.kind === "num") { p++; if (!isNum(t.v)) throw wrong(t.at, "This number is too large."); return { op: "const", value: t.v, args: [], type: "num", from: t.at, to: t.to }; }
+        if (t.kind === "sign" && t.t === "(") { p++; const a = choice(), to = close(t.at); return Object.assign({}, a, { from: t.at, to, wrapped: true }); }
+        if (t.kind === "sign") throw wrong(t.at, "A number or a name is missing before \"" + t.t + "\".");
+        p++;
+        if (!peek("(")) {
+          if (hasOwn(EXPR_FUNCS, t.t)) throw wrong(t.at, t.t + " needs a value in brackets, such as " + t.t + "(x).");
+          if (hasOwn(EXPR_CONSTS, t.t)) { used.add(t.t); return { op: "const", value: EXPR_CONSTS[t.t], name: t.t, args: [], type: "num", from: t.at, to: t.to }; }
+          names.add(t.t); return { op: "name", name: t.t, args: [], type: "num", from: t.at, to: t.to };
+        }
+        if (!hasOwn(EXPR_FUNCS, t.t)) throw wrong(t.at, "There is no function called " + t.t + ". To multiply, write " + t.t + " * (...).");
+        const open = toks[p++], args = [], most = EXPR_FUNCS[t.t][0];
+        used.add(t.t);
+        if (!peek(")")) for (;;) { args.push(need(choice(), "num")); if (!peek(",")) break; p++; }
+        const to = close(open.at);
+        if (most > 0 ? args.length !== most : !args.length) throw wrong(t.at, t.t + " needs " + (most > 0 ? most + (most === 1 ? " value" : " values") : "at least one value") + ", not " + args.length + ".");
+        return { op: "call", name: t.t, args, type: "num", from: t.at, to };
+      };
+      const tree = choice();
+      if (p < toks.length) throw wrong(toks[p].at, toks[p].t === ")" ? "This bracket was never opened." : "A sign is missing before \"" + toks[p].t + "\".");
+      return { ok: true, type: tree.type, names: Array.from(names), tree, sameAsJs: js && [...used].every(x => FORMULA_PARAMS.includes(x)) };
+    } catch (e) { if (!e.expr) throw e; return { ok: false, at: Math.min(e.at, String(text).length), message: e.message }; }
+  }
+  // Works out a tree with { name: number }. A name without a value counts as NaN.
+  function compileExpr(tree) {
+    const a = tree.args.map(compileExpr);
+    if (tree.op === "const") return () => tree.value;
+    if (tree.op === "name") return (v) => hasOwn(v, tree.name) ? v[tree.name] : NaN;
+    if (tree.op === "call") { const f = EXPR_FUNCS[tree.name][1]; return a.length === 1 ? (v) => f(a[0](v)) : (v) => f(...a.map(x => x(v))); }
+    if (tree.op === "select") return (v) => a[0](v) ? a[1](v) : a[2](v);
+    if (tree.op === "and") return (v) => a[0](v) && a[1](v);
+    if (tree.op === "or") return (v) => a[0](v) || a[1](v);
+    const f = EXPR_OPS[tree.op];
+    return a.length === 1 ? (v) => f(a[0](v)) : (v) => f(a[0](v), a[1](v));
+  }
+  // Why a tree gives no usable number with these values, or null when it does: { from, to, message }, for the first place it goes wrong.
+  function explainExpr(tree, values) {
+    if (tree.op === "select") { const c = explainExpr(tree.args[0], values); return c || explainExpr(tree.args[compileExpr(tree.args[0])(values) ? 1 : 2], values); }
+    for (const a of tree.args) { const e = explainExpr(a, values); if (e) return e; }
+    const v = compileExpr(tree)(values);
+    if (typeof v === "boolean" || isNum(v)) return null;
+    const x = tree.args.map(a => compileExpr(a)(values)), say = (message) => ({ from: tree.from, to: tree.to, message });
+    if (tree.op === "name") return say(tree.name + " has no value.");
+    if ((tree.op === "div" || tree.op === "mod") && x[1] === 0) return say("This divides by zero.");
+    if (tree.name === "sqrt" && x[0] < 0) return say("The square root of a negative number (" + x[0] + ") has no value here.");
+    if (/^log/.test(tree.name || "") && x[0] <= 0) return say("The logarithm of " + x[0] + " has no value; it needs more than 0.");
+    if ((tree.name === "asin" || tree.name === "acos") && Math.abs(x[0]) > 1) return say(tree.name + " needs a value from -1 to 1, and got " + x[0] + ".");
+    if (Number.isNaN(v)) return say("This has no value for these numbers.");
+    return say("This grows larger than a number can hold.");
+  }
+
+  // ------------------------------------------------------------------------------------------
   // The 0.3.1 behaviour as built-in stages (kept out of the generic kernel; none runs unless a stack names it).
   // cfg.legacy = { R, r0, mode: 'tangent'|'raw', bounded, topSeedCheck, stepDown, rExpr, tExpr, rStep, offset, breach }
   // ------------------------------------------------------------------------------------------
@@ -1327,7 +1444,12 @@ window.FDIP.kernel = (function () {
   const formulaCache = new Map();
   function evalFormula(expr, n, rStep, r0, R, offset) {
     let f = formulaCache.get(expr);
-    if (!f) { f = new Function(...FORMULA_PARAMS, "return (" + expr + ");"); formulaCache.set(expr, f); }
+    if (!f) {
+      const p = parseExpr(expr);                       // most formulas are plain arithmetic and never run as code
+      if (p.ok && p.type === "num" && p.sameAsJs && p.names.every(x => FORMULA_PARAMS.includes(x))) { const work = compileExpr(p.tree); f = (n_, k, r_step, r0_, R_, offset_) => work({ n: n_, k, r_step, r0: r0_, R: R_, offset: offset_ }); }
+      else try { f = new Function(...FORMULA_PARAMS, "return (" + expr + ");"); } catch (e) { throw p.ok ? e : new Error(p.message); }      // the plain words, not the browser's
+      formulaCache.set(expr, f);
+    }
     return f(n, n, rStep, r0, R, offset, KTAU, Math.PI, KPHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, KTAU, KPHI);
   }
   const diskUnit = (x, y, r) => ({ id: null, coords: [x, y], orientation: null, shape: "disk", params: { r: r } });
@@ -3484,7 +3606,7 @@ window.FDIP.kernel = (function () {
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
-    makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
+    makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
     FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
