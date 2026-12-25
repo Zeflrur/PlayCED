@@ -25,6 +25,8 @@ EXPECTED = {
     "classical-lp.theorems": "established", "classical-lp.reasoning": "refuted", "rps-clock.map": "refuted",
     "miu-count.kept": "established", "miu-count.mu": "established", "miu-count.back": "cannotDetermine",
     "square-round.forward": "established", "square-round.back": "refuted", "split-round.any": "notAttempted",
+    "tokens.AA-C": "established", "tokens.A-C": "refuted",               # the outside reviewer's own answers
+    "wrapped.seam": "established", "wrapped.farthest": "established", "wrapped-round.forward": "established", "wrapped-round.back": "refuted",
 }
 
 
@@ -101,6 +103,25 @@ class SystemsExperiment(unittest.TestCase):
         claims = [record.claim("one", "?", [a], **done), record.claim("two", "?", [b], uses=["one"], **done), record.claim("three", "?", [b], uses=["two"], **done),
                   record.claim("four", "?", [b], **done)]
         self.assertEqual(record.outdated(claims, [record.system("a", "A", {"v": 2}), b]), {"one", "two", "three"})
+
+    def test_the_program_explains_itself_one_topic_at_a_time(self):
+        def out(*words):
+            r = subprocess.run([sys.executable, os.path.join(ROOT, "experiments", "systems", "run.py"), *words], capture_output=True, text=True)
+            return r.returncode, r.stdout
+        code, menu = out()
+        self.assertEqual(code, 0)
+        self.assertLess(len(menu.splitlines()), 20)
+        for word in run.TOPICS:
+            self.assertIn("\n  " + word, menu)
+            self.assertIn("Why it is here", out(word)[1])
+        self.assertIn("MUI (trade III for U)", out("miu")[1])
+        self.assertIn("across the seam", out("between")[1])
+        self.assertEqual(out("nonsense")[0], 1)
+
+    def test_a_token_game_that_never_ends_is_not_called_settled(self):
+        import tokens
+        found = {c["id"]: c["outcome"] for c in tokens.claims(tokens.make((("A", "AA"),)), most=50)}
+        self.assertEqual(found, {"tokens.AA-C": "cannotDetermine", "tokens.A-C": "cannotDetermine"})
 
     def test_every_relation_says_where_it_stops(self):
         for r in run.check_between(run.make_systems()):

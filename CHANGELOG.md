@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.2.1 - 2026-12-24 - Fixes from an outside review
+
+An outside review of 0.7.0.0 by a GPT model (reading only) found the first three items. Each was reproduced before it was fixed.
+
+### Fixed
+- **A changed run inside an opened sweep set was shown as if it were real (KI-26).** A single opened run was always replayed first; runs in a set were not, so an edited efficiency appeared in the table and in comparisons. Now each one is replayed, and one that does not match its own record is listed without results. Runs saved without their steps are marked "?" and never called the best. No picture: it is one line in the table.
+- **An enormous plan froze the page (KI-27).** Typing a huge number of values made the page build them all at once. A factor now takes up to 1,000 values, a run up to 100,000 attempts and a set up to 10,000 runs, and the planner says so at once.
+- Opening a zip takes memory as data really arrives, not as much as the zip claims.
+- A set file with two runs for the same place is refused.
+
+### Changed
+- The systems experiment shows a short list first and explains each system in plain words, because its first outside reader could not follow it. New: a token system chosen by the reviewer, and discs on a surface that wraps around, from a question by the maintainer. The record format did not change.
+
+### Docs
+- The work queue marks items that wait until after 1.0, so rows and release gate agree. Acceptance checks for the shared layout check, run history and shape handover were added to the session notes.
+
 ## 0.7.2.0 - 2026-12-24 - Systems experiment
 
 ### Added

@@ -22,6 +22,14 @@ def steps(s, text):
                     yield text[:i] + then + text[i + len(what):]
 
 
+def why(s, old, new):
+    """Which rule turns `old` into `new`, in words."""
+    for kind, what, then in s["definition"]["rules"]:
+        if new in steps({"definition": {"rules": [[kind, what, then]]}}, old):
+            return {"ends with": "it ends in %s, so add U" % what, "any": "double everything after M"}.get(kind) or (
+                "trade %s for %s" % (what, then) if then else "drop %s" % what)
+
+
 def reach(s, longest):
     came = {s["definition"]["start"]: None}
     todo = list(came)
@@ -42,7 +50,7 @@ def claims(s, longest=14):
             at = came[at]
         question = "Can %s be reached?" % goal
         if path:       # a path is a complete proof, whatever the limit of the search was
-            yield record.claim("miu." + goal, question, [s], "established", "exhaustive", "every step of the path was checked", witness=" > ".join(reversed(path)), checker=CHECKER)
+            yield record.claim("miu." + goal, question, [s], "established", "exhaustive", "every step of the path was checked", witness=", then ".join([path[-1]] + ["%s (%s)" % (new, why(s, old, new)) for old, new in zip(path[::-1], path[-2::-1])]), checker=CHECKER)
         else:
             yield record.claim("miu." + goal, question, [s], "cannotDetermine", "bounded", "texts up to %d letters" % longest,
                                reason="It was not reached. A longer detour could still exist.", checker=CHECKER)

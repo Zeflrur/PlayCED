@@ -87,6 +87,9 @@ Attempt Ledger and export.
 
 Also: hide or grey out inputs a mode ignores (Target N in Fill; the start size only seeds Fit).
 
+The layout health line (W.4) is one checker with one result, used after a run, when a file or set is opened, before export and in a comparison.
+It says what was checked and what was not (outside review, 2026-12-24).
+
 Done when: the summary is a part that can be removed from the face list with no errors, and it reads no other part's elements.
 
 Also W.1 (plugins describe themselves) and W.4 (layout health line). Design the `meta` fields with the part contract.
@@ -137,7 +140,8 @@ Recommendations:
 
 ## 9. Run files, reload, compare (U.5)
 
-Also U.14 (run history). Use one format for history entries and run files.
+Also U.14 (run history). Use one format for history entries and run files. A sweep set is one entry that holds its runs, so a run
+is found the same way wherever it came from; a set from a file still cannot be resumed. Any two runs can be compared from one place.
 
 Needs row 4. Today only the series tool's "Export .JSON" exists; nothing loads it back.
 
@@ -182,6 +186,8 @@ Also U.15 (shape studio): build the window first, then put tracing, zones and sy
 - Custom **unit** shapes are a separate, large engine feature: placement only handles circles. It needs polygon
   collision, rotation and a new placer (see ROADMAP, K5 laser nesting). Do not show a custom unit symbol that the
   engine will silently replace with a circle.
+
+A shape sent from the studio to the placer keeps its scale, units, role and no-go zones, also when it is opened again.
 
 No-go zones (3.8) are built here and nowhere earlier; see item 3.8 for the rules. The layout check and cut files from row 10 must accept zones.
 

@@ -143,7 +143,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
 
-## fdip_host.py (2940 lines)
+## fdip_host.py (2956 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()

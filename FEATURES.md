@@ -87,7 +87,8 @@ or tick two runs to compare them.
 ![A finished set: efficiency by target units, one line per formula](docs/images/sweep-set.png)
 
 "Save set" writes one zip with every run and a `results.csv` for a spreadsheet. "Open run" takes that zip back for looking and
-comparing. A set from a file is never resumed, because that would run formulas from the file. The browser keeps one set at a time.
+comparing. A set from a file is never resumed, because that would run formulas from the file. Every run in it is replayed first; one that does not match its own record is listed
+without results. A set holds up to 10,000 runs. The browser keeps one set at a time.
 
 ## Compare two runs
 **Use it to** see what a change did, or how a saved run differs from this one.

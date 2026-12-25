@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.2.0"
+VERSION = "0.7.2.1"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -676,17 +676,19 @@ async function zipEntries(file) {
       const data = from + 30 + head.getUint16(26, true) + head.getUint16(28, true);
       if (data + packed > file.size) throw damaged();
       const raw = file.slice(data, data + packed).stream(), reader = (method === 8 ? raw.pipeThrough(new DecompressionStream("deflate-raw")) : raw).getReader();
-      const out = new Uint8Array(size);
+      const parts = [];                                // room is taken as real data arrives, never on the zip's word
       let n = 0;
       try {
         for (;;) {
           const r = await reader.read();
           if (r.done) break;
           if (n + r.value.length > size) { reader.cancel().catch(() => {}); throw damaged(); }
-          out.set(r.value, n); n += r.value.length;
+          parts.push(r.value); n += r.value.length;
         }
       } catch (err) { throw err instanceof RangeError ? err : damaged(); }
-      if (n !== size || crc32(out) !== crc) throw damaged();
+      if (n !== size) throw damaged();
+      const out = new Uint8Array(await new Blob(parts).arrayBuffer());
+      if (crc32(out) !== crc) throw damaged();
       return out;
     } });
   }
@@ -1087,10 +1089,11 @@ function setAxes() {
   }));
   return { now, params, list };
 }
+const SET_MOST = { values: 1000, runs: 10000, attempts: 100000 };       // a slip of the finger must not freeze the page
 function rangeValues(axis, from, to, count) {
-  const out = [];
-  for (let i = 0; i < count; i++) { let v = count === 1 ? from : from + (to - from) * i / (count - 1); v = axis.whole ? Math.round(v) : round(v); if (!out.includes(v)) out.push(v); }
-  return out.map(v => ({ label: String(v), value: v }));
+  const out = new Set();
+  for (let i = 0; i < count; i++) { const v = count === 1 ? from : from + (to - from) * i / (count - 1); out.add(axis.whole ? Math.round(v) : round(v)); }
+  return Array.from(out).map(v => ({ label: String(v), value: v }));
 }
 const setTotal = () => sweepSet.axes.reduce((n, a) => n * a.values.length, 1), setDone = () => sweepSet.rows.filter(Boolean).length;
 const setChoice = i => sweepSet.axes.length > 1 ? [Math.floor(i / sweepSet.axes[1].values.length), i % sweepSet.axes[1].values.length] : [i];      // the first factor changes slowest
@@ -1166,6 +1169,7 @@ function readAxis(slot) {                         // { axis, values } or a sente
   if (!isFinite(from) || !isFinite(to) || !(count >= 1)) return axis.label + " needs a first value, a last value and how many.";
   const low = Math.min(from, to), high = Math.max(from, to);
   if (axis.min !== undefined && low < axis.min || axis.max !== undefined && high > axis.max) return axis.label + " must be " + (axis.min !== undefined ? axis.min + " or more" : "") + (axis.max !== undefined ? " and at most " + axis.max : "") + ".";
+  if (count > SET_MOST.values) return axis.label + " can have at most " + SET_MOST.values.toLocaleString("en-US") + " values in one set.";
   return { axis, values: rangeValues(axis, from, to, count) };
 }
 let setPlan = null;
@@ -1174,7 +1178,10 @@ function readPlan() {
   if (wrong) return wrong;
   if (!parts.length) return "Choose what to change.";
   if (!(attempts >= 1)) return "Attempts per run must be 1 or more.";
-  return { parts, attempts, runs: parts.reduce((n, p) => n * p.values.length, 1) };
+  if (attempts > SET_MOST.attempts) return "A run can have at most " + SET_MOST.attempts.toLocaleString("en-US") + " attempts.";
+  const runs = parts.reduce((n, p) => n * p.values.length, 1);
+  if (runs > SET_MOST.runs) return "That makes " + runs.toLocaleString("en-US") + " runs. One set holds up to " + SET_MOST.runs.toLocaleString("en-US") + ", so split it into several sets.";
+  return { parts, attempts, runs };
 }
 function describePlan() {
   const p = readPlan(), fit = setPlan.now.solveMode === "fit";
@@ -1222,7 +1229,7 @@ const SET_COLUMNS = { eff: "Efficiency", full: "Full-size units", fillers: "Smal
 const SET_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
 const setValue = (row, by) => by === "eff" ? (row.eff === null ? "none" : (row.eff * 100).toFixed(2) + "%") : row[by] === null ? "none" : String(round(row[by], 2));
 function spanText(ms) { const m = Math.round(ms / 60000); return ms < 90000 ? Math.max(1, Math.round(ms / 1000)) + " seconds" : m < 90 ? m + " minutes" : (ms / 3600000).toFixed(1) + " hours"; }
-function setBest() { let best = -1; sweepSet.rows.forEach((r, i) => { if (r && !r.error && r.eff !== null && (best < 0 || r.eff > sweepSet.rows[best].eff)) best = i; }); return best; }
+function setBest() { let best = -1; sweepSet.rows.forEach((r, i) => { if (r && !r.error && !r.unsure && r.eff !== null && (best < 0 || r.eff > sweepSet.rows[best].eff)) best = i; }); return best; }
 function showSet() {
   const btn = document.getElementById("sweepSetBtn");
   btn.textContent = "Sweep set" + (sweepSet && !sweepSet.viewOnly && setDone() < setTotal() ? " (" + setDone() + "/" + setTotal() + (setWork ? "" : ", paused") + ")" : "");
@@ -1236,6 +1243,11 @@ function showSet() {
   const say = [];
   if (best >= 0) say.push("Most efficient" + (left ? " so far" : "") + ": " + setName(best) + ", " + setValue(sweepSet.rows[best], "eff") + ".");
   if (sweepSet.mixed) say.push("PlayCED or a plugin changed while this set was under way, so its runs may not compare fairly.");
+  if (sweepSet.viewOnly) {
+    const bad = sweepSet.rows.filter(r => r && r.error && !r.hash).length, unsure = sweepSet.rows.filter(r => r && r.unsure).length, runs = n => n + (n === 1 ? " run" : " runs");
+    if (bad) say.push(runs(bad) + " could not be used; the table says why.");
+    if (unsure) say.push(runs(unsure) + " could not be fully checked (marked ?), because the file leaves out the steps.");
+  }
   if (setStore.full) say.push("This browser would not store every run. They stay only while this window is open, so save the set.");
   document.getElementById("setSummary").textContent = say.join(" ");
   document.getElementById("setSave").disabled = !done;
@@ -1261,7 +1273,7 @@ function drawSetTable() {
     tick.addEventListener("change", () => { setPicked = tick.checked ? setPicked.concat(i).slice(-2) : setPicked.filter(x => x !== i); drawSetTable(); });
     first.appendChild(tick); tr.appendChild(first);
     setChoice(i).forEach((k, a) => tr.appendChild(el("td", axes[a].values[k].label, css + "left;")));
-    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach(k => tr.appendChild(el("td", setValue(r, k), css + "right;")));
+    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach((k, c) => tr.appendChild(el("td", setValue(r, k) + (r.unsure && c === 0 ? " ?" : ""), css + "right;")));
     if (r.hash) { const b = el("button", "Show", "padding:2px 8px; font-size:11px;"); b.type = "button"; b.setAttribute("aria-label", "Show " + setName(i)); b.addEventListener("click", () => showSetRun(i)); last.appendChild(b); }
     tr.appendChild(last); t.appendChild(tr);
   });
@@ -1342,6 +1354,7 @@ async function openSetFile(entries, fileName) {
     if (!a || !isText(a.label) || !isText(a.key) || !["pick", "range"].includes(a.kind) || !Array.isArray(a.values) || !a.values.length || !a.values.every(v => v && isText(v.label) && (a.kind === "pick" || typeof v.value === "number" && isFinite(v.value)))) refuse();
     return { key: a.key, label: a.label, short: isText(a.short) ? a.short : "", kind: a.kind, values: a.values.map(v => ({ label: v.label, value: a.kind === "range" ? v.value : null })) };
   });
+  if (new Set(p.runs.map(r => r && r.index)).size !== p.runs.length) refuse();        // two runs for one place
   const total = axes.reduce((n, a) => n * a.values.length, 1), rows = [], texts = new Map(), K = window.FDIP.kernel;
   const bytes = p.runs.reduce((n, r) => { const f = r && isText(r.file) ? find(r.file) : null; return n + (f ? f.size : 0); }, 0);
   const load = async mine => {
@@ -1353,7 +1366,10 @@ async function openSetFile(entries, fileName) {
       let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(await f.read()); } catch (e) { rows[r.index] = Object.assign(blank, { error: "This run's file is damaged" }); continue; }
       const res = K.importBlueprint(text);
       if (!res.ok) { rows[r.index] = Object.assign(blank, { error: "This run's file is damaged" }); continue; }
-      rows[r.index] = setRow(res.blueprint, r.ms); texts.set(r.index, text);
+      const done = await checkRun(res.blueprint, { mode: "fold" }, mine);       // the same replay as for a single opened run
+      if (!done) return false;
+      if (done.answer.ok === false) { rows[r.index] = Object.assign(blank, { error: "This run does not match its own record, so its results are not shown" }); continue; }
+      rows[r.index] = Object.assign(setRow(res.blueprint, r.ms), { unsure: done.answer.ok !== true }); texts.set(r.index, text);
       document.getElementById("statusBanner").textContent = "Opening " + fileName + ": run " + texts.size + " of " + p.runs.length;
       await new Promise(next => setTimeout(next, 0));
     }

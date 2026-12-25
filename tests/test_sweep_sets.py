@@ -181,6 +181,75 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
             self.assertIn("damaged", self.refused("bad.zip", pack(change)))
         self.assertEqual(self.errors, [])
 
+    def test_a_changed_run_in_a_set_from_a_file_is_never_shown_as_a_result(self):
+        """Found by an outside review of 0.7.0.0 (KI-26)."""
+        page = self.page
+        self.fields(innerRNum=20)
+        self.plan("targetN", s1_from=10, s1_to=14, s1_count=3)
+        page.click("#setStart")
+        self.finish()
+        with page.expect_download() as got:
+            page.click("#setSave")
+        with zipfile.ZipFile(got.value.path()) as z:
+            files = {n: z.read(n) for n in z.namelist()}
+        page.click("#setClose")
+
+        def pack(body=None, plan=None):
+            out = io.BytesIO()
+            with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+                for n, b in files.items():
+                    z.writestr(n, body if body and n == "runs/2.json" else json.dumps(plan) if plan and n == "sweep-set.json" else b)
+            return out.getvalue()
+
+        def density(b):
+            b["metrics"]["core"]["density"] = 0.99
+
+        def unit(b):
+            b["finalUnits"][0]["coords"][0] += 1
+
+        def event(b):
+            next(e for e in b["eventLog"]["events"] if e["type"] == "run.end")["data"]["status"] = "partial"
+        for n, change in enumerate((density, unit, event)):
+            with self.subTest(change.__name__):
+                b = json.loads(files["runs/2.json"])
+                change(b)
+                self.give("changed%d.zip" % n, pack(json.dumps(b)))
+                self.wait("Opened changed%d.zip" % n)
+                row = page.evaluate("sweepSet.rows[1]")
+                self.assertIn("does not match its own record", row["error"])
+                self.assertEqual((row["eff"], row["hash"]), (None, None))
+                self.assertNotIn("99.00%", page.inner_text("#setModal"))
+                self.assertEqual(page.locator("#setTable button:has-text('Show')").count(), 2)
+                self.assertIn("1 run", page.inner_text("#setSummary"))
+                page.click("#setClose")
+        b = json.loads(files["runs/2.json"])                       # without its steps nothing is wrong, but nothing can be replayed either
+        b["eventLog"] = {"schemaVersion": 1, "embedded": False, "level": "none", "count": 0}
+        b = page.evaluate("""([t, was]) => { const r = FDIP.kernel.importBlueprint(was).blueprint; return FDIP.kernel.exportBlueprint(r, { includeEvents: false }); }""", [json.dumps(b), files["runs/2.json"].decode()])
+        self.give("unsure.zip", pack(b))
+        self.wait("Opened unsure.zip")
+        self.assertIsNone(page.evaluate("sweepSet.rows[1].error"))
+        self.assertIn("could not be fully checked", page.inner_text("#setSummary"))
+        page.click("#setClose")
+        plan = json.loads(files["sweep-set.json"])
+        plan["runs"][1]["index"] = 0                               # two runs that claim the same place
+        self.assertIn("damaged", self.refused("twice.zip", pack(plan=plan)))
+        self.assertEqual(self.errors, [])
+
+    def test_a_huge_plan_is_refused_at_once(self):
+        """Found by an outside review of 0.7.0.0 (KI-27)."""
+        page = self.page
+        page.set_default_timeout(8000)
+        self.plan("r0", "targetN")
+        for parts, said in (({"s1_count": 10 ** 12}, "at most"), ({"s1_count": 1000, "s2_count": 1000, "s2_to": 5000}, "runs"), ({"s1_count": 3, "s2_count": 3}, None)):
+            for name, value in parts.items():
+                page.fill('#setAxis%s [data-part="%s"]' % (name[1], name[3:]), str(value))
+            self.assertEqual(page.is_disabled("#setStart"), said is not None)
+            if said:
+                self.assertIn(said, page.inner_text("#setCount"))
+        page.fill("#setAttempts", "1e300")
+        self.assertTrue(page.is_disabled("#setStart"))
+        self.assertEqual(self.errors, [])
+
     def test_bad_plans_failing_runs_and_replacing_a_set(self):
         page = self.page
         self.plan("r0", s1_from=-5)

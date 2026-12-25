@@ -14,6 +14,8 @@ CLOCK_V1 = "f0b2b3c92354299646b334f1c90de2fcc585d8222eb6be03ae91474d85bd06dd"
 DISCS_V1 = ("e15d4623f8e5d5e69abb410c844d9be4a1c4daedd44cf5cea99765ccbd0c1cd9",
             "5b0fb2754f0c876c8300e174c622122ce2e0062562fed10fb0b06d7b89007ed6")
 
+WRAPPED_V1 = ("98a3f1497cc00bc325dda56e129a62f76a97433cb076e6d0a8681607636ab5de", DISCS_V1[1])
+
 
 def formulas(most):
     """Every formula with p, q, not, and, or, up to `most` uses of and/or, as its values in the nine cases."""
@@ -82,6 +84,18 @@ def square_and_round(square, round_):
         record.by_proof("square-round.forward", "If two discs are apart by chessboard distance, are they apart by ordinary distance?", about,
                         "The larger of dx and dy is never more than the root of dx*dx + dy*dy, so ordinary distance is at least as large.", DISCS_V1, CHECKER),
         record.claim("square-round.back", "And the other way round?", about, "refuted" if back else "cannotDetermine", "bounded", "one pair", witness="radius 2 at (0, 0) and at (3, 3)" if back else None,
+                     reason=None if back else "The one pair tried is no counterexample.", checker=CHECKER)])
+
+
+def wrapped_and_round(wrapped, round_):
+    about, last = [wrapped, round_], wrapped["definition"]["loop"] - 1
+    a, b = (0, 0, 1), (last, 0, 1)
+    back = discs.apart(round_, a, b) and not discs.apart(wrapped, a, b)
+    return record.relation("wrapped-round", wrapped, round_, "the same discs, with and without the wrap", "every disc keeps its centre and radius", "positions within one loop", [], [
+        record.by_proof("wrapped-round.forward", "If two discs are apart on the wrapped surface, are they apart on a flat one?", about,
+                        "The shortest way round is never longer than the straight way, so the flat distance is at least as large.", WRAPPED_V1, CHECKER),
+        record.claim("wrapped-round.back", "If they are apart on a flat surface, are they apart once it wraps?", about, "refuted" if back else "cannotDetermine", "bounded", "one pair",
+                     witness="radius 1 at 0 and at %d: far apart on the flat surface, overlapping across the seam" % last if back else None,
                      reason=None if back else "The one pair tried is no counterexample.", checker=CHECKER)])
 
 

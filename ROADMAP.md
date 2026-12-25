@@ -11,22 +11,21 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 - 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
 - 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 - 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
-- 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 
 **What's next**
 
-- Fixes from the outside review of 0.7.0.0.
-- The last two checks of the systems experiment: a sixth system chosen by someone else, and a reader who did not write it.
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
 
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
+- Whether W.1, W.2 and W.4 are required for 1.0. The release gate does not say; the queue already has them before it.
 
 **Bugs you may notice**
 
@@ -49,7 +48,7 @@ Size key: **S** = one small patch, **M** = a few hundred lines, **L** = touches 
 
 ## Work queue
 
-A row can take more than one chat session. Everything discussed with the maintainer is scheduled before v1.0.0.
+A row can take more than one chat session. Items marked "after 1.0" belong to the row but do not hold up v1.0.0; the [release gate](#release-gate-v100) decides which those are.
 
 A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#release-numbers)).
 
@@ -63,12 +62,12 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | **Next** |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | next | **Next** |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
-| 9 | Run files, reload, compare | U.5, U.14 | next | Planned |
-| 10 | Trustworthy output and cut files | U.6, 3.9, U.20 | next | Planned |
-| 11 | Shapes and borders | U.7, U.15, U.21 to U.26, 3.20 | next | Planned |
+| 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
+| 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
+| 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | Planned |
 | 12 | Showcase examples | K5 | next | Planned |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
@@ -76,7 +75,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
 | 17 | Server and quantum bridge | K6 | next | Planned |
 | 18 | Block builder, math atlas, classroom | K7 | next | Planned |
-| 19 | Scheduler, thin client, community exchange | K8, K9 | next | Planned |
+| 19 | Scheduler, thin client, community exchange | K8, K9 (may ship as Beta) | next | Planned |
 | 20 | Cleaning sweep, then the release gate | W.7; see [Release gate](#release-gate-v100) | 1.0.0 | Planned |
 
 Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kernel, K1), 0.4.5 (Blueprint, K2), 0.5.0 (N-D containers, Fill and Fit, K3 core), 0.6.0 (rows 0 to 4), then small releases listed in the [changelog](CHANGELOG.md).
@@ -612,7 +611,7 @@ Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Item
 | G.8 | ✦ **Proof-carrying presets** | S-M | Canaries, witness and falsification log travel with the preset |
 | G.9 | ✦ **Evidence labels:** Proof, Computation, Evidence, Illustration | S | Shown on any claim; a budget-bounded search is never "proved" |
 | G.10 | ✦ **Assignment files (`assignment@1`)** and a prediction ledger | M | Offline checker, no LMS |
-| G.12 | ✦ **Unlike systems, side by side** (approved by the maintainer 2026-12-24 as an experiment) | M | In [experiments/systems](experiments/systems/README.md) since 0.7.2.0. Five of seven pass conditions are met. Decide what it becomes, if anything, after the last two; its records are a candidate shape for G.1 |
+| G.12 | ✦ **Unlike systems, side by side** (approved by the maintainer 2026-12-24 as an experiment) | M | In [experiments/systems](experiments/systems/README.md) since 0.7.2.0. Six of seven pass conditions are met. The first outside reader could not follow the cards, so they were rewritten in 0.7.2.1 and wait for a second try. Decide what it becomes, if anything, after that; its records are a candidate shape for G.1 |
 | G.11 | ✦ **Reproduction receipts and status chips** | M | Chained as in 15.5 |
 
 ### IDEAS 17.9 and 18 (full text lives in IDEAS.md)
