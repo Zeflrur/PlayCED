@@ -15,8 +15,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.7.1.0. Release numbers follow the rule in CONTRIBUTING.md.
-- Row 5 is done. An outside review of 0.7.0.0 is under way; fix what it proves first. Then parts (row 6), following Tier F rule 5: every part can be replaced.
+- Version 0.7.2.0. Release numbers follow the rule in CONTRIBUTING.md.
+- Row 5 is done. An outside review of 0.7.0.0 is under way; fix what it proves first. The systems experiment (G.12) is built; its format is frozen until the sixth system, chosen by a reviewer, has been tried. Then parts (row 6), following Tier F rule 5: every part can be replaced.
 - Row 4 is done. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 

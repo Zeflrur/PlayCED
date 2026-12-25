@@ -145,5 +145,5 @@ checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters.
 placement, `"verbose"` adds how an energy settle progressed. The result is the same at every level.
 `compileQUBO` writes "which of these places?" as a yes/no problem for an outside solver, such as an annealer, and `scoreQuboSamples`
 checks and ranks what comes back. The small offline solver in `experiments/qubo_ref` reads it as it is. See the [contracts](docs/KERNEL_CONTRACTS.md).
-Small tools that are not part of the app, such as the shielding calculators, are in [experiments](experiments/README.md).
+Small tools that are not part of the app, such as the shielding calculators and a study of very different mathematical systems, are in [experiments](experiments/README.md).
 **No picture:** code only.

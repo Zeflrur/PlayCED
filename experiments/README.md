@@ -9,6 +9,7 @@ Work in progress that no PlayCED app uses. Interfaces here can change without no
 | `shielding/exposure.js` | Exact open angle from a point, and exact worst straight-line gap through a layout of discs |
 | `shielding/rank_formulas.js` | Compares four spiral formulas by that gap |
 | `shielding/qubo_shadow.js` | Picks k discs to block the most angle, as a QUBO, against greedy and exact answers |
+| [`systems/`](systems/README.md) | Looks at very different mathematical systems on their own terms, then at what relates them |
 | `qubo_ref/qubo_ref.py` | Small offline QUBO solver to check other solvers against. It reads the output of `compileQUBO` unchanged |
 
 **The shielding files are a toy geometric model, not a shielding prediction.** Discs are fully opaque and rays are straight lines.

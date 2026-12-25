@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.7.2.0 - 2026-12-24 - Systems experiment
+
+### Added
+- **An experiment on very different mathematical systems** ([details](experiments/systems/README.md)): rock-paper-scissors as an operation, numbers where two non-zeros multiply to zero, three logics, a rewriting puzzle, and discs under two distances. Each is studied by its own rules, then the relations between them, and every answer says how it is known. Not part of the app; the engine is unchanged.
+
+### Tests
+- The expected answers and five of the seven pass conditions, all written down before the experiment was built. The other two need a second person and are listed as open.
+
 ## 0.7.1.0 - 2026-12-24 - Plugin updates and a proven limit
 
 ### Added

@@ -11,16 +11,16 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
 - 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 - 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
-- 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 
 **What's next**
 
 - Fixes from the outside review of 0.7.0.0.
-- A small experiment on other mathematical systems, beside the app, so the engine does not need a rewrite for them later.
+- The last two checks of the systems experiment: a sixth system chosen by someone else, and a reader who did not write it.
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
@@ -612,6 +612,7 @@ Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Item
 | G.8 | ✦ **Proof-carrying presets** | S-M | Canaries, witness and falsification log travel with the preset |
 | G.9 | ✦ **Evidence labels:** Proof, Computation, Evidence, Illustration | S | Shown on any claim; a budget-bounded search is never "proved" |
 | G.10 | ✦ **Assignment files (`assignment@1`)** and a prediction ledger | M | Offline checker, no LMS |
+| G.12 | ✦ **Unlike systems, side by side** (approved by the maintainer 2026-12-24 as an experiment) | M | In [experiments/systems](experiments/systems/README.md) since 0.7.2.0. Five of seven pass conditions are met. Decide what it becomes, if anything, after the last two; its records are a candidate shape for G.1 |
 | G.11 | ✦ **Reproduction receipts and status chips** | M | Chained as in 15.5 |
 
 ### IDEAS 17.9 and 18 (full text lives in IDEAS.md)
