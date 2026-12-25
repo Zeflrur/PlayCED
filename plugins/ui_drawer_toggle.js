@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "ui_drawer_toggle",
-      version: "1.0.5",
+      name: "ui_drawer_toggle", version: "1.0.6",
+      title: "Focus mode", summary: "Hides the controls and folds the sidebar sections.",
+      features: ["Focus Mode button", "Sections that fold and unfold"],
       requires: new Array("addToolbarButton")
     },
 

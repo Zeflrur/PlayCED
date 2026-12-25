@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "core_ui_layout",
-      version: "1.0.7",
+      name: "core_ui_layout", version: "1.0.8",
+      title: "Menus and side tab", summary: "Gathers the buttons into two menus and adds the tab that hides the sidebar.",
+      features: ["Results & Analysis and System & Settings menus", "Side tab, also on the H key", "A shortcut to clumping in the sidebar"],
       requires: new Array("addToolbarButton", "openPluginModal")
     },
 
@@ -200,7 +201,7 @@
         const sysBtns = uniqueLive(hiddenSystemBtns);
         const sysHtml = sysBtns.map(function(btn, idx) {
           return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #334155;">' +
-            '<span style="font-size:12px;color:#e2e8f0;font-weight:600;">' + btn.textContent.trim() + '</span>' +
+            '<div><span style="font-size:13px;color:#e2e8f0;font-weight:600;">' + btn.textContent.trim() + '</span><div data-sys-note="' + idx + '" style="font-size:12px;color:#94a3b8;"></div></div>' +
             '<button data-sys-idx="' + idx + '" style="background:#0369a1;color:#fff;border:none;padding:5px 12px;font-size:11px;">Open / Toggle</button></div>';
         }).join("") || '<div style="font-size:12px;color:#94a3b8;">All system tools are active.</div>';
 
@@ -212,6 +213,7 @@
         );
 
         setTimeout(function() {
+          document.querySelectorAll("[data-sys-note]").forEach(function(n) { n.textContent = sysBtns.at(+n.getAttribute("data-sys-note")).title || ""; });
           document.querySelectorAll("button[data-sys-idx]").forEach(function(b) {
             b.onclick = function() {
               const t = sysBtns.at(parseInt(b.getAttribute("data-sys-idx"), 10));

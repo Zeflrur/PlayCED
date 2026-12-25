@@ -27,6 +27,8 @@
 | FDIP.addCompletionAction | Yes | Yes |
 | FDIP.onSweepComplete | Yes | Yes |
 | FDIP.onRunComplete | Yes | Yes |
+| FDIP.registerSkeleton | Yes | Yes |
+| FDIP.getPlugins | Yes | Yes |
 | FDIP.registerPart | Yes | Yes |
 | FDIP.getFace | Yes | Yes |
 | FDIP.showPart | Yes | Yes |

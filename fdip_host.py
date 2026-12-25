@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.3.0"
+VERSION = "0.7.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1529,6 +1529,8 @@ function circleAround(pts) {
 // While a plugin's code runs, `pluginNow` is that plugin's list of undo steps. Whatever it adds through FDIP is
 // noted there, so a newer version, or switching the plugin off, first takes the old one out completely.
 let pluginNow = null;
+let pluginRunning = null;                 // { name, api } of the plugin whose code is running
+const pluginInfo = new Map();             // name -> what the plugin says about itself (its `meta`)
 function onPluginUnload(undo) { if (pluginNow) pluginNow.push(undo); }
 function dropFrom(list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); }
 
@@ -1575,7 +1577,31 @@ function openResults() {
   if (b) b.click(); else document.getElementById("statusBanner").textContent = "The results window is switched off.";
 }
 
+// What a plugin says about itself. Its words are text from outside: always shown with textContent, and cut to a sane length.
+function readMeta(m) {
+  const text = (v, most) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "";
+  m = m && typeof m === "object" ? m : {};
+  return { title: text(m.title, 60), summary: text(m.summary, 160), version: text(m.version, 20), features: Array.isArray(m.features) ? m.features.map(f => text(f, 100)).filter(Boolean).slice(0, 12) : [] };
+}
+// The same from a plugin that is not running, read from its text without running it.
+function metaFromCode(code) {
+  const one = key => { const hit = new RegExp("\\b" + key + '\\s*:\\s*("(?:[^"\\\\\\n]|\\\\.)*")').exec(code || ""); try { return hit ? JSON.parse(hit[1]) : ""; } catch (e) { return ""; } };
+  return readMeta({ title: one("title"), summary: one("summary"), version: one("version") });
+}
+
 window.FDIP = {
+  // Plugins hand over their MODULE here. The app notes its `meta`, checks what it needs, and mounts it.
+  registerSkeleton: (mod) => {
+    const at = pluginRunning, api = at ? at.api : window.FDIP;
+    if (at) pluginInfo.set(at.name, readMeta(mod.meta));
+    const need = typeof mod.validate === "function" ? mod.validate(api) : { ok: true };
+    if (!need.ok) throw new Error("It needs something this version does not have: " + (need.missing || []).join(", "));
+    if (typeof mod.mount === "function") mod.mount(api);
+  },
+  // Every plugin in the folder: { name, running, on, error, title, summary, version, features }.
+  getPlugins: async () => (await (await fetch("/api/plugins?t=" + Date.now())).json()).filter(p => p && p.code).map(p =>
+    Object.assign({ name: p.name, running: loadedPlugins.has(p.name), on: !isPluginDisabled(p.name), error: badPlugins.get(p.name) === p.code ? pluginErrors.get(p.name) || "It could not start" : null },
+      loadedPlugins.has(p.name) && pluginInfo.get(p.name) || metaFromCode(p.code))),
   registerPart: (part) => {
     if (!part || typeof part.id !== "string" || !part.id || part.apiVersion !== 1 || typeof part.name !== "string" || typeof part.mount !== "function" || !Array.isArray(part.places) || !part.places.every(p => Object.prototype.hasOwnProperty.call(PLACES, p)))
       throw new Error("A part needs id, apiVersion 1, name, places (" + Object.keys(PLACES).join(", ") + ") and mount(box, api).");
@@ -1630,6 +1656,7 @@ window.FDIP = {
     const btn = document.createElement("button");
     btn.textContent = label;
     btn.dataset.fdipLabel = label;
+    if (pluginRunning && (pluginInfo.get(pluginRunning.name) || {}).summary) btn.title = pluginInfo.get(pluginRunning.name).summary;
     if (className) btn.className = className;
     btn.addEventListener("click", onClick);
     const bar = document.getElementById("pluginToolbar");
@@ -2635,7 +2662,8 @@ function runUndo(list, name) {
   for (const undo of list.splice(0).reverse()) { try { undo(); } catch (err) { console.error("Plugin cleanup error in " + name, err); } }
 }
 function startPlugin(name, code, builtIn) {
-  const undo = [], within = (fn) => { const before = pluginNow; pluginNow = undo; try { return fn(); } finally { pluginNow = before; } };
+  const undo = [], within = (fn) => { const before = [pluginNow, pluginRunning]; pluginNow = undo; pluginRunning = { name, api: mine }; try { return fn(); } finally { [pluginNow, pluginRunning] = before; } };
+  pluginInfo.set(name, metaFromCode(code));
   // The plugin's own view of FDIP: the same object, but what it adds later (from a click or a timer) is noted too.
   const wrapped = new Map();
   const mine = new Proxy(window.FDIP, { get(t, k) {
@@ -2653,7 +2681,7 @@ function loadPlugin(name, code) {       // true if it is now running this code
   unloadPlugin(name);
   try { startPlugin(name, code); return true; }
   catch (err) {
-    console.error("Plugin error in " + name, err);
+    console.error("Plugin error in " + name, err); pluginErrors.set(name, String(err && err.message || err).slice(0, 200));
     if (old) { try { startPlugin(name, old.code); } catch (e) { console.error("Could not restore " + name, e); } }
     return false;
   }
@@ -2683,6 +2711,7 @@ async function setDisabledPlugins(names) {
   } catch (e) { /* offline copy only */ }
 }
 
+const pluginErrors = new Map();
 const badPlugins = new Map();           // code that failed to start, so auto-sync does not retry it every few seconds
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
@@ -2730,7 +2759,8 @@ document.getElementById("installPluginBtn").addEventListener("click", async () =
     document.getElementById("pluginCodeInput").value = "";
     badPlugins.clear();
     const { failed } = await fetchAndLoadPlugins();
-    if (!failed.length) document.getElementById("updaterStatus").textContent = "Installed & applied: " + out.saved;
+    const file = String(out.saved || "").split(/[\\/]/).pop().replace(/\.js$/, ""), info = pluginInfo.get(file) || {};
+    if (!failed.length) document.getElementById("updaterStatus").textContent = "Installed & applied: " + (info.title || out.saved) + ". " + (info.summary || "It does not say what it does.");
   } else {
     document.getElementById("updaterStatus").textContent = "Error: " + out.error;
   }

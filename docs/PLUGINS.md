@@ -7,7 +7,9 @@
 // Plugin: example_feature.js - short description
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "example_feature", version: "1.0.0", requires: ["getLeader", "openPluginModal", "addCompletionAction"] },
+    meta: { name: "example_feature", version: "1.0.0", title: "Example feature",
+      summary: "Shows the winner's efficiency in a small window.", features: ["One button after a sweep"],
+      requires: ["getLeader", "openPluginModal", "addCompletionAction"] },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
       return { ok: missing.length === 0, missing };
@@ -32,6 +34,11 @@
 ```
 
 Host API highlights: `getLeader`, `getSessions`, `getConfig`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+## Say what it does
+`title`, `summary` and `features` in `meta` are what people see: in "History & Health", when the plugin is installed, and when the pointer rests on its button.
+Write plain sentences. The sandbox refuses a plugin without a title and a summary. The app still runs one, but says that it does not say what it does.
+`FDIP.getPlugins()` lists every plugin with these words, whether it is on, and what went wrong if it could not start.
+
 ## Screen parts
 A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.
 

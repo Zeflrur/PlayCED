@@ -3,6 +3,9 @@
     meta: {
       name: "feature_skeleton_demo",
       version: "0.1.0",
+      title: "Skeleton demo",                                   // people see these two before they switch it on
+      summary: "Shows the winner's efficiency in a small window.",
+      features: ["One button after a sweep"],
       requires: ["getLeader", "openPluginModal", "addCompletionAction"]
     },
 

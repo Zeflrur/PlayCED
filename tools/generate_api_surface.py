@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Generates and checks API_SURFACE.md from fdip_host.py and fdip_sandbox.py."""
+"""Generates and checks API_SURFACE.md from fdip_host.py and fdip_sandbox.py, and the plugin list in FEATURES.md
+from what each plugin says about itself."""
 import json
 import os
 import shutil
@@ -24,7 +25,7 @@ const hostKeys = Array.of(
   "TAU", "PHI", "PRESETS", "getSessions", "getLeader", "getCheckpoints",
   "getContainerOutline", "renderLayout", "fitCanvas", "watchCanvas", "layoutPrefs", "addNote", "saveRun",
   "getConfig", "registerFormula", "addToolbarButton", "addCompletionAction",
-  "onSweepComplete", "onRunComplete", "registerPart", "getFace", "showPart", "onCleanup", "syncPlugins", "openPluginModal", "closePluginModal",
+  "onSweepComplete", "onRunComplete", "registerSkeleton", "getPlugins", "registerPart", "getFace", "showPart", "onCleanup", "syncPlugins", "openPluginModal", "closePluginModal",
   "theoreticalMinRadius", "theoreticalRadiusFor", "fullSizeCircle", "containsCircle", "getAllowedOverlapUnits",
   "kernel", "registerGeometry", "registerStage", "registerSolverMode", "runPipeline", "registerConstraintTerm", "blueprint"
 );
@@ -41,7 +42,7 @@ console.log(JSON.stringify({
   formulaParams: win.FDIP.kernel.FORMULA_PARAMS,
   hostKeys,
   kernelKeys: Object.keys(win.FDIP.kernel),
-  sbHostKeys: Object.keys(mock).filter(k => k !== "registerSkeleton"),
+  sbHostKeys: Object.keys(mock),
   sbKernelKeys: Object.keys(mock.kernel || {})
 }));
 """
@@ -70,8 +71,40 @@ def build_doc():
     lines.append("")
     return "\n".join(lines)
 
+PLUGIN_PROBE = r"""
+const fs = require("fs"), path = require("path"), dir = process.argv.at(1), out = [];
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".js")).sort()) {
+  let meta = null;
+  const FDIP = { registerSkeleton(m) { meta = m.meta; throw "enough"; } };
+  global.window = { FDIP };
+  try { new Function("FDIP", "window", fs.readFileSync(path.join(dir, f), "utf8"))(FDIP, global.window); } catch (e) { if (e !== "enough") throw e; }
+  out.push(Object.assign({ file: f }, meta));
+}
+console.log(JSON.stringify(out));
+"""
+MARKS = ("<!-- plugins:start (written by tools/generate_api_surface.py) -->", "<!-- plugins:end -->")
+
+def with_plugin_list(text):
+    found = json.loads(subprocess.check_output([NODE, "-e", PLUGIN_PROBE, os.path.join(ROOT, "plugins")], text=True))
+    rows = ["| Plugin | What it does |", "|---|---|"]
+    for m in sorted(found, key=lambda m: m.get("title") or m["file"]):
+        if not m.get("title") or not m.get("summary"):
+            sys.exit(m["file"] + ": meta needs a title and a summary.")
+        rows.append("| **%s** (`%s`) | %s %s |" % (m["title"], m["file"], m["summary"], "; ".join(m.get("features") or []) + "."))
+    head, rest = text.split(MARKS[0], 1)
+    return head + MARKS[0] + "\n\n" + "\n".join(rows) + "\n\n" + MARKS[1] + rest.split(MARKS[1], 1)[1]
+
 def main():
     md = build_doc()
+    features = os.path.join(ROOT, "FEATURES.md")
+    with open(features, encoding="utf-8") as f:
+        was = f.read()
+    now = with_plugin_list(was)
+    if "--check" in sys.argv and now != was:
+        sys.exit("The plugin list in FEATURES.md is stale. Run tools/generate_api_surface.py.")
+    if now != was:
+        with open(features, "w", encoding="utf-8", newline="\n") as f:
+            f.write(now)
     target = os.path.join(ROOT, "API_SURFACE.md")
     if "--check" in sys.argv:
         if not os.path.isfile(target) or open(target, encoding="utf-8").read() != md:

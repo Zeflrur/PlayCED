@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.4.0 - 2026-12-24 - Plugins say what they do
+
+### Added
+- **Every plugin says what it does** ([features](FEATURES.md#plugins)): a title, one sentence and a list. You see it in "History & Health", in the "System & Settings" menu, when a plugin is installed, and when the pointer rests on its button. The list in the features page is made from the same words.
+- `FDIP.getPlugins` for code, and `title`, `summary` and `features` in a plugin's `meta` ([guide](docs/PLUGINS.md#say-what-it-does)).
+
+### Changed
+- **Switching a plugin off or on, or removing it, takes effect at once,** without a page reload. Results stay on screen.
+- "Remove" asks once more, because it deletes the plugin.
+- The sandbox refuses a plugin that does not say what it does. The app still runs one, and says so.
+
+### Fixed
+- A plugin that could not start was listed as fine. "History & Health" now shows the reason. No picture: it needs a broken plugin.
+
 ## 0.7.3.0 - 2026-12-24 - One summary, screen parts
 
 ### Added

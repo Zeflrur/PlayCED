@@ -176,7 +176,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_timeout(500)
         save_png(Image, pg.screenshot(), "summary-line.png")
     pg.click("#pluginToolbar button:has-text('System & Settings')")
-    pg.click("#pluginModalBody div:has(> span:text-is('Screen Parts')) button")
+    pg.click("#pluginModalBody div:has(> div > span:text-is('Screen Parts')) button")
     shot(pg, "screen-parts.png")
 
     pg = fresh()

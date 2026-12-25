@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping",
-      version: "1.3.2",
+      name: "tolerance_and_clumping", version: "1.3.3",
+      title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
+      features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 

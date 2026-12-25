@@ -78,22 +78,86 @@ class PluginControlsTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-    def test_reload_notice_and_button(self):
+    def test_a_plugin_is_switched_off_and_on_at_once(self):
         server, url = serve(fdip_host.ModularHandler)
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 page = browser.new_page()
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.goto(url)
+                page.wait_for_timeout(1500)
+                button = page.locator("button[data-fdip-label='Series & Blueprints']")
+                self.assertIn("Ranks the preset formulas", button.get_attribute("title"))
+                page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
+                row = page.locator("#pluginModalBody div:has(> div > b:text-is('Compare formulas'))")
+                self.assertIn("Ranks the preset formulas against your winner.", row.inner_text())
+                sent = []
+                page.on("request", lambda r: sent.append(r.url) if "install_plugin" in r.url else None)
+                row.locator("button:text-is('Remove')").click()                # one click never deletes
+                row.locator("button:text-is('Really remove?')").wait_for()
+                self.assertEqual((sent, button.count()), ([], 1))
+                row.locator("button:has-text('Switch off')").click()
+                row.locator("button:has-text('Switch on')").wait_for()
+                self.assertEqual(button.count(), 0)
+                self.assertIn("Ranks the preset formulas", row.inner_text(), "a plugin that is off still says what it does")
+                page.reload()
+                page.wait_for_timeout(1500)
+                self.assertEqual(button.count(), 0)
+                page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
+                row.locator("button:has-text('Switch on')").click()
+                row.locator("button:has-text('Switch off')").wait_for()
+                self.assertEqual(button.count(), 1)
+                self.assertEqual(errors, [])
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_a_plugins_words_are_only_text_and_a_failure_says_why(self):
+        server, url = serve(fdip_host.ModularHandler)
+        evil = "<img src=x onerror='window.ran = 1'>"
+        head = "FDIP.registerSkeleton({ meta: { name: 'x', title: %s, summary: %s, features: [%s] }, validate: () => (%s) });"
+        extra = [{"name": "zz_evil", "code": head % (json.dumps(evil), json.dumps(evil * 9), json.dumps(evil), "{ ok: true }")},
+                 {"name": "zz_needs", "code": head % ('"Needs more"', '"Wants a missing thing."', '"A"', "{ ok: false, missing: ['warpDrive'] }")},
+                 {"name": "zz_silent", "code": "window.silent = 1;"}]
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.route("**/api/plugins*", lambda r: r.fulfill(json=r.fetch().json() + extra))
                 page.goto(url)
                 page.wait_for_timeout(1500)
                 page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
-                page.wait_for_timeout(800)
-                self.assertEqual(page.locator("#fdipReloadNow").count(), 0)
-                page.evaluate("() => window._fdipToggleMod('step3_series')")
-                with page.expect_navigation():
-                    page.click("#fdipReloadNow")
-                page.wait_for_timeout(1500)
-                self.assertEqual(page.locator("button[data-fdip-label='Series & Blueprints']").count(), 0)
+                page.wait_for_timeout(600)
+                text = page.inner_text("#pluginModalBody")
+                self.assertIn("<img src=x", text)
+                self.assertIn("It needs something this version does not have: warpDrive", text)
+                self.assertIn("This plugin does not say what it does.", text)
+                self.assertEqual(page.evaluate("[document.querySelectorAll('#pluginModalBody img').length, window.ran || 0, window.silent]"), [0, 0, 1])
+                found = {m["name"]: m for m in page.evaluate("FDIP.getPlugins()")}
+                self.assertLessEqual(len(found["zz_evil"]["summary"]), 160)
+                self.assertFalse(found["zz_needs"]["running"])
+                self.assertEqual([n for n, m in found.items() if not n.startswith("zz_") and not (m["title"] and m["summary"] and m["features"])], [])
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_the_sandbox_asks_what_a_plugin_does(self):
+        server, url = serve(fdip_sandbox.SandboxHandler)
+        code = "FDIP.registerSkeleton({ meta: { name: 'demo', version: '1.0.0'%s, requires: [] }, validate: () => ({ ok: true, missing: [] }), mount() {} });"
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto(url)
+                for words, said in (("", "Say what the plugin does"), (", title: 'Demo', summary: 'Does a demo.', features: ['One']", "Demo: Does a demo.\n- One")):
+                    page.fill("#codeArea", code % words)
+                    page.click("#testBtn")
+                    page.wait_for_timeout(600)
+                    self.assertIn(said, page.inner_text("#reportBox"))
                 browser.close()
         finally:
             server.shutdown()

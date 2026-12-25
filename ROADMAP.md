@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
 - 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 - 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
-- 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 
 **What's next**
 
-- Plugins that describe themselves (W.1), then the rest of the screen moved onto parts (queue rows 6 and 7).
+- The rest of the screen moved onto parts, with one owner for each button and setting (queue row 7).
 - Fixes from a second outside review, when it arrives.
 
 **Not yet approved** (waiting for the maintainer)
@@ -62,8 +62,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, next | **Under way** |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | Planned |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, 0.7.4 | Done |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | **Next** |
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
@@ -150,7 +150,7 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check |
+| W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check. Done in 0.7.4.0 |
 | W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Duplicates are flagged in the sandbox. The backup engine is the agreed exception for the first release, guarded by a test |
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date. Done: `tools/check_docs.py` and the generators, run by the tests |
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests. Done in 0.7.3.0 |

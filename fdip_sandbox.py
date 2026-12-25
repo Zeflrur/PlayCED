@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.3.0"
+VERSION = "0.7.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -196,6 +196,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     },
     getFace: () => [],
     showPart: () => {},
+    getPlugins: async () => [],
     syncPlugins: async () => ({ changed: 0, failed: [] }),
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
@@ -299,6 +300,12 @@ window.SANDBOX = {
     document.getElementById("sandboxToolbar").appendChild(b);
   },
   onTestRun: [],
+  // What the plugin says about itself, or what is missing. Both ways of testing a plugin ask here.
+  describe: (mod) => {
+    const m = (mod && mod.meta) || {};
+    if (!m.title || !m.summary) return { problem: "Say what the plugin does: add title and summary to meta. People see them before they switch it on. For example: title: 'Edge glow', summary: 'Lights up units that touch the edge.', features: ['Adjustable color']" };
+    return { text: m.title + ": " + m.summary + (Array.isArray(m.features) ? m.features.map(f => "\n- " + f).join("") : "") };
+  },
   createReadOnlyMirror: () => {
     if (window.SANDBOX.DEPTH >= window.SANDBOX.MAX_DEPTH) {
       throw new Error("Depth Guard: Cannot nest beyond Tier 1 Mirror.");
@@ -345,6 +352,8 @@ document.getElementById("testBtn").addEventListener("click", () => {
     if (mod && mod.meta) {
       modName = mod.meta.name || modName;
       modVer = mod.meta.version || modVer;
+      const words = window.SANDBOX.describe(mod);
+      if (words.problem) return fail(words.problem);
       document.getElementById("metaReadout").textContent = modName + " v" + modVer;
       if (typeof mod.validate === "function") {
         const v = mod.validate(api);
@@ -360,7 +369,8 @@ document.getElementById("testBtn").addEventListener("click", () => {
     }
 
     report.style.color = "#22c55e";
-    report.textContent = "PASS [" + modName + " (" + modVer + ")]\nAll checks succeeded. Click preview buttons below or Promote.";
+    const says = mod && mod.meta ? window.SANDBOX.describe(mod).text + "\n\n" : "";
+    report.textContent = "PASS [" + modName + " (" + modVer + ")]\n" + says + "All checks succeeded. Click preview buttons below or Promote.";
     unlockPromotion(modName, code);
     window.SANDBOX.onTestRun.forEach(fn => { try { fn({ name: modName, version: modVer, ok: true }); } catch (e) {} });
   } catch (err) {

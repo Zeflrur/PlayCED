@@ -98,7 +98,7 @@ class PartsPageTest(test_saved_runs.SavedRunPageTest):
         self.assertIn("other %d" % n, both)
         self.assertGreater(n, 0)                                  # a part cannot change the run it is shown
         page.click("#pluginToolbar button:has-text('System & Settings')")
-        page.click("#pluginModalBody div:has(> span:text-is('Screen Parts')) button")
+        page.click("#pluginModalBody div:has(> div > span:text-is('Screen Parts')) button")
         page.locator("#screenPartsList label:has-text('Run summary') input").first.uncheck()
         page.evaluate("FDIP.closePluginModal()")
         self.assertEqual(page.inner_text(self.LINE), "other %d" % n)

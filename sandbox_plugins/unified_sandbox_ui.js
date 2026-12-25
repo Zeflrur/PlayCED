@@ -62,7 +62,7 @@
       "// FDIP Host Plugin Skeleton (Target: window.FDIP)",
       "(function(FDIP) {",
       "  const MODULE = {",
-      "    meta: { name: \"my_fdip_feature\", version: \"1.0.0\", requires: [\"getLeader\", \"openPluginModal\", \"addCompletionAction\"] },",
+      "    meta: { name: \"my_fdip_feature\", version: \"1.0.0\", title: \"My feature\", summary: \"Say in one sentence what it does.\", features: [\"One thing it can do\"], requires: [\"getLeader\", \"openPluginModal\", \"addCompletionAction\"] },",
       "    validate(api) {",
       "      const missing = this.meta.requires.filter(fn => typeof api[fn] !== \"function\");",
       "      return { ok: missing.length === 0, missing };",
@@ -237,10 +237,13 @@
         new Function("FDIP", code)(api);
         const mod = api._captured;
         let modName = "custom_plugin";
-        let modVer = "1.0.0";
+        let modVer = "1.0.0", says = "";
         if (mod && mod.meta) {
           modName = mod.meta.name || modName;
           modVer = mod.meta.version || modVer;
+          const words = SANDBOX.describe(mod);
+          if (words.problem) return fail(new Error(words.problem));
+          says = words.text + "\n\n";
           if (typeof mod.validate === "function") {
             const v = mod.validate(api);
             if (!v.ok) return fail(new Error("Missing API hooks: " + v.missing.join(", ")));
@@ -254,7 +257,7 @@
 
         report.style.color = "#22c55e";
         report.textContent =
-          `PASS [FDIP Host Verified: ${modName} v${modVer}]\n` +
+          `PASS [FDIP Host Verified: ${modName} v${modVer}]\n` + says +
           `Target: FDIP Main Host (./plugins/${modName}.js)\n` +
           `'Push to FDIP Host' is now unlocked. 'Promote to Sandbox' remains muted.`;
 

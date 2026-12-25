@@ -147,7 +147,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
 
-## fdip_host.py (3028 lines)
+## fdip_host.py (3058 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -237,6 +237,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js fillPlaces()
 - js recordChanged()
 - js openResults()
+- js readMeta(m)
+- js metaFromCode(code)
 - js bindAutoScale(numId, sliderId, isInt)
 - js syncOverlapLimits()
 - js getAllowedOverlapUnits(r0)
@@ -327,7 +329,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (611 lines)
+## fdip_sandbox.py (621 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -352,42 +354,41 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - install_windows()
 - install_macos()
 
-## plugins/core_ui_layout.js (249 lines)
+## plugins/core_ui_layout.js (251 lines)
 - (no functions)
 
-## plugins/hot_reload_plugins.js (68 lines)
+## plugins/hot_reload_plugins.js (69 lines)
 - (no functions)
 
-## plugins/run_summary.js (82 lines)
+## plugins/run_summary.js (85 lines)
 - (no functions)
 
-## plugins/screen_parts.js (41 lines)
+## plugins/screen_parts.js (44 lines)
 - (no functions)
 
-## plugins/step2a_results.js (130 lines)
+## plugins/step2a_results.js (131 lines)
 - (no functions)
 
-## plugins/step2b_graph.js (202 lines)
+## plugins/step2b_graph.js (203 lines)
 - (no functions)
 
-## plugins/step2c_replay.js (227 lines)
+## plugins/step2c_replay.js (228 lines)
 - (no functions)
 
-## plugins/step3_series.js (207 lines)
+## plugins/step3_series.js (208 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (366 lines)
+## plugins/tolerance_and_clumping.js (367 lines)
 - (no functions)
 
-## plugins/ui_drawer_toggle.js (173 lines)
+## plugins/ui_drawer_toggle.js (174 lines)
 - (no functions)
 
-## plugins/version_history.js (138 lines)
+## plugins/version_history.js (135 lines)
 - js getHistory()
 - js saveHistory(list)
 - js getDisabled()
 - js saveDisabled(set)
-- js reloadNotice()
 - js compressSummary(code)
 - js renderHistoryModal()
 
@@ -454,8 +455,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - check(folder)
 - main(argv)
 
-## tools/generate_api_surface.py (87 lines)
+## tools/generate_api_surface.py (120 lines)
 - build_doc()
+- with_plugin_list(text)
 - main()
 
 ## tools/golden_harness.py (160 lines)

@@ -131,11 +131,31 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
-**Steps:** "History & Health" lists modules; "Disable" switches one off from the next reload, and a notice offers "Reload now". The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
+**Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.
 "Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told.
 
 ![Module list](docs/images/history.png)
 ![Sandbox testing a plugin](docs/images/sandbox.png)
+
+The plugins that come with PlayCED:
+
+<!-- plugins:start (written by tools/generate_api_surface.py) -->
+
+| Plugin | What it does |
+|---|---|
+| **Compare formulas** (`step3_series.js`) | Ranks the preset formulas against your winner. Ranking table; Keeps the last 25 layouts in this browser. |
+| **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
+| **Focus mode** (`ui_drawer_toggle.js`) | Hides the controls and folds the sidebar sections. Focus Mode button; Sections that fold and unfold. |
+| **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
+| **Menus and side tab** (`core_ui_layout.js`) | Gathers the buttons into two menus and adds the tab that hides the sidebar. Results & Analysis and System & Settings menus; Side tab, also on the H key; A shortcut to clumping in the sidebar. |
+| **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
+| **Results window** (`step2a_results.js`) | Shows the winning layout large, with its summary and formula. Large picture of the winner; The proven smallest circle for round containers. |
+| **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Can be hidden or replaced in Screen Parts. |
+| **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
+| **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Shows the math of each step. |
+| **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |
+
+<!-- plugins:end -->
 
 ## Control Center
 **Use it to** start the tools, build a single file, install shortcuts and rank many offsets without drawing them.

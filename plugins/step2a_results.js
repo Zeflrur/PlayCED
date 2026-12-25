@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results",
-      version: "1.3.0",
+      name: "step2a_results", version: "1.3.1",
+      title: "Results window", summary: "Shows the winning layout large, with its summary and formula.",
+      features: ["Large picture of the winner", "The proven smallest circle for round containers"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 

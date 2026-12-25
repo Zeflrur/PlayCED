@@ -3,7 +3,10 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.0.0", requires: ["registerPart"] },
+    meta: { name: "run_summary", version: "1.0.1",
+      title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
+      features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Can be hidden or replaced in Screen Parts"],
+      requires: ["registerPart"] },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
       return { ok: missing.length === 0, missing };

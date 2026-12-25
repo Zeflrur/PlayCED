@@ -1154,6 +1154,12 @@ Added 2026-12-24, additive. Readouts are built. Controls, views and the shell ar
 - `checkLayout(bp)` returns `{ ok, units, invalid, outside, overlaps, first, checked[], notChecked[] }`. `ok` is `null` when it cannot judge. It counts every problem; `verifyBlueprint` uses the same code and stops at the first.
 - `diff` also lists `reach`, the farthest unit edge from the container's middle. `metrics.core.rEff` keeps its 0.3.1 meaning: the radius around the middle of the units.
 
+### 19.1 What a plugin says about itself
+
+Added 2026-12-24. `meta` may hold `title`, `summary` and `features[]` beside `name`, `version` and `requires`. The host reads them through `FDIP.registerSkeleton(MODULE)`,
+which also runs `validate` and `mount`. They are text from outside: cut to 60, 160 and 100 characters and never shown as HTML. For a plugin that is off, title and summary are
+read from its source without running it. `FDIP.getPlugins()` returns `{ name, running, on, error, title, summary, version, features }` for each.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

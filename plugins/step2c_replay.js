@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay",
-      version: "1.1.2",
+      name: "step2c_replay", version: "1.1.3",
+      title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
+      features: ["Play, single steps and four speeds", "Shows the math of each step"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 

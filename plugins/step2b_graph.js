@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph",
-      version: "1.1.1",
+      name: "step2b_graph", version: "1.1.2",
+      title: "Efficiency graph", summary: "Draws the efficiency of every attempt.",
+      features: ["Marks the winner and the median", "Shows the limit for equal circles"],
       requires: new Array("getSessions", "getLeader", "getConfig", "addToolbarButton", "openPluginModal", "fitCanvas", "watchCanvas")
     },
 

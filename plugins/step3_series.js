@@ -4,8 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series",
-      version: "1.0.4",
+      name: "step3_series", version: "1.0.5",
+      title: "Compare formulas", summary: "Ranks the preset formulas against your winner.",
+      features: ["Ranking table", "Keeps the last 25 layouts in this browser"],
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "saveRun")
     },
 
