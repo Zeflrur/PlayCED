@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 - 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 - 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 - 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 - 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
-- 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 
 **What's next**
 
-- How good is this layout? Lines in the graph for the best known layouts and the proven limits, with their sources (queue row 10).
+- A proper place to draw a shape, and areas that units may not enter (queue row 11).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -66,8 +66,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | 0.7.5 to 0.7.7 | Done |
 | 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | 0.7.9 | Done |
 | 9 | Run files, reload, compare | U.5, U.14 | 0.6.5 to 0.7.11 | Done |
-| 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | **Next** |
-| 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | Planned |
+| 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
+| 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | **Next** |
 | 12 | Showcase examples | K5 | next | Planned |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
@@ -119,7 +119,7 @@ Face = which parts go where
 | U.3 | Units, size and material achieved for each solve mode | M | Done in 0.7.3.0 |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
-| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Real sizes (0.7.12.0), sheets (0.7.13.0) and cut files with kerf, offcut and cost (0.7.14.0) are done; the reference lines are left. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Done in 0.7.12.0 to 0.7.16.0. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
@@ -433,7 +433,6 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.10 | **Robustness score** ✦: jitter sizes/positions by +/- x % many times and report how efficiency degrades | M | Tells engineers if a layout survives real tolerances |
 | 3.11 | **Undo and redo** ✦ | S | Compare (0.6.8.0) and keeping runs through a reload (0.7.10.0) are done; "Use settings" in the run history is the large step back |
 | 3.12 | **Auto-Discover formulas** ✦: built-in optimiser (random search, then evolutionary) tunes a formula's constants for a given container and N; runs headless from the launcher | M-L | Possible genuinely new results |
-| 3.13 | **Gap to best-known** ✦: compare against a *sourced* reference data file (contributors extend it; no numbers from memory) | M | Makes the efficiency chart credible |
 | 3.14 | **Teaching mode** ✦: guided tour, annotated "why does efficiency jump around (sawtooth)?", classroom experiments, printable handouts | M | Authoring and playback delivered by K7.9; the guided-tour content ships as built-in lessons |
 | 3.15 | `workstation_mode.js`: Steam Deck vs ultrawide defaults; hotkeys (Space run/pause, Esc close, 1-9 inspect attempt) plus **gamepad navigation, colour-blind-safe palettes, large-text mode, shipped Steam Input profile** ✦ | M | |
 | 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack |

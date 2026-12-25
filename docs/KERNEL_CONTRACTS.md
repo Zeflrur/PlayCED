@@ -1245,6 +1245,15 @@ Added in 0.7.14.0, additive. `PLAYCED_CUT` (on the main screen `FDIP.cut`) reads
 - `write(plan, "svg" | "dxf", "mm" | "in", words?)` gives the text of a file, or throws. It writes, reads its own text back and measures it against the plan (`proof`). SVG has its size in the unit and one step in the drawing is one unit. DXF is release 12 (`AC1009`): `CIRCLE` and closed `POLYLINE` on the layers `FILLERS`, `UNITS` and `BORDER`. It has no field for the unit; a comment at the top names it.
 - The setting `fullGap` sets `config.fillerTolerance` to the whole gap and `legacy.fullGap` to true, for a gap only. A stage reads it as `ctx.fillerTolerance`.
 
+## 23. Yardsticks (`core/fdip_limits.js`)
+
+Added in 0.7.16.0, additive. `PLAYCED_LIMITS(kernel, table)` (on the main screen `FDIP.limits`) says how a finished run compares.
+
+- `yardsticks(record)` returns `{ asks, mine, asked, rows, known, limit, table: { source, url } }`, or null when nothing can be compared: no container, other shapes than circles, or units of different sizes. `asks` is `count` (more is better) or, for Fit, `size` (the container's `R`, smaller is better). Fillers are not counted.
+- `rows` is what `kernel.rowArrangement` finds. `known` comes from `data/circles_in_circle.json` and is null for other containers and beyond 100 circles. `limit` is proven: the inequality of Oler for the hull of the container moved inward by a radius and the margin, and in a circle the proven best layouts too. It uses the closest distance the run's own check would accept.
+- A limit is never rounded in favour of a layout. Whoever adds a table adds its source to the file, and a test that checks the copy.
+- `leastCircle(n, r, spacing)` is what `FDIP.theoreticalMinRadius` returns. `PLANE` holds the two densities of endless patterns.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

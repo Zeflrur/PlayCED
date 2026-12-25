@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.7.16.0 - 2026-12-25 - How good is it?
+
+### Added
+- **How good is it?** (roadmap 3.13 and U.6, [features](FEATURES.md#how-good-is-it)) The results and the calculator show your layout beside plain rows, the best known layout and a proven limit that no layout can pass. If rows hold more, one button tries them.
+- The best known layouts for up to 100 circles in a circle come from Eckard Specht's [Packomania](https://www.packomania.com/cci/cci.html), in a data file that names its source. Every number was checked against the densities the same source lists apart.
+- The proven limit uses the bound of Oler (1961) and holds for every container, drawn shapes included, together with the proven best layouts of up to 19 circles.
+- For plugins: `FDIP.limits` ([contract 23](docs/KERNEL_CONTRACTS.md#23-yardsticks-corefdip_limitsjs)), the place `results.yardstick`, and `kernel.rowArrangement`.
+
+### Changed
+- **The line at 90.69% in the graph is no longer called a limit** when there are small fillers, because a layout with fillers can pass it (KI-45). It says what it is: the density of equal circles on an endless plane. Beside it stands 95.03%, the most with small fillers of this size.
+
 ## 0.7.15.0 - 2026-12-25 - Placement in rows
 
 ### Added

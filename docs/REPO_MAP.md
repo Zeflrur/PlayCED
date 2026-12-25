@@ -41,7 +41,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3819 lines)
+## core/fdip_kernel.js (3823 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -120,6 +120,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js explainExpr(tree, values)
 - js evalFormula(expr, n, rStep, r0, R, offset)
 - js rowPlan(view)
+- js rowArrangement(o)
 - js legacySeed(view)
 - js legacyPropose(view)
 - js legacyCircleSnap(view)
@@ -200,6 +201,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js unitSizeSteps(settings)
 - js fits(r)
 
+## core/fdip_limits.js (99 lines)
+- js hullOf(points)
+- js shrunk(v, d)
+- js mostIn(box, r, space)
+- js boxOf(c, scale)
+- js yardsticks(bp)
+- js leastCircle(n, r, space)
+
 ## core/fdip_sheet.js (136 lines)
 - js read(sheet)
 - js filled(s, values)
@@ -210,7 +219,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js report(doc, share)
 - js open(text)
 
-## faces/calculator.html (232 lines)
+## faces/calculator.html (235 lines)
 - js control(d)
 - js write(key, v)
 - js read()
@@ -243,7 +252,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3357 lines)
+## fdip_host.py (3349 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -500,7 +509,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step2a_results.js (132 lines)
 - (no functions)
 
-## plugins/step2b_graph.js (162 lines)
+## plugins/step2b_graph.js (169 lines)
 - (no functions)
 
 ## plugins/step2c_replay.js (97 lines)
@@ -519,6 +528,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js saveDisabled(set)
 - js compressSummary(code)
 - js renderHistoryModal()
+
+## plugins/yardsticks.js (69 lines)
+- (no functions)
 
 ## tools/bump_version.py (103 lines)
 - read(root, rel)
@@ -605,7 +617,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (400 lines)
+## tools/make_screenshots.py (408 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

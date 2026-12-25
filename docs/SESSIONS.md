@@ -152,19 +152,9 @@ Left for later: GIF needs our own encoder to stay free of dependencies.
 
 ## 10. Trustworthy output and cut files (U.6)
 
-U.6 also carries the ceiling, preview and receipt labels (IDEAS 12.1).
-
-**Done:** real sizes (0.7.12.0), rectangular sheets (0.7.13.0), and cut files with their own layout check, kerf, offcut and cost (0.7.14.0).
-
-- **Reference lines for the efficiency graph.** Replace the single "equal-circle limit" line with sourced pieces:
-  the best-known layout for this count in this container (source named) and the proven limit above it where one
-  exists; and the ceiling for the filler rounds in use (equal circles 90.69%; one round of fillers in a hexagonal
-  layout about 95.0%; each further round higher, toward 100%). Show the gap between the result and the best-known.
-  Best-known tables exist for circles in a circle; other containers show only the filler ceiling. The data is an
-  offline file with its source named, never typed from memory. The best density also rises and falls with the
-  number of units (it peaks at certain counts), which is the honest version of the old "median" curve.
-
-Done when: the graph shows where a layout stands between its sourced reference lines.
+**Done:** real sizes (0.7.12.0), rectangular sheets (0.7.13.0), cut files with a layout check of their own, kerf, offcut and cost (0.7.14.0), rows as a yardstick (0.7.15.0), and the best known layouts and proven limits with their sources (0.7.16.0).
+The bars carry the labels of IDEAS 12.1: the proven limit is a ceiling, the layout a receipt. A preview comes with the live strip of U.21.
+Left for later: published tables for squares and rectangles, and sourced sizes of things to pack (3.9).
 
 ## 11. Shapes and borders (U.7)
 

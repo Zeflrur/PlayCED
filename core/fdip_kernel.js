@@ -1468,10 +1468,15 @@ window.FDIP.kernel = (function () {
   const rowPlans = new WeakMap(), ROW_SHIFTS = 24, ROW_CELLS = 400000;
   function rowPlan(view) {
     const L = view.config.legacy, I = view.internal, known = rowPlans.get(I.state); if (known) return known;
-    const g = I.g, c = L.bounded ? I.container : null, r0 = L.r0, d = Math.max(0.5 * fineness(r0), 2 * r0 + I.tol), want = isInt(L.rowsWant) ? L.rowsWant : null, tmp = { coords: [0, 0], params: { r: r0 } };
+    const best = rowArrangement({ geometry: I.g, container: L.bounded ? I.container : null, r0: L.r0, tolerance: I.tol, want: isInt(L.rowsWant) ? L.rowsWant : null, offset: L.offset, maxUnits: view.limits && view.limits.maxUnits });
+    rowPlans.set(I.state, best); return best;
+  }
+  // The search itself, for anyone who only wants to know what rows would hold.
+  function rowArrangement(o) {
+    const g = o.geometry || getGeometry("default_circle_geometry"), c = o.container || null, r0 = o.r0, d = Math.max(0.5 * fineness(r0), 2 * r0 + (o.tolerance || 0)), want = isInt(o.want) ? o.want : null, tmp = { coords: [0, 0], params: { r: r0 } };
     const fits = (x, y) => { tmp.coords[0] = x; tmp.coords[1] = y; return !c || g.isContained(tmp, c); };
     const ck = c && g.containers[c.kind], edge = r0 + (c && c.inset || 0), far = d * (Math.sqrt(want || 1) + 2), b = ck ? ck.bounds(c) : { min: [-far, -far], max: [far, far] };
-    const lo = c ? [b.min[0] + edge, b.min[1] + edge] : b.min, hi = c ? [b.max[0] - edge, b.max[1] - edge] : b.max, mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], most = view.limits && isInt(view.limits.maxUnits) ? view.limits.maxUnits : DEFAULT_LIMITS.maxUnits;
+    const lo = c ? [b.min[0] + edge, b.min[1] + edge] : b.min, hi = c ? [b.max[0] - edge, b.max[1] - edge] : b.max, mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2], most = isInt(o.maxUnits) ? o.maxUnits : DEFAULT_LIMITS.maxUnits;
     // One arrangement. along: 0 when the rows run along x, 1 along y. from: the first unit of the first row; rows go on in both directions.
     const lay = (kind, along, from, odd) => {
       const stag = kind === "staggered", h = stag ? d * Math.sqrt(3) / 2 : d, across = 1 - along, places = [], holes = [], slack = 1e-9 * d;
@@ -1495,7 +1500,7 @@ window.FDIP.kernel = (function () {
       if (c) for (const kind of ["staggered", "straight"]) for (const along of [0, 1]) for (const odd of kind === "staggered" ? [false, true] : [false]) if (consider(lay(kind, along, [lo[0], hi[1]], odd))) return;
       if (few && c) return;                                  // so many places that the shift hardly matters
       const sets = [["staggered", 0, 0], ["staggered", 0.5, 0], ["staggered", 0.5, 1 / 3], ["straight", 0, 0], ["straight", 0.5, 0.5], ["straight", 0.5, 0]];
-      if (c) for (let k = 0; k < ROW_SHIFTS; k++) { const z = L.offset + k; sets.push([k % 4 === 3 ? "straight" : "staggered", ((z * 0.7548776662466927) % 1 + 1) % 1, ((z * 0.5698402909980532) % 1 + 1) % 1]); }
+      if (c) for (let k = 0; k < ROW_SHIFTS; k++) { const z = (o.offset || 0) + k; sets.push([k % 4 === 3 ? "straight" : "staggered", ((z * 0.7548776662466927) % 1 + 1) % 1, ((z * 0.5698402909980532) % 1 + 1) % 1]); }
       for (const [kind, u, w] of sets) for (const along of [0, 1]) {
         const h = kind === "staggered" ? d * Math.sqrt(3) / 2 : d, from = along === 0 ? [mid[0] + u * d, mid[1] + w * h] : [mid[0] + w * h, mid[1] + u * d], p = lay(kind, along, from, false);
         if (!c) {                                            // no container: the units around the middle, as close together as they get
@@ -1505,8 +1510,7 @@ window.FDIP.kernel = (function () {
       }
     };
     search();
-    best = best || { places: [], holes: [], tags: ["rows"] };
-    rowPlans.set(I.state, best); return best;
+    return best || { places: [], holes: [], tags: ["rows"] };
   }
   function legacySeed(view) {              // the findTopSeed scan, then the first unit
     const L = view.config.legacy, I = view.internal, g = I.g, c = I.container, r0 = L.r0;
@@ -3789,7 +3793,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

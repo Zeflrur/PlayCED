@@ -57,7 +57,7 @@ class TestCoreFile(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for f in ("fdip_host.py", "fdip_sandbox.py"):
                 shutil.copy(os.path.join(ROOT, f), tmp)
-            for d in ("plugins", "sandbox_plugins", "core", "faces"):
+            for d in ("plugins", "sandbox_plugins", "core", "faces", "data"):
                 shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
             bundle_fdip.bundle_target(tmp, "fdip_host.py", "plugins", "fdip_standalone.py", "fetchAndLoadPlugins();", "FDIP", None)
             os.remove(os.path.join(tmp, "core", "fdip_kernel.js"))     # a standalone file must not need it

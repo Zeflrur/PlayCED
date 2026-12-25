@@ -45,7 +45,7 @@
   <div>
     <section id="answer"><h2 id="headline" aria-live="polite">Fill in what you know, then press Calculate</h2>
       <p id="asked" hidden></p>
-      <div class="result" id="result" hidden><canvas id="picture" class="picture" role="img"></canvas><div data-place="results.summary"></div></div>
+      <div class="result" id="result" hidden><canvas id="picture" class="picture" role="img"></canvas><div><div data-place="results.summary"></div><div id="yardstick"><h3>How good is it?</h3><div data-place="results.yardstick"></div></div></div></div>
     </section>
     <section id="tape" hidden><h3>Your calculations <button type="button" id="copy">Copy as a table</button></h3><ol id="rows"></ol></section>
   </div>
@@ -55,9 +55,10 @@ window.FDIP = {};
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_KERNEL__*/
 /*__FDIP_DRAW__*/
+/*__FDIP_LIMITS__*/
 // Parts offer themselves here, exactly as they do on the main screen (contract 19).
 const shownParts = [];
-window.FDIP.registerPart = part => { shownParts.push(part); };
+window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS;
 </script>
 /*__FDIP_PARTS__*/
 <script>
@@ -195,6 +196,8 @@ function place(box, name, size, t) {
 function show(t) {
   open = t; $("headline").textContent = headline(t); $("asked").textContent = question(t); $("asked").hidden = false; $("result").hidden = false;
   place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
+  const spot = document.querySelector('[data-place="results.yardstick"]'); spot.replaceChildren(); if (shownParts.some(p => p.places.includes("results.yardstick"))) place(spot, "results.yardstick", "full", t);
+  $("yardstick").hidden = !spot.querySelector("[role=table]");
   const pic = PLAYCED_DRAW.fromRun(t.record), cvs = $("picture"), draw = () => { if (pic) PLAYCED_DRAW.layout(cvs, pic, { fill: 0.47, background: "#090d16", ruler: t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"] : null }); };
   cvs.hidden = !pic; cvs.setAttribute("aria-label", "The layout: " + headline(t)); draw(); PLAYCED_DRAW.watchCanvas(cvs, draw);
   $("tape").hidden = false;

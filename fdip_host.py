@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.15.0"
+VERSION = "0.7.16.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1840,12 +1840,6 @@ function noteRunResult(out) {       // one note per kind of remark, however many
   codes.forEach(c => addTechNote(c));
 }
 
-// [N, least distance from the middle to the farthest centre, in units of the spacing], for the counts where the best
-// packing in a circle is proven: Graham 1968, Pirl 1969, Melissen 1994, Fodor 1999, 2000 and 2003, Ekanayake and
-// LaFountain 2024. Values without a short formula are cut off, never rounded up.
-const CIRCLE_PROOFS = [[2, 0.5], [3, 1 / Math.sqrt(3)], [4, Math.SQRT1_2], [5, 0.5 / Math.sin(TAU / 10)], [6, 1], [8, 0.5 / Math.sin(TAU / 14)],
-  [9, 0.5 / Math.sin(TAU / 16)], [10, 1.4065], [11, 0.5 / Math.sin(TAU / 18)], [12, 1.5145], [13, PHI], [14, 1.664], [19, (Math.SQRT2 + Math.sqrt(6)) / 2]];
-
 // The smallest circle around some points (Welzl's method, in a fixed order that visits far points early).
 function circleAround(pts) {
   const on2 = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.hypot(a.x - b.x, a.y - b.y) / 2 });
@@ -1906,7 +1900,7 @@ const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
 const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Run history", "line"], "save.summary": ["Save window", "line"],
-  "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"] };
+  "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.yardstick": ["Results, how good it is", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"] };
 const FACE_KEY = "playced_face_v1";
 const parts = new Map(), mounted = new Map();      // id -> part; box -> [{ part, undo }]
 let partRecord;                                    // the run on screen as parts see it: frozen, without its steps. undefined = not made yet
@@ -1997,6 +1991,7 @@ window.FDIP = {
   getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   runAgain: (changes) => runWith(changes),            // the run on screen again with these settings changed; false when it cannot start
+  get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
@@ -2113,13 +2108,7 @@ window.FDIP = {
   // No circle smaller than this can hold N equal circles of radius r0 whose centres are at least `spacing` apart
   // (2 r0 when they may only touch). Proven, not fitted: the best known results for small N, and for larger N
   // Oler's inequality (1961), N <= (2/sqrt 3) A + P/2 + 1, on the disc the centres lie in.
-  theoreticalMinRadius: (N, r0, spacing = 2 * r0) => {
-    if (!(N >= 1) || !(r0 > 0)) return 0;
-    const pi = TAU / 2, a = TAU / Math.sqrt(3);
-    let x = (Math.sqrt(pi * pi + 4 * a * (N - 1)) - pi) / (2 * a);
-    for (const [n, least] of CIRCLE_PROOFS) if (N >= n) x = Math.max(x, least);
-    return r0 + Math.max(0, spacing) * x;
-  },
+  theoreticalMinRadius: (N, r0, spacing = 2 * r0) => LIMITS.leastCircle(N, r0, spacing),
   // The same limit for a finished layout: its full-size units, at the closest spacing they really have. Small gap
   // fillers are left out, so the limit stays true whatever fills the gaps.
   theoreticalRadiusFor: (units) => FDIP.fullSizeCircle(units).limit,
@@ -2353,6 +2342,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 
 /*__FDIP_DRAW__*/
 /*__FDIP_CUT__*/
+/*__FDIP_LIMITS__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
@@ -3079,12 +3069,14 @@ def read_page_file(name, required=True):
 
 
 DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
+LIMITS_JS = (read_page_file("core/fdip_limits.js").split("// ==== LIMITS BEGIN ====", 1)[1]              # yardsticks, with the published table they use
+             + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
 CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
-CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False),)                     # the same summary as on the main screen
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
                    .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))

@@ -36,10 +36,10 @@ class CalculatorFileTest(unittest.TestCase):
     def test_a_standalone_build_carries_it_too(self):
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copy(os.path.join(ROOT, "fdip_host.py"), tmp)
-            for d in ("plugins", "core", "faces"):
+            for d in ("plugins", "core", "faces", "data"):
                 shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
             bundle_fdip.bundle_target(tmp, "fdip_host.py", "plugins", "fdip_standalone.py", "fetchAndLoadPlugins();", "FDIP", None)
-            for d in ("plugins", "core", "faces"):
+            for d in ("plugins", "core", "faces", "data"):
                 shutil.rmtree(os.path.join(tmp, d))
             alone = load("fdip_standalone_calculator", os.path.join(tmp, "fdip_standalone.py"))
             self.assertEqual(alone.CALCULATOR_HTML, fdip_host.CALCULATOR_HTML)

@@ -25,6 +25,7 @@
 | FDIP.getUnit | Yes | Yes |
 | FDIP.runAgain | Yes | Yes |
 | FDIP.cut | Yes | Yes |
+| FDIP.limits | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |
@@ -140,6 +141,8 @@
 | FDIP.kernel.areaText | Yes | Yes |
 | FDIP.kernel.settingIsLength | Yes | Yes |
 | FDIP.kernel.fineness | Yes | Yes |
+| FDIP.kernel.rowArrangement | Yes | Yes |
+| FDIP.kernel.layoutTolerance | Yes | Yes |
 | FDIP.kernel.rectangleOf | Yes | Yes |
 | FDIP.kernel.rowsText | Yes | Yes |
 | FDIP.kernel.containerWords | Yes | Yes |

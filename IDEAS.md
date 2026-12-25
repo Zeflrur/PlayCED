@@ -26,15 +26,15 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 - 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 - 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 - 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 - 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
-- 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 
 **What's next**
 
-- How good is this layout? Lines in the graph for the best known layouts and the proven limits, with their sources (queue row 10).
+- A proper place to draw a shape, and areas that units may not enter (queue row 11).
 
 **Not yet approved** (waiting for the maintainer)
 

@@ -189,6 +189,14 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "rows.png")
 
     pg = fresh()
+    if not ONLY or "yardsticks.png" in ONLY:
+        pg.evaluate("() => { FDIP.setSettings({ r0: 22, attempts: 3, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+        pg.evaluate("FDIP.openResults()")
+        pg.wait_for_timeout(500)
+    shot(pg, "yardsticks.png")
+
+    pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
     pg.wait_for_selector("#tcTolRange")
     pg.wait_for_timeout(100)

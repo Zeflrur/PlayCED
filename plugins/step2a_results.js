@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.1.0",
+      name: "step2a_results", version: "2.2.0",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "The proven smallest circle for round containers", "Works before the first sweep too"],
       requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
@@ -31,7 +31,7 @@
         .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; } .rw-title button { padding: 3px 10px; }
         .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: #a3b3c9; margin-top: 6px; line-height: 1.5; }
         [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); } [data-view=finished] #resultPicture { aspect-ratio: auto; height: calc(90vh - 150px); } [data-view=finished] [data-panel=replay] { display: none; }
-        [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=graph] { display: none; }
+        [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=yardstick], [data-view=replay] [data-panel=graph] { display: none; }
         .rw-empty { margin: auto; text-align: center; max-width: 420px; padding: 40px 16px; } .rw-empty p { color: #cbd5e1; margin: 0 0 14px; }
         @media (max-width: 860px) { .rw-grid, [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=finished] #resultPicture { height: auto; aspect-ratio: 1; } .rw-head h2 { font-size: 14px; } }`;
 
@@ -65,7 +65,7 @@
         };
         const details = panel("summary", "", "", true), exports = panel("exports", "Exports"); exports.style.marginTop = "14px";
         left.append(panel("picture", "Finished layout", "finished"), details);
-        right.append(panel("formula", "Winning formula"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
+        right.append(panel("formula", "Winning formula"), panel("yardstick", "How good is it?"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
         grid.append(left, right); body.append(grid, exports); root.appendChild(body);
         function show(v) {
           root.dataset.view = v; all.hidden = !v;

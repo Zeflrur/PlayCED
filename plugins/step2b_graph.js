@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "2.0.0",
+      name: "step2b_graph", version: "2.1.0",
       title: "Efficiency graph", summary: "Draws the efficiency of every attempt.",
-      features: ["Marks the winner and the median", "Shows the limit for equal circles"],
+      features: ["Marks the winner and the median", "Shows how dense the best endless patterns are"],
       requires: ["getSessions", "getLeader", "registerPart", "fitCanvas", "watchCanvas"]
     },
 
@@ -22,12 +22,13 @@
       }
       return {
         ok: true,
-        preview: `Ready to plot ${sessions.length} attempt(s) against FDIP ideal (90.69%) & median floor.`
+        preview: `Ready to plot ${sessions.length} attempt(s) against 90.69%, the density of equal circles on an endless plane.`
       };
     },
 
     mount(api) {
-      const IDEAL_2D = ((Math.PI) / Math.sqrt(12)) * 100; // ~90.69%
+      // The densest patterns on an endless plane, with their sources in core/fdip_limits.js. A border only makes it harder.
+      const IDEAL_2D = ((Math.PI) / Math.sqrt(12)) * 100, FILLED_2D = 95.03;
 
       // Sawtooth-acknowledged median efficiency curve as a function of unit count N
       function medianOf(values) {
@@ -48,7 +49,7 @@
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
 
-        const etas = sessions.map(s => (s.eta || 0) * 100);
+        const etas = sessions.map(s => (s.eta || 0) * 100), filled = sessions.some(s => (s.units || []).some(u => u.gen));
         const medians = sessions.map(() => medianOf(etas));
         const minY = Math.max(0, Math.floor((Math.min(...etas, ...medians) - 8) / 5) * 5);
         const maxY = 100;
@@ -88,7 +89,13 @@
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#fbbf24";
-        ctx.fillText("Equal-circle limit (90.69%)", padL + 6, yIdeal - 5);
+        ctx.fillText("Equal circles without end: 90.69%", padL + 6, yIdeal + (filled ? 13 : -5));
+        // With small fillers of this size the densest endless pattern covers more, so a layout may pass the line above.
+        if (filled) {
+          const y = yForPct(FILLED_2D);
+          ctx.save(); ctx.setLineDash(new Array(6, 4)); ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = "#d8b4fe"; ctx.fillText("With small fillers without end: 95.03%", padL + 6, y - 5);
+        }
 
         // 2. Median of these attempts (Dashed Cyan)
         ctx.save();
@@ -149,7 +156,7 @@
       api.registerPart({ id: "efficiency-graph", apiVersion: 1, name: "Efficiency graph", places: ["results.graph"], mount(box) {
         const cvs = document.createElement("canvas"), key = document.createElement("div"), draw = () => renderChartCanvas(cvs), one = (color, text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "color:" + color + ";margin-right:12px;"; return e; };
         cvs.id = "graphCanvas"; cvs.style.cssText = "width:100%;aspect-ratio:360/190;display:block;border-radius:6px;"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "Efficiency of every attempt");
-        key.style.cssText = "font-size:12px;margin-top:6px;"; key.append(one("#f59e0b", "-- Equal-circle limit"), one("#38bdf8", "-- Median of attempts"), one("#22c55e", "\u25cf Winner"));
+        key.style.cssText = "font-size:12px;margin-top:6px;"; key.append(one("#f59e0b", "-- Equal circles on an endless plane"), one("#38bdf8", "-- Median of attempts"), one("#22c55e", "\u25cf Winner"));
         box.append(cvs, key); api.watchCanvas(cvs, draw); draw();
       } });
     }

@@ -93,6 +93,21 @@ them is now. Small gap fillers are not counted.
 
 ![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
 
+## How good is it?
+**Use it to** know whether a layout can still get better, and by how much at most.
+**Steps:** open the results. The panel stands under the winning formula, and beside each answer of the calculator.
+
+![A layout beside its yardsticks](docs/images/yardsticks.png)
+
+| Bar | What it is |
+|---|---|
+| This layout | Your full-size units. In "Fit" the bars show the size of the container instead, and shorter is better |
+| Plain rows | What staggered or straight rows would hold, worked out on the spot. "Place them in rows" tries it |
+| Best known | The best layout anyone has published, for up to 100 circles in a circle. The link leads to the source. Not always proven |
+| Proven limit | No layout can ever pass it. The true best often lies a little below |
+
+Small fillers are not counted, because nobody has a yardstick for them.
+
 ## Take a run with you
 **Use it to** show a layout to someone without PlayCED, or use it in another program.
 **Steps:** open the results and pick what you need:
@@ -257,7 +272,7 @@ The plugins that come with PlayCED:
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out the circles, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
+| **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
@@ -266,6 +281,7 @@ The plugins that come with PlayCED:
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
 | **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |
 | **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |
+| **Yardsticks** (`yardsticks.js`) | Shows how good a layout is: beside plain rows, the best known layout and the proven limit. The most that can ever fit, by a proven bound; The best published layouts for circles in a circle; What plain rows would hold, with a way to try them. |
 
 <!-- plugins:end -->
 
