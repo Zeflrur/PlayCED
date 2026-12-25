@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.7.0.0 - 2026-12-24 - Tier: Runs
+
+This release rounds off saved runs: keep a run, open it, check it, compare it, and now try many at once.
+
+### Added
+- **Sweep sets** ([features](FEATURES.md#sweep-sets)): run many sweeps in a row with one or two things changed, such as every formula against a range of unit counts. Pause and resume, also after closing the page. A chart and a table compare all runs; any two can be compared in detail, and any one shown on the main screen.
+- "Save set" writes a zip with every run and a spreadsheet file. "Open run" opens it again.
+- Number and on/off settings of installed plugins can be varied without changes to the plugin.
+- From code: `runPipeline({ background: true })`, `config.offsetStart`, and a list of forces in `legacy.settlePlugins`.
+
+### Docs
+- Roadmap Tier F, rule 5: every part can be replaced or switched off, and adding one never breaks another by accident. Three decisions about blocks follow from it (Phase K7).
+
 ## 0.6.9.0 - 2026-12-24 - QUBO export
 
 ### Changed

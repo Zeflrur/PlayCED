@@ -1403,7 +1403,9 @@ window.FDIP.kernel = (function () {
   // legacy.fillAfter "each" fills after every force instead. The list is saved in the Blueprint, so older runs keep their order.
   function legacyStack(L) {
     const fill = L.stepDown ? ["legacy_interstitial"] : [];
-    const forces = L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle").sort(byOrder).map(e => e.id) : [];
+    // settlePlugins: true runs every installed force, a list of ids runs only those.
+    const wanted = (e) => !Array.isArray(L.settlePlugins) || L.settlePlugins.indexOf(e.id) >= 0;
+    const forces = L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle" && wanted(e)).sort(byOrder).map(e => e.id) : [];
     const last = forces.length - 1;
     const settle = fill.concat(...forces.map((id, i) => L.fillAfter === "each" || i === last ? [id].concat(fill) : [id]));
     return { seed: ["legacy_seed"], propose: ["legacy_propose"],
@@ -1423,7 +1425,7 @@ window.FDIP.kernel = (function () {
   function manualSpec(idx, config) {
     return { label: "Attempt #" + idx, container: config.container === undefined ? null : config.container,
       countLimit: config.targetN === undefined ? null : config.targetN,
-      overrides: { index: idx, offset: (idx - 1) * (config.jitter === undefined ? 0.18 : config.jitter) } };
+      overrides: { index: idx, offset: (isNum(config.offsetStart) ? config.offsetStart : 0) + (idx - 1) * (config.jitter === undefined ? 0.18 : config.jitter) } };
   }
   const manualMode = {
     id: "manual", apiVersion: KERNEL_API, name: "Manual (0.3.1 behaviour)", controls: [], free: "none", parallelism: "independent", capabilities: [],
@@ -2383,7 +2385,7 @@ window.FDIP.kernel = (function () {
       seedExpression: seedExpression,
       constraintStack: constraintStack
     };
-    for (const k of ["maxSteps", "jitter", "totalAttempts", "patience", "fitTolerance", "maxFitIters", "validateSettle", "firstN"])
+    for (const k of ["maxSteps", "jitter", "offsetStart", "totalAttempts", "patience", "fitTolerance", "maxFitIters", "validateSettle", "firstN"])
       if (cfg[k] !== undefined && isPlainJson(cfg[k])) recipeObj.config[k] = jsonClone(cfg[k]);
     if (isPlain(cfg.legacy) && isPlainJson(cfg.legacy)) recipeObj.config.legacy = jsonClone(cfg.legacy);
     if (isNum(cfg.fillerTolerance)) recipeObj.config.fillerTolerance = cfg.fillerTolerance;
@@ -2463,7 +2465,7 @@ window.FDIP.kernel = (function () {
         ext: {}
       }
     );
-    lastBlueprint = bp;
+    if (!params.background) lastBlueprint = bp;
     localBlueprints.add(bp);
     return bp;
   }
@@ -3053,9 +3055,10 @@ window.FDIP.kernel = (function () {
           whole("run.end", { status: runStatus });
           return { level: evLevel, complete: !cancelled, events: allEvs };
         })() : null,
-        timingMs: Date.now() - t0
+        timingMs: Date.now() - t0,
+        background: !!req.background          // a sweep set runs beside the page and must not replace the run on screen
       });
-      if (cancelled) lastBlueprint = null;    // a stopped run leaves no record
+      if (cancelled && !req.background) lastBlueprint = null;    // a stopped run leaves no record
       handle.progress = { attempt: attempts.length, status: runStatus };
       return { status: runStatus, attempts, winner, blueprint: blueprint };
     })();

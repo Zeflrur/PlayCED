@@ -64,6 +64,10 @@ units can never touch.
 `FDIP.addNote(code, text)` records a technical detail in the Attempt Ledger. It appears on the main screen only in expert
 mode, which is off by default. Use it for anything most people can ignore. Keep the main screen for things that stop or change what the person is doing.
 
+## Sweep sets
+Every number or on/off setting your settle stage declares in `params` can be varied in a sweep set, without extra work. Read it from
+`ctx.params`, not from your own screen state, or the set will compare identical runs.
+
 ## Finished runs
 `FDIP.onRunComplete(fn, key)` calls `fn` after every sweep with the run's Blueprint, frozen all the way down. Use it to read results;
 `onSweepComplete` is for changing what is on screen. `FDIP.blueprint.diff(a, b)` says what differs between two Blueprints.

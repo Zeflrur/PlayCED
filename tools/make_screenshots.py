@@ -169,6 +169,19 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "compare-runs.png")
 
     pg = fresh()
+    pg.click("#sweepSetBtn")
+    pg.select_option("#setPick1", "targetN")
+    pg.select_option("#setPick2", "formula")
+    pg.fill("#setAttempts", "2")
+    if not ONLY or "sweep-set-plan.png" in ONLY:
+        pg.wait_for_timeout(300)
+        save_png(Image, pg.screenshot(), "sweep-set-plan.png")
+    if not ONLY or "sweep-set.png" in ONLY:
+        pg.click("#setStart")
+        pg.wait_for_function("() => !setWork && setDone() === setTotal()", timeout=300000)
+    shot(pg, "sweep-set.png")
+
+    pg = fresh()
     run_sweep(pg, "circle", 40, 2)
     pg.click("#openLogBtn")
     shot(pg, "ledger.png")

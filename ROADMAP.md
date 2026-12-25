@@ -11,9 +11,9 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 - 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 - 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
-- 0.6.7.0: the event log tells the whole story of a run, and the replay check holds it to that ([details](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 - 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 
@@ -24,9 +24,6 @@
 
 **Not yet approved** (waiting for the maintainer)
 
-- How the block builder's rule checker reports what it found: outcome, method and an example, instead of true or false.
-- Refusing unit-of-measure labels in blocks until they are enforced.
-- A promise that a block operation's name never changes meaning.
 - Whether exploring other mathematical systems is a product direction or a side project.
 
 **Bugs you may notice**
@@ -94,6 +91,10 @@ Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kern
 2. A part sees only the request and the record. Parts never read each other's elements.
 3. A face is a list of parts and where each goes. A "suite" is a face, not one large hook.
 4. New screen work is built as parts, so it is not written twice.
+5. **Every part can be replaced (maintainer, 2026-12-24).** Think of a skeleton: any bone can be swapped for a stronger or a different one, or taken out, as long as the joints fit. The joints are the contracts. The core is the nervous system: always there, and it only grows by adding.
+   - Anyone can add a part of a different kind beside an existing one, and switch the existing one off.
+   - Adding or switching off a part never disables or changes another by accident. A part that needs another says so, and the app warns first (U.18).
+   - No part may be the only way to do something, except the core. A built-in part gets no private route that an added part could not have.
 
 ```
 Controls --- request ---> CORE
@@ -302,6 +303,12 @@ A visual builder for geometry, solver and projector rules that compiles an audit
 | K7.8 | **Axiom-sweep solver mode** | M-L | A `SolverMode` that sweeps structure-constants entries or metric signatures; each sweep point is one `AttemptSpec`, so it rides `BatchExecutor` and stays reproducible. Invariant probes report which classical laws break (commutativity, associativity, triangle inequality, parity), plus heuristic structure estimates |
 | K7.9 | **Lesson builder and player (`fdip.lesson@1`)** | L | Offline authoring and course-player plugin, **separate from the community forum**. Teachers record milestones (Blueprint, blocks, locked or guided projector controls, markdown) into portable `.playced-lesson.json` bundles. Auto-grading uses `Blueprint.verify` and host-recomputed metrics. Absorbs the authoring side of 3.14 |
 
+**Decided by the maintainer, 2026-12-24,** on the condition that no block restricts another: anyone can add a block of a different kind and switch the first one off (Tier F, rule 5).
+
+- The rule checker reports what it found, how it checked and an example, not only true or false. It reports; it does not stop anyone from adding a different checker.
+- The built-in blocks refuse unit-of-measure labels until those are really checked (K10.4), so nobody relies on them by mistake. An added block that does check them may accept them.
+- An operation's name never changes meaning. A better version gets a new name and stands beside the old one, so blocks already made keep working.
+
 **K7 contract details**
 
 - **Safety principle.** The op set has no I/O, so IR from anyone is data. It is validated, compiled locally and run in the isolated runner. Recompute-verify of an IR-only recipe may run without the `js-legacy` confirmation.
@@ -379,7 +386,7 @@ Today `R` (container size), `r0` (unit size) and `N` (unit count) are typed in i
 | A | Mode selector; `solveMode` in `getConfig()`; **Fill container** for any container: place until saturated (stop after a run of consecutive rejected placements, not at a fixed N); report "N achieved" in results and ledger | Smallest useful slice |
 | B | **Fit units, circle container.** Place N units without a boundary, report the smallest enclosing circle (first about the seed, later the true minimum enclosing circle) | The host already computes `R_eff` in unbounded mode |
 | C | **Fit units, hexagon / square / custom polygon.** Closed-form minimal scale for the formula's layout, then iterative refinement that re-places units against the boundary and binary-searches the size | Old "Shrink-Wrap" item |
-| D | **Compare algorithms in the chosen mode** ✦: run every selected growth pattern and rank them ("smallest container for N = 60", "most units in R = 160"), reusing the Series benchmark | |
+| D | **Compare algorithms in the chosen mode** ✦: run every selected growth pattern and rank them ("smallest container for N = 60", "most units in R = 160") | Done in 0.7.0.0 as [sweep sets](FEATURES.md#sweep-sets), in every solve mode |
 
 Both modes respect signed tolerance and clumping; the ledger records mode, free variable and result. *After v0.4.0 each mode is a `registerSolverMode` plugin, not core code.* Fit requires the container kind's `scale` (and `enclose` for enclose mode); holes keep their absolute size when a container is scaled.
 
@@ -406,7 +413,7 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 
 (Update 0.3.0: a second, bigger cause of an exaggerated ring was found and fixed: the formula was given every unit including tiny Gen-1 fillers; it now uses the area-equivalent count of full-size units.) The fixed +0.5 overshoots at small N, so the ring is not a true minimum, and the right offset grows slowly with N. Solve Mode Fit (2.1 B) will give an actual measured minimum to calibrate against.
 
-Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is after 1.0. 2.2 is queue row 5. 2.4 is in F.4. 2.6 is in F.2.
+Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is done (0.7.0.0). 2.2 is queue row 5. 2.4 is in F.4. 2.6 is in F.2.
 
 ## Tier 3 - Geometry, forces, export, host features
 
@@ -637,7 +644,7 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 |---|---|
 | **Required** | W.7, Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
-| **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.6, 2.1 D, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
+| **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.6, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 
 *(note)* K8 and K7.7 to K7.8 are the heaviest new scope. If a Beta label is not acceptable for them, 1.0 moves; it should not ship them half-tested.
 

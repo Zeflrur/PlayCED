@@ -63,6 +63,7 @@ The changelog heading says which kind: `## 0.7.1.4 - 2026-12-20 - Tests`, or `Fi
 | Kernel | the engine, records, verification, solve modes |
 | Input and output | files in and out, imports, exports, cut files |
 | Displays | screens, results, replay, charts |
+| Runs | saved runs, comparing, sweep sets |
 | Studio | drawing and design |
 | Examples | implementation examples such as gardening, drones, robot arms and wire |
 | Tools | plugins, sandbox, launcher, bundler |

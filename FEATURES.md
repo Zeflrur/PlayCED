@@ -66,6 +66,23 @@ the log to save space.
 
 "Keep layout" in the results window keeps the last 25 layouts in this browser. Those are pictures, not runs that can be checked.
 
+## Sweep sets
+**Use it to** try many algorithms or settings at once instead of one change at a time, then see which wins.
+**Steps:** press "Sweep set". Choose what to change: formula, target units, unit or container size, offsets, overlap or gap, container
+shape, placement, gap filling, settling, or a setting of an installed plugin such as clumping strength. Tick the choices, or give a
+range and how many values. Add a second factor to try every combination, then press "Start the set".
+
+![Planning a set: target units from 28 to 83 with all six formulas](docs/images/sweep-set-plan.png)
+
+The set runs beside the page and leaves the run on screen alone. Pause it, close the page and resume later: the plan and the finished
+runs stay in this browser. The chart and table fill in as it goes. Sort by any column, press "Show" to bring a run to the main screen,
+or tick two runs to compare them.
+
+![A finished set: efficiency by target units, one line per formula](docs/images/sweep-set.png)
+
+"Save set" writes one zip with every run and a `results.csv` for a spreadsheet. "Open run" takes that zip back for looking and
+comparing. A set from a file is never resumed, because that would run formulas from the file. The browser keeps one set at a time.
+
 ## Compare two runs
 **Use it to** see what a change did, or how a saved run differs from this one.
 **Steps:** run a sweep, change something, run again and press "Compare". Or choose a saved run to compare with.

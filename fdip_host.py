@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.9.0"
+VERSION = "0.7.0.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -328,8 +328,9 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill Gaps After Every Force</label></div>
   </div>
 
-  <div class="btn-grid" style="grid-template-columns:1fr auto auto;">
+  <div class="btn-grid">
     <button id="toggleRunBtn" class="primary">Start Sweep</button>
+    <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
     <button id="openLogBtn">Attempt Ledger</button>
     <button type="button" id="openRunBtn">Open run</button>
     <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
@@ -422,13 +423,47 @@ HTML_APP = r"""<!DOCTYPE html>
   <div class="modal" id="pluginModalBody"></div>
 </div>
 
+<div id="setModal" class="modal-backdrop">
+  <div class="modal" style="width:900px;">
+    <div class="row">
+      <h2 style="margin:0; font-size:15px; color:var(--accent);">Sweep set</h2>
+      <button type="button" id="setClose">Close</button>
+    </div>
+    <div id="setPlanner" style="font-size:13px;">
+      <p style="margin:4px 0 12px;">Runs many sweeps, changing one or two things each time. Everything else stays as it is in the sidebar now.</p>
+      <div style="display:grid; grid-template-columns:minmax(0,1fr); gap:12px;">
+        <div><label>Change <select id="setPick1" style="max-width:100%;"></select></label><div id="setAxis1" style="margin-top:6px;"></div></div>
+        <div><label>and also <select id="setPick2" style="max-width:100%;"></select></label><div id="setAxis2" style="margin-top:6px;"></div></div>
+        <label>Attempts per run <input type="number" id="setAttempts" min="1" step="1" style="width:84px;" /></label>
+      </div>
+      <div class="row" style="margin-top:14px;"><strong id="setCount"></strong><span><button type="button" id="setBack" hidden>Back to the last set</button> <button type="button" id="setStart" class="success">Start the set</button></span></div>
+    </div>
+    <div id="setResults" style="font-size:13px;" hidden>
+      <progress id="setBar" style="width:100%;" aria-label="Runs done"></progress>
+      <div id="setProgress" role="status"></div>
+      <div class="row" style="justify-content:flex-start; gap:8px; flex-wrap:wrap; margin:8px 0;">
+        <button type="button" id="setPlay" class="success">Pause</button>
+        <button type="button" id="setSave">Save set</button>
+        <button type="button" id="setNew">New set</button>
+      </div>
+      <div id="setSummary" style="font-size:14px; margin:4px 0;"></div>
+      <label>Show <select id="setMeasure"><option value="eff">Efficiency</option><option value="full">Full-size units</option><option value="fillers">Small fillers</option><option value="size">Container size</option></select></label>
+      <svg id="setChart" role="img" aria-label="The set's results; the table below holds the same numbers" style="width:100%; height:220px; margin-top:6px; background:#0f172a; border-radius:6px;"></svg>
+      <div id="setLegend" style="display:flex; gap:4px 14px; flex-wrap:wrap; font-size:12px; margin-top:4px;"></div>
+      <div class="row" style="justify-content:flex-start; margin:10px 0 4px;"><button type="button" id="setCompare" disabled>Tick two runs to compare them</button></div>
+      <div id="setTable" style="overflow-x:auto;"></div>
+    </div>
+    <div id="setStatus" class="hint" role="status" style="font-size:12px;"></div>
+  </div>
+</div>
+
 <div id="compareModal" class="modal-backdrop">
   <div class="modal">
     <div class="row">
       <h2 style="margin:0; font-size:15px; color:var(--accent);">Compare runs</h2>
       <button type="button" id="compareClose">Close</button>
     </div>
-    <div class="row" style="justify-content:flex-start; gap:8px; flex-wrap:wrap;">
+    <div class="row" id="compareWith" style="justify-content:flex-start; gap:8px; flex-wrap:wrap;">
       <span style="font-size:13px;">Compare the run on screen with</span>
       <button type="button" id="comparePrev">the run before it</button>
       <button type="button" id="compareFile">a saved run</button>
@@ -596,12 +631,12 @@ function littleEndian(fields) {                   // [size in bytes, value] pair
   fields.forEach(([n, v]) => { if (n === 4) out.setUint32(at, v, true); else out.setUint16(at, v, true); at += n; });
   return out.buffer;
 }
-async function makeZip(files) {                   // [[name, text]]; stored without compression where the browser has none
+async function makeZip(files) {                   // [[name, text or a function that fetches it]]; stored without compression where the browser has none
   const parts = [], index = [], now = new Date();
   const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
   let at = 0;
   for (const [name, text] of files) {
-    const plain = new Blob([text]), crc = crc32(new Uint8Array(await plain.arrayBuffer())), label = new TextEncoder().encode(name);
+    const plain = new Blob([typeof text === "function" ? await text() : text]), crc = crc32(new Uint8Array(await plain.arrayBuffer())), label = new TextEncoder().encode(name);
     const packed = typeof CompressionStream === "function" ? await new Response(plain.stream().pipeThrough(new CompressionStream("deflate-raw"))).blob() : plain;
     const same = [[2, 20], [2, 0x800], [2, packed === plain ? 0 : 8], [2, time], [2, day], [4, crc], [4, packed.size], [4, plain.size], [2, label.length], [2, 0]];
     parts.push(littleEndian([[4, 0x04034b50]].concat(same)), label, packed);
@@ -613,7 +648,12 @@ async function makeZip(files) {                   // [[name, text]]; stored with
 }
 // Finds the run inside a zip: { size, read }. read() counts bytes as it unpacks and stops at the stated size.
 async function openZip(file) {
-  const damaged = () => new FileProblem("This zip is damaged or incomplete.");
+  const runs = (await zipEntries(file)).filter(e => /\.json$/i.test(e.name));
+  if (!runs.length) throw new FileProblem("This zip holds no saved run (no .json file inside).");
+  return runs[0];
+}
+async function zipEntries(file) {
+  const found = [], damaged = () => new FileProblem("This zip is damaged or incomplete.");
   const view = async (from, to) => { if (from < 0 || to > file.size) throw damaged(); return new DataView(await file.slice(from, to).arrayBuffer()); };
   const tail = await view(Math.max(0, file.size - 65557), file.size);
   let e = tail.byteLength - 22;
@@ -626,11 +666,11 @@ async function openZip(file) {
     if (nameEnd > length) throw damaged();
     const name = new TextDecoder().decode(new Uint8Array(dir.buffer, at + 46, nameLength));
     at = nameEnd + dir.getUint16(at + 30, true) + dir.getUint16(at + 32, true);
-    if (!/\.json$/i.test(name) || /(^|\/)(\._|__MACOSX\/)/.test(name)) continue;       // Macs add hidden copies
-    if (flags & 1) throw new FileProblem("This zip has a password. Unpack it first, then open the .json inside.");
-    if (method !== 0 && method !== 8) throw new FileProblem("This zip uses a packing method PlayCED cannot read. Unpack it first, then open the .json inside.");
-    if (method === 8 && typeof DecompressionStream !== "function") throw new FileProblem("This browser cannot unpack zips. Unpack it first, then open the .json inside.");
-    return { size, read: async () => {
+    if (/\/$|(^|\/)(\._|__MACOSX\/)/.test(name)) continue;       // folders, and the hidden copies Macs add
+    found.push({ name, size, read: async () => {
+      if (flags & 1) throw new FileProblem("This zip has a password. Unpack it first, then open the .json inside.");
+      if (method !== 0 && method !== 8) throw new FileProblem("This zip uses a packing method PlayCED cannot read. Unpack it first, then open the .json inside.");
+      if (method === 8 && typeof DecompressionStream !== "function") throw new FileProblem("This browser cannot unpack zips. Unpack it first, then open the .json inside.");
       const head = await view(from, from + 30);
       if (head.getUint32(0, true) !== 0x04034b50) throw damaged();
       const data = from + 30 + head.getUint16(26, true) + head.getUint16(28, true);
@@ -648,9 +688,9 @@ async function openZip(file) {
       } catch (err) { throw err instanceof RangeError ? err : damaged(); }
       if (n !== size || crc32(out) !== crc) throw damaged();
       return out;
-    } };
+    } });
   }
-  throw new FileProblem("This zip holds no saved run (no .json file inside).");
+  return found;
 }
 
 let saveTexts = null;                              // the dialog's texts by choice, while it is open
@@ -758,7 +798,16 @@ async function readRunFile(file, use) {
   if (source.size > ASK_SIZE) ask("This run is " + sizeText(source.size) + " unpacked. Opening it can take a while and a lot of memory.", [["Open it", open]]);
   else await open();
 }
-const openRunFile = file => readRunFile(file, (bp, done) => { showOpenedRun(bp, done, file.name); rememberRun(bp, file.name); });
+async function openRunFile(file) {
+  let entries = [];
+  if (!busyWork()) try { if (new Uint8Array(await file.slice(0, 1).arrayBuffer())[0] === 0x50) entries = await zipEntries(file); } catch (e) {}      // readRunFile says what is wrong
+  const plan = entries.find(e => /(^|\/)sweep-set\.json$/.test(e.name));
+  if (!plan) return readRunFile(file, (bp, done) => { showOpenedRun(bp, done, file.name); rememberRun(bp, file.name); });
+  const root = plan.name.slice(0, -"sweep-set.json".length);         // repacked zips often add a folder
+  closeAsk();
+  try { return (await openSetFile(entries.filter(e => e.name.startsWith(root)).map(e => Object.assign({}, e, { name: e.name.slice(root.length) })), file.name))(); }
+  catch (e) { document.getElementById("statusBanner").textContent = "Not opened."; ask(e instanceof FileProblem ? e.message : "This file could not be opened: " + e.message, []); }
+}
 
 // --- Comparing runs. The page keeps the run on screen and the one before it, with the winner's steps only.
 let seenRuns = [];                                 // [{ bp, name }], newest first, two at most
@@ -782,7 +831,7 @@ function runFinished(bp) {
 const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container/, null],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
-  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"],
+  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
   [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
 function settingName(path) {
   const hit = SETTING_NAMES.find(([re]) => re.test(path));
@@ -860,6 +909,7 @@ function showComparison(before, now) {
   }
 }
 function openCompare() {
+  document.getElementById("compareWith").style.display = "flex";
   document.getElementById("compareBody").replaceChildren();
   document.getElementById("comparePrev").disabled = seenRuns.length < 2;
   document.getElementById("compareStatus").textContent = seenRuns.length < 2 ? "There is no earlier run in this window yet. Run another sweep, or choose a saved run." : "";
@@ -959,6 +1009,373 @@ function askRerun() {
       if (a.ok === false) ask("The rerun gave a different result (" + String(why.path || why.reason).slice(0, 80) + "). The file may be altered, or the engine or a plugin has changed since it was saved.", []);
       else if (a.ok === null) ask(why.reason === "PLUGIN_MISSING" ? "The rerun needs something that is not loaded here: " + String(why.id).slice(0, 60) + "." : NOTE_TEXT[a.warnings[a.warnings.length - 1]] || "The rerun could not be compared.", []);
     })]]);
+}
+
+// --- Sweep sets: many sweeps in a row, each with one or two things changed, then all of them compared.
+// The set runs beside the page, one sweep at a time. Its plan and every finished run are kept in this browser, so it can be
+// paused, closed and carried on later. A run cut short is simply run again: the same recipe always gives the same run.
+const setStore = {                                // IndexedDB, or memory when the browser has none or it is full
+  mem: new Map(), db: undefined, full: false,
+  open() {
+    if (this.db === undefined) this.db = new Promise(done => {
+      try {
+        const r = indexedDB.open("playced_sweep_sets", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("kv");
+        r.onsuccess = () => done(r.result); r.onerror = r.onblocked = () => done(null);
+      } catch (e) { done(null); }
+    });
+    return this.db;
+  },
+  async use(mode, work) {
+    const db = await this.open();
+    if (!db) throw new Error("no database");
+    return new Promise((ok, fail) => { const t = db.transaction("kv", mode), r = work(t.objectStore("kv")); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => fail(t.error || new Error("not stored")); });
+  },
+  async put(key, value) { try { await this.use("readwrite", s => s.put(value, key)); this.mem.delete(key); } catch (e) { this.full = true; this.mem.set(key, value); } },
+  async get(key) { if (this.mem.has(key)) return this.mem.get(key); try { return await this.use("readonly", s => s.get(key)); } catch (e) { return undefined; } },
+  async clear() { this.mem.clear(); this.full = false; try { await this.use("readwrite", s => s.clear()); } catch (e) {} }
+};
+let sweepSet = null, setWork = null, setPicked = [], setSort = null;      // the set, { stop, handle } while it runs, ticked runs, { by, down }
+
+// The sidebar as plain data, whatever run is on screen. setupFrom turns it into what the engine takes.
+function readSettings() {
+  const by = id => document.getElementById(id), shown = runRecord;
+  runRecord = null;
+  try {
+    return { maxSteps: HARDWARE[by("hardwarePreset").value].maxSteps, r0: parseFloat(by("innerRNum").value) || 16, R: posNum("outerRNum", 160), targetN: Math.floor(posNum("targetNNum", 55, 1)),
+      overlap: { mode: by("strictOverlap").checked ? "none" : by("overlapMode").value, value: parseFloat(by("overlapNum").value) || 0 }, mode: by("placementMode").value, bounded: by("enforceBoundaryCheck").checked, shape: by("shapeSelect").value,
+      polygon: customPolygon.map(v => v.slice()), topSeedCheck: by("topSeedCheck").checked, stepDown: by("stepDownCheck").checked, fillEach: by("fillEachCheck").checked, rExpr: by("rExprInput").value, tExpr: by("thetaExprInput").value,
+      solveMode: by("solveModeSelect").value, attempts: Math.max(1, parseInt(by("maxAttemptsNum").value) || 6), jitter: parseFloat(by("offsetStepNum").value) || 0.18, offset: 0, forces: null, params: {} };
+  } finally { runRecord = shown; }
+}
+function setupFrom(s) {
+  const o = s.overlap, r0 = s.r0, overlapUnits = o.mode === "none" ? 0 : o.mode === "ratio" ? Math.max(-2, Math.min(1, o.value)) * r0 : Math.max(-2 * r0, Math.min(r0, o.value));
+  const verts = s.shape === "circle" ? null : s.shape === "custom" && s.polygon.length >= 3 ? s.polygon : getContainerVertices(s.shape, s.R);
+  const config = { tolerance: -overlapUnits, fillerTolerance: -(overlapUnits * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
+    legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5, 2 * r0 - overlapUnits), offset: 0, breach: 1.45,
+      settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
+  if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
+  return { solverMode: s.solveMode, stack: "legacy", background: true, container: s.bounded ? window.FDIP.kernel.containerFor(s.shape, s.R, verts) : null, config, stageParams: s.params };
+}
+const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: Object.assign({}, setupFrom(readSettings()).config.legacy) } }).stageParams;
+
+// What a set can vary. pick: a list to tick. range: from, to and how many values. Settings of installed plugins join by themselves.
+const PARAM_NAMES = { "tc_clump_settle.clumpStrength": "Clumping strength", "tc_clump_settle.tolerance": "Clumping tolerance", "tc_clump_settle.pinSeed": "Clumping pins the first unit" };
+const round = (v, digits) => +v.toFixed(digits === undefined ? 4 : digits);
+function setAxes() {
+  const now = readSettings(), params = forceParams(), forces = Object.keys(params), text = id => Array.from(document.getElementById(id).options).map(o => ({ label: o.textContent, value: o.value }));
+  const range = (key, label, at, from, to, put, more) => Object.assign({ key, label, kind: "range", from: round(from), to: round(to), count: 5, now: at, put }, more), pick = (key, label, options, put) => ({ key, label, kind: "pick", options, put });
+  const formulas = text("formulaPreset").filter(o => Array.isArray(PRESETS[o.value])).map(o => ({ label: o.label.replace(/ \(.*/, ""), value: PRESETS[o.value].slice(0, 2) }));
+  if (!formulas.some(f => f.value[0] === now.rExpr && f.value[1] === now.tExpr)) formulas.unshift({ label: "Formula in the sidebar", value: [now.rExpr, now.tExpr] });
+  const list = [
+    pick("formula", "Formula", formulas, (s, v) => { s.rExpr = v[0]; s.tExpr = v[1]; }),
+    range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
+    range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001 }),
+    range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001 }),
+    range("offset", "First offset", 0, 0, 1, (s, v) => { s.offset = v; }),
+    range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
+    range("overlap", "Overlap (+) or gap (-), as a part of the unit radius", now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, 0.2, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: 1 }),
+    pick("shape", "Container shape", text("shapeSelect").filter(o => o.value !== "custom" || now.polygon.length >= 3), (s, v) => { s.shape = v; }),
+    pick("mode", "Placement", text("placementMode"), (s, v) => { s.mode = v; }),
+    pick("fill", "Gap filling", [{ label: "None", value: "none" }, { label: "Before and after the forces", value: "end" }, { label: "After every force", value: "each" }], (s, v) => { s.stepDown = v !== "none"; s.fillEach = v === "each"; })
+  ];
+  if (forces.length) list.push(pick("forces", "Settling", [{ label: "None", value: [] }].concat(forces.map(id => ({ label: id === "tc_clump_settle" ? "Clumping" : id, value: [id] })), forces.length > 1 ? [{ label: "All", value: forces }] : []), (s, v) => { s.forces = v; }));
+  forces.forEach(id => Object.keys(params[id]).forEach(k => {
+    const v = params[id][k], label = PARAM_NAMES[id + "." + k] || id + ": " + k, put = (s, x) => { s.params[id] = Object.assign({}, s.params[id], { [k]: x }); };
+    if (typeof v === "number") list.push(range("param:" + id + "." + k, label, v, v > 0 && v <= 1 ? 0 : v ? v * 0.5 : 0, v > 0 && v <= 1 ? 1 : v ? v * 1.5 : 1, put));
+    if (typeof v === "boolean") list.push(pick("param:" + id + "." + k, label, [{ label: "On", value: true }, { label: "Off", value: false }], put));
+  }));
+  return { now, params, list };
+}
+function rangeValues(axis, from, to, count) {
+  const out = [];
+  for (let i = 0; i < count; i++) { let v = count === 1 ? from : from + (to - from) * i / (count - 1); v = axis.whole ? Math.round(v) : round(v); if (!out.includes(v)) out.push(v); }
+  return out.map(v => ({ label: String(v), value: v }));
+}
+const setTotal = () => sweepSet.axes.reduce((n, a) => n * a.values.length, 1), setDone = () => sweepSet.rows.filter(Boolean).length;
+const setChoice = i => sweepSet.axes.length > 1 ? [Math.floor(i / sweepSet.axes[1].values.length), i % sweepSet.axes[1].values.length] : [i];      // the first factor changes slowest
+const setName = i => setChoice(i).map((k, a) => sweepSet.axes[a].short + " " + sweepSet.axes[a].values[k].label).join(", ");
+
+// The figures of one finished run, always read from its Blueprint.
+function setRow(bp, ms) {
+  const win = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null, c = bp.winner && bp.winner.container, num = v => typeof v === "number" && isFinite(v) ? v : null;
+  const fillers = bp.unitMeta.filter(m => m.role === "filler").length, halted = bp.attempts.length > 0 && bp.attempts.every(a => a.status === "halted");
+  return { error: halted ? "The formula failed" : bp.status === "infeasible" ? "No size fits" : null, eff: num(bp.metrics.core.density), full: bp.finalUnits.length - fillers, fillers, size: c && c.params ? num(c.params.R) : null,
+    offset: win ? num((win.spec.overrides || {}).offset) : null, attempts: bp.attempts.length, ms: num(ms), hash: bp.hashes.result };
+}
+async function playSet() {
+  if (setWork || !sweepSet || sweepSet.viewOnly) return;
+  const mine = setWork = { stop: false, handle: null }, set = sweepSet, K = window.FDIP.kernel;
+  const go = async () => {
+    const axes = setAxes().list, total = setTotal(), app = (window.FDIP_ABOUT || {}).version || "";
+    if (set.app !== app) set.mixed = true;
+    for (let i = 0; i < total && !mine.stop; i++) {
+      if (set.rows[i]) continue;
+      set.at = i; showSet();
+      await new Promise(next => setTimeout(next, 30));              // let the page answer between runs
+      if (mine.stop) break;
+      const s = JSON.parse(JSON.stringify(set.base)), t0 = performance.now();
+      let row, text = null;
+      try {
+        setChoice(i).forEach((k, a) => { const axis = axes.find(x => x.key === set.axes[a].key); if (!axis) throw new Error(set.axes[a].label + " belongs to a plugin that is not loaded"); axis.put(s, set.axes[a].values[k].value); });
+        mine.handle = K.runPipeline(setupFrom(s));
+        const out = await mine.handle.result;
+        if (mine.stop || out.status === "cancelled") break;
+        if (!out.blueprint) throw new Error("no result");
+        row = setRow(out.blueprint, performance.now() - t0);
+        out.blueprint.constraintStack.forEach(e => { if (set.codes[e.id] === undefined) set.codes[e.id] = e.codeHash; else if (set.codes[e.id] !== e.codeHash) set.mixed = true; });
+        text = K.exportBlueprint(out.blueprint, { attempts: "winner" });
+      } catch (e) { if (mine.stop) break; row = { error: String(e && e.message || e).slice(0, 200), eff: null, full: 0, fillers: 0, size: null, offset: null, attempts: 0, ms: null, hash: null }; }
+      if (sweepSet !== set) return;                                 // replaced while it ran
+      if (text) await setStore.put("run/" + i, text);
+      set.rows[i] = row;
+      await setStore.put("set", set);
+    }
+  };
+  try {
+    if (navigator.locks) await navigator.locks.request("playced-sweep-set", { ifAvailable: true }, async lock => { if (lock) await go(); else sayInSet("This set is already running in another window."); });
+    else await go();
+  } catch (e) { console.error("Sweep set stopped:", e); sayInSet("The set stopped: " + e.message); }
+  finally { set.at = null; if (setWork === mine) setWork = null; showSet(); }
+}
+function pauseSet() { if (setWork) { setWork.stop = true; if (setWork.handle) setWork.handle.cancel(); } }
+function sayInSet(text) { document.getElementById("setStatus").textContent = text; }
+
+// --- The planner
+function axisEditor(slot, plan) {
+  const box = document.getElementById("setAxis" + slot), key = document.getElementById("setPick" + slot).value, axis = plan.list.find(a => a.key === key);
+  box.replaceChildren(); box._axis = axis || null;
+  if (!axis) return;
+  if (axis.kind === "pick") {
+    axis.options.forEach((o, i) => { const l = el("label", undefined, "display:inline-flex; gap:5px; align-items:center; margin:2px 12px 2px 0;"), c = el("input"); c.type = "checkbox"; c.checked = true; c.dataset.at = String(i); l.append(c, el("span", o.label)); box.appendChild(l); });
+    return;
+  }
+  [["from", "From", axis.whole ? Math.round(axis.from) : axis.from], ["to", "to", axis.whole ? Math.round(axis.to) : axis.to], ["count", "in", axis.count]].forEach(([id, label, v]) => {
+    const l = el("label", undefined, "display:inline-flex; gap:6px; align-items:center; margin:2px 8px 2px 0;"), n = el("input", undefined, "width:84px;");
+    n.type = "number"; n.step = id === "count" || axis.whole ? "1" : "any"; n.value = String(v); n.dataset.part = id; if (id === "count") n.min = "1";
+    l.append(el("span", label), n); if (id === "count") l.append(el("span", "values"));
+    box.appendChild(l);
+  });
+  box.appendChild(el("span", "Now " + axis.now, "color:var(--muted); font-size:12px;"));
+}
+function readAxis(slot) {                         // { axis, values } or a sentence that says what is missing
+  const box = document.getElementById("setAxis" + slot), axis = box._axis;
+  if (!axis) return null;
+  if (axis.kind === "pick") { const values = Array.from(box.querySelectorAll("input:checked")).map(c => axis.options[+c.dataset.at]); return values.length ? { axis, values } : "Tick at least one " + axis.label.toLowerCase() + "."; }
+  const part = id => parseFloat(box.querySelector('[data-part="' + id + '"]').value), from = part("from"), to = part("to"), count = Math.floor(part("count"));
+  if (!isFinite(from) || !isFinite(to) || !(count >= 1)) return axis.label + " needs a first value, a last value and how many.";
+  const low = Math.min(from, to), high = Math.max(from, to);
+  if (axis.min !== undefined && low < axis.min || axis.max !== undefined && high > axis.max) return axis.label + " must be " + (axis.min !== undefined ? axis.min + " or more" : "") + (axis.max !== undefined ? " and at most " + axis.max : "") + ".";
+  return { axis, values: rangeValues(axis, from, to, count) };
+}
+let setPlan = null;
+function readPlan() {
+  const attempts = Math.floor(parseFloat(document.getElementById("setAttempts").value)), parts = [readAxis(1), readAxis(2)].filter(Boolean), wrong = parts.find(p => typeof p === "string");
+  if (wrong) return wrong;
+  if (!parts.length) return "Choose what to change.";
+  if (!(attempts >= 1)) return "Attempts per run must be 1 or more.";
+  return { parts, attempts, runs: parts.reduce((n, p) => n * p.values.length, 1) };
+}
+function describePlan() {
+  const p = readPlan(), fit = setPlan.now.solveMode === "fit";
+  document.getElementById("setCount").textContent = typeof p === "string" ? p : p.runs + (p.runs === 1 ? " run" : " runs") + (fit ? ", each finding its smallest container." : " of " + p.attempts + (p.attempts === 1 ? " attempt." : " attempts each."));
+  document.getElementById("setStart").disabled = typeof p === "string";
+}
+function openPlanner() {
+  setPlan = setAxes();
+  [1, 2].forEach(slot => {
+    const pick = document.getElementById("setPick" + slot), was = pick.value;
+    pick.replaceChildren(...(slot === 2 ? [["", "Nothing else"]] : []).concat(setPlan.list.map(a => [a.key, a.label])).map(([v, t]) => { const o = el("option", t); o.value = v; return o; }));
+    if (Array.from(pick.options).some(o => o.value === was)) pick.value = was;
+    axisEditor(slot, setPlan);
+  });
+  document.getElementById("setAttempts").value = String(setPlan.now.attempts);
+  document.getElementById("setPlanner").hidden = false; document.getElementById("setResults").hidden = true;
+  document.getElementById("setBack").hidden = !sweepSet;
+  sayInSet(""); describePlan();
+}
+async function startSet() {
+  const p = readPlan();
+  if (typeof p === "string") return;
+  if (p.parts.length === 2 && p.parts[0].axis.key === p.parts[1].axis.key) { sayInSet("Both factors are the same. Choose two different ones."); return; }
+  if (window.FDIP.kernel.getEngine() !== "v2") { sayInSet("Sweep sets need the main engine."); return; }
+  const start = async () => {
+    pauseSet(); while (setWork) await new Promise(next => setTimeout(next, 20));
+    const base = Object.assign({}, setPlan.now, { attempts: p.attempts, params: setPlan.params });
+    sweepSet = { v: 1, made: new Date().toISOString(), app: (window.FDIP_ABOUT || {}).version || "", base, axes: p.parts.map(x => ({ key: x.axis.key, label: x.axis.label, short: x.axis.kind === "pick" ? "" : x.axis.label.split(",")[0], kind: x.axis.kind, values: x.values })), rows: [], codes: {}, mixed: false, at: null };
+    setPicked = []; setSort = null;
+    await setStore.clear(); await setStore.put("set", sweepSet);
+    showSet(); playSet();
+  };
+  if (sweepSet && setDone() && !sweepSet.saved) {
+    const box = document.getElementById("setStatus"), yes = el("button", "Replace it"), no = el("button", "Keep it");
+    yes.type = no.type = "button"; yes.style.marginLeft = no.style.marginLeft = "8px";
+    yes.addEventListener("click", () => { box.textContent = ""; start(); }); no.addEventListener("click", () => { box.textContent = ""; showSet(); });
+    box.replaceChildren(el("span", "This replaces the last set (" + setDone() + " finished runs). Save it first if you want to keep it."), yes, no);
+    return;
+  }
+  await start();
+}
+
+// --- The results
+const SET_COLUMNS = { eff: "Efficiency", full: "Full-size units", fillers: "Small fillers", size: "Container size", offset: "Best offset" };
+const SET_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+const setValue = (row, by) => by === "eff" ? (row.eff === null ? "none" : (row.eff * 100).toFixed(2) + "%") : row[by] === null ? "none" : String(round(row[by], 2));
+function spanText(ms) { const m = Math.round(ms / 60000); return ms < 90000 ? Math.max(1, Math.round(ms / 1000)) + " seconds" : m < 90 ? m + " minutes" : (ms / 3600000).toFixed(1) + " hours"; }
+function setBest() { let best = -1; sweepSet.rows.forEach((r, i) => { if (r && !r.error && r.eff !== null && (best < 0 || r.eff > sweepSet.rows[best].eff)) best = i; }); return best; }
+function showSet() {
+  const btn = document.getElementById("sweepSetBtn");
+  btn.textContent = "Sweep set" + (sweepSet && !sweepSet.viewOnly && setDone() < setTotal() ? " (" + setDone() + "/" + setTotal() + (setWork ? "" : ", paused") + ")" : "");
+  if (!sweepSet || !document.getElementById("setModal").classList.contains("open")) return;
+  document.getElementById("setPlanner").hidden = true; document.getElementById("setResults").hidden = false;
+  const total = setTotal(), done = setDone(), left = total - done, timed = sweepSet.rows.filter(r => r && r.ms), best = setBest(), play = document.getElementById("setPlay");
+  play.hidden = !left || !!sweepSet.viewOnly; play.textContent = setWork ? "Pause" : done ? "Resume" : "Start";
+  document.getElementById("setBar").max = total; document.getElementById("setBar").value = done;
+  document.getElementById("setProgress").textContent = done + " of " + total + " runs done" + (setWork && sweepSet.at !== null ? ". Now: " + setName(sweepSet.at) : left && !sweepSet.viewOnly ? ". Paused" : "") +
+    (left && timed.length && !sweepSet.viewOnly ? ". About " + spanText(timed.reduce((m, r) => m + r.ms, 0) / timed.length * left) + " left" : "") + ".";
+  const say = [];
+  if (best >= 0) say.push("Most efficient" + (left ? " so far" : "") + ": " + setName(best) + ", " + setValue(sweepSet.rows[best], "eff") + ".");
+  if (sweepSet.mixed) say.push("PlayCED or a plugin changed while this set was under way, so its runs may not compare fairly.");
+  if (setStore.full) say.push("This browser would not store every run. They stay only while this window is open, so save the set.");
+  document.getElementById("setSummary").textContent = say.join(" ");
+  document.getElementById("setSave").disabled = !done;
+  drawSetChart(); drawSetTable();
+}
+function drawSetTable() {
+  const box = document.getElementById("setTable"), t = el("table", undefined, "width:100%; border-collapse:collapse; font-size:12px;"), axes = sweepSet.axes, best = setBest(), css = "padding:4px 6px; border-bottom:1px solid var(--border); text-align:";
+  const cols = Object.keys(SET_COLUMNS).filter(k => k !== "size" || sweepSet.base.solveMode === "fit"), head = el("tr"), by = setSort && setSort.by;
+  head.appendChild(el("th", "", css + "left;"));
+  axes.map((a, k) => ["axis" + k, a.label.split(",")[0]]).concat(cols.map(k => [k, SET_COLUMNS[k]])).forEach(([k, label]) => {
+    const th = el("th", undefined, css + (k.startsWith("axis") ? "left;" : "right;")), b = el("button", label + (by === k ? (setSort.down ? " \u25bc" : " \u25b2") : ""), "background:none; border:none; padding:0; font-size:12px; color:inherit; cursor:pointer;");
+    b.type = "button"; b.addEventListener("click", () => { setSort = by === k ? { by: k, down: !setSort.down } : { by: k, down: !k.startsWith("axis") }; drawSetTable(); });
+    th.setAttribute("aria-sort", by === k ? (setSort.down ? "descending" : "ascending") : "none"); th.appendChild(b); head.appendChild(th);
+  });
+  head.appendChild(el("th", "", css + "right;")); t.appendChild(head);
+  let rows = sweepSet.rows.map((r, i) => ({ r, i })).filter(x => x.r);
+  const at = x => by.startsWith("axis") ? setChoice(x.i)[+by.slice(4)] : x.r[by] === null ? -Infinity : x.r[by];
+  if (setSort) rows.sort((a, b) => (setSort.down ? -1 : 1) * (at(a) - at(b)) || a.i - b.i);
+  rows.forEach(({ r, i }) => {
+    const tr = el("tr"), tick = el("input"), first = el("td", undefined, css + "left;"), last = el("td", undefined, css + "right; white-space:nowrap;");
+    if (i === best) tr.style.background = "rgba(34,197,94,0.14)";
+    tick.type = "checkbox"; tick.checked = setPicked.includes(i); tick.disabled = !r.hash; tick.setAttribute("aria-label", "Pick " + setName(i));
+    tick.addEventListener("change", () => { setPicked = tick.checked ? setPicked.concat(i).slice(-2) : setPicked.filter(x => x !== i); drawSetTable(); });
+    first.appendChild(tick); tr.appendChild(first);
+    setChoice(i).forEach((k, a) => tr.appendChild(el("td", axes[a].values[k].label, css + "left;")));
+    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach(k => tr.appendChild(el("td", setValue(r, k), css + "right;")));
+    if (r.hash) { const b = el("button", "Show", "padding:2px 8px; font-size:11px;"); b.type = "button"; b.setAttribute("aria-label", "Show " + setName(i)); b.addEventListener("click", () => showSetRun(i)); last.appendChild(b); }
+    tr.appendChild(last); t.appendChild(tr);
+  });
+  box.replaceChildren(t);
+  const c = document.getElementById("setCompare"); c.disabled = setPicked.length !== 2; c.textContent = setPicked.length === 2 ? "Compare the two ticked runs" : "Tick two runs to compare them";
+}
+// One line per value of the second factor. Numbers sit at their true distance; anything else is evenly spaced dots.
+function drawSetChart() {
+  const svg = document.getElementById("setChart"), key = document.getElementById("setLegend"), by = document.getElementById("setMeasure").value, NS = "http://www.w3.org/2000/svg", W = Math.max(280, svg.clientWidth || 700), H = 220;
+  const [A, B] = sweepSet.axes, L = 52, R = 14, T = 12, Btm = 40, points = [];
+  sweepSet.rows.forEach((r, i) => { if (r && !r.error && r[by] !== null) { const c = setChoice(i); points.push({ i, x: c[0], s: B ? c[1] : 0, y: by === "eff" ? r.eff * 100 : r[by] }); } });
+  const add = (tag, at, text) => { const e = document.createElementNS(NS, tag); Object.keys(at).forEach(k => e.setAttribute(k, at[k])); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
+  svg.replaceChildren(); key.replaceChildren(); svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.style.display = points.length > 1 ? "block" : "none";
+  if (points.length < 2) return;
+  const ys = points.map(p => p.y); let lo = Math.min(...ys), hi = Math.max(...ys); const pad = (hi - lo) * 0.12 || Math.max(1, Math.abs(hi) * 0.05); lo -= pad; hi += pad;
+  const n = A.values.length, number = A.kind === "range", xs = A.values.map(v => v.value), x0 = number ? Math.min(...xs) : 0, x1 = number ? Math.max(...xs) : n;
+  const px = k => number ? (x1 > x0 ? L + 8 + (xs[k] - x0) / (x1 - x0) * (W - L - R - 16) : (W + L) / 2) : L + (k + 0.5) / n * (W - L - R), py = v => T + (hi - v) / (hi - lo) * (H - T - Btm);
+  const many = B && B.values.length > SET_COLORS.length, best = setBest() >= 0 && B ? setChoice(setBest())[1] : 0, color = s => many ? (s === best ? SET_COLORS[0] : "#64748b") : SET_COLORS[s];
+  for (let g = 0; g <= 4; g++) { const v = lo + (hi - lo) * g / 4; add("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), stroke: "#334155", "stroke-width": 1 }); add("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end", fill: "#94a3b8", "font-size": 11 }, by === "eff" ? v.toFixed(hi - lo < 4 ? 1 : 0) + "%" : String(round(v, hi - lo < 4 ? 1 : 0))); }
+  const every = Math.ceil(n / Math.max(1, Math.floor((W - L) / (number ? 60 : 96))));
+  A.values.forEach((v, k) => { if (k % every === 0) add("text", { x: px(k), y: H - Btm + 16, "text-anchor": "middle", fill: "#94a3b8", "font-size": 11 }, v.label.length > 14 ? v.label.slice(0, 13) + "\u2026" : v.label); });
+  add("text", { x: (W + L) / 2, y: H - 6, "text-anchor": "middle", fill: "#cbd5e1", "font-size": 12 }, A.label);
+  (B ? B.values : [null]).forEach((v, s) => {
+    const mine = points.filter(p => p.s === s).sort((a, b) => px(a.x) - px(b.x));
+    if (number && mine.length > 1) add("polyline", { points: mine.map(p => px(p.x) + "," + py(p.y)).join(" "), fill: "none", stroke: color(s), "stroke-width": 2 });
+    mine.forEach(p => { const c = add("circle", { cx: px(p.x), cy: py(p.y), r: 5, fill: color(s), stroke: "#0f172a", "stroke-width": 2 }); const t = document.createElementNS(NS, "title"); t.textContent = setName(p.i) + ": " + setValue(sweepSet.rows[p.i], by); c.appendChild(t); });
+    if (B && (!many || s === best)) { const k = el("span", undefined, "display:inline-flex; align-items:center; gap:5px;"); k.append(el("span", "", "width:10px; height:10px; border-radius:50%; background:" + color(s) + ";"), el("span", (many ? "Best: " : "") + (B.kind === "range" ? B.label.split(",")[0] + " " : "") + v.label)); key.appendChild(k); }
+  });
+  if (many) key.appendChild(el("span", "The others are grey; the table names them.", "color:var(--muted);"));
+}
+async function setRun(i) {
+  const text = await setStore.get("run/" + i), res = text ? window.FDIP.kernel.importBlueprint(text) : null;
+  if (!res || !res.ok) { sayInSet("That run is no longer stored in this browser."); return null; }
+  return res.blueprint;
+}
+async function showSetRun(i) {
+  if (busyWork()) { sayInSet("Stop the sweep on the main screen first."); return; }
+  const bp = await setRun(i), name = setName(i);
+  if (!bp) return;
+  document.getElementById("setModal").classList.remove("open");
+  await withFileCheck("Opening " + name + "...", async mine => { const done = await checkRun(bp, { mode: "fold" }, mine); if (done) { showOpenedRun(bp, done, name); rememberRun(bp, name); } else document.getElementById("statusBanner").textContent = "Opening stopped."; });
+}
+async function compareSetRuns() {
+  const [a, b] = setPicked.slice().sort((x, y) => x - y), one = await setRun(a), two = one && await setRun(b);
+  if (!two) return;
+  document.getElementById("compareWith").style.display = "none"; document.getElementById("compareStatus").textContent = "";
+  document.getElementById("compareModal").classList.add("open");
+  showComparison({ bp: one, name: setName(a) }, { bp: two, name: setName(b) });
+}
+const csvCell = v => { let t = v === null || v === undefined ? "" : String(v); if (typeof v === "string" && /^[=+\-@\t]/.test(t)) t = "'" + t; return /[",\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+async function saveSet() {
+  const btn = document.getElementById("setSave"), set = sweepSet, rows = set.rows.map((r, i) => ({ r, i })).filter(x => x.r), files = i => "runs/" + String(i + 1).padStart(String(setTotal()).length, "0") + ".json";
+  btn.disabled = true; sayInSet("Packing " + rows.length + " runs...");
+  try {
+    const kept = [];
+    for (const x of rows) if (x.r.hash && await setStore.get("run/" + x.i) !== undefined) kept.push(x.i);
+    const plan = { kind: "playced.sweepset", schemaVersion: 1, made: set.made, app: set.app, mixed: !!set.mixed, solveMode: set.base.solveMode, axes: set.axes.map(a => ({ key: a.key, label: a.label, short: a.short, kind: a.kind, values: a.values })), runs: rows.map(({ r, i }) => ({ index: i, file: kept.includes(i) ? files(i) : null, error: r.error, ms: r.ms })) };
+    const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size", "best_offset", "attempts", "error"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error])));
+    const blob = await makeZip([["sweep-set.json", JSON.stringify(plan)], ["results.csv", "\ufeff" + csv.map(l => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], ["README.txt", "A PlayCED sweep set.\r\n\r\nresults.csv opens in any spreadsheet. Each file in runs/ is one saved run.\r\nTo look at the whole set again, start PlayCED, press \"Open run\" and choose this zip. Opening runs no formula.\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]
+      .concat(kept.map(i => [files(i), () => setStore.get("run/" + i)])));
+    const a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = "playced-sweep-set-" + set.made.slice(0, 10) + ".zip"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    set.saved = setDone() === setTotal(); await setStore.put("set", set);
+    sayInSet("Saved " + a.download + " (" + sizeText(blob.size) + ").");
+  } catch (e) { sayInSet("Not saved: " + e.message); }
+  btn.disabled = false;
+}
+// A saved set comes back for looking and comparing. It is not resumed: that would run formulas from the file.
+async function openSetFile(entries, fileName) {
+  const find = name => entries.find(e => e.name === name), planFile = find("sweep-set.json"), refuse = () => { throw new FileProblem("This sweep set is damaged or not one PlayCED can read."); };
+  if (planFile.size > 5e6) refuse();
+  let p; try { p = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await planFile.read())); } catch (e) { refuse(); }
+  const isText = v => typeof v === "string" && v.length <= 500, whole = v => Number.isInteger(v) && v >= 0;
+  if (!p || p.kind !== "playced.sweepset" || p.schemaVersion !== 1 || !Array.isArray(p.axes) || p.axes.length < 1 || p.axes.length > 2 || !Array.isArray(p.runs)) refuse();
+  const axes = p.axes.map(a => {
+    if (!a || !isText(a.label) || !isText(a.key) || !["pick", "range"].includes(a.kind) || !Array.isArray(a.values) || !a.values.length || !a.values.every(v => v && isText(v.label) && (a.kind === "pick" || typeof v.value === "number" && isFinite(v.value)))) refuse();
+    return { key: a.key, label: a.label, short: isText(a.short) ? a.short : "", kind: a.kind, values: a.values.map(v => ({ label: v.label, value: a.kind === "range" ? v.value : null })) };
+  });
+  const total = axes.reduce((n, a) => n * a.values.length, 1), rows = [], texts = new Map(), K = window.FDIP.kernel;
+  const bytes = p.runs.reduce((n, r) => { const f = r && isText(r.file) ? find(r.file) : null; return n + (f ? f.size : 0); }, 0);
+  const load = async mine => {
+    for (const r of p.runs) {
+      if (mine.stop) return false;
+      if (!r || !whole(r.index) || r.index >= total) refuse();
+      const f = isText(r.file) ? find(r.file) : null, blank = { error: isText(r.error) ? r.error : "This run is missing from the file", eff: null, full: 0, fillers: 0, size: null, offset: null, attempts: 0, ms: null, hash: null };
+      if (!f) { rows[r.index] = blank; continue; }
+      let text; try { text = new TextDecoder("utf-8", { fatal: true }).decode(await f.read()); } catch (e) { rows[r.index] = Object.assign(blank, { error: "This run's file is damaged" }); continue; }
+      const res = K.importBlueprint(text);
+      if (!res.ok) { rows[r.index] = Object.assign(blank, { error: "This run's file is damaged" }); continue; }
+      rows[r.index] = setRow(res.blueprint, r.ms); texts.set(r.index, text);
+      document.getElementById("statusBanner").textContent = "Opening " + fileName + ": run " + texts.size + " of " + p.runs.length;
+      await new Promise(next => setTimeout(next, 0));
+    }
+    return true;
+  };
+  const put = () => withFileCheck("Opening " + fileName + "...", async mine => {
+    if (!await load(mine)) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
+    pauseSet(); while (setWork) await new Promise(next => setTimeout(next, 20));
+    sweepSet = { v: 1, made: isText(p.made) ? p.made : "", app: isText(p.app) ? p.app : "", base: { solveMode: p.solveMode === "fit" ? "fit" : "manual" }, axes, rows, codes: {}, mixed: p.mixed === true, at: null, viewOnly: true, saved: true };
+    setPicked = []; setSort = null;
+    await setStore.clear(); for (const [i, t] of texts) await setStore.put("run/" + i, t); await setStore.put("set", sweepSet);
+    document.getElementById("statusBanner").textContent = "Opened " + fileName + ": a set of " + rows.filter(Boolean).length + " runs.";
+    openSetWindow();
+  });
+  const warn = [];
+  if (sweepSet && setDone() && !sweepSet.saved) warn.push("This replaces the sweep set in this browser (" + setDone() + " finished runs), which is not saved.");
+  if (bytes > ASK_SIZE) warn.push("It is " + sizeText(bytes) + " unpacked, so opening it can take a while.");
+  return warn.length ? () => ask(warn.join(" "), [["Open it", put]]) : put;
+}
+function openSetWindow() {
+  document.getElementById("setModal").classList.add("open");
+  if (sweepSet) { sayInSet(sweepSet.viewOnly ? "Opened from a file: look, compare and show its runs. It cannot be resumed." : ""); showSet(); } else openPlanner();
 }
 
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
@@ -2012,6 +2429,16 @@ document.getElementById("saveRunGo").addEventListener("click", saveRunNow);
 document.getElementById("saveRunChoices").addEventListener("change", describeSave);
 document.getElementById("rerunCheckBtn").addEventListener("click", askRerun);
 document.getElementById("compareRunBtn").addEventListener("click", openCompare);
+document.getElementById("sweepSetBtn").addEventListener("click", openSetWindow);
+document.getElementById("setClose").addEventListener("click", () => document.getElementById("setModal").classList.remove("open"));
+document.getElementById("setPlanner").addEventListener("input", e => { if (/^setPick/.test(e.target.id)) axisEditor(+e.target.id.slice(-1), setPlan); describePlan(); });
+document.getElementById("setStart").addEventListener("click", startSet);
+document.getElementById("setBack").addEventListener("click", () => { sayInSet(""); showSet(); });
+document.getElementById("setNew").addEventListener("click", openPlanner);
+document.getElementById("setPlay").addEventListener("click", () => { if (setWork) pauseSet(); else playSet(); });
+document.getElementById("setSave").addEventListener("click", saveSet);
+document.getElementById("setCompare").addEventListener("click", compareSetRuns);
+document.getElementById("setMeasure").addEventListener("change", drawSetChart);
 document.getElementById("compareClose").addEventListener("click", () => document.getElementById("compareModal").classList.remove("open"));
 document.getElementById("comparePrev").addEventListener("click", comparePrevious);
 document.getElementById("compareFile").addEventListener("click", () => document.getElementById("compareFileInput").click());
@@ -2143,6 +2570,7 @@ window.FDIP.kernel.setEngine(_engParam === "v1" ? "v1" : "v2");
 syncOverlapLimits();
 buildIdleViewports();
 fetchAndLoadPlugins();
+setStore.get("set").then(s => { if (s && s.v === 1 && !sweepSet) { sweepSet = s; sweepSet.at = null; showSet(); } });      // a set from an earlier visit, ready to resume
 </script>
 </body>
 </html>
