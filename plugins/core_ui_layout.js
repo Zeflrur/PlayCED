@@ -61,7 +61,7 @@
 
       function organizeToolbarButtons() {
         const allBtns = Array.from(document.querySelectorAll("button"));
-        const sysKeys = new Array("Software Updater", "History & Health", "Bundled Plugins", "Sync New Plugins", "Auto-Sync", "Focus Mode", "Show Controls");
+        const sysKeys = new Array("Software Updater", "History & Health", "Bundled Plugins", "Sync New Plugins", "Auto-Sync", "Focus Mode", "Show Controls", "Screen Parts");
         const resKeys = new Array("Efficiency Graph", "Slow-Motion Replay", "Series & Blueprints");
 
         allBtns.forEach(function(btn) {

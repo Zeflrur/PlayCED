@@ -68,6 +68,8 @@ Done when: each item has a test that failed before the fix, or a written decisio
 
 ## 6. Part contract and solve-mode summaries (F.3, U.3)
 
+Done in 0.7.3.0: the contract for readouts, the summary on every screen, and the layout check (W.4). Left: `meta` descriptions (W.1).
+
 Write the contract first: a part has an id, a socket (controls, readout, view or shell) and `mount(api)`, where `api`
 offers only the request and the result record. A face is a list of parts and where each goes.
 

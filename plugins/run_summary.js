@@ -1,0 +1,81 @@
+// @visualTitle: Run Summary
+// Plugin: run_summary.js — What a run achieved, in one line or in full, from one source
+// Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+(function(FDIP) {
+  const MODULE = {
+    meta: { name: "run_summary", version: "1.0.0", requires: ["registerPart"] },
+    validate(api) {
+      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
+      return { ok: missing.length === 0, missing };
+    },
+    dryRun() { return { ok: true, preview: "One summary of a run, for every screen that shows one." }; },
+
+    mount(api) {
+      const MODES = { manual: "Manual", fill: "Fill", fit: "Fit" };
+      const count = (n, one, many) => n.toLocaleString("en-US") + " " + (n === 1 ? one : many);
+      const num = (v, d) => v === null ? "unknown" : v.toLocaleString("en-US", { maximumFractionDigits: d === undefined ? 1 : d });
+      const pct = v => v === null ? "unknown" : (v * 100).toFixed(2) + "%";
+      const cap = t => t === "disk" ? "Circle" : t.charAt(0).toUpperCase() + t.slice(1);
+      const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; return e; };
+
+      function unitsText(s) {
+        const u = s.units;
+        if (u.asked === null || s.mode === "fill") return count(u.placed, "unit", "units") + (u.extra ? " (" + u.extra + " more than the " + u.asked + " in the settings)" : "");
+        return u.placed + " of " + count(u.asked, "unit", "units");
+      }
+      // One sentence for the check. It names what was looked at, so "sound" is never read as "replayed".
+      function healthText(h) {
+        if (h.ok === null) return { mark: "?", color: "#fbbf24", text: "Layout not checked here" };
+        const inside = h.checked.includes("container");
+        if (h.ok) return { mark: "\u2713", color: "#86efac", text: "No overlaps" + (inside ? ", all inside" : "") };
+        const say = [];
+        if (h.overlaps) say.push(count(h.overlaps, "overlap", "overlaps") + " beyond the setting");
+        if (h.outside) say.push(count(h.outside, "unit", "units") + " outside the container");
+        if (h.invalid) say.push(count(h.invalid, "unit", "units") + " with no valid size or place");
+        return { mark: "!", color: "#fca5a5", text: cap(say.join(", ")) };
+      }
+
+      function line(box, part) {
+        const s = part.summary(), h = healthText(part.health());
+        const c = s.container, bits = [unitsText(s), s.units.fillers ? count(s.units.fillers, "small filler", "small fillers") : null, pct(s.material.share) + " covered"];
+        if (c) bits.push(c.change && c.start.size !== null ? "size " + num(c.start.size, 2) + " \u2192 " + num(c.final.size, 2) : cap(c.shape) + (c.final.size === null ? "" : " " + num(c.final.size, 2)));
+        const row = make("div", undefined, "display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:13px;");
+        bits.filter(Boolean).forEach(t => row.appendChild(make("span", t)));
+        row.appendChild(make("span", h.mark + " " + h.text, "color:" + h.color + ";"));
+        if (part.openResults) {
+          const b = make("button", "Full results", "padding:2px 10px;font-size:12px;"); b.className = "to-results";
+          b.type = "button"; b.addEventListener("click", part.openResults); row.appendChild(b);
+        }
+        box.appendChild(row);
+      }
+
+      function full(box, part) {
+        const s = part.summary(), found = part.health(), h = healthText(found), c = s.container, m = s.material, rows = [];
+        rows.push(["Covered", pct(m.share), true]);
+        rows.push(["Units", unitsText(s) + (s.units.missing ? ", " + s.units.missing + " did not fit" : "")]);
+        if (s.units.fillers) rows.push(["Small gap fillers", num(s.units.fillers, 0)]);
+        if (c) {
+          rows.push(["Container", cap(c.shape) + (c.final.size === null ? "" : ", size " + (c.change ? num(c.start.size, 2) + " at the start, " + num(c.final.size, 2) + " now" : num(c.final.size, 2)))]);
+          if (c.change) rows.push([c.change < 0 ? "Container area saved" : "Extra container area needed", num(Math.abs(c.change), 0) + " (" + (Math.abs(c.change) / c.start.area * 100).toFixed(1) + "%)"]);
+        } else rows.push(["Container", "None. Covered is measured in the circle around the layout"]);
+        rows.push(["Area used", num(m.used, 0) + (m.fillers ? ", of which fillers " + num(m.fillers, 0) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
+        if (m.left !== null) rows.push(["Area left over", num(m.left, 0) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
+        rows.push(["Farthest unit edge from the center", num(s.reach, 2)]);
+        rows.push(["Winner", (s.winner === null ? "none" : "attempt #" + s.winner) + " of " + s.attempts + (s.offset === null ? "" : ", offset " + num(s.offset, 4)) + ". Mode: " + (MODES[s.mode] || s.mode)]);
+        const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
+        card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));
+        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });
+        card.appendChild(make("div", h.mark + " " + h.text + (found.ok === null ? "." : ". Checked: every unit's size, " + (found.checked.includes("container") ? "every edge" : "no container to check") + " and every close pair. Not replayed here."), "margin-top:6px;color:" + h.color + ";"));
+        box.appendChild(card);
+      }
+
+      api.registerPart({ id: "run-summary", apiVersion: 1, name: "Run summary", places: ["main.summary", "results.summary", "ledger.summary", "save.summary"],
+        mount: (box, part) => part.size === "full" ? full(box, part) : line(box, part) });
+    }
+  };
+
+  const api = FDIP || window.FDIP;
+  if (!api) return;
+  if (api.registerSkeleton) api.registerSkeleton(MODULE);
+  else if (MODULE.validate(api).ok) MODULE.mount(api);
+})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);

@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.7.3.0 - 2026-12-24 - One summary, screen parts
+
+### Added
+- **One summary of a run on every screen** ([features](FEATURES.md#one-summary-everywhere)): a line above the layout, in the Attempt Ledger and in the Save window, and the full version in the results. All read the same numbers. It shows area used and left over, and in Fit how much container was saved.
+- **A layout check after every sweep:** overlaps, units outside the container and bad sizes are counted, and it says what it did not check.
+- **Screen parts** ([guide](docs/PLUGINS.md#screen-parts)): the summary is a part. "Screen Parts" switches parts on and off for each place, and plugins can add their own.
+- A hint under the settings says what Fill and Fit ignore.
+- From code: `summarizeRun`, `checkLayout`, `FDIP.registerPart`, `FDIP.getFace`, `FDIP.showPart`.
+
+### Changed
+- The sweep-complete bar only says who won; the rest is in the summary line right below it.
+
+### Fixed
+- **"Farthest unit edge" in the Compare window was measured from the wrong point (KI-28),** the middle of the units, so it could be larger than the container. It is now measured from the center. No picture: one number in a table.
+
+### Docs
+- Roadmap Tier F, rule 6: one purpose, one place. W.1, W.2 and W.4 are required for 1.0.
+
 ## 0.7.2.1 - 2026-12-24 - Fixes from an outside review
 
 An outside review of 0.7.0.0 by a GPT model (reading only) found the first three items. Each was reproduced before it was fixed.

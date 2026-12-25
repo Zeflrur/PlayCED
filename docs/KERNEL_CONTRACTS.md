@@ -1141,6 +1141,19 @@ Primitive.tag?: string       // optional, kernel-opaque
   at most 16 distinct tags per Scene, extras collapse to 'other'
 ```
 
+## 19. Screen parts (F.3), summary and layout check
+
+Added 2026-12-24, additive. Readouts are built. Controls, views and the shell are still to come and will use the same part shape.
+
+- `FDIP.registerPart({ id, apiVersion: 1, name, places[], mount(box, api) -> undo? })`. A second part with the same id is refused, so none is replaced by accident.
+- `api` is frozen: `{ place, size: 'line' | 'full', record, summary(), health(), openResults | null }`. `record` is the Blueprint without its events, frozen all the way down.
+- A part draws only in its box and reads no other part. A `mount` that throws leaves that part out and nothing else.
+- Parts are mounted again when the record changes and undone when the box or their plugin goes.
+- `FDIP.getFace()` lists places and parts. `FDIP.showPart(place, id, on)` switches one part in one place. A switched-off part stays registered.
+- `summarizeRun(bp)` returns `{ schemaVersion: 1, mode, status, attempts, winner, offset, units: { asked, placed, fillers, missing, extra }, container: { kind, shape, start: { size, area }, final: { size, area }, change } | null, material: { used, fillers, left, share }, reach, overlapAllowed }`, or `null` for something that is not a Blueprint. Unknown numbers are `null`.
+- `checkLayout(bp)` returns `{ ok, units, invalid, outside, overlaps, first, checked[], notChecked[] }`. `ok` is `null` when it cannot judge. It counts every problem; `verifyBlueprint` uses the same code and stops at the first.
+- `diff` also lists `reach`, the farthest unit edge from the container's middle. `metrics.core.rEff` keeps its 0.3.1 meaning: the radius around the middle of the units.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

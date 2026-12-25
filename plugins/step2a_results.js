@@ -5,7 +5,7 @@
   const MODULE = {
     meta: {
       name: "step2a_results",
-      version: "1.2.0",
+      version: "1.3.0",
       requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
     },
 
@@ -49,11 +49,12 @@
         const above = rTheo > 0 ? Math.max(0, (group.radius / rTheo - 1) * 100) : 0;
 
         // This limit is for circles in a circle, so it is only meaningful for circular containers.
-        const containerRows = isCircle
-          ? `<div title="No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted."><b>Smallest possible circle for ${group.count} full-size units:</b> ${rTheo.toFixed(2)}</div>
-             <div><b>Circle around them now:</b> ${group.radius.toFixed(2)} (${above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider"})</div>`
-          : `<div><b>Container:</b> ${shapeLabel} (size R = ${outline.R})</div>
-             <div><b>Container Area:</b> ${outline.area.toFixed(0)} sq units</div>`;
+        const limitRows = !isCircle ? "" : `<div title="No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted."><b>Smallest possible circle for ${group.count} full-size units:</b> ${rTheo.toFixed(2)}</div>
+             <div><b>Circle around them now:</b> ${group.radius.toFixed(2)} (${above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider"})</div>`;
+        // The summary part above needs the engine's record. The backup engine keeps none, so its few numbers are shown here.
+        const plain = window.FDIP.blueprint && window.FDIP.blueprint.get() ? "" : `<div><b>Efficiency:</b> ${(w.eta * 100).toFixed(2)}%</div>
+             <div><b>Units:</b> ${gen0Count}, and ${gen1Count} small fillers</div><div><b>Container:</b> ${shapeLabel}, size ${outline.R}</div>`;
+        const extra = plain || limitRows ? `<div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">${plain}${limitRows}</div>` : "";
         const legend = isCircle
           ? `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
              <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
@@ -74,14 +75,8 @@
               <div style="font-size:11px;color:#94a3b8;margin-top:6px;">${legend}</div>
             </div>
             <div id="step2aMetricsCol" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
-              <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">
-                <div style="color:#94a3b8;font-size:11px;text-transform:uppercase;margin-bottom:6px;">Achieved Packing Metrics</div>
-                <div><b>Packing Efficiency (&eta;):</b> <span style="color:#22c55e;font-size:14px;">${(w.eta * 100).toFixed(2)}%</span></div>
-                <div><b>Farthest unit edge from center (R_eff):</b> ${w.rEff.toFixed(2)} units</div>
-                ${containerRows}
-                <div><b>Units Placed:</b> ${w.units.length} total (${gen0Count} primary, ${gen1Count} Gen-1)</div>
-                <div><b>Winning Sweep Offset:</b> ${Number(w.offset || 0).toFixed(4)}</div>
-              </div>
+              <div data-place="results.summary"></div>
+              ${extra}
               <div style="background:#052e16;border:1px solid #22c55e;border-radius:8px;padding:10px;">
                 <div style="color:#86efac;font-size:11px;text-transform:uppercase;margin-bottom:6px;">Highlighted Winning Formula</div>
                 <div style="font-family:monospace;color:#f8fafc;margin-bottom:4px;"><b>r(n) =</b> ${w.rExpr || cfg.rExpr}</div>

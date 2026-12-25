@@ -55,6 +55,21 @@ them is now. Small gap fillers are not counted.
 ![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
 ![Replay](docs/images/replay.gif)
 
+## One summary everywhere
+**Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
+layout is sound. In Fit it also says how much container was saved.
+**Steps:** run a sweep. The line above the picture is the short version. "Full results" opens the full one. The Attempt Ledger and the
+Save window show the same line, from the same source.
+
+![The short summary above a finished layout](docs/images/summary-line.png)
+
+The check looks at every unit's size, every edge and every close pair, and says what it did not look at. Replaying the steps is a separate check.
+
+**Swap or hide it:** "System & Settings", then "Screen Parts". Tick what you want in each place. A plugin can put its own summary beside this one or
+instead of it ([guide](docs/PLUGINS.md#screen-parts)).
+
+![Choosing which parts are shown where](docs/images/screen-parts.png)
+
 ## Save, open and check a run
 **Use it to** keep a run, share it, or prove it. Only finished sweeps on the main engine can be saved.
 **Steps:** press "Save run". Keep every attempt, or the winner's steps only for a smaller file. Up to 5 MB it is a plain `.json` file; above

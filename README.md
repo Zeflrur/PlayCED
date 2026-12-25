@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.2.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.3.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,21 +18,21 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 - 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
 - 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
-- 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 
 **What's next**
 
-- Screen parts that can be swapped (queue row 6).
+- Plugins that describe themselves (W.1), then the rest of the screen moved onto parts (queue rows 6 and 7).
+- Fixes from a second outside review, when it arrives.
 
 **Not yet approved** (waiting for the maintainer)
 
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
-- Whether W.1, W.2 and W.4 are required for 1.0. The release gate does not say; the queue already has them before it.
 
 **Bugs you may notice**
 

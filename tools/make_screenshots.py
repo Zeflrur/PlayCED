@@ -170,6 +170,16 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "compare-runs.png")
 
     pg = fresh()
+    run_sweep(pg, "circle", 40, 3)
+    pg.click("#dismissPromptBtn")
+    if not ONLY or "summary-line.png" in ONLY:
+        pg.wait_for_timeout(500)
+        save_png(Image, pg.screenshot(), "summary-line.png")
+    pg.click("#pluginToolbar button:has-text('System & Settings')")
+    pg.click("#pluginModalBody div:has(> span:text-is('Screen Parts')) button")
+    shot(pg, "screen-parts.png")
+
+    pg = fresh()
     pg.click("#sweepSetBtn")
     pg.select_option("#setPick1", "targetN")
     pg.select_option("#setPick2", "formula")

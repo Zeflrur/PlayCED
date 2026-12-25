@@ -27,6 +27,9 @@
 | FDIP.addCompletionAction | Yes | Yes |
 | FDIP.onSweepComplete | Yes | Yes |
 | FDIP.onRunComplete | Yes | Yes |
+| FDIP.registerPart | Yes | Yes |
+| FDIP.getFace | Yes | Yes |
+| FDIP.showPart | Yes | Yes |
 | FDIP.onCleanup | Yes | Yes |
 | FDIP.syncPlugins | Yes | Yes |
 | FDIP.openPluginModal | Yes | Yes |
@@ -93,6 +96,8 @@
 | FDIP.kernel.decodeQUBO | Yes | Yes |
 | FDIP.kernel.scoreQuboSamples | Yes | Yes |
 | FDIP.kernel.foldEventLog | Yes | Yes |
+| FDIP.kernel.checkLayout | Yes | Yes |
+| FDIP.kernel.summarizeRun | Yes | Yes |
 | FDIP.kernel.verifyBlueprint | Yes | Yes |
 | FDIP.kernel.verifyBlueprintSteps | Yes | Yes |
 | FDIP.kernel.validateBlueprint | Yes | Yes |

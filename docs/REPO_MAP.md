@@ -15,7 +15,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_kernel.js (3273 lines)
+## core/fdip_kernel.js (3328 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -129,6 +129,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js validateBlueprint(bp)
 - js eventLogHash(log, recipeHash)
 - js verifyBlueprint(bp, opts)
+- js layoutSteps(g, units, meta, container, tol, tolF, stopAtFirst)
+- js checkLayout(bp)
+- js reachOf(units)
+- js summarizeRun(bp)
 - js verifyBlueprintSteps(bp, opts)
 - js verifySteps(bp, opts, keep)
 - js exportBlueprint(bp, opts)
@@ -143,7 +147,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
 
-## fdip_host.py (2956 lines)
+## fdip_host.py (3028 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -228,6 +232,11 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js circleAround(pts)
 - js onPluginUnload(undo)
 - js dropFrom(list, x)
+- js recordForParts()
+- js emptyPlace(box)
+- js fillPlaces()
+- js recordChanged()
+- js openResults()
 - js bindAutoScale(numId, sliderId, isInt)
 - js syncOverlapLimits()
 - js getAllowedOverlapUnits(r0)
@@ -264,6 +273,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js finishSweep(headline)
 - js runFitSweep()
 - js stepSweep()
+- js showModeHint()
 - js unloadPlugin(name)
 - js runUndo(list, name)
 - js startPlugin(name, code, builtIn)
@@ -317,7 +327,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (602 lines)
+## fdip_sandbox.py (611 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -348,7 +358,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/hot_reload_plugins.js (68 lines)
 - (no functions)
 
-## plugins/step2a_results.js (135 lines)
+## plugins/run_summary.js (82 lines)
+- (no functions)
+
+## plugins/screen_parts.js (41 lines)
+- (no functions)
+
+## plugins/step2a_results.js (130 lines)
 - (no functions)
 
 ## plugins/step2b_graph.js (202 lines)
@@ -459,7 +475,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (303 lines)
+## tools/make_screenshots.py (313 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.2.1"
+VERSION = "0.7.3.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -187,6 +187,15 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     },
     closePluginModal: () => {},
     onCleanup: () => {},
+    registerPart: (part) => {
+      const record = Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] });
+      part.places.forEach(place => {
+        const box = document.createElement("div"); box.style.cssText = "margin-top:8px;padding:8px;border:1px dashed #475569;border-radius:6px;"; stageEl.appendChild(box);
+        try { part.mount(box, { place, size: place === "results.summary" ? "full" : "line", record, summary: () => api.kernel.summarizeRun(record), health: () => api.kernel.checkLayout(record), openResults: () => {} }); } catch (e) { onRuntimeErr(e); }
+      });
+    },
+    getFace: () => [],
+    showPart: () => {},
     syncPlugins: async () => ({ changed: 0, failed: [] }),
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
@@ -253,7 +262,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         RunState: function () {},
         GridIndex: function () {},
         computeEta: () => 0,
-        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), analyzeEffectiveFit: () => ({ schemaVersion: 1, form: "polar2", frame: { origin: Array.of(0, 0), basis: null }, samples: Array.of(), summary: { count: 0, fillersCount: 0, rms: Array.of(null, null), max: Array.of(null, null), meanDisplacement: 0, maxDisplacement: 0, fractionMoved: 0, byStage: {} }, fit: null }), foldEventLog: () => ({ units: Array.of(), unitsHash: "0000000000000000", attempts: new Map(), checkpoints: Array.of() }), verifyBlueprint: () => ({ ok: false, mock: true, mode: "fold", hashMatches: null, maxDelta: null, firstMismatch: null, warnings: ["SANDBOX_MOCK: nothing was verified"] }), unregisterConstraintTerm: () => true, registerConstraintTerm: (t) => t.id, evaluateEnergy: () => ({ total: 0, byTerm: {} }), compileQUBO: () => ({ mock: true, schemaVersion: 1, variables: [], linear: [], quadratic: { rows: [], cols: [], values: [] }, offset: 0, penalties: { hard: 0, count: 0, auto: true, enough: true }, stats: { n: 0, nnz: 0, density: 0, maxDegree: 0, slack: 0, removed: [] }, hashes: { candidates: "", problem: "" }, context: {} }), decodeQUBO: () => ({ mock: true, patch: { schemaVersion: 1, ops: [] }, feasible: true, conflicts: [], repaired: false, candidates: [], count: { placed: 0, target: null, mode: null, reached: true }, energy: 0, eta: 0 }), scoreQuboSamples: () => ({ mock: true, best: null, samples: [], problemMatches: null }), buildBlueprint: () => null, getLastBlueprint: () => null,
+        hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), analyzeEffectiveFit: () => ({ schemaVersion: 1, form: "polar2", frame: { origin: Array.of(0, 0), basis: null }, samples: Array.of(), summary: { count: 0, fillersCount: 0, rms: Array.of(null, null), max: Array.of(null, null), meanDisplacement: 0, maxDisplacement: 0, fractionMoved: 0, byStage: {} }, fit: null }), foldEventLog: () => ({ units: Array.of(), unitsHash: "0000000000000000", attempts: new Map(), checkpoints: Array.of() }), checkLayout: () => ({ ok: null, mock: true, units: 0, invalid: 0, outside: 0, overlaps: 0, first: null, checked: [], notChecked: ["sizes", "overlaps", "container", "steps"] }), summarizeRun: () => ({ mock: true, schemaVersion: 1, mode: "manual", status: "complete", attempts: 6, winner: 2, offset: 0.15, units: { asked: 40, placed: 38, fillers: 0, missing: 2, extra: 0 }, container: { kind: "circle", shape: "circle", start: { size: 150, area: 70686 }, final: { size: 150, area: 70686 }, change: 0 }, material: { used: 53000, fillers: 0, left: 17686, share: 0.75 }, reach: 150, overlapAllowed: false }), verifyBlueprint: () => ({ ok: false, mock: true, mode: "fold", hashMatches: null, maxDelta: null, firstMismatch: null, warnings: ["SANDBOX_MOCK: nothing was verified"] }), unregisterConstraintTerm: () => true, registerConstraintTerm: (t) => t.id, evaluateEnergy: () => ({ total: 0, byTerm: {} }), compileQUBO: () => ({ mock: true, schemaVersion: 1, variables: [], linear: [], quadratic: { rows: [], cols: [], values: [] }, offset: 0, penalties: { hard: 0, count: 0, auto: true, enough: true }, stats: { n: 0, nnz: 0, density: 0, maxDegree: 0, slack: 0, removed: [] }, hashes: { candidates: "", problem: "" }, context: {} }), decodeQUBO: () => ({ mock: true, patch: { schemaVersion: 1, ops: [] }, feasible: true, conflicts: [], repaired: false, candidates: [], count: { placed: 0, target: null, mode: null, reached: true }, energy: 0, eta: 0 }), scoreQuboSamples: () => ({ mock: true, best: null, samples: [], problemMatches: null }), buildBlueprint: () => null, getLastBlueprint: () => null,
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
         makeDefaultNdSphereGeometry: (d, id) => _geoms.get(id || "default_nd_sphere_geometry"),

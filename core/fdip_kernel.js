@@ -2643,6 +2643,75 @@ window.FDIP.kernel = (function () {
     const it = verifyBlueprintSteps(bp, opts);
     for (;;) { const r = it.next(); if (r.done) return r.value.answer; }
   }
+  // One layout checker for everyone: sizes, edges and overlaps of a finished layout, against its own overlap setting.
+  // `stopAtFirst` ends at the first problem (the replay check); otherwise everything is counted. Overlaps go through
+  // the neighbour grid, like the engine itself: the cost grows with the units, not with their pairs.
+  function* layoutSteps(g, units, meta, container, tol, tolF, stopAtFirst) {
+    const roleOf = new Map(), out = { invalid: 0, outside: 0, overlaps: 0, first: null };
+    if (Array.isArray(meta)) for (let i = 0; i < meta.length; i++) roleOf.set(meta[i].id, meta[i].role);
+    const grid = new GridIndex(g.dim), reach = Math.max(0, tol, tolF) + (g.epsilon ? g.epsilon.pair : 0);
+    const found = (kind, problem) => { out[kind]++; if (!out.first) out.first = problem; return stopAtFirst; };
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i], errs = g.validateUnit(u);
+      if (errs.length) { if (found("invalid", { path: "finalUnits", reason: "BAD_UNIT", id: u.id, message: errs.join(", ") })) return out; continue; }
+      if (container && !contained(g, u, container) && found("outside", { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id })) return out;
+      for (const j of grid.query(g.bounds(u, reach))) {
+        const w = units[j], t = (roleOf.get(u.id) === "filler" || roleOf.get(w.id) === "filler") ? tolF : tol;
+        if (!separated(g, w, u, t) && found("overlaps", { path: "finalUnits", reason: "OVERLAP", ids: Array.of(w.id, u.id) })) return out;
+      }
+      grid.insert(i, g.bounds(u, 0));
+      if (i % 2000 === 1999) yield { phase: "layout", done: i + 1, of: units.length };
+    }
+    return out;
+  }
+  const winnerBox = (bp) => (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
+  // Is this layout sound? { ok, units, invalid, outside, overlaps, first, checked, notChecked }. ok is null when it
+  // cannot be judged here. It looks at the layout only and says so: the steps are the job of verifyBlueprint.
+  function checkLayout(bp) {
+    const cannot = (reason) => ({ ok: null, units: 0, invalid: 0, outside: 0, overlaps: 0, first: { reason }, checked: [], notChecked: ["sizes", "overlaps", "container", "steps"] });
+    if (validateBlueprint(bp)) return cannot("INVALID_BLUEPRINT");
+    if (!geometries.has(bp.geometry.id)) return cannot("PLUGIN_MISSING");
+    const g = getGeometry(bp.geometry.id), box = winnerBox(bp), tol = isNum(bp.config.tolerance) ? bp.config.tolerance : 0;
+    if (validateContainer(box, g.dim) || box && !Object.prototype.hasOwnProperty.call(g.containers, box.kind)) return cannot("BAD_CONTAINER");
+    try {
+      const it = layoutSteps(g, bp.finalUnits, bp.unitMeta, box, tol, isNum(bp.config.fillerTolerance) ? bp.config.fillerTolerance : tol, false);
+      for (;;) {
+        const r = it.next(); if (!r.done) continue;
+        const v = r.value;
+        return Object.assign({ ok: !(v.invalid || v.outside || v.overlaps), units: bp.finalUnits.length }, v,
+          { checked: ["sizes", "overlaps"].concat(box ? ["container"] : []), notChecked: (box ? [] : ["container"]).concat("steps") });
+      }
+    } catch (e) { return cannot("CHECK_FAILED"); }
+  }
+  // From the middle of the container to the outer edge of the farthest unit. (metrics.core.rEff is another number: the
+  // radius around the middle of the units, as in 0.3.1.) null when a unit is not round.
+  function reachOf(units) {
+    let far = 0;
+    for (const u of units) { if (!u.params || !isNum(u.params.r)) return null; far = Math.max(far, Math.hypot(...u.coords) + u.params.r); }
+    return units.length && isNum(far) ? far : null;
+  }
+  // What a run achieved, as plain numbers from its record. Every screen that sums up a run reads this one answer.
+  function summarizeRun(bp) {
+    if (validateBlueprint(bp)) return null;
+    const g = geometries.has(bp.geometry.id) ? getGeometry(bp.geometry.id) : null, box = winnerBox(bp), mode = bp.config.solveMode.id;
+    const area = (c) => { try { const a = g && c ? g.containers[c.kind].freeMeasure(c) : null; return isNum(a) ? a : null; } catch (e) { return null; } };
+    const size = (c) => c && c.params && isNum(c.params.R) ? c.params.R : null;
+    const role = new Map(bp.unitMeta.map(m => [m.id, m.role]));
+    let used = 0, fillers = 0, fillerUsed = 0;
+    for (const u of bp.finalUnits) {
+      let m = null; try { m = g ? g.measure(u) : null; } catch (e) { /* counted as unknown */ }
+      if (role.get(u.id) === "filler") { fillers++; fillerUsed += isNum(m) ? m : NaN; }
+      used += isNum(m) ? m : NaN;
+    }
+    const num = (v) => isNum(v) ? v : null, start = area(bp.container), final = area(box), placed = bp.finalUnits.length - fillers, asked = bp.config.count;
+    const win = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
+    return { schemaVersion: 1, mode, status: bp.status, attempts: bp.attempts.length, winner: win ? win.index : null, offset: win ? num((win.spec.overrides || {}).offset) : null,
+      units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
+      container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
+        change: start !== null && final !== null ? num(final - start) : null } : null,
+      material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
+      reach: reachOf(bp.finalUnits), overlapAllowed: isNum(bp.config.tolerance) && bp.config.tolerance < 0 };
+  }
   // The same check in small pieces, so a page can show progress and stop it. Returns { answer, folded }.
   function* verifyBlueprintSteps(bp, opts) {
     const keep = { folded: null, hashMatches: { recipe: false, result: false, eventLog: null }, warnings: Array.of() };
@@ -2679,10 +2748,7 @@ window.FDIP.kernel = (function () {
     const g = getGeometry(gId);
     const tol = (bp.config && isNum(bp.config.tolerance)) ? bp.config.tolerance : 0;
     const tolF = (bp.config && isNum(bp.config.fillerTolerance)) ? bp.config.fillerTolerance : tol;
-    const roleOf = new Map();
-    if (Array.isArray(bp.unitMeta)) for (let i = 0; i < bp.unitMeta.length; i++) roleOf.set(bp.unitMeta.at(i).id, bp.unitMeta.at(i).role);
-    const units = bp.finalUnits;
-    const winContainer = (bp.winner && bp.winner.container !== undefined) ? bp.winner.container : bp.container;
+    const units = bp.finalUnits, winContainer = winnerBox(bp);
     const winAtt = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
     const wrong = (firstMismatch) => ({ ok: false, mode, hashMatches, maxDelta: null, firstMismatch, warnings });
     if (winAtt && canonicalJson(winContainer) !== canonicalJson(winAtt.spec.container)) return wrong({ path: "winner.container", reason: "CONTAINER_MISMATCH" });
@@ -2690,19 +2756,8 @@ window.FDIP.kernel = (function () {
     if (!boxOk(bp.container) || !boxOk(winContainer)) return wrong({ path: "container", reason: "BAD_CONTAINER" });
     const badBox = bp.attempts.find(a => !boxOk(a.spec.container));
     if (badBox) return wrong({ path: "attempts.spec.container", reason: "BAD_CONTAINER", id: badBox.index });
-    // Overlaps through the neighbour grid, like the engine itself: the cost grows with the units, not with their pairs.
-    const grid = new GridIndex(g.dim), reach = Math.max(0, tol, tolF) + (g.epsilon ? g.epsilon.pair : 0);
-    for (let i = 0; i < units.length; i++) {
-      const u = units[i], errs = g.validateUnit(u);
-      if (errs.length) return wrong({ path: "finalUnits", reason: "BAD_UNIT", id: u.id, message: errs.join(", ") });
-      if (winContainer && !contained(g, u, winContainer)) return wrong({ path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id });
-      for (const j of grid.query(g.bounds(u, reach))) {
-        const w = units[j], t = (roleOf.get(u.id) === "filler" || roleOf.get(w.id) === "filler") ? tolF : tol;
-        if (!separated(g, w, u, t)) return wrong({ path: "finalUnits", reason: "OVERLAP", ids: Array.of(w.id, u.id) });
-      }
-      grid.insert(i, g.bounds(u, 0));
-      if (i % 2000 === 1999) yield { phase: "layout", done: i + 1, of: units.length };
-    }
+    const layout = yield* layoutSteps(g, units, bp.unitMeta, winContainer, tol, tolF, true);
+    if (layout.first) return wrong(layout.first);
     const recomputedEta = computeEta(g, units, winContainer);
     const claimedEta = bp.metrics && bp.metrics.core ? bp.metrics.core.density : null;
     let maxDelta = 0;
@@ -2936,7 +2991,7 @@ window.FDIP.kernel = (function () {
 
     const metrics = Array.of(), pair = (list, key, x, y) => { if (isNum(x) || isNum(y)) list.push({ key, a: isNum(x) ? x : null, b: isNum(y) ? y : null, delta: isNum(x) && isNum(y) ? zeroFix(y - x) : null }); };
     for (const k of new Set(Object.keys(a.metrics.core).concat(Object.keys(b.metrics.core)))) pair(metrics, k, a.metrics.core[k], b.metrics.core[k]);
-    pair(metrics, "fullSizeUnits", ua.full.size, ub.full.size); pair(metrics, "fillers", ua.fillers.length, ub.fillers.length); pair(metrics, "attempts", a.attempts.length, b.attempts.length);
+    pair(metrics, "fullSizeUnits", ua.full.size, ub.full.size); pair(metrics, "fillers", ua.fillers.length, ub.fillers.length); pair(metrics, "attempts", a.attempts.length, b.attempts.length); pair(metrics, "reach", reachOf(a.finalUnits), reachOf(b.finalUnits));
     const fit = Array.of(), sum = (bp) => (isPlain(bp.effectiveFit) && isPlain(bp.effectiveFit.summary) ? bp.effectiveFit.summary : {});
     for (const k of ["count", "meanDisplacement", "maxDisplacement", "fractionMoved"]) pair(fit, k, sum(a)[k], sum(b)[k]);
 
@@ -3242,7 +3297,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };

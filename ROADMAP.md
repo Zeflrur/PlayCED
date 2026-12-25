@@ -11,21 +11,21 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 - 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
 - 0.7.1.0: plugins update and switch out while the app runs, and the dashed ring is now a proven limit ([picture](FEATURES.md#read-the-results)).
 - 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
-- 0.6.9.0: the QUBO export follows its contract, so outside solvers can read it unchanged ([details](FEATURES.md#for-programmers)).
 
 **What's next**
 
-- Screen parts that can be swapped (queue row 6).
+- Plugins that describe themselves (W.1), then the rest of the screen moved onto parts (queue rows 6 and 7).
+- Fixes from a second outside review, when it arrives.
 
 **Not yet approved** (waiting for the maintainer)
 
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
-- Whether W.1, W.2 and W.4 are required for 1.0. The release gate does not say; the queue already has them before it.
 
 **Bugs you may notice**
 
@@ -62,7 +62,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
-| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | next | **Next** |
+| 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, next | **Under way** |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
@@ -96,6 +96,7 @@ Released so far: 0.1.0 to 0.3.2 (foundation, rename, golden record), 0.4.0 (kern
    - Anyone can add a part of a different kind beside an existing one, and switch the existing one off.
    - Adding or switching off a part never disables or changes another by accident. A part that needs another says so, and the app warns first (U.18).
    - No part may be the only way to do something, except the core. A built-in part gets no private route that an added part could not have.
+6. **One purpose, one place (maintainer, 2026-12-24).** What belongs together is shown together, in one full view, not spread over windows. A short version may appear elsewhere if it comes from the same source and leads straight to the full one. This holds for everything, not only results.
 
 ```
 Controls --- request ---> CORE
@@ -107,7 +108,7 @@ Face = which parts go where
 | # | Item | Size | Notes |
 |---|---|---|---|
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
-| F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0) |
+| F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come |
 | F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules) |
 | F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished |
 
@@ -115,7 +116,7 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| U.3 | Units, size and material achieved for each solve mode | M | |
+| U.3 | Units, size and material achieved for each solve mode | M | Done in 0.7.3.0 |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, keep the last run through a reload | L | Absorbs 3.11. Saving, opening and comparing runs are done (0.6.5.0, 0.6.8.0) |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
@@ -152,7 +153,7 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | W.1 | **Plugins describe themselves:** a title, a one-line summary and a feature list in `meta` | M | That one entry feeds the popup shown when a plugin is added, the hover text, the sandbox test panel and a generated plugin list in `FEATURES.md`. A plugin with no summary fails the sandbox check |
 | W.2 | **One thing, one instance:** each button, stage, hook and setting has one owner | M | Duplicates are flagged in the sandbox. The backup engine is the agreed exception for the first release, guarded by a test |
 | W.3 | **Docs that cannot go stale** | S-M | A generator with a `--check` mode, like the API surface one, so the tests fail when the lists are out of date. Done: `tools/check_docs.py` and the generators, run by the tests |
-| W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests |
+| W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests. Done in 0.7.3.0 |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does. Done as a test (`test_backup_engine_stays_usable`) that runs both and compares the layouts |
 | W.7 | **Cleaning sweep before 1.0:** go through the whole repository for leftovers | M | One pass, listed first and approved by the maintainer before anything is removed. Covers: text pasted from chats, unused files and functions, repeated documentation (IDEAS 16 is also copied in Tier G), old names such as "Step 2A", stale pictures, and files no test or page uses. Ideas are never dropped by it: approved text, including IDEAS 16.3, moves whole or stays. The writing rules and checks that prevent new leftovers are already in place ([rules](CONTRIBUTING.md#writing-rules-for-the-docs)) |
 
@@ -646,7 +647,7 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 
 | Class | Items |
 |---|---|
-| **Required** | W.7, Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
+| **Required** | W.1, W.2, W.4 (decided 2026-12-24) and W.7, Tiers F and A and Tier U items U.1 to U.9 (decided 2026-12-19: the Tier U items added since, U.12 and U.14 to U.26, are After 1.0 until the maintainer promotes them); Tier 1 (1.3 and 1.4 through U.4 and F.4); Phases K1 to K4 and K5.1 to K5.5; K4.0 to K4.5 (stage 2); K6.1 to K6.4; K7.1 to K7.6 and K7.9; 2.1 (A and B), 2.2, 3.1, 3.5, 3.6, 3.9 (units and kerf), 3.11, 3.13, 3.16, 4.1 to 4.5, 4.7 to 4.9, 4.12, 5.2, L.1 to L.4 decided, `TRADEMARK.md` |
 | **Beta-allowed** | K7.7, K7.8, K8.1, K8.2, K9.1, 4.6 (community setup, not code), K10.2 stage 1 |
 | **After 1.0** | Tier G, K5.6 to K5.8, K6.5, K10.1, K10.2 stage 2, K10.3 to K10.6, 2.3, 2.5, 2.7, the remaining Tier 3, 4 and 5 items, Tier 6, and the Tier U items listed above. The older ones were not part of the 2026-12-13 and 14 discussions |
 

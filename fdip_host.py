@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.2.1"
+VERSION = "0.7.3.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -164,6 +164,7 @@ HTML_APP = r"""<!DOCTYPE html>
     background: #1e293b; padding: 5px 9px; font-size: 11px;
     display: flex; justify-content: space-between; align-items: center;
   }
+  #completionPrompt.show ~ #runBar .to-results { display: none; }   /* the green button already goes there */
   .attempt-badge { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
   .badge-leader { background: #14532d; color: #86efac; }
   .badge-overtaken { background: #7f1d1d; color: #fca5a5; }
@@ -272,6 +273,7 @@ HTML_APP = r"""<!DOCTYPE html>
       <label>Target Inner Units (N)</label>
       <input type="number" id="targetNNum" value="55" step="1" />
     </div>
+    <div id="modeHint" class="hint"></div>
     <input type="range" id="targetNSlider" min="1" max="300" step="1" value="55" />
   </div>
 
@@ -365,6 +367,7 @@ HTML_APP = r"""<!DOCTYPE html>
   </div>
 
   <div id="runBar" style="display:none; gap:12px; align-items:center; justify-content:flex-end; padding:8px 12px 0;">
+      <div data-place="main.summary" style="flex:1 1 320px;"></div>
       <span id="staleNote" style="color:#f59e0b; font-size:13px;"></span>
       <button type="button" id="rerunCheckBtn" hidden>Rerun to check</button>
       <button type="button" id="saveRunBtn">Save run</button>
@@ -384,6 +387,7 @@ HTML_APP = r"""<!DOCTYPE html>
         <button id="closeLogBtn">Close</button>
       </div>
     </div>
+    <div data-place="ledger.summary"></div>
     <pre id="logContent">No runs logged yet.</pre>
     <div class="row" style="margin-top:10px;">
       <strong style="font-size:13px;">Technical notes (<span id="techNoteCount">0</span>)</strong>
@@ -480,6 +484,7 @@ HTML_APP = r"""<!DOCTYPE html>
       <h2 style="margin:0; font-size:15px; color:var(--accent);">Save this run</h2>
       <button type="button" id="saveRunClose">Close</button>
     </div>
+    <div data-place="save.summary" style="margin-top:8px;"></div>
     <div id="saveRunChoices" style="font-size:13px; line-height:1.5;">
       <label style="display:block; margin-top:10px;"><input type="radio" name="saveRunWhich" value="all" checked /> <strong>Every attempt</strong> <span id="saveRunSizeAll"></span><br />All of them can be replayed.</label>
       <label style="display:block; margin-top:8px;"><input type="radio" name="saveRunWhich" value="winner" /> <strong>Winner only</strong> <span id="saveRunSizeWinner"></span><br />The winner can be replayed. The others keep only their results.</label>
@@ -557,7 +562,7 @@ function clearResults(message) {
   document.getElementById("completionPrompt").classList.remove("show");
   document.getElementById("statusBanner").textContent = message || "Results cleared. Ready.";
   document.getElementById("metricsBanner").textContent = "Leader \u03b7: 0.00% | Completed: 0";
-  buildIdleViewports(); refreshRunBar();
+  buildIdleViewports(); refreshRunBar(); recordChanged();
 }
 
 // --- Technical notes: details most people do not need. Always kept in the Attempt Ledger; shown on the main
@@ -841,7 +846,7 @@ function settingName(path) {
   const stage = /^constraintStack\.\w+:([^.]+)(?:\.params\.(.+)|$)/.exec(path);
   return stage ? "Plugin step " + stage[1] + (stage[2] ? ": " + stage[2] : "") : path;
 }
-const METRIC_NAMES = { density: "Efficiency", fullSizeUnits: "Full-size units", fillers: "Small fillers", rEff: "Farthest unit edge", freeMeasure: "Container area", attempts: "Attempts" };
+const METRIC_NAMES = { density: "Efficiency", fullSizeUnits: "Full-size units", fillers: "Small fillers", reach: "Farthest unit edge from the center", freeMeasure: "Container area", attempts: "Attempts" };
 function showValue(v) {
   if (v === undefined || v === null) return "none";
   if (typeof v === "number") return String(+v.toFixed(4));
@@ -988,7 +993,8 @@ function showOpenedRun(bp, done, fileName) {
   const best = (sessions[0].eta * 100).toFixed(2);
   document.getElementById("metricsBanner").textContent = "Leader \u03b7: " + best + "% | Attempts in this file: " + bp.attempts.length;
   document.getElementById("promptHeadline").textContent = "Run opened";
-  document.getElementById("promptSummaryText").textContent = "Attempt #" + sessions[0].id + " | Efficiency: " + best + "% | Units: " + bp.finalUnits.length;
+  recordChanged();
+  document.getElementById("promptSummaryText").textContent = "Attempt #" + sessions[0].id + (sumPlaces().length ? " won." : " | Efficiency: " + best + "% | Units: " + bp.finalUnits.length);
   document.getElementById("completionPrompt").classList.add("show");
   status.textContent = "Opened " + fileName + ": " + verdict + ".";
   const loose = why.reason === "OVERLAP" ? "overlap more than this run's overlap setting allows (units " + why.ids.join(" and ") + ")" : "cross the edge of the container (unit " + why.id + ")";
@@ -1526,7 +1532,65 @@ let pluginNow = null;
 function onPluginUnload(undo) { if (pluginNow) pluginNow.push(undo); }
 function dropFrom(list, x) { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); }
 
+// --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
+// run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
+const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Attempt Ledger", "line"], "save.summary": ["Save window", "line"] };
+const FACE_KEY = "playced_face_v1";
+const parts = new Map(), mounted = new Map();      // id -> part; box -> [{ part, undo }]
+let partRecord;                                    // the run on screen as parts see it: frozen, without its steps. undefined = not made yet
+let face = {};                                     // place -> ids to leave out: { "main.summary": ["run-summary"] }
+try { const f = JSON.parse(localStorage.getItem(FACE_KEY)); if (f && typeof f === "object") Object.keys(PLACES).forEach(p => { if (Array.isArray(f[p])) face[p] = f[p].filter(x => typeof x === "string"); }); } catch (e) {}
+function recordForParts() {
+  if (partRecord !== undefined) return partRecord;
+  const K = window.FDIP.kernel, bp = K.getLastBlueprint();
+  return partRecord = bp ? deepFreeze(JSON.parse(K.exportBlueprint(bp, { includeEvents: false }))) : null;
+}
+const partsFor = place => Array.from(parts.values()).filter(p => p.places.includes(place) && !(face[place] || []).includes(p.id));
+const sumPlaces = () => recordForParts() ? partsFor("main.summary") : [];
+function emptyPlace(box) { (mounted.get(box) || []).forEach(m => runUndo(m.undo, "part " + m.part.id)); mounted.delete(box); box.replaceChildren(); }
+function fillPlaces() {
+  for (const box of Array.from(mounted.keys())) if (!box.isConnected) emptyPlace(box);
+  document.querySelectorAll("[data-place]").forEach(box => {
+    const place = box.dataset.place;
+    if (!Object.prototype.hasOwnProperty.call(PLACES, place)) return;
+    emptyPlace(box);
+    const record = recordForParts(), list = [];
+    if (record) for (const part of partsFor(place)) {
+      const own = document.createElement("div"), undo = [];
+      box.appendChild(own);
+      try {
+        const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record, summary: () => window.FDIP.kernel.summarizeRun(record), health: () => window.FDIP.kernel.checkLayout(record),
+          openResults: place === "results.summary" ? null : openResults }));
+        if (typeof done === "function") undo.push(done);
+        list.push({ part, undo });
+      } catch (e) { own.remove(); console.error("Screen part " + part.id + " failed:", e); }      // the other parts carry on
+    }
+    mounted.set(box, list);
+  });
+}
+function recordChanged() { partRecord = undefined; fillPlaces(); }
+function openResults() {
+  ["logModal", "saveRunModal"].forEach(id => document.getElementById(id).classList.remove("open"));
+  const b = document.querySelector('#promptActions [data-fdip-label="View Test Results & Analysis"]');
+  if (b) b.click(); else document.getElementById("statusBanner").textContent = "The results window is switched off.";
+}
+
 window.FDIP = {
+  registerPart: (part) => {
+    if (!part || typeof part.id !== "string" || !part.id || part.apiVersion !== 1 || typeof part.name !== "string" || typeof part.mount !== "function" || !Array.isArray(part.places) || !part.places.every(p => Object.prototype.hasOwnProperty.call(PLACES, p)))
+      throw new Error("A part needs id, apiVersion 1, name, places (" + Object.keys(PLACES).join(", ") + ") and mount(box, api).");
+    if (parts.has(part.id)) throw new Error("There is already a part called " + part.id + ". Give yours its own id; people can switch the other one off.");
+    parts.set(part.id, part); fillPlaces();
+    onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
+  },
+  // Which parts are where. showPart(place, id, false) takes one out of one place; the choice is kept in this browser.
+  getFace: () => Object.keys(PLACES).map(p => ({ place: p, name: PLACES[p][0], size: PLACES[p][1], parts: Array.from(parts.values()).filter(x => x.places.includes(p)).map(x => ({ id: x.id, name: x.name, shown: !(face[p] || []).includes(x.id) })) })),
+  showPart: (place, id, on) => {
+    if (!Object.prototype.hasOwnProperty.call(PLACES, place)) throw new Error("There is no place called " + place);
+    face[place] = (face[place] || []).filter(x => x !== id).concat(on === false ? [id] : []);
+    try { localStorage.setItem(FACE_KEY, JSON.stringify(face)); } catch (e) {}
+    fillPlaces();
+  },
   // For what FDIP cannot see: timers, observers, listeners on the page, elements you added yourself.
   onCleanup: (fn) => { if (typeof fn === "function") onPluginUnload(fn); },
   syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
@@ -1607,6 +1671,7 @@ window.FDIP = {
   openPluginModal: (htmlContent) => {
     const body = document.getElementById("pluginModalBody");
     body.innerHTML = htmlContent;
+    fillPlaces();
     document.getElementById("pluginModalBackdrop").classList.add("open");
   },
   closePluginModal: () => {
@@ -2319,7 +2384,9 @@ function finishSweep(headline) {
   document.getElementById("completionPrompt").classList.add("show");
   pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
   renderAllViewports();    // plugins may move units (clumping): draw the layout they left
-  // Written last, from the units themselves, so it matches the picture.
+  recordChanged();
+  if (sumPlaces().length) { document.getElementById("promptSummaryText").textContent = "Attempt #" + (winner ? winner.id : 1) + " won."; return; }
+  // Without a summary part, or with the backup engine: written last, from the units themselves, so it matches the picture.
   const reach = winner ? winner.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0) : 0;
   document.getElementById("promptSummaryText").textContent = "Leader: Attempt #" + (winner ? winner.id : 1) +
     " | Efficiency: " + (winner ? (winner.eta * 100).toFixed(2) : "0.00") + "% | Farthest unit edge: " + reach.toFixed(1);
@@ -2489,7 +2556,7 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   document.getElementById("completionPrompt").classList.remove("show");
   totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
   runRecord = null; runRecord = captureRun(); refreshRunBar();
-  window.FDIP.kernel.clearLastBlueprint();
+  window.FDIP.kernel.clearLastBlueprint(); recordChanged();
   sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
@@ -2497,6 +2564,11 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   else stepSweep();
 });
 
+function showModeHint() {
+  const say = { fill: "Fill ignores the target: it places as many units as fit.", fit: "Fit keeps the target and finds the smallest container. The radius above is only where it starts." };
+  document.getElementById("modeHint").textContent = say[document.getElementById("solveModeSelect").value] || "";
+}
+document.getElementById("solveModeSelect").addEventListener("change", showModeHint); showModeHint();
 document.getElementById("clearResultsBtn").className = document.getElementById("openLogBtn").className;
 document.getElementById("saveRunBtn").addEventListener("click", openSaveRun);
 document.getElementById("saveRunClose").addEventListener("click", closeSaveRun);

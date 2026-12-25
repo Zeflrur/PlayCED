@@ -32,6 +32,30 @@
 ```
 
 Host API highlights: `getLeader`, `getSessions`, `getConfig`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+## Screen parts
+A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.
+
+```javascript
+FDIP.registerPart({ id: "my-density", apiVersion: 1, name: "My density", places: ["main.summary"],
+  mount(box, part) {
+    box.textContent = (part.summary().material.share * 100).toFixed(1) + "%";
+    return () => {};                       // optional: undo timers and listeners
+  } });
+```
+
+| `part` has | What it is |
+|---|---|
+| `place`, `size` | Where it is, and `"line"` or `"full"` |
+| `record` | The run's Blueprint, frozen, without its steps |
+| `summary()` | Plain numbers: units, container, material. The same for every screen |
+| `health()` | The layout check: what is wrong, what was checked and what was not |
+| `openResults` | Opens the full results. `null` when the part is already there |
+
+Places: `main.summary`, `results.summary`, `ledger.summary` and `save.summary`. A window of your own can hold them too: put `<div data-place="results.summary"></div>` in it.
+Give every part its own id. People choose with "Screen Parts" which ones they see. A part that fails is left out, and the others carry on.
+
+**One purpose, one place:** show the short version where it helps and send people to the one full view. Do not start a second full view.
+
 ## Updates and switching off
 A plugin can be updated or taken out while the app runs. The app then removes the buttons, completion actions, hooks, stages and
 energy terms you added through `FDIP`, also those added later from a click or timer. Tell it how to undo anything else: timers, observers, listeners on the

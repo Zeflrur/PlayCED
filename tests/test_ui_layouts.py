@@ -183,7 +183,7 @@ class TestScreen(unittest.TestCase):
         shot = "document.querySelector('#viewportGrid canvas').toDataURL()"
         outline = "[getContainerOutline().shape, getContainerOutline().R, window.FDIP.getConfig().r0]"
         before = page.evaluate(shot), page.evaluate(outline)
-        self.assertLessEqual(float(page.inner_text("#promptSummaryText").split(":")[-1]), 160.05)
+        self.assertLessEqual(page.evaluate("FDIP.kernel.summarizeRun(FDIP.blueprint.get()).reach"), 160.05)
         page.select_option("#shapeSelect", "square")
         page.fill("#outerRNum", "90")
         page.fill("#innerRNum", "9")
