@@ -21,6 +21,7 @@
 | FDIP.layoutPrefs | Yes | Yes |
 | FDIP.addNote | Yes | Yes |
 | FDIP.saveRun | Yes | Yes |
+| FDIP.saveFile | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |
@@ -134,6 +135,8 @@
 | FDIP.kernel.describeSettings | Yes | Yes |
 | FDIP.kernel.describeContainer | Yes | Yes |
 | FDIP.kernel.changedSettings | Yes | Yes |
+| FDIP.kernel.positionsTable | Yes | Yes |
+| FDIP.kernel.formulaText | Yes | Yes |
 | FDIP.kernel.requestFrom | Yes | Yes |
 | FDIP.kernel.unitSizeSteps | Yes | Yes |
 | FDIP.kernel.shapeVertices | Yes | Yes |

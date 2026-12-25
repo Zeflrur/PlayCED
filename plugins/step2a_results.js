@@ -4,10 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.0.0",
+      name: "step2a_results", version: "2.1.0",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "The proven smallest circle for round containers", "Works before the first sweep too"],
-      requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas"]
+      requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -108,7 +108,7 @@
           note.append(l, say);
         }
         const save = make("button", "Save picture"); save.style.cssText = "margin-top:8px; padding:4px 10px;";
-        save.addEventListener("click", () => cvs.toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "playced-layout.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }));
+        save.addEventListener("click", () => cvs.toBlob(b => api.saveFile("playced-layout.png", b)));
         note.appendChild(make("div")).appendChild(save);
         box.append(cvs, note); api.watchCanvas(cvs, draw); draw();
       } });

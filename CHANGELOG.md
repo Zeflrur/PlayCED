@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.11.0 - 2026-12-25 - Take a run with you
+
+### Added
+- **Save the replay as a video** (roadmap U.5, [features](FEATURES.md#take-a-run-with-you)). It films the replay from the start, at the speed you chose, and ends on the finished layout.
+- **Save positions as a table:** every unit with its place and size, for a spreadsheet or another program.
+- **Save formula as text:** the formula, what each name in it stands for, and what it gave.
+- For plugins: `FDIP.saveFile(name, data, type)` hands a file to the browser; every export uses it now. For code: `positionsTable` and `formulaText`.
+
+### Changed
+- The run history stays quick for sweeps with thousands of attempts: it lists the first 300, and the run itself holds them all.
+- `FDIP.fitCanvas` leaves a canvas that is not on the page at the size it was given.
+
+### Fixed
+- Clearing the screen in the moment a sweep ended could list it as stopped in the run history (KI-43). No picture: a race of a split second.
+
 ## 0.7.10.0 - 2026-12-25 - Run history
 
 ### Added

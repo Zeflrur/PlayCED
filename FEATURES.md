@@ -70,6 +70,22 @@ them is now. Small gap fillers are not counted.
 
 ![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
 
+## Take a run with you
+**Use it to** show a layout to someone without PlayCED, or use it in another program.
+**Steps:** open the results and pick what you need:
+
+| Button | You get |
+|---|---|
+| Save picture (under the layout) | A PNG of the finished layout |
+| Save as video (in the replay) | A video of how it was built, at the speed and with the fillers you chose. It takes as long to make as to watch, so keep the tab in view |
+| Save positions as a table | A CSV file with every unit's place and size, x to the right and y up from the middle of the container |
+| Save formula as text | The formula, what its names stand for, and what it gave |
+| Save run to a file | The whole run, which PlayCED can [open and check again](#save-open-and-check-a-run) |
+
+Most browsers write the video as WebM, which plays in browsers and in players such as VLC. Some players show no length for it. Safari writes MP4.
+
+**No picture:** the buttons are in the replay picture under [Read the results](#read-the-results).
+
 ## One summary everywhere
 **Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
 layout is sound. In Fit it also says how much container was saved.
@@ -199,7 +215,7 @@ The plugins that come with PlayCED:
 
 | Plugin | What it does |
 |---|---|
-| **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save a run from the results. |
+| **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
@@ -207,7 +223,7 @@ The plugins that come with PlayCED:
 | **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; The proven smallest circle for round containers; Works before the first sweep too. |
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
-| **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step. |
+| **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |
 | **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |
 
 <!-- plugins:end -->

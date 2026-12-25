@@ -3585,6 +3585,28 @@ window.FDIP.kernel = (function () {
     bits.push(f ? formulaName(f) : "own formula");
     return bits.join(", ");
   }
+  // The winner's positions as a table for a spreadsheet: full precision, x to the right and y up from the middle of the container.
+  function positionsTable(bp) {
+    const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
+    const meta = new Map(bp.unitMeta.map(m => [m.id, m])), dim = bp.finalUnits.length ? bp.finalUnits[0].coords.length : 2, flat = dim === 2, cell = (v) => isNum(v) ? String(v) : "";
+    const lines = [["unit", "kind", "n"].concat(flat ? ["x", "y"] : bp.finalUnits.length ? bp.finalUnits[0].coords.map((_, i) => "x" + (i + 1)) : [], ["radius"], flat ? ["distance_from_middle", "angle_degrees"] : []).join(",")];
+    bp.finalUnits.forEach((u, i) => {
+      const m = meta.get(u.id) || {}, small = m.role === "filler", [x, y] = u.coords;
+      lines.push([String(i + 1), small ? "small filler" : "full size", small ? "" : cell(m.n)].concat(u.coords.map(cell), [cell(u.params.r)], flat ? [cell(Math.hypot(x, y)), cell((Math.atan2(y, x) * 180 / Math.PI + 360) % 360)] : []).join(","));
+    });
+    return lines.join("\r\n") + "\r\n";
+  }
+  // The formula of a run in plain text, with what its names stand for, so someone can use it elsewhere.
+  function formulaText(bp) {
+    const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
+    const term = (name) => String((bp.seedExpression.terms.find(t => t.name === name) || {}).source || ""), r = term("r"), t = term("theta"), l = isPlain(bp.config.legacy) ? bp.config.legacy : {}, sum = summarizeRun(bp), known = FORMULAS.find(f => f.r === r && f.t === t), size = sum && sum.container && sum.container.final.size;
+    const units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? short(l.rStep) + ", the distance between two touching units" : ""], ["r0", isNum(l.r0) ? short(l.r0) + ", the unit radius" : ""],
+      ["R", isNum(size) || isNum(l.R) ? short(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
+    return ["A formula from PlayCED" + (known ? ": " + formulaName(known) : ""), "", "r(n) = " + r, "theta(n) = " + t, "",
+      "r is the distance from the middle, theta the angle. In them:"].concat(names.filter(([name, say]) => say && new RegExp("(^|[^A-Za-z0-9_])(" + name + (/^(tau|phi|pi)$/.test(name) ? "|" + name.toUpperCase() : "") + ")($|[^A-Za-z0-9_])").test(r + " " + t)).map(([name, say]) => "  " + name + ": " + say),
+      sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer({ shape: sum.container.kind === "disk" ? "circle" : sum.container.shape === "polygon" ? "custom" : sum.container.shape }, size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
+        "The app also snaps units together, fills gaps and settles them, so the formula alone gives a looser picture."] : [], ["", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""]).join("\r\n");
+  }
   // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
   function changedSettings(before, after) {
     const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);
@@ -3642,7 +3664,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, describeSettings, describeContainer, changedSettings, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

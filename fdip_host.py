@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.10.0"
+VERSION = "0.7.11.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -769,10 +769,15 @@ async function saveText(text, bp, plainAsked, suffix) {
     "A saved PlayCED run.\r\n\r\nTo open it, start PlayCED and press \"Open run\". Choose this zip or the .json file inside it.\r\n" +
     "Opening a run shows its layout and checks it. It does not run the formula stored in it.\r\n\r\nThe .json file is plain text: the settings, every position and the steps that led there.\r\n" +
     "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt + "\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]);
-  const a = document.createElement("a"), url = URL.createObjectURL(blob);
-  a.href = url; a.download = name + (plain ? ".json" : ".zip"); a.click();
+  saveFile(name + (plain ? ".json" : ".zip"), blob);
+}
+// Hands a file to the browser, which saves it where the person's downloads go. Every export uses this.
+function saveFile(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }), a = document.createElement("a"), url = URL.createObjectURL(blob);
+  a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  document.getElementById("statusBanner").textContent = "Saved " + a.download + " (" + sizeText(blob.size) + ").";
+  document.getElementById("statusBanner").textContent = "Saved " + name + " (" + sizeText(blob.size) + ").";
+  return name;
 }
 async function saveRunNow() {
   const which = pickedSave(), t = saveTexts[which], bp = window.FDIP.kernel.getLastBlueprint(), go = document.getElementById("saveRunGo"), note = document.getElementById("saveRunStatus");
@@ -1403,12 +1408,10 @@ async function saveSet() {
     const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size", "best_offset", "attempts", "error", "remark"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error, r.remark || null])));
     const blob = await makeZip([["sweep-set.json", JSON.stringify(plan)], ["results.csv", "\ufeff" + csv.map(l => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], ["README.txt", "A PlayCED sweep set.\r\n\r\nresults.csv opens in any spreadsheet. Each file in runs/ is one saved run:\r\nits settings, its layout, and the steps of its best attempt. The other attempts keep their results only.\r\nTo look at the whole set again, start PlayCED, press \"Open run\" and choose this zip. Opening runs no formula.\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]
       .concat(kept.map(i => [files(i), () => setStore.get(runKey(set, i))])));
-    const a = document.createElement("a"), url = URL.createObjectURL(blob);
-    a.href = url; a.download = "playced-sweep-set-" + set.made.slice(0, 10) + ".zip"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const name = saveFile("playced-sweep-set-" + set.made.slice(0, 10) + ".zip", blob);
     set.saved = !gone && set.rows.filter(Boolean).length === set.axes.reduce((n, x) => n * x.values.length, 1);
     if (!setWork && await meetStoredSet(set) === "same") await setStore.put("set", set);       // never over another window's set
-    sayInSet("Saved " + a.download + " (" + sizeText(blob.size) + ")." + (gone ? " " + gone + (gone === 1 ? " run is" : " runs are") + " not in it: this browser no longer stores " + (gone === 1 ? "it" : "them") + ", because another window started a newer set or the storage was full. The figures are in results.csv." : ""));
+    sayInSet("Saved " + name + " (" + sizeText(blob.size) + ")." + (gone ? " " + gone + (gone === 1 ? " run is" : " runs are") + " not in it: this browser no longer stores " + (gone === 1 ? "it" : "them") + ", because another window started a newer set or the storage was full. The figures are in results.csv." : ""));
   } catch (e) { sayInSet("Not saved: " + e.message); }
   btn.disabled = false;
 }
@@ -1466,7 +1469,7 @@ function openSetWindow() {
 // --- Run history (roadmap U.14). Every sweep is kept in this browser: its settings, how it ended, and the finished run
 // itself, packed. Each one has its own place in the store, so windows never write over each other. Nothing is ever thrown away
 // by itself; what a person takes away can be brought back until the page has been closed for a day.
-const historyStore = browserStore("playced_run_history"), WINDOW_ID = newSetId(), KEEP_KEY = "playced_keep_runs_v1", TRASH_MS = 24 * 3600 * 1000;
+const historyStore = browserStore("playced_run_history"), WINDOW_ID = newSetId(), KEEP_KEY = "playced_keep_runs_v1", TRASH_MS = 24 * 3600 * 1000, ATTEMPTS_LISTED = 300;
 const forceControls = new Map();           // stage id -> { params(), setParams?, plugin }
 let history_ = [], nowRun = null, historyOn = true, historyPicked = [], historyOpen = null, historyShown = 40;      // history_: newest first
 try { historyOn = localStorage.getItem(KEEP_KEY) !== "0"; } catch (e) {}
@@ -1475,9 +1478,11 @@ const kept = () => history_.filter(e => !e.gone), lastKept = () => kept().find(e
 const jsonCopy = v => JSON.parse(JSON.stringify(v)), putRun = e => historyStore.put("e/" + e.id, e);
 // A star, a name, or taking away. Another window may have finished this run meanwhile, so its newest form is read first.
 async function changeRun(e, change) {
-  const now = e === nowRun ? null : await historyStore.get("e/" + e.id);
-  Object.assign(e, now || {}, change); await putRun(e);
+  const now = await historyStore.get("e/" + e.id);
+  Object.assign(e, now ? marksOf(now, e) : {}, change); await putRun(e);
 }
+// What a stored entry can tell this window: everything about another window's run, only the marks people gave one of its own.
+const marksOf = (now, e) => e.win === WINDOW_ID ? { star: now.star, name: now.name, gone: now.gone } : now;
 const smallPicture = bp => { try { const pic = PLAYCED_DRAW.fromRun(bp), c = document.createElement("canvas"); if (!pic) return null; c.width = c.height = 96; PLAYCED_DRAW.layout(c, pic, { fill: 0.48, background: "#090d16" }); return c.toDataURL("image/webp", 0.8); } catch (e) { return null; } };
 const paramsOf = bp => { const out = {}; (bp.constraintStack || []).forEach(s => { if (s.paramsDeclared && s.params) out[s.id] = jsonCopy(s.params); }); return out; };
 const packText = async text => typeof CompressionStream === "function" ? new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob() : new Blob([text]);
@@ -1502,7 +1507,9 @@ async function historyEnd(e, end, why, bp) {
     : checkpoints.slice().reverse().map(c => ({ n: c.attempt, offset: c.offset, units: c.placed, eff: c.efficiency_pct / 100, size: null, how: c.outcome }));
   if (bp) { e.figures = setRow(bp, e.ms); e.recipe = bp.hashes.recipe; e.pic = smallPicture(bp); }
   else if (end === "done" && sessions[0]) { const u = sessions[0].units || [], full = u.filter(x => !x.gen).length; e.figures = { error: null, remark: null, eff: sessions[0].eta || 0, full, fillers: u.length - full, size: e.settings.bounded ? e.settings.R : null, attempts: e.attempts.length, hash: null }; }
-  const now = await historyStore.get("e/" + e.id); if (now) { e.star = now.star; e.name = now.name; e.gone = now.gone; }      // given in another window while it ran
+  const now = await historyStore.get("e/" + e.id); if (now) Object.assign(e, marksOf(now, e));      // given while it ran, perhaps in another window
+  // Thousands of attempts would make the list slow. They are all in the run itself; the entry then holds the first ones.
+  e.tries = e.attempts.length; if (bp && e.tries > ATTEMPTS_LISTED) e.attempts = e.attempts.slice(0, ATTEMPTS_LISTED);
   await putRun(e);
   const before = e.again && history_.find(x => x.id === e.again);
   if (bp && before && before.figures && before.figures.hash) document.getElementById("statusBanner").textContent = before.figures.hash === e.figures.hash ? "Run again: the same result as " + runTime(before) + "." : "Run again: a different result than " + runTime(before) + ". " + (before.recipe === e.recipe ? "The engine gave other positions for the same recipe." : "Its settings, PlayCED or a plugin have changed since.");
@@ -1542,8 +1549,8 @@ function runClock(e, exact) {
 }
 const pct2 = v => (v * 100).toFixed(2) + "%", unitsText = (n, one) => n.toLocaleString("en-US") + " " + (n === 1 ? one : one + "s");
 function outcomeText(e) {
-  const f = e.figures, n = e.attempts.length, of = e.settings.solveMode === "fit" ? "" : " of " + e.settings.attempts, tries = n ? " after " + n + of + " attempts" : "";
-  if (e.end === "running") return e === nowRun ? paused ? "Paused" : "Running now" : "Running in another window";
+  const f = e.figures, n = e.tries || e.attempts.length, of = e.settings.solveMode === "fit" ? "" : " of " + e.settings.attempts, tries = n ? " after " + n + of + " attempts" : "";
+  if (e.end === "running") return e.win === WINDOW_ID ? paused && e === nowRun ? "Paused" : "Running now" : "Running in another window";
   if (e.end === "stopped") return "Stopped" + tries;
   if (e.end === "cut") return "Cut off when the page closed";
   if (e.end === "failed" || !f) return e.why || "Failed";
@@ -1563,7 +1570,7 @@ function changeText(e, before) {
 async function openHistory() {
   document.getElementById("logModal").classList.add("open"); sayInHistory(""); drawHistory();
   const seen = new Set(history_.map(e => e.id)), fresh = await storedRuns();      // what other windows did meanwhile
-  fresh.forEach(e => { const i = history_.findIndex(x => x.id === e.id); if (!seen.has(e.id)) history_.push(e); else if (history_[i] !== nowRun && history_[i].end === "running") history_[i] = e; });
+  fresh.forEach(e => { const mine = history_.find(x => x.id === e.id); if (mine) Object.assign(mine, marksOf(e, mine)); else if (!seen.has(e.id)) history_.push(e); });
   history_.sort((a, b) => b.at - a.at); drawHistory();
 }
 function drawHistory() {
@@ -1600,8 +1607,9 @@ function runDetails(e, button) {
   const box = el("div", undefined, "background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin:0 4px 10px; font-size:12px; line-height:1.6;"), acts = el("div", undefined, "display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;"), name = el("input"), label = el("label", "Name ");
   box.appendChild(el("div", window.FDIP.kernel.describeSettings(e.settings) + "."));
   if (e.attempts.length) {
-    const wrap = el("div", undefined, "overflow:auto; max-height:200px; margin-top:6px;"), fit = e.attempts.some(a => a.size !== null && a.size !== undefined);
-    wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), e.attempts.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
+    const wrap = el("div", undefined, "overflow:auto; max-height:200px; margin-top:6px;"), fit = e.attempts.some(a => a.size !== null && a.size !== undefined), listed = e.attempts.slice(0, ATTEMPTS_LISTED), all = e.tries || e.attempts.length;
+    wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), listed.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
+    if (all > listed.length) box.appendChild(el("div", "The first " + listed.length + " of " + all.toLocaleString("en-US") + " attempts." + (e.packed ? " The others are in the run itself." : ""), "color:#a3b3c9;"));
   }
   if (e.winnerOnly) box.appendChild(el("div", "Too large to keep whole: it holds the steps of the best attempt, and the results of the others.", "color:#a3b3c9;"));
   name.type = "text"; name.maxLength = 80; name.value = e.name; name.placeholder = "Give it a name"; name.style.width = "180px"; name.addEventListener("change", async () => { await changeRun(e, { name: name.value.trim() }); refreshRunBar(); drawHistory(); }); label.appendChild(name);
@@ -1892,6 +1900,7 @@ window.FDIP = {
   syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
   TAU, PHI, PRESETS,
   addNote: (code, text) => addTechNote(code, text),   // a technical detail: run history only, unless expert mode is on
+  saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
@@ -2348,6 +2357,7 @@ function recordSweep() {
   });
   updateLeaderPromotion();
   const cfg = ran[0]._runner.config, entry = nowRun;
+  nowRun = null;                             // from here on it is a finished sweep, also when someone clears the screen before it is stored
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
     .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint, entry); }).catch(e => { historyEnd(entry, "failed", "It could not be recorded"); console.error("Blueprint not written:", e); });

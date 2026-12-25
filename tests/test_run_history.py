@@ -91,6 +91,7 @@ class HistoryPageTest(test_saved_runs.SavedRunPageTest):
         page.wait_for_function("history_.length === 3 && !running && history_[0].packed", timeout=90000)
         self.assertEqual(page.evaluate("FDIP.blueprint.get().hashes.recipe"), first["recipe"])
         self.assertEqual(page.evaluate("FDIP.blueprint.get().hashes.result"), first["result"])
+        self.assertIn("Clumping 30%", page.inner_text("#sidebar"))
         self.assertIn("the same result as today", page.inner_text("#statusBanner"))
         self.assertFalse(page.locator("#askBar").is_visible())
         self.assertEqual(self.errors, [])
@@ -173,6 +174,24 @@ class HistoryPageTest(test_saved_runs.SavedRunPageTest):
             self.assertEqual(page.evaluate("[running, history_[0].end].join()"), "false,stopped")
             self.assertFalse(page.locator("#pauseBtn").is_visible())
         self.assertEqual(self.errors, [])
+
+    def test_hundreds_of_attempts_stay_quick_to_list(self):
+        page = self.page
+        self.small(innerRNum=60, targetNNum=2, maxAttemptsNum=320)
+        self.assertEqual(page.evaluate("[history_[0].tries, history_[0].attempts.length]"), [320, 300])
+        self.assertIn("2 units", self.rows()[0])
+        page.click("#historyList button:has-text('More')")
+        self.assertIn("The first 300 of 320 attempts. The others are in the run itself.", page.inner_text("#historyList"))
+        self.assertEqual(page.evaluate("keptBlueprint(history_[0]).then(bp => bp.attempts.length)"), 320)
+
+    def test_clearing_the_screen_as_a_sweep_ends_does_not_call_it_stopped(self):
+        page = self.page
+        page.evaluate("() => { const f = finishSweep; finishSweep = () => { f(); clearResults(); }; }")
+        page.evaluate(SET, ["targetNNum", 5])
+        page.click("#toggleRunBtn")
+        page.wait_for_function("history_.length === 1 && history_[0].end !== 'running'", timeout=60000)
+        self.assertEqual(page.evaluate("history_[0].end"), "done")
+        page.wait_for_selector("#showLastBtn", state="visible")
 
     def test_two_runs_side_by_side(self):
         page = self.page

@@ -146,25 +146,9 @@ Recommendations:
 
 ## 9. Run files, reload, compare (U.5)
 
-**Done in 0.7.10.0:** run history (U.14), keeping the last run, pausing. Left: formula only, CSV, replay video.
-
-Also U.14 (run history). Use one format for history entries and run files. A sweep set is one entry that holds its runs, so a run
-is found the same way wherever it came from; a set from a file still cannot be resumed. Any two runs can be compared from one place.
-
-Needs row 4. Today only the series tool's "Export .JSON" exists; nothing loads it back.
-
-| Export | Use |
-|---|---|
-| Run file (.json Blueprint) | Formula, seed offset, settings, container and layout; **reloads after a restart** |
-| Formula only (.txt) | Share or reuse the formula |
-| CSV | Unit positions and sizes |
-| PNG | Picture |
-| Replay video (WebM first) | Built into the browser. GIF needs our own encoder to stay dependency-free |
-
-Also: compare two saved runs side by side; keep the last run after a restart, or warn before closing the tab.
-Writers are core functions of the record; the buttons are parts.
-
-Done when: a run file saved before a restart reloads to the same units and passes `verify`.
+**Done:** run files, opening and comparing (0.6.5.0, 0.6.8.0), run history with pausing (U.14, 0.7.10.0), video, positions and formula (0.7.11.0).
+History entries hold the same run file that "Save run" writes. A sweep set stays one line that opens the set; its runs are not listed one by one.
+Left for later: GIF needs our own encoder to stay free of dependencies.
 
 ## 10. Trustworthy output and cut files (U.6)
 

@@ -10,7 +10,9 @@ const PLAYCED_DRAW = (function () {
 
   // Size a canvas's pixel buffer to its on-screen (CSS) size, with sharp output on high-DPI screens.
   // The canvas must have a CSS size (width/height or aspect-ratio); the buffer is made to match it.
+  // One that is not on the page (a small picture, a video) keeps the size it was given.
   function fitCanvas(cvs) {
+    if (!cvs.isConnected) return { w: cvs.width, h: cvs.height, dpr: 1 };
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     if (!cvs.style.width && !cvs.style.height && !cvs.style.aspectRatio && !cvs.className) {
       cvs.style.width = (cvs.clientWidth || cvs.width) + "px";      // unstyled canvas: freeze its size

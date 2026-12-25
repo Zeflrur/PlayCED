@@ -16,13 +16,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_draw.js (144 lines)
+## core/fdip_draw.js (146 lines)
 - js fitCanvas(cvs)
 - js watchCanvas(cvs, fn)
 - js layout(cvs, layout, opts)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3672 lines)
+## core/fdip_kernel.js (3694 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -170,6 +170,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js describeContainer(s, R)
 - js describeOverlap(o)
 - js describeSettings(settings, leave)
+- js positionsTable(bp)
+- js formulaText(bp)
 - js changedSettings(before, after)
 - js unitSizeSteps(settings)
 - js fits(r)
@@ -217,7 +219,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3238 lines)
+## fdip_host.py (3248 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -253,6 +255,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js describeSave()
 - js closeSaveRun()
 - js saveText(text, bp, plainAsked, suffix)
+- js saveFile(name, data, type)
 - js saveRunNow()
 - js checkRun(bp, opts, mine)
 - js withFileCheck(label, work)
@@ -469,10 +472,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step2b_graph.js (162 lines)
 - (no functions)
 
-## plugins/step2c_replay.js (76 lines)
+## plugins/step2c_replay.js (96 lines)
 - (no functions)
 
-## plugins/step3_series.js (38 lines)
+## plugins/step3_series.js (43 lines)
 - (no functions)
 
 ## plugins/tolerance_and_clumping.js (380 lines)

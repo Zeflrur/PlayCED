@@ -4,10 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series", version: "2.0.0",
+      name: "step3_series", version: "2.1.0",
       title: "Compare formulas", summary: "Compares formulas in a sweep set, with your settings, and adds four more to choose from.",
-      features: ["Every formula run by the engine itself", "Four extra growth patterns", "Save a run from the results"],
-      requires: ["registerFormula", "registerPart", "openSweepSet", "closePluginModal", "saveRun"]
+      features: ["Every formula run by the engine itself", "Four extra growth patterns", "Save the run, its positions as a table, or its formula as text"],
+      requires: ["registerFormula", "registerPart", "openSweepSet", "closePluginModal", "saveRun", "saveFile"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -23,7 +23,12 @@
       api.registerPart({ id: "result-exports", apiVersion: 1, name: "Save and compare", places: ["results.exports"], mount(box, part) {
         const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
         const add = (text, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.title = title; b.addEventListener("click", fn); row.appendChild(b); };
-        if (part.record) add("Save run to a file", "The whole run. It can be opened, checked and compared later", () => api.saveRun());      // the backup engine leaves nothing to save
+        if (part.record) {                                 // the backup engine leaves nothing to save
+          const name = "playced-" + part.record.hashes.result.slice(0, 8);
+          add("Save run to a file", "The whole run. It can be opened, checked and compared later", () => api.saveRun());
+          add("Save positions as a table", "Every unit with its position and size, for a spreadsheet or another program", () => api.saveFile(name + "-positions.csv", api.kernel.positionsTable(part.record), "text/csv"));
+          add("Save formula as text", "The formula, what its names stand for, and what it gave", () => api.saveFile(name + "-formula.txt", api.kernel.formulaText(part.record)));
+        }
         add("Compare with other formulas", "Runs every formula you tick with these settings, one after the other", compare);
         box.appendChild(row);
       } });

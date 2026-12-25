@@ -1194,6 +1194,7 @@ A face is a page. It carries the engine, `core/fdip_draw.js` if it shows layouts
 `PLAYCED_DRAW` has `layout(canvas, { units, outline }, options)`, `fromRun(blueprint)`, `fitCanvas` and `watchCanvas`.
 
 - `describeSettings(settings, leave?)` says settings in one line, `describeContainer(settings, R?)` the container, and `changedSettings(before, after) -> [{ key, label, from, to }]` what differs. What neither run uses is left out. Every screen uses these, so settings read the same everywhere. (Added in 0.7.10.0.)
+- `positionsTable(bp)` is the winner's units as CSV text at full precision; `formulaText(bp)` is the formula with its names explained. Both read the record only and throw `BAD_BLUEPRINT` for anything else. (Added in 0.7.11.0.)
 
 ### 20.2 What a settle stage may leave
 

@@ -148,6 +148,7 @@ Every number or on/off setting your settle stage declares in `params` can be var
 ## Opened runs
 `FDIP.getLeader()` may be a run from someone else's file. Treat its text as untrusted: put formulas on the page with `textContent`, and never
 evaluate them. `FDIP.saveRun()` opens the save dialog.
+`FDIP.saveFile(name, data, type)` saves text or a `Blob` of your own to the person's downloads.
 
 ## Switching plugins off
 History & Health saves the list of switched-off plugins on the server (`.fdip_disabled.json`, or the file named by

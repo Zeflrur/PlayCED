@@ -23,7 +23,7 @@ new Function("window", hostSrc.slice(i, j))(win);
 
 const hostKeys = Array.of(
   "TAU", "PHI", "PRESETS", "getSessions", "getLeader", "getCheckpoints",
-  "getContainerOutline", "renderLayout", "fitCanvas", "watchCanvas", "layoutPrefs", "addNote", "saveRun",
+  "getContainerOutline", "renderLayout", "fitCanvas", "watchCanvas", "layoutPrefs", "addNote", "saveRun", "saveFile",
   "getConfig", "registerFormula", "addToolbarButton", "addCompletionAction",
   "onSweepComplete", "onRunComplete", "registerSkeleton", "getPlugins", "registerPart", "getFace", "showPart", "onCleanup", "syncPlugins", "openPluginModal", "closePluginModal",
   "theoreticalMinRadius", "theoreticalRadiusFor", "fullSizeCircle", "containsCircle", "getAllowedOverlapUnits",
