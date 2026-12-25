@@ -160,32 +160,6 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.click("#rerunCheckBtn")
     shot(pg, "open-run.png")
 
-    # KI-24: the cracks, close up.
-    pg = fresh()
-    run_sweep(pg, "circle", 40, 1)
-    box = pg.locator(".attempt-canvas").first.bounding_box()
-    side = min(box["width"], box["height"]) * 0.62
-    clip = {"x": box["x"] + (box["width"] - side) / 2 - side * 0.2, "y": box["y"] + box["height"] - side * 1.02, "width": side * 1.4, "height": side}
-    save_png(Image, pg.screenshot(clip=clip), "clump-gaps.png")
-    pg.close()
-
-    # KI-23: one Fill sweep, on screen and then opened from its own file.
-    pg = fresh()
-    pg.select_option("#solveModeSelect", "fill")
-    pg.fill("#maxAttemptsNum", "4")
-    run_sweep(pg, "circle", 40, 1, "20")
-    halves = [pg.screenshot(clip={"x": 365, "y": 0, "width": 915, "height": 190})]
-    saved = save_run(pg)
-    open_run(pg, saved)
-    halves.append(pg.screenshot(clip={"x": 365, "y": 0, "width": 915, "height": 190}))
-    pg.close()
-    both = Image.new("RGB", (915, 400), "#ffffff")
-    for i, half in enumerate(halves):
-        both.paste(Image.open(io.BytesIO(half)).convert("RGB"), (0, i * 210))
-    data = io.BytesIO()
-    both.save(data, "PNG")
-    save_png(Image, data.getvalue(), "fill-two-winners.png")
-
     pg = fresh()
     run_sweep(pg, "circle", 40, 2)
     pg.click("#openLogBtn")

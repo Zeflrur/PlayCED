@@ -15,7 +15,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_kernel.js (3099 lines)
+## core/fdip_kernel.js (3106 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -139,7 +139,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
 
-## fdip_host.py (2233 lines)
+## fdip_host.py (2237 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -411,7 +411,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (307 lines)
+## tools/make_screenshots.py (281 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

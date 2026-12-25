@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.5.1"
+VERSION = "0.6.6.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -325,6 +325,7 @@ HTML_APP = r"""<!DOCTYPE html>
     </div>
     <div class="row"><label><input type="checkbox" id="topSeedCheck" checked /> Start Seed at Top (when Bounded)</label></div>
     <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Gen-1 Interstitial Step-Down Fill</label></div>
+    <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill Gaps After Every Force</label></div>
   </div>
 
   <div class="btn-grid" style="grid-template-columns:1fr auto auto;">
@@ -339,7 +340,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div id="topbar">
     <div>
       <div id="statusBanner">Ready &mdash; Core Host Loaded.</div>
-      <div id="metricsBanner">Best &eta;: 0.00% | Completed: 0/6</div>
+      <div id="metricsBanner">Leader &eta;: 0.00% | Completed: 0/6</div>
       <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:#fbbf24; border:1px solid #92400e;"></button>
     </div>
     <div id="pluginToolbar">
@@ -502,7 +503,7 @@ function clearResults(message) {
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   document.getElementById("completionPrompt").classList.remove("show");
   document.getElementById("statusBanner").textContent = message || "Results cleared. Ready.";
-  document.getElementById("metricsBanner").textContent = "Best \u03b7: 0.00% | Completed: 0";
+  document.getElementById("metricsBanner").textContent = "Leader \u03b7: 0.00% | Completed: 0";
   buildIdleViewports(); refreshRunBar();
 }
 
@@ -782,7 +783,7 @@ function showOpenedRun(bp, done, fileName) {
   K.setLastBlueprint(bp);
   rebuildViewportDOM(); refreshRunBar();
   const best = (sessions[0].eta * 100).toFixed(2);
-  document.getElementById("metricsBanner").textContent = "Best \u03b7: " + best + "% | Attempts in this file: " + bp.attempts.length;
+  document.getElementById("metricsBanner").textContent = "Leader \u03b7: " + best + "% | Attempts in this file: " + bp.attempts.length;
   document.getElementById("promptHeadline").textContent = "Run opened";
   document.getElementById("promptSummaryText").textContent = "Attempt #" + sessions[0].id + " | Efficiency: " + best + "% | Units: " + bp.finalUnits.length;
   document.getElementById("completionPrompt").classList.add("show");
@@ -1247,7 +1248,8 @@ function collectLegacyConfig(jitter, unitSize) {
         stepDown: document.getElementById("stepDownCheck").checked,
         rExpr: ctl("rExprInput").value,
         tExpr: document.getElementById("thetaExprInput").value,
-        rStep, offset: 0, breach: 1.45
+        rStep, offset: 0, breach: 1.45,
+        ...(document.getElementById("fillEachCheck").checked ? { fillAfter: "each" } : {})
       }
     }
   };
@@ -1392,8 +1394,10 @@ function createAttemptSession(attemptIdx, offsetVal, r0) {
 
 function updateLeaderPromotion() {
   if (sessions.length === 0) return;
-  let best = sessions[0];
-  for (const s of sessions) if (s.eta > best.eta) best = s;
+  // The same rule as the engine: Fill wants the most full-size units, then efficiency; the other modes want efficiency.
+  const fill = (ctl("solveModeSelect") || {}).value === "fill", full = s => fill ? s.units.reduce((n, u) => n + (u.gen ? 0 : 1), 0) : 0;
+  let best = sessions[0], most = full(best);
+  for (const s of sessions) { const n = full(s); if (n > most || (n === most && s.eta > best.eta)) { best = s; most = n; } }
   if (leaderSessionId !== null && leaderSessionId !== best.id) {
     const prev = sessions.find(s => s.id === leaderSessionId);
     if (prev) prev.status = "overtaken";
@@ -1813,7 +1817,7 @@ function stepSweep() {
   const completedCount = sessions.filter(s => s.done).length;
   const bestPct = sessions.length > 0 ? (sessions[0].eta * 100).toFixed(2) : "0.00";
   document.getElementById("statusBanner").textContent = "Running (" + execMode + ")... Leader: Attempt #" + (sessions[0] ? sessions[0].id : 1);
-  document.getElementById("metricsBanner").textContent = "Best \u03b7: " + bestPct + "% | Completed: " + completedCount + "/" + totalAttempts;
+  document.getElementById("metricsBanner").textContent = "Leader \u03b7: " + bestPct + "% | Completed: " + completedCount + "/" + totalAttempts;
   timerId = setTimeout(stepSweep, hw.delayMs);
 }
 

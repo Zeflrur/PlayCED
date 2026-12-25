@@ -26,13 +26,12 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 - 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
-- 0.6.3.0: saved runs keep the settings that shaped them; technical notes stay in the ledger unless expert mode is on.
 
 **What's next**
 
-- Fill the gaps again after clumping (A.7), and one rule for the winner in Fill mode (A.8).
 - A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
 - Screen parts that can be swapped (queue row 6).
 
@@ -45,8 +44,9 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Bugs you may notice**
 
-- Fill mode can name one winner on screen and another in the saved file ([KI-23](KNOWN_ISSUES.md)).
-- Clumping leaves gaps that nothing refills ([KI-24](KNOWN_ISSUES.md)).
+- There is no proper space to trace a shape yet ([KI-9](KNOWN_ISSUES.md)).
+- Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- The Attempt Ledger cannot take you back to earlier settings ([KI-10](KNOWN_ISSUES.md)).
 <!-- status:end -->
 
 ---
@@ -733,7 +733,7 @@ resets at the next `audited-DATE` tag. A plain count of cards would treat a typo
 
 - **Neural-as-Blocks (Bounded Tensor Macros)** [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.
 - **First-Class Parameter Banks & Weight Blueprints** [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.
-- **Dual-Role Training**: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
+- **Dual-Role Training: Local Proposer vs. Differentiable Settler** [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
 - **Parameter Surgery & Ablation Inspector** [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.
 - **Distillation & Symbolic Snap-Back** [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.
 - **Promotion & Starter Brains**: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.

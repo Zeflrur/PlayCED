@@ -21,6 +21,7 @@ also appears when the formula gives no usable position.
 ## Choose what to solve for
 **Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).
 **Steps:** choose Solve Mode, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
+In Fill mode the attempt with the most full-size units wins, then the most efficient; small fillers do not count.
 
 ![Fit result for five circles](docs/images/fit-five.png)
 ![Fill result: as many units as fit](docs/images/fill-mode.png)
@@ -32,8 +33,11 @@ also appears when the formula gives no usable position.
 ![Tracing a polygon](docs/images/trace-polygon.png)
 
 ## Control growth and spacing
-**Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping, then gap filling.
+**Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping and gap filling.
 **Steps:** open "Overlap & Formula" in the sidebar, change values, run.
+
+Small fillers go in first, clumping pulls everything inward, and the gaps that opens are filled again. "Fill Gaps After Every Force"
+also fills between forces; it is off by default and only matters once two or more plugins move units.
 
 ![A sweep with a required gap between units](docs/images/spacing-gap.png)
 

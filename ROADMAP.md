@@ -11,13 +11,12 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 - 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
-- 0.6.3.0: saved runs keep the settings that shaped them; technical notes stay in the ledger unless expert mode is on.
 
 **What's next**
 
-- Fill the gaps again after clumping (A.7), and one rule for the winner in Fill mode (A.8).
 - A fuller event log, comparing two runs, and the QUBO export to its contract (A.2).
 - Screen parts that can be swapped (queue row 6).
 
@@ -30,8 +29,9 @@
 
 **Bugs you may notice**
 
-- Fill mode can name one winner on screen and another in the saved file ([KI-23](KNOWN_ISSUES.md)).
-- Clumping leaves gaps that nothing refills ([KI-24](KNOWN_ISSUES.md)).
+- There is no proper space to trace a shape yet ([KI-9](KNOWN_ISSUES.md)).
+- Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- The Attempt Ledger cannot take you back to earlier settings ([KI-10](KNOWN_ISSUES.md)).
 <!-- status:end -->
 
 ## How to read this roadmap
@@ -61,7 +61,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 2 | A run keeps its own container | U.2 | 0.6.0 | Done |
 | 3 | The engine in its own file | F.1 | 0.6.0 | Done |
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
-| 5 | Engine and test loose ends | A.7, A.8, A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
+| 5 | Engine and test loose ends | A.2, A.3, 2.2, W.3, W.5 | 0.6.0 | **Next** |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, U.12, W.1, W.4 | next | Planned |
 | 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2, U.16 to U.18, U.19 | next | Planned |
 | 8 | Results window | U.4 | next | Planned |
@@ -139,8 +139,6 @@ Face = which parts go where
 |---|---|---|---|
 | A.2 | Contract gaps: QUBO signatures and limits (9.3), missing event-log entries (8.3), Blueprint diff | L | |
 | A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | |
-| A.7 | **Fill, clump, fill again.** By default the gap fill runs once more after all forces. A switch, "Fill after every step", is for people chaining several acts | S-M | Decided 2026-12-24. Measured on 24 setups with no overlap or gap: average efficiency 71.8% to 76.5% for about 8% more time; swapping the order alone gained 0.07 points and a third round 0.3. Closes KI-24. Clumping in other directions belongs to 3.2 |
-| A.8 | **One winner rule in Fill mode:** the most full-size units, then efficiency, on screen and in the saved run | S | Decided 2026-12-24. Closes KI-23 |
 
 ## Tier W - Wishes: one source for each thing
 
@@ -414,7 +412,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is a
 | # | Item | Size | Notes |
 |---|---|---|---|
 | 3.1 | `interior_shapes.js`: hexagons, squares, capsules, ellipses via SAT / Minkowski clearance | L | A `registerGeometry` provider (K1.2); Solve Mode then works for them; K5.1 is the first example |
-| 3.2 | **Forces & contact model** (`external_forces.js`) ✦ as Adjust-stage plugins (K1.1) and K2.3 constraint terms: forces *propose* movement, one contact solver *enforces* the signed-tolerance rule, so clumping becomes the "inward gravity" force and every force is overlap-safe. Includes directional gravity, attraction/repulsion points, boundary push, anchor bias, force presets ("settle like sand", "pack toward a corner") | M-L | Design note in IDEAS.md section 1 |
+| 3.2 | **Forces & contact model** (`external_forces.js`) ✦ as Adjust-stage plugins (K1.1) and K2.3 constraint terms: forces *propose* movement, one contact solver *enforces* the signed-tolerance rule, so clumping becomes the "inward gravity" force and every force is overlap-safe. Includes directional gravity, attraction/repulsion points, boundary push, anchor bias, force presets ("settle like sand", "pack toward a corner") | M-L | Design note in IDEAS.md section 1. Clumping pulls only inward today; other directions belong here. The gap fill already runs after the last force, or after every one (0.6.6.0) |
 | 3.3 | **Soft contact option** ✦: units may compress with a stiffness setting instead of a hard stop (canopies, foam, cells); off by default | M | After 3.2 |
 | 3.4 | **Shake / anneal** ✦: small seeded jostle with cooling to escape jammed layouts; reproducible | M | After 3.2 |
 | 3.5 | **Export: SVG and CSV** | S-M | |
@@ -567,7 +565,7 @@ Scheduling: these items are After 1.0 and do not displace any queue row until th
 
 - **Neural-as-Blocks (Bounded Tensor Macros)** [L]: Opt-in fdip.blocks macros for small MLPs, residual/GNN message-passing layers, Fourier/radial encoders, and pairwise scorers using literal-bounded fold/iter and explicit activations (relu, tanh, gelu, silu, softmax). Trade-off: no dynamic graphs or arbitrary callbacks.
 - **First-Class Parameter Banks & Weight Blueprints** [M]: Separate architecture (codeHash) from named tensor banks (f64, f32, q8/int8, fixed-point scales, sha256 digests). Trade-off: keep large weights in sidecar digests rather than bloating Blueprints.
-- **Dual-Role Training**: Local Proposer vs. Differentiable Settler [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
+- **Dual-Role Training: Local Proposer vs. Differentiable Settler** [L]: Proposer nets (deltas, warm starts, QUBO priorities) and physics-informed energy nets paired with AD/finite-difference checks—never bypassing Validate, f64 re-checks, or verifyBlueprint.
 - **Parameter Surgery & Ablation Inspector** [M]: Freeze/zero/clamp layers, sweep temperature/scales, rank top-k sensitive weights, and export before/after witness Blueprints.
 - **Distillation & Symbolic Snap-Back** [M/L]: Fit a closed-form / fdip-expr@1 shadow after training to separate real geometric structure from memorization.
 - **Promotion & Starter Brains**: Lead with "glass-box weights, not black-box claims"; ship Sawtooth Proposer Net, Wake / Anisotropy Scorer, and Cascade Residual Tuner; reward smallest parameter count or fewest pairChecks; tag parameterSource and deterministic: false when training isn't bundled locally; default to Steam Deck / CPU-friendly budgets. Traps: finiteness-scrub untrusted weights before PackBuffer; bind architecture + quantization hashes; evaluate across multi-seed, cross-N, and cross-container splits.

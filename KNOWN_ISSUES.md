@@ -16,22 +16,6 @@ The geometry's `codeHash` covers its name, version, dimension and shapes, not it
 **Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.
 **No picture:** code only.
 
-### KI-23 In Fill mode the screen and the saved run can name different winners
-The screen picks the highest efficiency. The engine picks the most units and counts gap fillers, so a layout with fewer full-size units can win.
-**Steps:** Solve Mode "Fill", inner radius 20, 4 attempts, Start Sweep, Save run, then open the file. The leader changes from attempt 1 to 2.
-**Planned:** A.8.
-
-![The same Fill sweep: leader on screen, then leader after opening its saved file](docs/images/fill-two-winners.png)
-
-### KI-24 Clumping runs after the gap fill
-The changelog and the plugin's `order` (70, against 90 for the fill) say clumping runs first. The built-in stack ignores `order`, so it runs last
-and gaps it opens stay empty. Correcting it changes every layout that uses both.
-**Steps:** run a sweep, then in the browser console run
-`FDIP.blueprint.get().eventLog.events.filter(e => e.type === "settle.patch").map(e => e.data.id)`. Or look for the cracks in the picture.
-**Planned:** A.7, which fills again after clumping.
-
-![Cracks between the small fillers that clumping opened and nothing refilled](docs/images/clump-gaps.png)
-
 ## Limits
 
 ### KI-2 Fit is not optimal for a few circles

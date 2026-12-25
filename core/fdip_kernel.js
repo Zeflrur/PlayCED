@@ -1386,10 +1386,15 @@ window.FDIP.kernel = (function () {
     }
     return patchOf(ops);
   }
+  // Forces such as clumping squeeze the first fillers together, so the gaps are filled once more after the last force.
+  // legacy.fillAfter "each" fills after every force instead. The list is saved in the Blueprint, so older runs keep their order.
   function legacyStack(L) {
+    const fill = L.stepDown ? ["legacy_interstitial"] : [];
+    const forces = L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle").sort(byOrder).map(e => e.id) : [];
+    const last = forces.length - 1;
+    const settle = fill.concat(...forces.map((id, i) => L.fillAfter === "each" || i === last ? [id].concat(fill) : [id]));
     return { seed: ["legacy_seed"], propose: ["legacy_propose"],
-      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(L.stepDown ? ["legacy_interstitial"] : [])
-        .concat(L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle").map(e => e.id) : []),
+      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(settle),
       validate: ["legacy_breach"], finalize: [] };
   }
   registerStageImpl("seed", legacySeed, { id: "legacy_seed" }, true);
@@ -1458,7 +1463,9 @@ window.FDIP.kernel = (function () {
       const ranking = attempts.slice().sort((a, b) => a.index - b.index).map(a => {
         const e = isNum(a.eta) ? a.eta : -Infinity;
         if (!isNum(a.eta)) events.push({ code: "NAN_KEY", attemptId: a.index });
-        return { attemptId: a.index, key: [a.count || 0, e] };
+        // Gap fillers do not count: more of them can mean fewer full-size units.
+        const full = Array.isArray(a.unitMeta) ? a.unitMeta.filter(m => m.role !== "filler").length : a.count || 0;
+        return { attemptId: a.index, key: [full, e] };
       });
       ranking.sort((a, b) => (b.key[0] - a.key[0]) || (b.key[1] - a.key[1]) || (a.attemptId - b.attemptId));
       return { winnerId: ranking.length ? ranking[0].attemptId : null, ranking, events };

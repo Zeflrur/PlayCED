@@ -15,8 +15,8 @@ Maintainer: Zeflrur. Code: AGPL-3.0-or-later (maintainer keeps `LICENSE`; releas
 - Run: `python3 fdip_launcher.py`. Build: `python3 bundle_fdip.py`. README images: `python3 tools/make_screenshots.py` (needs playwright and pillow)
 
 ## State
-- Version 0.6.5.1. Release numbers follow the rule in CONTRIBUTING.md.
-- Row 5 is under way. Next: A.7 (fill again after clumping) and A.8 (one winner rule in Fill), then the event log, Blueprint diff and QUBO export (A.2).
+- Version 0.6.6.0. Release numbers follow the rule in CONTRIBUTING.md.
+- Row 5 is under way. Next: the event log, Blueprint diff and QUBO export (A.2).
 - Row 4 is done. No-go zones (3.8) wait for row 11. `?engine=v1` stays for the first release.
 - Open problems: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Shipped features: [FEATURES.md](FEATURES.md). Doc rules: [CONTRIBUTING.md](CONTRIBUTING.md).
 

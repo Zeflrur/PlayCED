@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.6.6.0 - 2026-12-24 - Denser packing
+
+### Changed
+- **The gaps are filled again after clumping,** so default layouts change and get denser ([features](FEATURES.md#control-growth-and-spacing)). Average efficiency in trials: 71.8% to 76.5% over 24 setups, 67.4% to 69.9% with a gap and 72.5% to 82.7% with an overlap over 16 setups each, for about 8 to 18% more time per attempt. The gain is small fillers; the number of full-size units is the same. Fixes KI-24.
+- New switch "Fill Gaps After Every Force", off by default, for several forces in a row.
+- **Fill mode has one winner rule,** on screen and in the saved run: the most full-size units, then efficiency. Small fillers no longer count. Fixes KI-23.
+- The line above the results says "Leader" instead of "Best", because in Fill mode the leader need not be the most efficient.
+- Runs saved by earlier versions keep their own order and still pass the rerun check.
+
+### Docs
+- All app pictures retaken.
+
 ## 0.6.5.1 - 2026-12-24 - Docs, tools
 
 ### Docs
