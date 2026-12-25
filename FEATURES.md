@@ -51,18 +51,24 @@ The card at the end of the sidebar says how clumping is set and opens its window
 ![The sidebar card of Tolerance & Clumping](docs/images/sidebar-card.png)
 
 ## Read the results
-**Use it to** see the winner, efficiency by attempt and how the layout was built.
-**Steps:** press "View Test Results", then Play or +1 Step for the replay.
+**Use it to** see the winner, its numbers, the efficiency of every attempt, and how the layout was built.
+**Steps:** press "Results & Analysis", or "View Test Results" after a sweep. "Wide view" makes the layout or the replay large. "Exports" at the top jumps to saving and
+comparing. "Main screen", Esc or the browser's Back button lead back.
 
 ![Results for a circle](docs/images/results-circle.png)
 ![Results for a hexagon](docs/images/results-hexagon.png)
+
+The replay places one unit at a time and says what the formula asked for, where the unit ended, and how far apart those are. Small fillers come in one step;
+choose "10x faster" or "same speed" to see them one by one.
+
+![Wide view of the replay](docs/images/results-replay.png)
+![Replay](docs/images/replay.gif)
 
 In a round container, tick "show the smallest possible circle". The dashed ring is a proven limit: no arrangement of the same
 full-size units at the same spacing fits in a smaller circle. Beside it you see how much wider the circle around
 them is now. Small gap fillers are not counted.
 
 ![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
-![Replay](docs/images/replay.gif)
 
 ## One summary everywhere
 **Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
@@ -93,8 +99,6 @@ the log to save space.
 
 ![Save dialog](docs/images/save-export.png)
 ![A run opened from a file, replayed and checked](docs/images/open-run.png)
-
-"Keep layout" in the results window keeps the last 25 layouts in this browser. Those are pictures, not runs that can be checked.
 
 ## Sweep sets
 **Use it to** try many algorithms or settings at once instead of one change at a time, then see which wins.
@@ -127,10 +131,11 @@ results, the settings that differ and the units that moved. Units are matched by
 ![Two runs drawn over each other, with their results side by side](docs/images/compare-runs.png)
 
 ## Compare formulas
-**Use it to** rank the preset formulas against your winner.
-**Steps:** press "Series & Blueprints" after a sweep.
+**Use it to** see which growth formula suits your settings.
+**Steps:** open the results, go to "Exports" and press "Compare with other formulas". Untick what you do not need and start the set. The engine runs every formula with your
+settings, and the table ranks them.
 
-![Formula comparison](docs/images/series.png)
+![A sweep set that compares every formula](docs/images/series.png)
 
 ## Attempt Ledger
 **Use it to** read what each finished attempt achieved.
@@ -181,15 +186,15 @@ The plugins that come with PlayCED:
 
 | Plugin | What it does |
 |---|---|
-| **Compare formulas** (`step3_series.js`) | Ranks the preset formulas against your winner. Ranking table; Keeps the last 25 layouts in this browser. |
+| **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save a run from the results. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows the limit for equal circles. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
-| **Menus and sidebar** (`core_ui_layout.js`) | Gathers the buttons into two menus and folds or hides the sidebar. Results & Analysis and System & Settings menus; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
+| **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
-| **Results window** (`step2a_results.js`) | Shows the winning layout large, with its summary and formula. Large picture of the winner; The proven smallest circle for round containers. |
+| **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; The proven smallest circle for round containers; Works before the first sweep too. |
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
-| **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Shows the math of each step. |
+| **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step. |
 | **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |
 
 <!-- plugins:end -->

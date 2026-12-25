@@ -127,7 +127,8 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 5, 1)
     pg.click("button:has-text('View Test Results')")
     pg.wait_for_timeout(900)
-    pg.check("#step2aShowTheo")
+    pg.check("#showLimit")
+    pg.eval_on_selector("#showLimit", "e => e.scrollIntoView({ block: 'end' })")
     shot(pg, "small-count.png")
 
     pg = fresh()
@@ -218,7 +219,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         save_png(Image, pg.screenshot(), "sweep-set-plan.png")
     if not ONLY or "sweep-set.png" in ONLY:
         pg.click("#setStart")
-        pg.wait_for_function("() => !setWork && setDone() === setTotal()", timeout=300000)
+        pg.wait_for_function("() => sweepSet && !setWork && setDone() === setTotal()", timeout=300000)
     shot(pg, "sweep-set.png")
 
     pg = fresh()
@@ -226,12 +227,23 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.click("#openLogBtn")
     shot(pg, "ledger.png")
 
-    for label, name in (("Series & Blueprints", "series.png"), ("History & Health", "history.png")):
+    for label, name in (("History & Health", "history.png"),):
         pg = fresh()
         run_sweep(pg, "circle", 40, 1)
         pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
         pg.eval_on_selector("button[data-fdip-label='%s']" % label, "b => b.click()")   # sits in a closed drawer
         shot(pg, name)
+
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 1)
+    pg.evaluate("FDIP.openResults('replay')")
+    pg.evaluate("() => { const s = document.getElementById('replayScrub'); s.value = 24; s.dispatchEvent(new Event('input')); }")
+    shot(pg, "results-replay.png")
+
+    pg = fresh()
+    run_sweep(pg, "circle", 40, 1)
+    pg.evaluate("FDIP.openSweepSet('formula')")
+    shot(pg, "series.png")
 
     pg = fresh("?engine=v1")
     run_sweep(pg, "circle", 40, 2)
@@ -292,14 +304,13 @@ def main():
             save_png(Image, pg.screenshot(), "results-hexagon.png")
 
             primary = pg.evaluate("() => FDIP.getLeader().units.filter(u => (u.gen || 0) === 0).length")
-            total = pg.evaluate("() => FDIP.getLeader().units.length")
-            canvas = pg.query_selector("#step2aCanvas")
+            canvas = pg.query_selector("#replayPicture")
             frames, durations = [], []
-            for count in list(range(1, primary + 1)) + [total]:
-                pg.evaluate(f"""() => {{ const s = document.getElementById('step2cModalScrub');
+            for count in range(1, primary + 2):                    # the last step is all fillers together
+                pg.evaluate(f"""() => {{ const s = document.getElementById('replayScrub');
                   s.value = {count}; s.dispatchEvent(new Event('input')); }}""")
                 pg.wait_for_timeout(40)
-                im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((340, 340), Image.LANCZOS)
+                im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((300, 300), Image.LANCZOS)
                 frames.append(im.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
                 durations.append(130)
             durations[-1] = 2200                                  # hold the finished layout

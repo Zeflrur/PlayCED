@@ -1,126 +1,125 @@
 // @visualTitle: Results Window
-// Plugin: step2a_results.js — Enlarged Winner Geometry & Highlighted Formula Modal
+// Plugin: step2a_results.js — The results window: the finished layout, its details and its formula, and room for other parts
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "1.3.2",
-      title: "Results window", summary: "Shows the winning layout large, with its summary and formula.",
-      features: ["Large picture of the winner", "The proven smallest circle for round containers"],
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "openPluginModal", "addCompletionAction", "getContainerOutline", "renderLayout", "watchCanvas")
+      name: "step2a_results", version: "2.0.0",
+      title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
+      features: ["Large picture of the winner, and a wide view of it", "The proven smallest circle for round containers", "Works before the first sweep too"],
+      requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas"]
     },
-
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
       return { ok: missing.length === 0, missing };
     },
-
-    dryRun(mockCtx) {
-      const w = mockCtx.getLeader();
-      if (!w || !w.units || w.units.length === 0) {
-        return { ok: false, reason: "Winner session contains zero placed units." };
-      }
-      const firstUnit = w.units.at(0) || { r: 10 };
-      const rTheo = mockCtx.theoreticalMinRadius(w.units.length, firstUnit.r || 10);
-      return {
-        ok: true,
-        preview: `Rendered ${w.units.length} units | Eta: ${(w.eta * 100).toFixed(2)}% | Smallest possible circle: ${rTheo.toFixed(1)}`
-      };
+    dryRun(mock) {
+      const w = mock.getLeader();
+      return w && w.units && w.units.length ? { ok: true, preview: w.units.length + " units drawn" } : { ok: false, reason: "Winner session contains zero placed units." };
     },
 
     mount(api) {
-      const ANALYSIS_PALETTE = {
-        gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8",
-        gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc"
-      };
+      const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
+      const winner = () => { const w = api.getLeader(); return w && w.units && w.units.length ? w : null; };
+      const CSS = `
+        #resultsWindow { display: flex; flex-direction: column; min-height: 100%; }
+        .rw-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
+        .rw-head h2 { margin: 0 auto; font-size: 16px; }
+        .rw-body { padding: 14px 16px 18px; } .rw-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+        .rw-grid > div { display: grid; gap: 14px; } .rw-panel { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 0; }
+        .rw-panel:not(:has(> [data-place] > *)) { display: none; } .rw-bare { background: none; border: none; padding: 0; }
+        .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; } .rw-title button { padding: 3px 10px; }
+        .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: #a3b3c9; margin-top: 6px; line-height: 1.5; }
+        [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); } [data-view=finished] #resultPicture { aspect-ratio: auto; height: calc(90vh - 150px); } [data-view=finished] [data-panel=replay] { display: none; }
+        [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=graph] { display: none; }
+        .rw-empty { margin: auto; text-align: center; max-width: 420px; padding: 40px 16px; } .rw-empty p { color: #cbd5e1; margin: 0 0 14px; }
+        @media (max-width: 860px) { .rw-grid, [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=finished] #resultPicture { height: auto; aspect-ratio: 1; } .rw-head h2 { font-size: 14px; } }`;
 
-      api.addCompletionAction("View Test Results & Analysis", () => {
-        const w = api.getLeader();
-        const cfg = api.getConfig();
-        if (!w || !w.units || !w.units.length) return;
-
-        const outline = api.getContainerOutline();
-        const isCircle = outline.shape === "circle";
-        const shapeLabel = outline.shape.charAt(0).toUpperCase() + outline.shape.slice(1);
-        const firstUnit = w.units.at(0) || {};
-        const r0 = firstUnit.r || cfg.r0 || 10;
-        const group = api.fullSizeCircle(w.units), rTheo = group.limit;
-        const gen0Count = w.units.filter(u => (u.gen || 0) === 0).length;
-        const gen1Count = w.units.length - gen0Count;
-        const above = rTheo > 0 ? Math.max(0, (group.radius / rTheo - 1) * 100) : 0;
-
-        // This limit is for circles in a circle, so it is only meaningful for circular containers.
-        const limitRows = !isCircle ? "" : `<div title="No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted."><b>Smallest possible circle for ${group.count} full-size units:</b> ${rTheo.toFixed(2)}</div>
-             <div><b>Circle around them now:</b> ${group.radius.toFixed(2)} (${above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider"})</div>`;
-        // The summary part above needs the engine's record. The backup engine keeps none, so its few numbers are shown here.
-        const plain = window.FDIP.blueprint && window.FDIP.blueprint.get() ? "" : `<div><b>Efficiency:</b> ${(w.eta * 100).toFixed(2)}%</div>
-             <div><b>Units:</b> ${gen0Count}, and ${gen1Count} small fillers</div><div><b>Container:</b> ${shapeLabel}, size ${outline.R}</div>`;
-        const extra = plain || limitRows ? `<div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">${plain}${limitRows}</div>` : "";
-        const legend = isCircle
-          ? `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
-             <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
-             <span style="color:#22c55e;">&#9675; Farthest unit edge (R_eff)</span>
-             <div style="margin-top:4px;"><label style="color:#f59e0b;cursor:pointer;"><input id="step2aShowTheo" type="checkbox" /> show the smallest possible circle (dashed)</label></div>`
-          : `<span style="color:#38bdf8;">&#9679; Primary (Gen 0)</span> &nbsp;|&nbsp;
-             <span style="color:#a855f7;">&#9679; Interstitial (Gen 1)</span> &nbsp;|&nbsp;
-             <span style="color:#38bdf8;">&#9645; ${shapeLabel} container</span>`;
-
-        api.openPluginModal(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h2 style="margin:0;font-size:16px;color:#22c55e;">Winning layout and formula</h2>
-            <button onclick="FDIP.closePluginModal()">Close</button>
-          </div>
-          <div id="step2aLayoutGrid" style="display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start;">
-            <div style="background:#090d16;border:1px solid #334155;border-radius:8px;padding:10px;text-align:center;">
-              <canvas id="step2aCanvas" style="width:100%;aspect-ratio:1/1;display:block;border-radius:6px;"></canvas>
-              <div style="font-size:11px;color:#94a3b8;margin-top:6px;">${legend}</div>
-            </div>
-            <div id="step2aMetricsCol" style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
-              <div data-place="results.summary"></div>
-              ${extra}
-              <div style="background:#052e16;border:1px solid #22c55e;border-radius:8px;padding:10px;">
-                <div style="color:#86efac;font-size:11px;text-transform:uppercase;margin-bottom:6px;">Highlighted Winning Formula</div>
-                <div style="font-family:monospace;color:#f8fafc;margin-bottom:4px;"><b>r(n) =</b> ${w.rExpr || cfg.rExpr}</div>
-                <div style="font-family:monospace;color:#f8fafc;"><b>&theta;(n) =</b> ${w.thetaExpr || cfg.thetaExpr}</div>
-              </div>
-            </div>
-          </div>
-        `);
-
-        function draw() {
-          const cvs = document.getElementById("step2aCanvas");
-          if (!cvs) return;
-          const showTheo = isCircle && !!api.layoutPrefs.showRTheo;
-          // Zoom to the container and the achieved layout; the dashed ring only widens the view when switched on.
-          let extent = Math.max(w.rEff, outline.extent);
-          if (showTheo) extent = Math.max(extent, Math.hypot(group.x, group.y) + rTheo);
-          api.renderLayout(cvs, { units: w.units, outline: outline }, {
-            extent: extent,
-            background: "#090d16",
-            palette: ANALYSIS_PALETTE,
-            minRadiusPx: 1.5,
-            unitStrokePx: 1.2,
-            rings: isCircle ? { rEff: w.rEff, rTheo: showTheo ? rTheo : 0, rTheoAt: group } : {}
-          });
+      function open(view) {
+        const has = !!winner();
+        api.openPluginModal('<div id="resultsWindow"></div>', { wide: true });
+        const root = document.getElementById("resultsWindow"), head = make("div", undefined, "rw-head"), back = make("button", "\u2190 Main screen"), all = make("button", "\u2190 All results"), down = make("button", "Exports \u2193");
+        const style = document.createElement("style"); style.textContent = CSS;
+        back.addEventListener("click", () => api.closePluginModal());
+        head.append(back, all, make("h2", "Results"), down); root.append(style, head);
+        // Buttons that other plugins add to the group "results" stand here, also before the first sweep.
+        const tools = () => {
+          const p = make("div", undefined, "rw-tools"), more = api.getToolbar("results"), row = make("div"); if (!more.length) return p;
+          row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;"; p.style.marginTop = "14px"; p.append(make("div", "More tools", "rw-title"), row);
+          more.forEach(b => { const x = make("button", b.label); x.title = b.note; x.addEventListener("click", b.press); row.appendChild(x); });
+          return p;
+        };
+        if (!has) {
+          all.hidden = down.hidden = true;
+          const empty = make("div", undefined, "rw-empty"), go = make("button", "Start a sweep", "primary");
+          empty.append(make("p", "There is no finished sweep yet. The layout, its numbers and the replay appear here after one."), go);
+          go.addEventListener("click", () => { api.closePluginModal(); document.getElementById("toggleRunBtn").click(); });
+          empty.appendChild(tools()); root.appendChild(empty); return;
         }
+        // Every panel is a place. What stands in it comes from parts, and a place without parts takes no room.
+        const body = make("div", undefined, "rw-body"), grid = make("div", undefined, "rw-grid"), left = make("div"), right = make("div");
+        const panel = (place, title, wide, bare) => {
+          const p = make("div", undefined, "rw-panel" + (bare ? " rw-bare" : "")), spot = make("div"); p.dataset.panel = place; spot.dataset.place = "results." + place;
+          if (title) { const t = make("div", undefined, "rw-title"); t.appendChild(make("span", title)); if (wide) { const b = make("button", "Wide view"); b.addEventListener("click", () => show(root.dataset.view === wide ? "" : wide)); b.dataset.wide = wide; t.appendChild(b); } p.appendChild(t); }
+          p.appendChild(spot); return p;
+        };
+        const details = panel("summary", "", "", true), exports = panel("exports", "Exports"); exports.style.marginTop = "14px";
+        left.append(panel("picture", "Finished layout", "finished"), details);
+        right.append(panel("formula", "Winning formula"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
+        grid.append(left, right); body.append(grid, exports); root.appendChild(body);
+        function show(v) {
+          root.dataset.view = v; all.hidden = !v;
+          if (v === "finished") right.prepend(details); else left.appendChild(details);
+          root.querySelectorAll("[data-wide]").forEach(b => { b.textContent = b.dataset.wide === v ? "Normal view" : "Wide view"; });
+          root.closest(".modal").scrollTop = 0; window.dispatchEvent(new Event("resize"));
+        }
+        all.addEventListener("click", () => show(""));
+        down.addEventListener("click", () => exports.scrollIntoView({ behavior: "smooth", block: "end" }));
+        show(view === "finished" || view === "replay" ? view : "");
+        body.appendChild(tools());
+        api.fillPlaces();
+        if (view === "graph") root.querySelector('[data-panel="graph"]').scrollIntoView({ block: "center" });
+        back.focus();
+      }
+      api.registerToolbarGroup("results");
+      api.addCompletionAction("View Test Results & Analysis", (ev) => open(ev && ev.currentTarget ? ev.currentTarget.dataset.view : ""), { opens: "results" });
 
-        setTimeout(() => {
-          const cvs = document.getElementById("step2aCanvas");
-          if (!cvs) return;
-          // The slow-motion replay docks onto this canvas and, if present, owns its drawing; only draw it ourselves
-          // when nothing else has claimed it (otherwise a resize would overwrite the replay frame).
-          if (!cvs._fdipRedraw) {
-            api.watchCanvas(cvs, draw);
-            draw();
-          }
-          const toggle = document.getElementById("step2aShowTheo");
-          if (toggle) {
-            toggle.checked = !!api.layoutPrefs.showRTheo;
-            // Whoever owns the canvas right now (this view, or the replay docked onto it) redraws.
-            toggle.onchange = () => { api.layoutPrefs.showRTheo = toggle.checked; if (cvs._fdipRedraw) cvs._fdipRedraw(); };
-          }
-        }, 20);
-      }, { opens: "results" });
+      // --- The finished layout
+      api.registerPart({ id: "finished-layout", apiVersion: 1, name: "Finished layout", places: ["results.picture"], mount(box) {
+        const w = winner(); if (!w) return;
+        const outline = api.getContainerOutline(), round = outline.shape === "circle", group = api.fullSizeCircle(w.units), limit = group.limit, cvs = make("canvas", undefined, "rw-picture"), note = make("div", undefined, "rw-note");
+        const shape = outline.shape.charAt(0).toUpperCase() + outline.shape.slice(1);
+        cvs.id = "resultPicture"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "The finished layout: " + w.units.length + " units in a " + outline.shape);
+        const draw = () => {
+          const ring = round && !!api.layoutPrefs.showRTheo;
+          // Zoom to the container and the achieved layout; the dashed ring only widens the view when switched on.
+          const extent = Math.max(w.rEff, outline.extent, ring ? Math.hypot(group.x, group.y) + limit : 0);
+          api.renderLayout(cvs, { units: w.units, outline }, { extent, fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, palette: { gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc" },
+            rings: round ? { rEff: w.rEff, rTheo: ring ? limit : 0, rTheoAt: group } : {} });
+        };
+        const key = (color, text) => { const s = make("span", text); s.style.cssText = "color:" + color + "; margin-right:14px;"; return s; };
+        note.append(key("#38bdf8", "\u25cf Full-size units"), key("#c084fc", "\u25cf Small gap fillers"), round ? key("#22c55e", "\u25cb Farthest unit edge") : key("#38bdf8", "\u25ad " + shape + " container"));
+        if (round && limit > 0) {
+          const l = make("label"), t = make("input"), above = Math.max(0, (group.radius / limit - 1) * 100), say = make("div");
+          t.type = "checkbox"; t.id = "showLimit"; t.checked = !!api.layoutPrefs.showRTheo; t.addEventListener("change", () => { api.layoutPrefs.showRTheo = t.checked; draw(); });
+          l.style.color = "#f59e0b"; l.append(t, " show the smallest possible circle (dashed)");
+          say.title = "No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted.";
+          say.append(make("b", "Smallest possible circle for " + group.count + " full-size units: "), limit.toFixed(2) + ". Around them now: " + group.radius.toFixed(2) + " (" + (above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider") + ")");
+          note.append(l, say);
+        }
+        const save = make("button", "Save picture"); save.style.cssText = "margin-top:8px; padding:4px 10px;";
+        save.addEventListener("click", () => cvs.toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "playced-layout.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }));
+        note.appendChild(make("div")).appendChild(save);
+        box.append(cvs, note); api.watchCanvas(cvs, draw); draw();
+      } });
+
+      // --- The formula. The backup engine keeps no record for the summary, so its few numbers are shown here.
+      api.registerPart({ id: "winning-formula", apiVersion: 1, name: "Winning formula", places: ["results.formula"], mount(box, part) {
+        const w = winner(), cfg = api.getConfig(); if (!w) return;
+        const line = (name, text) => { const d = make("div"); d.style.cssText = "font-family:monospace; font-size:13px; line-height:1.6; overflow-wrap:anywhere;"; d.append(make("b", name + " = "), text); return d; };
+        box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
+        if (!part.record) { const full = w.units.filter(u => !u.gen).length; box.appendChild(make("div", "Efficiency " + ((w.eta || 0) * 100).toFixed(2) + "%. " + full + " units and " + (w.units.length - full) + " small fillers.", "rw-note")); }
+      } });
     }
   };
 

@@ -115,7 +115,7 @@ class PartsPageTest(test_saved_runs.SavedRunPageTest):
         self.sweep(innerRNum=20, targetNNum=12, maxAttemptsNum=1)
         self.assertIn("Efficiency", page.inner_text("#promptSummaryText"))
         page.click("button:has-text('View Test Results')")
-        page.wait_for_selector("#step2aCanvas")
+        page.wait_for_selector("#resultPicture")
         self.assertEqual([e for e in self.errors if "oops" not in e], [])
 
 

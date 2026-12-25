@@ -4,10 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "1.1.3",
+      name: "step2b_graph", version: "2.0.0",
       title: "Efficiency graph", summary: "Draws the efficiency of every attempt.",
       features: ["Marks the winner and the median", "Shows the limit for equal circles"],
-      requires: new Array("getSessions", "getLeader", "getConfig", "addToolbarButton", "openPluginModal", "fitCanvas", "watchCanvas")
+      requires: ["getSessions", "getLeader", "registerPart", "fitCanvas", "watchCanvas"]
     },
 
     validate(api) {
@@ -35,9 +35,7 @@
         return v.length % 2 ? v.at(m) : (v.at(m - 1) + v.at(m)) / 2;
       }
 
-      function renderChartCanvas(canvasId) {
-        const cvs = document.getElementById(canvasId);
-        if (!cvs) return;
+      function renderChartCanvas(cvs) {
         const ctx = cvs.getContext("2d");
         const sessions = (api.getSessions() || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
         const leader = api.getLeader();
@@ -148,51 +146,12 @@
         });
       }
 
-      function drawChart(canvasId) {
-        const el = document.getElementById(canvasId);
-        if (!el) return;
-        api.watchCanvas(el, () => renderChartCanvas(canvasId));
-        renderChartCanvas(canvasId);
-      }
-
-      function buildGraphCardHtml(canvasId) {
-        return `
-          <div id="step2bGraphCard" style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="color:#38bdf8;font-size:11px;font-weight:700;text-transform:uppercase;">Efficiency by attempt</span>
-              <span style="font-size:10px;color:#94a3b8;">
-                <span style="color:#f59e0b;">-- Equal-circle limit</span> &nbsp;
-                <span style="color:#38bdf8;">-- Median of attempts</span> &nbsp;
-                <span style="color:#22c55e;">&#9679; Winner</span>
-              </span>
-            </div>
-            <canvas id="${canvasId}" style="width:100%;aspect-ratio:360/190;display:block;border-radius:6px;"></canvas>
-          </div>
-        `;
-      }
-
-      // Automatically dock into Step 2A's Results Modal whenever it opens
-      const observer = new MutationObserver(() => {
-        const metricsCol = document.getElementById("step2aMetricsCol");
-        if (metricsCol && !document.getElementById("step2bGraphCard")) {
-          metricsCol.insertAdjacentHTML("beforeend", buildGraphCardHtml("step2bModalCanvas"));
-          drawChart("step2bModalCanvas");
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); });
-
-      // Also expose a direct toolbar button to inspect the chart anytime
-      api.addToolbarButton("Efficiency Graph", () => {
-        api.openPluginModal(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Efficiency by attempt</h3>
-            <button onclick="FDIP.closePluginModal()">Close</button>
-          </div>
-          ${buildGraphCardHtml("step2bStandaloneCanvas")}
-        `);
-        setTimeout(() => drawChart("step2bStandaloneCanvas"), 20);
-      }, { group: "results" });
+      api.registerPart({ id: "efficiency-graph", apiVersion: 1, name: "Efficiency graph", places: ["results.graph"], mount(box) {
+        const cvs = document.createElement("canvas"), key = document.createElement("div"), draw = () => renderChartCanvas(cvs), one = (color, text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "color:" + color + ";margin-right:12px;"; return e; };
+        cvs.id = "graphCanvas"; cvs.style.cssText = "width:100%;aspect-ratio:360/190;display:block;border-radius:6px;"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "Efficiency of every attempt");
+        key.style.cssText = "font-size:12px;margin-top:6px;"; key.append(one("#f59e0b", "-- Equal-circle limit"), one("#38bdf8", "-- Median of attempts"), one("#22c55e", "\u25cf Winner"));
+        box.append(cvs, key); api.watchCanvas(cvs, draw); draw();
+      } });
     }
   };
 

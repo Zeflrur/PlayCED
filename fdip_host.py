@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.8.0"
+VERSION = "0.7.9.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -179,6 +179,7 @@ HTML_APP = r"""<!DOCTYPE html>
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     width: 820px; max-width: 95vw; max-height: 88vh; display: flex; flex-direction: column; padding: 16px; gap: 10px; overflow-y: auto;
   }
+  .modal.wide { width: 92vw; max-width: 1500px; height: 90vh; max-height: 90vh; padding: 0; }
   .modal pre {
     background: #090d16; border: 1px solid var(--border); border-radius: 6px;
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
@@ -1572,12 +1573,16 @@ function arrangeToolbar() {
   barButtons().forEach(b => { b.hidden = groupHomes.has(b.dataset.group); });
   groupHomes.forEach((changed, group) => { if (changed) try { changed(); } catch (e) { console.error("Toolbar group " + group + ":", e); } });
 }
+let backCloses = false;                   // a wide window is open, and Back closes it instead of leaving the page
+window.addEventListener("popstate", () => { if (backCloses) { backCloses = false; window.FDIP.closePluginModal(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("pluginModalBackdrop").classList.contains("open")) window.FDIP.closePluginModal(); });
 const buttonStates = new WeakMap();       // button -> how things stand now, in a few words
 const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o === "object" ? o : {};      // it was a class name once
 
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
-const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Attempt Ledger", "line"], "save.summary": ["Save window", "line"] };
+const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Attempt Ledger", "line"], "save.summary": ["Save window", "line"],
+  "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"] };
 const FACE_KEY = "playced_face_v1";
 const parts = new Map(), mounted = new Map();      // id -> part; box -> [{ part, undo }]
 let partRecord;                                    // the run on screen as parts see it: frozen, without its steps. undefined = not made yet
@@ -1598,11 +1603,11 @@ function fillPlaces() {
     if (!Object.prototype.hasOwnProperty.call(PLACES, place)) return;
     emptyPlace(box);
     const record = recordForParts(), list = [];
-    if (record) for (const part of partsFor(place)) {
+    if (record || /^results\.(?!summary)/.test(place) && sessions.some(s => s.units && s.units.length)) for (const part of partsFor(place)) {      // the backup engine leaves no record: null
       const own = document.createElement("div"), undo = [];
       box.appendChild(own);
       try {
-        const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record, summary: () => window.FDIP.kernel.summarizeRun(record), health: () => window.FDIP.kernel.checkLayout(record),
+        const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record, summary: () => record && window.FDIP.kernel.summarizeRun(record), health: () => window.FDIP.kernel.checkLayout(record),
           openResults: place === "results.summary" ? null : openResults }));
         if (typeof done === "function") undo.push(done);
         list.push({ part, undo });
@@ -1612,10 +1617,10 @@ function fillPlaces() {
   });
 }
 function recordChanged() { partRecord = undefined; fillPlaces(); }
-function openResults() {
+function openResults(view) {                       // view: "finished", "replay" or "graph" to go straight to one picture
   ["logModal", "saveRunModal"].forEach(id => document.getElementById(id).classList.remove("open"));
   const b = document.querySelector('#promptActions [data-opens="results"]');
-  if (b) b.click(); else document.getElementById("statusBanner").textContent = "The results window is switched off.";
+  if (b) { b.dataset.view = typeof view === "string" ? view : ""; b.click(); b.dataset.view = ""; } else document.getElementById("statusBanner").textContent = "The results window is switched off.";
 }
 
 // What a plugin says about itself. Its words are text from outside: always shown with textContent, and cut to a sane length.
@@ -1659,6 +1664,7 @@ window.FDIP = {
     try { localStorage.setItem(FACE_KEY, JSON.stringify(face)); } catch (e) {}
     fillPlaces();
   },
+  fillPlaces: () => fillPlaces(),                      // after a window has added places (data-place) of its own
   // For what FDIP cannot see: timers, observers, listeners on the page, elements you added yourself.
   onCleanup: (fn) => { if (typeof fn === "function") onPluginUnload(fn); },
   syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
@@ -1681,7 +1687,11 @@ window.FDIP = {
   },
   getSettings: () => readSettings(),                  // what the next run will use: plain data, a copy (contract 20)
   setSettings: (changes) => { const keys = Object.keys(changes || {}); keys.forEach(k => settingFor(k, changes[k])); keys.forEach(k => setSetting(k, changes[k])); return readSettings(); },      // all of them or none
-  openResults: () => openResults(),
+  openResults: (view) => openResults(view),
+  openSweepSet: (factor) => {                         // the planner, with this factor chosen, unless a set is running
+    openSetWindow(); if (setWork) return;
+    openPlanner(); const pick = document.getElementById("setPick1"); if (Array.from(pick.options).some(o => o.value === factor)) { pick.value = factor; axisEditor(1, setPlan); describePlan(); }
+  },
   registerFormula: (key, label, rExpr, thetaExpr) => {
     own("formula", key);
     PRESETS[key] = [rExpr, thetaExpr]; presetNames[key] = label;
@@ -1754,14 +1764,20 @@ window.FDIP = {
     if (i >= 0) list[i] = fn; else list.push(fn);
     onPluginUnload(() => dropFrom(list, fn));
   },
-  openPluginModal: (htmlContent) => {
-    const body = document.getElementById("pluginModalBody");
+  // options: { wide: true } takes most of the screen, and the browser's Back button closes it. Esc closes either kind.
+  openPluginModal: (htmlContent, options) => {
+    const body = document.getElementById("pluginModalBody"), wide = !!(options && options.wide);
     body.innerHTML = htmlContent;
-    fillPlaces();
+    body.closest(".modal").classList.toggle("wide", wide);
     document.getElementById("pluginModalBackdrop").classList.add("open");
+    if (wide && !backCloses) { history.pushState({ playced: "window" }, ""); backCloses = true; }
+    fillPlaces();
   },
   closePluginModal: () => {
     document.getElementById("pluginModalBackdrop").classList.remove("open");
+    document.getElementById("pluginModalBody").replaceChildren();
+    fillPlaces();                                     // the parts that were in it stop their timers
+    if (backCloses) { backCloses = false; history.back(); }
     arrangeToolbar();
   },
   containsCircle: (x, y, r) => containsCircle(x, y, r),          // current container, boundary rule included

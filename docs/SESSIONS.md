@@ -103,11 +103,13 @@ Done in 0.7.5.0: settings as plain data with one table (contract 20), used by th
 
 Done in 0.7.7.0: button groups with a home, one owner for each name (W.2), and `ui_drawer_toggle` merged into the layout.
 
-Left for row 8, because they need the same view contract: the viewport, results, replay and graph as parts.
+The results, replay and graph became parts with row 8 (0.7.9.0).
 
 Done when: the calculator face runs with none of the current face's code loaded, and the current face behaves as before.
 
-## 8. Results window (U.4)
+## 8. Results window (U.4) (done)
+
+Done in 0.7.9.0. Left for later: a replay export as a video (IDEAS), and other pictures for shapes above two dimensions once there is data.
 
 Maintainer directives (2026-12-14):
 

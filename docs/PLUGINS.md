@@ -51,7 +51,7 @@ api.addToolbarButton("Edge glow", open, { group: "sidebar", state: () => glow ? 
 
 | Group | Where people find it |
 |---|---|
-| `"results"` | The "Results & Analysis" menu |
+| `"results"` | "More tools" at the end of the results window |
 | `"system"` | The "System & Settings" menu |
 | `"sidebar"` | A card in the sidebar. `state()` says in a few words how things stand |
 | none, or a word nobody has a home for | On the bar at the top |
@@ -78,7 +78,7 @@ FDIP.registerPart({ id: "my-density", apiVersion: 1, name: "My density", places:
 | `health()` | The layout check: what is wrong, what was checked and what was not |
 | `openResults` | Opens the full results. `null` when the part is already there |
 
-Places: `main.summary`, `results.summary`, `ledger.summary` and `save.summary`. A window of your own can hold them too: put `<div data-place="results.summary"></div>` in it.
+Places: `main.summary`, `results.summary`, `ledger.summary` and `save.summary` for summaries, and `results.picture`, `results.formula`, `results.graph`, `results.replay` and `results.exports` in the results window. In those five `record` can be `null`, after a sweep on the backup engine. A window of your own can hold them too: put `<div data-place="results.summary"></div>` in it.
 Give every part its own id. People choose with "Screen Parts" which ones they see. A part that fails is left out, and the others carry on.
 
 **One purpose, one place:** show the short version where it helps and send people to the one full view. Do not start a second full view.

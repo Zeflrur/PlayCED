@@ -102,14 +102,14 @@ class TestPluginReload(PageCase):
         self.assertFalse(pg.is_visible("#sidebar"))
         pg.evaluate("unloadPlugin('core_ui_layout')")
         self.assertTrue(pg.is_visible("#sidebar"))
-        self.assertTrue(pg.is_visible("#pluginToolbar button:has-text('Efficiency Graph')"))
+        self.assertTrue(pg.is_visible("#pluginToolbar button:has-text('Screen Parts')"))
         self.assertTrue(pg.is_visible("#pluginToolbar button:has-text('Tolerance & Clumping')"))
         pg.keyboard.press("h")                                # nobody answers the key now
         self.assertTrue(pg.is_visible("#sidebar"))
 
     DEMO = """window.ran = window.ran || [];
       FDIP.onSweepComplete(() => { ran.push("hook %(v)s"); });
-      FDIP.addToolbarButton("Efficiency Graph demo", () => { ran.push("button %(v)s"); }, { group: "results" });
+      FDIP.addToolbarButton("Graph demo", () => { ran.push("button %(v)s"); }, { group: "results" });
       FDIP.registerStage("adjust", () => null, { id: "demo_%(v)s", scope: "settle" });"""
 
     def test_an_update_applies_at_once_and_replaces_the_old_version(self):
@@ -119,7 +119,7 @@ class TestPluginReload(PageCase):
         self.assertEqual(pg.evaluate("FDIP.syncPlugins()"), {"changed": 1, "failed": []})
         pg.evaluate("pluginHooks.onSweepComplete.forEach(f => f(null, []))")
         pg.click("#pluginToolbar button:has-text('Results & Analysis')")
-        pg.click("#pluginModalBody button:has-text('Efficiency Graph demo')")
+        pg.click("#pluginModalBody button:has-text('Graph demo')")
         self.assertEqual(pg.evaluate("ran"), ["hook two", "button two"])
         ids = pg.evaluate("FDIP.kernel.listStages().adjust.map(s => s.id)")
         self.assertIn("demo_two", ids)

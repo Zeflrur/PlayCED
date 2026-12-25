@@ -4,10 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay", version: "1.1.4",
+      name: "step2c_replay", version: "2.0.0",
       title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
-      features: ["Play, single steps and four speeds", "Shows the math of each step"],
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "fullSizeCircle", "addToolbarButton", "openPluginModal", "getContainerOutline", "renderLayout", "watchCanvas")
+      features: ["Play, single steps and four speeds", "Small fillers at once, faster or one by one", "Shows the math of each step"],
+      requires: ["getLeader", "getConfig", "registerPart", "getContainerOutline", "renderLayout", "watchCanvas"]
     },
 
     validate(api) {
@@ -27,197 +27,45 @@
     },
 
     mount(api) {
-      let replayTimer = null;
+      const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
+      const pick = (id, label, options, chosen) => { const l = make("label", label + " ", "font-size:12px;"), s = make("select"); s.id = id; options.forEach(([v, t]) => { const o = make("option", t); o.value = v; s.appendChild(o); }); s.value = chosen; l.appendChild(s); return [l, s]; };
 
-      function stopTimer() {
-        if (replayTimer) {
-          clearInterval(replayTimer);
-          replayTimer = null;
-        }
-      }
-
-      function buildReplayPanelHtml(prefix) {
-        return `
-          <div id="${prefix}Box" style="margin-top:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;text-align:left;font-size:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-              <strong style="color:#f59e0b;font-size:11px;text-transform:uppercase;">Slow-motion formula replay</strong>
-              <div style="display:flex;gap:5px;align-items:center;">
-                <button id="${prefix}PlayBtn" style="background:#22c55e;color:#052e16;border:none;padding:4px 10px;font-size:11px;">Play</button>
-                <button id="${prefix}StepBtn" style="padding:4px 8px;font-size:11px;">+1 Step</button>
-                <button id="${prefix}ResetBtn" style="padding:4px 8px;font-size:11px;">Reset</button>
-                <select id="${prefix}SpeedSel" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:4px;padding:3px 6px;font-size:11px;">
-                  <option value="450">0.5x</option>
-                  <option value="220" selected>1x</option>
-                  <option value="100">2x</option>
-                  <option value="35">5x</option>
-                </select>
-              </div>
-            </div>
-            <input id="${prefix}Scrub" type="range" min="1" max="1" value="1" style="width:100%;margin-bottom:8px;" />
-            <div id="${prefix}CalcReadout" style="background:#090d16;border:1px solid #1e293b;border-left:3px solid #f59e0b;border-radius:6px;padding:8px;font-family:monospace;font-size:11px;line-height:1.5;color:#e2e8f0;">
-              Click <b>Play</b> or <b>+1 Step</b> to inspect step-by-step placement math.
-            </div>
-          </div>
-        `;
-      }
-
-      function attachReplayController(prefix, canvasId) {
-        const w = api.getLeader();
-        const cfg = api.getConfig();
-        const cvs = document.getElementById(canvasId);
-        const playBtn = document.getElementById(prefix + "PlayBtn");
-        const stepBtn = document.getElementById(prefix + "StepBtn");
-        const resetBtn = document.getElementById(prefix + "ResetBtn");
-        const speedSel = document.getElementById(prefix + "SpeedSel");
-        const scrub = document.getElementById(prefix + "Scrub");
-        const readout = document.getElementById(prefix + "CalcReadout");
-        if (!w || !w.units || !w.units.length || !cvs || !playBtn) return;
-
-        const total = w.units.length;
-        const r0 = w.units.at(0).r || cfg.r0 || 10;
-        const group = api.fullSizeCircle(w.units), rTheo = group.limit;
-        const rExpr = w.rExpr || cfg.rExpr || "r_step * sqrt(n + offset)";
-        const thetaExpr = w.thetaExpr || cfg.thetaExpr || "n * tau / (phi ** 2)";
-        const offVal = Number(w.offset || 0).toFixed(4);
-
-        scrub.max = total;
-        scrub.value = 1;
-        let currentCount = 1;
-
-        const outline = api.getContainerOutline();
-        const isCircle = outline.shape === "circle";
-        const REPLAY_PALETTE = {
-          gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8",
-          gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc"
+      api.registerPart({ id: "slow-motion-replay", apiVersion: 1, name: "Slow-motion replay", places: ["results.replay"], mount(box) {
+        const w = api.getLeader(), cfg = api.getConfig(); if (!w || !w.units || !w.units.length) return;
+        const outline = api.getContainerOutline(), round = outline.shape === "circle", rExpr = w.rExpr || cfg.rExpr, tExpr = w.thetaExpr || cfg.thetaExpr, filler = u => (u.gen || 0) !== 0;
+        const wrap = make("div", undefined, "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;"), cvs = make("canvas", undefined, "flex:1 1 240px;min-width:0;width:100%;max-width:calc(90vh - 190px);aspect-ratio:1;border-radius:6px;"), side = make("div", undefined, "flex:1 1 240px;min-width:0;");
+        const play = make("button", "Play", "background:#22c55e;color:#052e16;border:none;"), back = make("button", "-1 step"), next = make("button", "+1 step"), first = make("button", "Start over"), bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;"), scrub = make("input"), say = make("div", undefined, "background:#090d16;border:1px solid #1e293b;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;line-height:1.55;color:#e2e8f0;overflow-wrap:anywhere;margin-top:8px;");
+        const [speedBox, speed] = pick("replaySpeed", "Units", [["450", "0.5x"], ["220", "1x"], ["100", "2x"], ["35", "5x"]], "220"), [fillBox, fill] = pick("replayFillers", "Small fillers", [["once", "all at once"], ["fast", "10x faster"], ["same", "same speed"]], "once");
+        cvs.id = "replayPicture"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "How the layout was built");
+        play.id = "replayPlay"; back.id = "replayBack"; next.id = "replayStep"; first.id = "replayStart"; scrub.id = "replayScrub"; say.id = "replayReadout"; scrub.type = "range"; scrub.min = "1"; scrub.style.cssText = "width:100%;margin-top:8px;"; scrub.setAttribute("aria-label", "Step");
+        // The replay shows how many units are down at each step. Fillers taken together are one step.
+        let steps = [], at = 0, timer = null;
+        const plan = () => { const seen = steps[at] || 1; steps = []; w.units.forEach((u, i) => { if (fill.value !== "once" || !filler(u) || i + 1 === w.units.length || !filler(w.units[i + 1])) steps.push(i + 1); }); at = Math.max(0, steps.findIndex(n => n >= seen)); scrub.max = String(steps.length); };
+        const draw = () => api.renderLayout(cvs, { units: w.units, outline }, { extent: Math.max(w.rEff, outline.extent), fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, visibleCount: steps[at], activeIndex: steps[at] - 1, guideLine: true,
+          palette: { gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc" }, rings: round ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5 } : {} });
+        // How far each unit ended from where the formula wanted it, measured on the layout on screen.
+        let fits = null;
+        const fitOf = n => { if (fits === null) { fits = new Map(); try { if (w._runner) api.kernel.analyzeEffectiveFit({ dim: 2, units: w._runner.units().map((u, i) => w.units[i] ? Object.assign({}, u, { coords: [w.units[i].x, w.units[i].y] }) : u), unitMeta: w._runner.metas() }).samples.forEach(s => fits.set(s.n, s)); } catch (e) { /* no such numbers for this run */ } } return fits.get(n); };
+        const row = (name, text, color) => { const d = make("div"); d.append(make("span", name + ": ", "color:" + color + ";"), text); return d; };
+        const show = i => {
+          at = Math.max(0, Math.min(steps.length - 1, i)); scrub.value = String(at + 1); draw();
+          const u = w.units[steps[at] - 1], n = u.step !== undefined ? u.step : steps[at] - 1, turn = (Math.atan2(u.y, u.x) + 2 * Math.PI) % (2 * Math.PI), together = filler(u) && fill.value === "once" ? steps[at] - (steps[at - 1] || 0) : 0, s = filler(u) ? null : fitOf(n);
+          say.replaceChildren(make("div", "Step " + (at + 1) + " / " + steps.length + (together ? ": " + together + " small fillers" : filler(u) ? ": a small filler" : ": unit n = " + n), "color:#fbbf24;font-weight:700;"));
+          if (together) return;
+          if (!filler(u)) say.append(row("Formula", "r(" + n + ") = " + rExpr + ", theta(" + n + ") = " + tExpr, "#86efac"));
+          say.append(row("It ended at", "r = " + Math.hypot(u.x, u.y).toFixed(2) + ", theta = " + turn.toFixed(3) + " (" + (turn / (2 * Math.PI)).toFixed(3) + " turns), x = " + u.x.toFixed(2) + ", y = " + u.y.toFixed(2), "#38bdf8"));
+          if (s) say.append(row("From the formula's place", s.displacement.toFixed(2) + " away (r " + (Number(s.delta[0]) || 0).toFixed(2) + ", theta " + (Number(s.delta[1]) || 0).toFixed(3) + ")", "#c084fc"));
         };
-
-        function drawFrame(count) {
-          const showTheo = isCircle && !!api.layoutPrefs.showRTheo;
-          let extent = Math.max(w.rEff, outline.extent);
-          if (showTheo) extent = Math.max(extent, Math.hypot(group.x, group.y) + rTheo);
-          api.renderLayout(cvs, { units: w.units, outline: outline }, {
-            extent: extent,
-            background: "#090d16",
-            palette: REPLAY_PALETTE,
-            minRadiusPx: 1.5,
-            unitStrokePx: 1.2,
-            visibleCount: count,
-            activeIndex: count - 1,
-            guideLine: true,
-            rings: isCircle ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5, rTheo: showTheo ? rTheo : 0, rTheoAt: group } : {}
-          });
-
-          // Update live highlighted formula calculation readout
-          const activeUnit = w.units.at(Math.max(0, count - 1));
-          const stepN = activeUnit.step !== undefined ? activeUnit.step : (count - 1);
-          const distR = Math.hypot(activeUnit.x, activeUnit.y);
-          let ang = Math.atan2(activeUnit.y, activeUnit.x);
-          if (ang < 0) ang += Math.PI * 2;
-          const turnsTau = ang / (Math.PI * 2);
-          const genTag = (activeUnit.gen || 0) === 0 ? "Primary (Gen 0)" : "Interstitial (Gen 1)";
-
-          let fitLine = "";
-          if (api.kernel && typeof api.kernel.analyzeEffectiveFit === "function" && w._runner) {
-            // Measure the layout on screen (post-clumping), not the kernel's pre-clumping copy.
-            const shown = w._runner.units().map((u, i) => w.units[i] ? Object.assign({}, u, { coords: new Array(w.units[i].x, w.units[i].y) }) : u);
-            const fit = api.kernel.analyzeEffectiveFit({ dim: 2, units: shown, unitMeta: w._runner.metas() });
-            const smp = fit.samples.find(s => s.n === stepN);
-            if (smp) fitLine = `<div><span style="color:#c084fc;">Effective Fit &Delta;:</span> &Delta;r = <b>${Number(smp.delta.at(0) || 0).toFixed(2)}</b>, &Delta;&theta; = <b>${Number(smp.delta.at(1) || 0).toFixed(3)} rad</b>, disp = <b>${smp.displacement.toFixed(2)}</b></div>`;
-          }
-          readout.innerHTML =
-            `<div><span style="color:#fbbf24;font-weight:700;">Step ${count} / ${total}</span> &bull; n = <b>${stepN}</b> &bull; offset = <b>${offVal}</b> &bull; <span style="color:#38bdf8;">${genTag}</span></div>` +
-            `<div style="margin-top:3px;"><span style="color:#86efac;">Formula:</span> r(${stepN}) = <code>${rExpr}</code>, &theta;(${stepN}) = <code>${thetaExpr}</code></div>` +
-            `<div><span style="color:#38bdf8;">Solved Polar:</span> r = <b>${distR.toFixed(2)}</b> units, &theta; = <b>${ang.toFixed(3)} rad</b> (${turnsTau.toFixed(3)} &tau;)</div>` +
-            fitLine +
-            `<div><span style="color:#94a3b8;">Solved Coords:</span> (x = <b>${activeUnit.x.toFixed(2)}</b>, y = <b>${activeUnit.y.toFixed(2)}</b>, r = <b>${activeUnit.r.toFixed(1)}</b>)</div>`;
-        }
-
-        // The docked replay shares the results picture, so it leaves the finished layout alone until you use it.
-        let touched = canvasId !== "step2aCanvas";
-        const redraw = () => drawFrame(currentCount);
-        function setStep(nextCount) {
-          if (!touched) { touched = true; api.watchCanvas(cvs, redraw); }
-          currentCount = Math.max(1, Math.min(total, nextCount));
-          scrub.value = currentCount;
-          drawFrame(currentCount);
-        }
-
-        playBtn.onclick = () => {
-          if (replayTimer) {
-            stopTimer();
-            playBtn.textContent = "Play";
-            return;
-          }
-          if (!touched) setStep(1);
-          if (currentCount >= total) currentCount = 0;
-          playBtn.textContent = "Pause";
-          const delay = parseInt(speedSel.value, 10) || 220;
-          replayTimer = setInterval(() => {
-            if (currentCount >= total) {
-              stopTimer();
-              playBtn.textContent = "Play";
-              return;
-            }
-            setStep(currentCount + 1);
-          }, delay);
-        };
-
-        stepBtn.onclick = () => {
-          stopTimer();
-          playBtn.textContent = "Play";
-          setStep(!touched || currentCount >= total ? 1 : currentCount + 1);
-        };
-
-        resetBtn.onclick = () => {
-          stopTimer();
-          playBtn.textContent = "Play";
-          setStep(1);
-        };
-
-        speedSel.onchange = () => {
-          if (replayTimer) {
-            playBtn.click();
-            playBtn.click();
-          }
-        };
-
-        scrub.oninput = () => {
-          stopTimer();
-          playBtn.textContent = "Play";
-          setStep(parseInt(scrub.value, 10));
-        };
-
-        if (touched) { api.watchCanvas(cvs, redraw); drawFrame(currentCount); }
-        else readout.textContent = "Showing the finished layout. Press Play to watch it being built from step 1.";
-      }
-
-      // Auto-dock into Step 2A's left canvas column whenever the Results Modal opens
-      const observer = new MutationObserver(() => {
-        const cvs = document.getElementById("step2aCanvas");
-        if (cvs && !document.getElementById("step2cModalBox")) {
-          stopTimer();
-          cvs.parentElement.insertAdjacentHTML("beforeend", buildReplayPanelHtml("step2cModal"));
-          attachReplayController("step2cModal", "step2aCanvas");
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); stopTimer(); });
-
-      // Standalone toolbar button if user wants to launch replay directly
-      api.addToolbarButton("Slow-Motion Replay", () => {
-        stopTimer();
-        api.openPluginModal(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#f59e0b;font-size:15px;">Slow-motion formula replay</h3>
-            <button onclick="FDIP.closePluginModal()">Close</button>
-          </div>
-          <div style="text-align:center;background:#090d16;border:1px solid #334155;border-radius:8px;padding:10px;">
-            <canvas id="step2cSoloCanvas" style="width:100%;max-width:520px;aspect-ratio:1/1;display:block;margin:0 auto;border-radius:6px;"></canvas>
-            ${buildReplayPanelHtml("step2cSolo")}
-          </div>
-        `);
-        setTimeout(() => attachReplayController("step2cSolo", "step2cSoloCanvas"), 25);
-      }, { group: "results" });
+        const stop = () => { clearTimeout(timer); timer = null; play.textContent = "Play"; };
+        const go = () => { show(at + 1); if (at >= steps.length - 1) return stop(); timer = setTimeout(go, (+speed.value || 220) / (fill.value === "fast" && filler(w.units[steps[at] - 1]) ? 10 : 1)); };
+        play.addEventListener("click", () => { if (timer) return stop(); if (at >= steps.length - 1) show(0); play.textContent = "Pause"; timer = setTimeout(go, +speed.value || 220); });
+        next.addEventListener("click", () => { stop(); show(at + 1); }); back.addEventListener("click", () => { stop(); show(at - 1); }); first.addEventListener("click", () => { stop(); show(0); });
+        scrub.addEventListener("input", () => { stop(); show(parseInt(scrub.value, 10) - 1); }); fill.addEventListener("change", () => { plan(); show(at); });
+        bar.append(play, back, next, first); const speeds = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;"); speeds.append(speedBox, fillBox);
+        side.append(bar, scrub, speeds, say); wrap.append(cvs, side); box.appendChild(wrap);
+        plan(); show(0); api.watchCanvas(cvs, draw);
+        return stop;
+      } });
     }
   };
 

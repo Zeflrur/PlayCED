@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
 - 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
 - 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 - 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
 - 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
-- 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 
 **What's next**
 
-- The results window, with the finished layout, the replay and the graph as parts (queue row 8).
+- Run history: go back to any earlier sweep with its settings (queue row 9).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -64,9 +64,9 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, 0.7.4 | Done |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | 0.7.5 to 0.7.7 | Done, but for the views (row 8) |
-| 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | next | **Next** |
-| 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
+| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | 0.7.5 to 0.7.7 | Done |
+| 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | 0.7.9 | Done |
+| 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | **Next** |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | Planned |
 | 12 | Showcase examples | K5 | next | Planned |
@@ -110,7 +110,7 @@ Face = which parts go where
 |---|---|---|---|
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
 | F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come |
-| F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules). Done: settings (0.7.5.0), summary (0.7.3.0), buttons and menus (0.7.7.0). Left: the picture views, with row 8 |
+| F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules). Done: settings (0.7.5.0), summary (0.7.3.0), buttons and menus (0.7.7.0), results and replay (0.7.9.0). The live viewports stay part of the main screen: they show a sweep while it runs, which no other face does yet |
 | F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished. **Done in 0.7.6.0:** it needed only the engine, the drawing code (now `core/fdip_draw.js`) and the run summary part |
 
 ## Tier U - Interface (from tester feedback)
@@ -118,7 +118,7 @@ Face = which parts go where
 | # | Item | Size | Notes |
 |---|---|---|---|
 | U.3 | Units, size and material achieved for each solve mode | M | Done in 0.7.3.0 |
-| U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
+| U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, keep the last run through a reload | L | Absorbs 3.11. Saving, opening and comparing runs are done (0.6.5.0, 0.6.8.0) |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |

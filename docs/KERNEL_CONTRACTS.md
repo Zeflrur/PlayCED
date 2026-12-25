@@ -1156,6 +1156,8 @@ Added 2026-12-24, additive. Readouts are built. Controls, views and the shell ar
 - `checkLayout(bp)` returns `{ ok, units, invalid, outside, overlaps, first, checked[], notChecked[] }`. `ok` is `null` when it cannot judge. It counts every problem; `verifyBlueprint` uses the same code and stops at the first.
 - `diff` also lists `reach`, the farthest unit edge from the container's middle. `metrics.core.rEff` keeps its 0.3.1 meaning: the radius around the middle of the units.
 
+Added 2026-12-25: places `results.picture`, `results.formula`, `results.graph`, `results.replay` and `results.exports` in the results window. `record` is `null` there after a sweep on the backup engine, which keeps none. `FDIP.fillPlaces()` fills the places of a window that added them after it opened. `openPluginModal(html, { wide: true })` takes most of the screen and closes on Back. `FDIP.openResults(view?)` takes `"finished"`, `"replay"` or `"graph"`. `FDIP.openSweepSet(factor)` opens the planner of a sweep set.
+
 ### 19.1 What a plugin says about itself
 
 Added 2026-12-24. `meta` may hold `title`, `summary` and `features[]` beside `name`, `version` and `requires`. The host reads them through `FDIP.registerSkeleton(MODULE)`,
@@ -1169,7 +1171,7 @@ Added 2026-12-25, additive.
 - A name has one owner: `button`, `result button`, `stage`, `energy term`, `formula`, `screen part` and `toolbar group`. Registering a name of another running plugin, or of the app, throws. Unloading a plugin frees its names.
 - `FDIP.addToolbarButton(label, press, options)`: `options` is `{ group?, state?, className? }` or, as before, a class name. `FDIP.addCompletionAction` takes `{ opens?, className? }`.
 - `FDIP.registerToolbarGroup(group, changed?)` makes the caller the home of a group; its buttons leave the bar while the home exists. `FDIP.getToolbar(group?)` returns `{ label, group, note, state(), press() }`.
-- `FDIP.openResults()` presses the first result button with `opens: "results"`.
+- `FDIP.openResults(view?)` presses the first result button with `opens: "results"`.
 - `onSweepComplete` and `onRunComplete` keep one hook for each plugin and key.
 
 ## 20. Settings (F.4)

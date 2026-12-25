@@ -1,203 +1,32 @@
 // @visualTitle: Compare Formulas
-// Plugin: step3_series.js — Blueprint Storage & Comparative Series Benchmark
+// Plugin: step3_series.js — What to do with a result: save it, or compare it with other formulas in a sweep set
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series", version: "1.0.6",
-      title: "Compare formulas", summary: "Ranks the preset formulas against your winner.",
-      features: ["Ranking table", "Keeps the last 25 layouts in this browser"],
-      requires: new Array("getLeader", "getConfig", "theoreticalMinRadius", "theoreticalRadiusFor", "addToolbarButton", "openPluginModal", "saveRun")
+      name: "step3_series", version: "2.0.0",
+      title: "Compare formulas", summary: "Compares formulas in a sweep set, with your settings, and adds four more to choose from.",
+      features: ["Every formula run by the engine itself", "Four extra growth patterns", "Save a run from the results"],
+      requires: ["registerFormula", "registerPart", "openSweepSet", "closePluginModal", "saveRun"]
     },
-
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
       return { ok: missing.length === 0, missing };
     },
-
-    dryRun(mockCtx) {
-      const w = mockCtx.getLeader();
-      if (!w || !w.units || !w.units.length) {
-        return { ok: false, reason: "No leader layout available to store or benchmark." };
-      }
-      return { ok: true, preview: "Blueprint storage & series comparator ready." };
-    },
+    dryRun() { return { ok: true, preview: "Four formulas, and a way to compare them all." }; },
 
     mount(api) {
-      const STORE_KEY = "fdip_saved_blueprints_v1";
-      const getSaved = () => {
-        try { return JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); }
-        catch { return new Array(); }
-      };
+      [["series_tight", "Tight Phyllotaxis", "r_step * sqrt(n + 0.5 + offset)", "n * 2.39996323"], ["series_tree", "Branching Tree", "r_step * (1 + floor(n / 6) + offset)", "(n % 6) * (tau / 6) + floor(n / 6) * 0.25"],
+        ["series_wave", "Harmonic Wave", "r_step * sqrt(n + offset) * (1 + 0.12 * sin(n))", "n * tau / (phi ** 2)"], ["series_vortex", "Logarithmic Vortex", "r_step * log(n + 2 + offset) * 2.1", "n * 0.6180339 * tau"]].forEach(f => api.registerFormula(...f));
 
-      const SERIES_METHODS = new Array(
-        { name: "Golden Swirl", rExpr: "r_step * sqrt(n + offset)", thetaExpr: "n * tau / (phi ** 2)" },
-        { name: "Phyllotaxis Tight", rExpr: "r_step * sqrt(n + 0.5 + offset)", thetaExpr: "n * 2.39996323" },
-        { name: "Branching Tree", rExpr: "r_step * (1 + floor(n / 6) + offset)", thetaExpr: "(n % 6) * (tau / 6) + floor(n / 6) * 0.25" },
-        { name: "Harmonic Wave", rExpr: "r_step * sqrt(n + offset) * (1 + 0.12 * sin(n))", thetaExpr: "n * tau / (phi ** 2)" },
-        { name: "Logarithmic Vortex", rExpr: "r_step * log(n + 2 + offset) * 2.1", thetaExpr: "n * 0.6180339 * tau" }
-      );
-
-      function evaluateMethodQuick(rExpr, thetaExpr, cfg, offsetVal) {
-        const r0 = cfg.r0 || 10;
-        const R = cfg.R || 150;
-        const targetN = cfg.targetN || 36;
-        const bounded = cfg.bounded !== false;
-        const r_step = 2 * r0;
-        const tau = Math.PI * 2;
-        const phi = (1 + Math.sqrt(5)) / 2;
-
-        const rFn = new Function("n", "offset", "r0", "R", "r_step", "tau", "phi", "with(Math){ return (" + rExpr + "); }");
-        const tFn = new Function("n", "offset", "r0", "R", "r_step", "tau", "phi", "with(Math){ return (" + thetaExpr + "); }");
-
-        const placed = new Array();
-        let maxR = 0;
-        for (let k = 0; k < targetN * 4 && placed.length < targetN; k++) {
-          let rad = 0, ang = 0;
-          try {
-            rad = Number(rFn(k, offsetVal, r0, R, r_step, tau, phi));
-            ang = Number(tFn(k, offsetVal, r0, R, r_step, tau, phi));
-          } catch (e) { break; }
-          if (!Number.isFinite(rad) || !Number.isFinite(ang)) continue;
-
-          const x = rad * Math.cos(ang);
-          const y = rad * Math.sin(ang);
-          if (bounded && Math.hypot(x, y) + r0 > R + 1e-6) continue;
-
-          let overlap = false;
-          for (let i = 0; i < placed.length; i++) {
-            const u = placed.at(i);
-            if (Math.hypot(x - u.x, y - u.y) < (2 * r0) - 1e-5) { overlap = true; break; }
-          }
-          if (!overlap) {
-            placed.push({ x, y, r: r0 });
-            maxR = Math.max(maxR, Math.hypot(x, y) + r0);
-          }
-        }
-        const refR = bounded ? R : Math.max(maxR, r0);
-        const eta = refR > 0 ? (placed.length * r0 * r0) / (refR * refR) : 0;
-        return { placedCount: placed.length, rEff: maxR, eta };
-      }
-
-      function keepLayout() {
-        const w = api.getLeader();
-        const cfg = api.getConfig();
-        if (!w || !w.units || !w.units.length) return null;
-
-        if (w.stopped) { alert("This sweep was stopped. Run it to the end to save it."); return null; }
-        const r0 = w.units.at(0).r || cfg.r0 || 10;
-        const bp = {
-          id: "BP-" + Date.now().toString(36).toUpperCase(),
-          savedAt: new Date().toLocaleString(),
-          rExpr: w.rExpr || cfg.rExpr,
-          thetaExpr: w.thetaExpr || cfg.thetaExpr,
-          offset: Number(w.offset || 0),
-          unitCount: w.units.length,
-          etaPct: Number(((w.eta || 0) * 100).toFixed(2)),
-          rEff: Number((w.rEff || 0).toFixed(2)),
-          rTheo: Number(api.theoreticalRadiusFor(w.units).toFixed(2)),
-          config: cfg,
-          units: w.units
-        };
-
-        const list = getSaved();
-        list.unshift(bp);
-        localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(0, 25)));
-        return bp;
-      }
-
-      function openSeriesBenchmarkModal() {
-        const w = api.getLeader();
-        const cfg = api.getConfig();
-        if (!w || !w.units || !w.units.length) return;
-
-        const offVal = Number(w.offset || 0);
-        const results = new Array({
-          name: "Current Winner (Active)",
-          rExpr: w.rExpr || cfg.rExpr,
-          thetaExpr: w.thetaExpr || cfg.thetaExpr,
-          placedCount: w.units.length,
-          rEff: w.rEff,
-          eta: w.eta,
-          isCurrent: true
-        });
-
-        SERIES_METHODS.forEach(m => {
-          const sim = evaluateMethodQuick(m.rExpr, m.thetaExpr, cfg, offVal);
-          results.push({ ...m, ...sim, isCurrent: false });
-        });
-
-        results.sort((a, b) => (b.eta || 0) - (a.eta || 0));
-
-        const rowsHtml = results.map((r, idx) => {
-          const badge = r.isCurrent
-            ? `<span style="background:#14532d;color:#86efac;padding:2px 6px;border-radius:4px;font-size:10px;">ACTIVE WINNER</span>`
-            : `<span style="color:#64748b;font-size:10px;">Preset</span>`;
-          return `
-            <tr style="border-bottom:1px solid #334155;background:${r.isCurrent ? "rgba(34,197,94,0.1)" : "transparent"};">
-              <td style="padding:6px;">#${idx + 1}</td>
-              <td style="padding:6px;"><b>${r.name}</b> ${badge}<br/><code style="font-size:10px;color:#94a3b8;">r=${r.rExpr}</code></td>
-              <td style="padding:6px;text-align:right;">${r.placedCount}</td>
-              <td style="padding:6px;text-align:right;">${Number(r.rEff || 0).toFixed(1)}</td>
-              <td style="padding:6px;text-align:right;color:${idx === 0 ? "#22c55e" : "#f8fafc"};font-weight:700;">${((r.eta || 0) * 100).toFixed(2)}%</td>
-            </tr>
-          `;
-        }).join("");
-
-        api.openPluginModal(`
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Formula comparison</h3>
-            <button onclick="FDIP.closePluginModal()">Close</button>
-          </div>
-          <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
-            Comparing your active winning method against standard &tau;=2&pi; presets under identical container &amp; offset (${offVal.toFixed(3)}) parameters:
-          </div>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;">
-            <thead>
-              <tr style="border-bottom:1px solid #475569;color:#94a3b8;font-size:11px;">
-                <th style="padding:6px;">Rank</th>
-                <th style="padding:6px;">Growth Method &amp; Formula</th>
-                <th style="padding:6px;text-align:right;">Units</th>
-                <th style="padding:6px;text-align:right;">R_eff</th>
-                <th style="padding:6px;text-align:right;">Efficiency (&eta;)</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        `);
-      }
-
-      // Auto-dock post-results prompt bar at the bottom of Step 2A's Results Modal
-      const observer = new MutationObserver(() => {
-        const grid = document.getElementById("step2aLayoutGrid");
-        if (grid && !document.getElementById("step3PromptBar")) {
-          const bar = document.createElement("div");
-          bar.id = "step3PromptBar";
-          bar.style.cssText = "margin-top:12px;padding:10px 12px;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;";
-          bar.innerHTML = `
-            <span style="font-size:12px;color:#e2e8f0;">
-              <strong style="color:#38bdf8;">Next Step:</strong> Keep this layout in this browser, save the whole run to a file, or compare it with other formulas.
-            </span>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="step3SaveLocalBtn" style="background:#0369a1;color:#fff;border:none;padding:6px 10px;font-size:11px;">Keep layout</button>
-              <button id="step3ExportJsonBtn" style="background:#15803d;color:#fff;border:none;padding:6px 10px;font-size:11px;">Save run to a file</button>
-              <button id="step3RunSeriesBtn" style="background:#d97706;color:#fff;border:none;padding:6px 10px;font-size:11px;">Run Series Comparison</button>
-            </div>
-          `;
-          grid.parentElement.appendChild(bar);
-
-          document.getElementById("step3SaveLocalBtn").onclick = (ev) => {
-            const bp = keepLayout();
-            if (bp) ev.target.textContent = `Kept (${bp.id})`;
-          };
-          document.getElementById("step3ExportJsonBtn").onclick = () => api.saveRun();
-          document.getElementById("step3RunSeriesBtn").onclick = openSeriesBenchmarkModal;
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      if (api.onCleanup) api.onCleanup(() => { observer.disconnect(); });
-
-      api.addToolbarButton("Series & Blueprints", openSeriesBenchmarkModal, { group: "results" });
+      const compare = () => { api.closePluginModal(); api.openSweepSet("formula"); };
+      api.registerPart({ id: "result-exports", apiVersion: 1, name: "Save and compare", places: ["results.exports"], mount(box, part) {
+        const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+        const add = (text, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.title = title; b.addEventListener("click", fn); row.appendChild(b); };
+        if (part.record) add("Save run to a file", "The whole run. It can be opened, checked and compared later", () => api.saveRun());      // the backup engine leaves nothing to save
+        add("Compare with other formulas", "Runs every formula you tick with these settings, one after the other", compare);
+        box.appendChild(row);
+      } });
     }
   };
 

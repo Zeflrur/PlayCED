@@ -512,7 +512,7 @@ class TestBrowser(unittest.TestCase):
             pg.click("#pluginToolbar button:has-text('Results & Analysis')")
             pg.wait_for_timeout(300)
             counts.append(len(pg.query_selector_all("#pluginModalBody button")))
-            pg.click("#pluginModalBackdrop.open button:has-text('Close')")
+            pg.click("#resultsWindow button:has-text('Main screen')")
         self.assertEqual(len(set(counts)), 1, f"menu button counts changed between presses: {counts}")
         self.assertEqual(self.errors, [])
 
@@ -659,17 +659,17 @@ class TestBrowser(unittest.TestCase):
         self.run_small_sweep(pg)
         pg.click("button:has-text('View Test Results')")
         pg.wait_for_timeout(900)
-        pg.click("#step2cModalResetBtn")                              # few units on screen: outline fully visible
+        pg.click("#replayStart")                              # few units on screen: outline fully visible
         pg.wait_for_timeout(250)
-        box = self.bbox(pg, "#step2aCanvas")
+        box = self.bbox(pg, "#resultPicture")
         self.assertAlmostEqual(box["w"] / box["h"], 2 / 3 ** 0.5, delta=0.04, msg=str(box))
-        metrics = pg.inner_text("#step2aMetricsCol")
+        metrics = pg.inner_text("#resultsWindow")
         self.assertNotIn("Smallest possible circle", metrics, "this limit is for circles and must not be shown for a hexagon")
         self.assertIn("Hexagon", metrics)
-        pg.click("#step2cModalStepBtn")
+        pg.click("#replayStep")
         pg.wait_for_timeout(150)
-        self.assertIn("Step 2", pg.inner_text("#step2cModalCalcReadout"))
-        graph = pg.evaluate("() => { const c = document.getElementById('step2bModalCanvas'); return [c.width / c.clientWidth, c.height / c.clientHeight]; }")
+        self.assertIn("Step 2", pg.inner_text("#replayReadout"))
+        graph = pg.evaluate("() => { const c = document.getElementById('graphCanvas'); return [c.width / c.clientWidth, c.height / c.clientHeight]; }")
         self.assertAlmostEqual(graph[0], graph[1], delta=0.01, msg="graph canvas is stretched")
         self.assertEqual(self.errors, [])
 
@@ -678,17 +678,17 @@ class TestBrowser(unittest.TestCase):
         self.run_small_sweep(pg)
         pg.click("button:has-text('View Test Results')")
         pg.wait_for_timeout(900)
-        pg.click("#step2cModalResetBtn")
+        pg.click("#replayStart")
         pg.wait_for_timeout(250)
-        box = self.bbox(pg, "#step2aCanvas")
+        box = self.bbox(pg, "#resultPicture")
         self.assertAlmostEqual(box["w"] / box["h"], 1.0, delta=0.03, msg=str(box))
-        before = self.bbox(pg, "#step2aCanvas")["w"]
-        pg.check("#step2aShowTheo")                                   # widening the view to include the ring shrinks the layout
+        before = self.bbox(pg, "#resultPicture")["w"]
+        pg.check("#showLimit")                                   # widening the view to include the ring shrinks the layout
         pg.wait_for_timeout(250)
         self.assertTrue(pg.evaluate("() => FDIP.layoutPrefs.showRTheo"))
-        pg.uncheck("#step2aShowTheo")
+        pg.uncheck("#showLimit")
         pg.wait_for_timeout(250)
-        self.assertEqual(self.bbox(pg, "#step2aCanvas")["w"], before)
+        self.assertEqual(self.bbox(pg, "#resultPicture")["w"], before)
         self.assertEqual(self.errors, [])
 
     def test_sidebar_tab_stays_behind_open_popups(self):

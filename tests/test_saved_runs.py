@@ -294,8 +294,9 @@ class SavedRunPageTest(unittest.TestCase):
         }""")
         self.give("evil.json", text.encode())
         self.wait("replayed and checked")
-        for label in ("Slow-Motion Replay", "Series & Blueprints", "Efficiency Graph"):
-            page.evaluate("l => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.includes(l)); if (b) b.click(); }", label)
+        for view in ("replay", "graph", "finished"):
+            page.evaluate("v => FDIP.openResults(v)", view)
+            page.click("#replayPlay") if view == "replay" else None
             page.wait_for_timeout(200)
             self.assertEqual(page.evaluate("document.querySelectorAll('#pluginModalBody img').length"), 0)
         page.evaluate("() => { FDIP.closePluginModal(); [...document.querySelectorAll('#promptActions button')][0].click(); }")

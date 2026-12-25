@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.9.0 - 2026-12-25 - Results window
+
+### Added
+- **A new results window** (roadmap U.4, [features](FEATURES.md#read-the-results)), as planned by the maintainer: the finished layout large on the left with its details under it; the formula, the graph and a replay of its own on the right; exports at the bottom with a button that is always in sight. The layout and the replay each have a wide view. "Main screen", Esc and the browser's Back button all lead back. "Results & Analysis" opens it directly, also before the first sweep.
+- **The replay skips the hundreds of small fillers** unless you want them faster or one by one, and has a step back. It no longer borrows the finished picture.
+- "Save picture" for the finished layout.
+- Everything in the window is a screen part (contract 19), so each piece can be hidden, or stand beside one from a plugin.
+- Four growth patterns that only the old comparison knew are now in the list for every sweep: Tight Phyllotaxis, Branching Tree, Harmonic Wave and Logarithmic Vortex.
+
+### Changed
+- **"Compare with other formulas" opens a sweep set,** with your settings and every formula ready to tick.
+
+### Fixed
+- **The old formula comparison did not use the engine (KI-38).** It had a small copy of its own that ignored placement, gaps and clumping, so its ranking could be wrong. It is gone. No picture: the numbers looked fine.
+- **"Keep layout" kept layouts that nothing could show again (KI-39).** The button is gone; "Save run" keeps the whole run, and it can be opened. Layouts kept earlier stay in the browser untouched. No picture: there was nothing to see.
+
 ## 0.7.8.0 - 2026-12-25 - Playground, formulas as data
 
 ### Added

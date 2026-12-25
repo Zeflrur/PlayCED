@@ -40,15 +40,15 @@ class PluginControlsTest(unittest.TestCase):
                 page = browser.new_page()
                 page.goto(first_url)
                 page.wait_for_timeout(1000)
-                page.evaluate("() => FDIP.setDisabledPlugins(['step3_series', 'version_history'])")
+                page.evaluate("() => FDIP.setDisabledPlugins(['screen_parts', 'version_history'])")
                 page.wait_for_timeout(500)
                 page.goto(second_url)
                 page.wait_for_timeout(3000)
-                button = "button[data-fdip-label='Series & Blueprints']"
+                button = "button[data-fdip-label='Screen Parts']"
                 self.assertEqual(page.locator(button).count(), 0, "the other host ignored the saved list")
                 answer = page.evaluate("async () => (await (await fetch('/api/disabled')).json()).disabled")
                 browser.close()
-            self.assertEqual(answer, ["step3_series"])        # version_history can never be switched off
+            self.assertEqual(answer, ["screen_parts"])        # version_history can never be switched off
         finally:
             for server in (first, second):
                 server.shutdown()
@@ -63,12 +63,12 @@ class PluginControlsTest(unittest.TestCase):
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 page = browser.new_page()
-                button = "button[data-fdip-label='Series & Blueprints']"
+                button = "button[data-fdip-label='Screen Parts']"
                 history = "button[data-fdip-label='History & Health']"
                 page.goto(url)
                 page.wait_for_timeout(1500)
                 self.assertEqual(page.locator(button).count(), 1)
-                write_list(["step3_series", "version_history"])
+                write_list(["screen_parts", "version_history"])
                 page.reload()
                 page.wait_for_timeout(3500)    # long enough for a hot-reload pass
                 self.assertEqual(page.locator(button).count(), 0, "disabled plugin still loaded")
@@ -88,11 +88,11 @@ class PluginControlsTest(unittest.TestCase):
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(url)
                 page.wait_for_timeout(1500)
-                button = page.locator("button[data-fdip-label='Series & Blueprints']")
-                self.assertIn("Ranks the preset formulas", button.get_attribute("title"))
+                button = page.locator("button[data-fdip-label='Screen Parts']")
+                self.assertIn("Lets you choose which parts", button.get_attribute("title"))
                 page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
-                row = page.locator("#pluginModalBody div:has(> div > b:text-is('Compare formulas'))")
-                self.assertIn("Ranks the preset formulas against your winner.", row.inner_text())
+                row = page.locator("#pluginModalBody div:has(> div > b:text-is('Screen parts'))")
+                self.assertIn("Lets you choose which parts of the screen are shown where.", row.inner_text())
                 sent = []
                 page.on("request", lambda r: sent.append(r.url) if "install_plugin" in r.url else None)
                 row.locator("button:text-is('Remove')").click()                # one click never deletes
@@ -101,7 +101,7 @@ class PluginControlsTest(unittest.TestCase):
                 row.locator("button:has-text('Switch off')").click()
                 row.locator("button:has-text('Switch on')").wait_for()
                 self.assertEqual(button.count(), 0)
-                self.assertIn("Ranks the preset formulas", row.inner_text(), "a plugin that is off still says what it does")
+                self.assertIn("Lets you choose which parts", row.inner_text(), "a plugin that is off still says what it does")
                 page.reload()
                 page.wait_for_timeout(1500)
                 self.assertEqual(button.count(), 0)
@@ -167,7 +167,7 @@ class PluginControlsTest(unittest.TestCase):
         """Roadmap W.2. The app would refuse to start such a plugin; the sandbox says so first."""
         server, url = serve(fdip_sandbox.SandboxHandler)
         code = "FDIP.registerSkeleton({ meta: { name: '%s', version: '1.0.0', title: 'Demo', summary: 'Does a demo.', requires: [] }, validate: () => ({ ok: true, missing: [] }), mount(api) { %s } });"
-        adds = (("button", "api.addToolbarButton('Efficiency Graph', () => {});", "step2b_graph"), ("screen part", "api.registerPart({ id: 'run-summary', apiVersion: 1, name: 'x', places: [], mount() {} });", "run_summary"),
+        adds = (("button", "api.addToolbarButton('Screen Parts', () => {});", "screen_parts"), ("screen part", "api.registerPart({ id: 'run-summary', apiVersion: 1, name: 'x', places: [], mount() {} });", "run_summary"),
                 ("stage", "api.registerStage('adjust', () => null, { id: 'tc_clump_settle', scope: 'settle' });", "tolerance_and_clumping"))
         try:
             with sync_playwright() as p:

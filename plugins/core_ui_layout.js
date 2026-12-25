@@ -1,25 +1,25 @@
 // @visualTitle: Menus and Sidebar
-// Plugin: core_ui_layout.js — The two menus, the sidebar's cards and folding, and the tab that hides it
+// Plugin: core_ui_layout.js — The system menu, the sidebar's cards and folding, and the tab that hides it
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
     meta: {
       name: "core_ui_layout", version: "2.0.0",
-      title: "Menus and sidebar", summary: "Gathers the buttons into two menus and folds or hides the sidebar.",
-      features: ["Results & Analysis and System & Settings menus", "Sidebar sections that fold", "Side tab, also on the H key", "A sidebar card for each plugin that asks for one"],
+      title: "Menus and sidebar", summary: "Gathers the system buttons in a menu and folds or hides the sidebar.",
+      features: ["The System & Settings menu", "Sidebar sections that fold", "Side tab, also on the H key", "A sidebar card for each plugin that asks for one"],
       requires: ["addToolbarButton", "registerToolbarGroup", "getToolbar", "openResults", "openPluginModal"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
       return { ok: missing.length === 0, missing };
     },
-    dryRun() { return { ok: true, preview: "Two menus, sidebar cards that fold, and the side tab." }; },
+    dryRun() { return { ok: true, preview: "The system menu, sidebar cards that fold, and the side tab." }; },
 
     mount(api) {
       const undo = [], make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       const sidebar = document.getElementById("sidebar");            // not there in the sandbox
 
-      // --- The menus. Each is the home of one group of buttons (see FDIP.addToolbarButton), whoever adds them.
+      // --- The menu for the "system" buttons (see FDIP.addToolbarButton), whoever adds them.
       function openMenu(title, color) {
         api.openPluginModal('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h3 id="menuTitle" style="margin:0;font-size:15px;"></h3>' +
           '<button onclick="FDIP.closePluginModal()">Close</button></div><div id="menuBody"></div>');
@@ -27,16 +27,8 @@
         head.textContent = title; head.style.color = color;
         return body;
       }
-      api.registerToolbarGroup("results");
       api.registerToolbarGroup("system");
-      api.addToolbarButton("Results & Analysis", () => {
-        const body = openMenu("Test Results & Analysis Suite", "#22c55e"), done = (api.getSessions() || []).some(s => s.units && s.units.length);
-        const full = make("button", done ? "Open full results" : "Run a sweep to open full results", "width:100%;background:#16a34a;color:#fff;border:none;padding:10px;font-size:13px;font-weight:700;" + (done ? "" : "opacity:0.5;cursor:default;"));
-        full.id = "launchFullResultsSuiteBtn"; full.disabled = !done; full.addEventListener("click", () => api.openResults());
-        const row = make("div", undefined, "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;");
-        api.getToolbar("results").forEach(b => { const x = make("button", b.label, "background:#1e293b;color:#e2e8f0;padding:8px 12px;"); x.title = b.note; x.addEventListener("click", b.press); row.appendChild(x); });
-        body.append(full, row);
-      });
+      api.addToolbarButton("Results & Analysis", () => api.openResults());
       api.addToolbarButton("System & Settings", () => {
         const body = openMenu("System, Plugins & Workspace Settings", "#38bdf8"), list = make("div", undefined, "max-height:300px;overflow-y:auto;"), buttons = api.getToolbar("system");
         buttons.forEach((b, i) => {
