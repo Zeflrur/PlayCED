@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.12.0 - 2026-12-25 - Real sizes
+
+### Added
+- **Real sizes** (roadmap 3.9 and U.6, [features](FEATURES.md#work-in-real-sizes)): work in millimetres, centimetres or inches. Every screen shows real lengths and areas, pictures get a small ruler, and tables name their unit. Changing the unit never changes a layout, and a saved run records that its numbers are millimetres.
+- **Edge margin:** a strip along the edge of the container that stays free, for every goal and shape.
+- For code: the settings `length` and `margin`, `LENGTH_UNITS`, `lengthText`, `areaText`, `fineness` and `FDIP.getUnit` ([contract 20.3](docs/KERNEL_CONTRACTS.md#203-real-sizes)).
+
+### Changed
+- **"Rerun to check" no longer asks** when the formula of an opened run is plain arithmetic, as decided by the maintainer. It still asks when the formula is code.
+- The summary says what a size means: "Circle of radius 160" and "Square with sides of 320" instead of "Circle 160" and "Square 160".
+- Small layouts fill the picture; before, anything under a radius of 80 was drawn small.
+- The replay animation in these pages is larger, sharper and a third of the size.
+
+### Fixed
+- **Units with a radius under 0.5 were placed too far apart (KI-44),** because some steps of the engine had a fixed length. Units with a radius under 3 now get those steps in proportion, so a design in small numbers comes out like the same design in large ones. Layouts with larger units are unchanged. No picture: the gaps look like any other gap.
+
 ## 0.7.11.0 - 2026-12-25 - Take a run with you
 
 ### Added

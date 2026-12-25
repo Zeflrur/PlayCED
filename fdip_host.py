@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.11.0"
+VERSION = "0.7.12.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -186,6 +186,7 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
   }
   .hint { font-size: 11px; color: var(--muted); }
+  .unit-tag { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -260,16 +261,31 @@ HTML_APP = r"""<!DOCTYPE html>
   <div class="card">
     <div class="card-title">3. Dimensions &amp; Auto-Scaling</div>
     <div class="row">
+      <label for="unitSelect">Sizes In</label>
+      <select id="unitSelect" title="Real sizes let you design in millimetres, centimetres or inches. Changing the unit never changes the layout, only how sizes are shown">
+        <option value="none" selected>Plain numbers</option>
+        <option value="mm">Millimetres (mm)</option>
+        <option value="cm">Centimetres (cm)</option>
+        <option value="in">Inches (in)</option>
+      </select>
+    </div>
+    <div class="row">
       <label>Outer Reference Radius (R_out)</label>
-      <input type="number" id="outerRNum" value="160" step="1" />
+      <span><input type="number" id="outerRNum" value="160" step="1" /> <span class="unit-tag"></span></span>
     </div>
     <input type="range" id="outerRSlider" min="40" max="400" step="1" value="160" />
 
     <div class="row" style="margin-top:5px;">
       <label>Inner Unit Radius (r0)</label>
-      <input type="number" id="innerRNum" value="16" step="0.5" />
+      <span><input type="number" id="innerRNum" value="16" step="0.5" /> <span class="unit-tag"></span></span>
     </div>
     <input type="range" id="innerRSlider" min="3" max="80" step="0.5" value="16" />
+
+    <div class="row" style="margin-top:5px;">
+      <label for="marginNum" title="Room to keep free between the units and the edge of the container">Edge Margin</label>
+      <span><input type="number" id="marginNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span>
+    </div>
+    <div id="sizeHint" class="hint"></div>
 
     <div class="row" style="margin-top:5px;">
       <label>Target Inner Units (N)</label>
@@ -525,18 +541,56 @@ const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // --- Settings (contract 20). Everything a run depends on is one plain object, and the engine's table says what may be in it.
 // The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
 const byId = id => document.getElementById(id);
-const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
+const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
   mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
 let lastSettings = null;
+// The engine's numbers are millimetres when real sizes are on. The controls show them in the person's own unit; a control keeps
+// the exact number behind what it shows, so looking at a size in inches never rounds it.
+const UNIT_KEY = "playced_unit_v1";
+let unitShown = null;                        // "mm", "cm", "in", or null for plain numbers
+const unitPref = () => unitShown || (() => { try { return localStorage.getItem(UNIT_KEY) || undefined; } catch (e) { return undefined; } })();
+const perUnit = () => unitShown ? window.FDIP.kernel.LENGTH_UNITS[unitShown].per : 1;
+const isLengthControl = d => !!d.length || d.key === "overlap.value" && !!byId("overlapMode") && byId("overlapMode").value === "units";
+function showNumber(e, v, isLength) {
+  e.value = isLength && perUnit() !== 1 ? String(+(v / perUnit()).toFixed(window.FDIP.kernel.LENGTH_UNITS[unitShown].digits)) : String(v);
+  e._exact = isLength ? { shown: e.value, value: v } : null;
+}
+const sizeSays = (v, s) => window.FDIP.kernel.lengthText(v, (s || shown()).length, unitPref());      // a length of these settings, in words
+function setUnit(unit, keep) {
+  const K = window.FDIP.kernel, now = rawSettings(), lengths = K.SETTINGS.filter(d => d.kind === "number" && byId(CONTROLS[d.key]) && isLengthControl(d)).map(d => [d, K.getSetting(now, d.key)]);
+  unitShown = Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, unit) ? unit : null;
+  if (keep) try { localStorage.setItem(UNIT_KEY, unitShown || "none"); } catch (e) {}
+  if (byId("unitSelect")) byId("unitSelect").value = unitShown || "none";
+  lengths.forEach(([d, v]) => { const e = byId(CONTROLS[d.key]); if (typeof v === "number") showNumber(e, v, true); else e._exact = null; });
+  // The sliders cover the same sizes as before, in steps that suit the unit.
+  const fine = { mm: [1, 0.5], cm: [0.1, 0.05], in: [0.05, 0.02] }[unitShown || "mm"];
+  [["outerRSlider", "outerRNum", 40, 400, fine[0]], ["innerRSlider", "innerRNum", 3, 80, fine[1]]].forEach(([id, num, low, high, step]) => {
+    const s = byId(id), e = byId(num); if (!s || !e) return;
+    const v = parseFloat(e.value), at = x => +(Math.max(1, Math.round(x / step)) * step).toFixed(4), lo = low / perUnit(), hi = high / perUnit();      // whole steps, so a slider gives round numbers
+    s.step = step; s.min = at(v > 0 ? Math.min(lo, v * 0.5) : lo); s.max = at(v > 0 ? Math.max(hi, v * 1.5) : hi); s.value = v > 0 ? v : hi / 2; e.step = unitShown && unitShown !== "mm" ? "any" : step;
+  });
+  document.querySelectorAll(".unit-tag").forEach(t => { t.textContent = unitShown ? K.LENGTH_UNITS[unitShown].label : ""; });
+  syncOverlapLimits(); sizeHint(); refreshRunBar();
+}
+// Makers measure across, not from the middle, so real sizes are also said that way.
+function sizeHint() {
+  const box = byId("sizeHint"); if (!box) return;
+  const K = window.FDIP.kernel, s = readSettings(), across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon) : null;
+  const span = v && [0, 1].map(i => Math.max(...v.map(p => p[i])) - Math.min(...v.map(p => p[i])));
+  const box_ = s.shape === "custom" && !v ? "" : span ? span.map(across).join(" by ") : s.bounded || s.solveMode !== "manual" ? across(2 * s.R) + " across" : "";
+  box.textContent = s.length === "mm" ? "Units are " + across(2 * s.r0) + " across" + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";
+}
 function fromControl(d) {                    // undefined when its control is not here, null when it holds nothing usable
   const e = byId(CONTROLS[d.key]);
   if (!e) return undefined;
   if (d.key === "maxSteps") return HARDWARE[e.value].maxSteps;
+  if (d.key === "length") return unitShown ? "mm" : "none";
   if (d.key === "overlap.mode" && byId("strictOverlap").checked) return "none";
   if (d.kind === "switch") return e.checked;
   if (d.kind !== "number" && d.kind !== "whole") return e.value;
-  const v = parseFloat(e.value);
-  return isFinite(v) ? v : null;
+  const v = parseFloat(e.value), length = isLengthControl(d);
+  if (length && e._exact && e._exact.shown === e.value) return e._exact.value;
+  return isFinite(v) ? length && perUnit() !== 1 ? +(v * perUnit()).toFixed(9) : v : null;
 }
 function rawSettings() {                     // as they are now, holes included, so that a missing one can be asked for
   const K = window.FDIP.kernel;
@@ -557,11 +611,12 @@ function setSetting(key, value) {
   const K = window.FDIP.kernel, { d, good } = settingFor(key, value);
   K.putSetting(rawSettings(), key, good.value);
   if (key === "polygon") { customPolygon = good.value; renderAllViewports(); return; }
+  if (key === "length") { if ((value === "mm") !== !!unitShown) { const was = unitPref(); setUnit(value === "mm" ? (was && was !== "none" ? was : "mm") : null); } return; }
   let e = byId(CONTROLS[key]);
   if (!e) return refreshRunBar();
   if (key === "maxSteps") { const p = Object.keys(HARDWARE).find(k => HARDWARE[k].maxSteps === value); if (p) e.value = p; }
   else if (key === "overlap.mode") { const strict = byId("strictOverlap"); strict.checked = value === "none"; strict.dispatchEvent(new Event("change", { bubbles: true })); if (value === "none") return; e.value = value; }
-  else if (d.kind === "switch") e.checked = value; else e.value = String(value);
+  else if (d.kind === "switch") e.checked = value; else if (d.kind === "number") showNumber(e, good.value, isLengthControl(d)); else e.value = String(value);
   e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
 }
 // The run on screen keeps the settings it was started with, so changing a control never redraws or alters it.
@@ -875,7 +930,7 @@ function runFinished(bp, entry) {
   pluginHooks.onRunComplete.forEach(fn => { try { fn(own); } catch (e) { console.error(e); } });
 }
 // Settings in the words of the sidebar. Several paths can hold one setting; it is shown once.
-const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container/, null],
+const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
   [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
@@ -904,8 +959,11 @@ function compareTable(title, head, rows) {
 }
 function showComparison(before, now) {
   const K = window.FDIP.kernel, d = K.diffBlueprints(before.bp, now.bp), u = d.units, body = document.getElementById("compareBody"), num = v => v === null ? "none" : String(+v.toFixed(2));
+  // Two runs in real sizes show them; when only one is, both stay plain numbers and the list of settings says why.
+  const real = before.bp.config.length === "mm" && now.bp.config.length === "mm" ? "mm" : null, figure = (m, v) => v === null || !real ? num(v) : m.key === "freeMeasure" ? K.areaText(v, real, unitPref()) : m.key === "reach" ? K.lengthText(v, real, unitPref()) : num(v);
+  const showSize = (path, v) => real && typeof v === "number" && /^container\.(params\.R|inset)$|(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$|^config\.tolerance$/.test(path) ? K.lengthText(v, real, unitPref()) : showValue(v);
   const settings = new Map();
-  d.recipe.forEach(x => { const n = settingName(x.path); if (n && !settings.has(n)) settings.set(n, [n].concat([x.a, x.b].map(v => /^constraintStack\.\w+:[^.]+$/.test(x.path) ? (v ? "on" : "off") : showValue(v)))); });
+  d.recipe.forEach(x => { const n = settingName(x.path); if (n && !settings.has(n)) settings.set(n, [n].concat([x.a, x.b].map(v => /^constraintStack\.\w+:[^.]+$/.test(x.path) ? (v ? "on" : "off") : showSize(x.path, v)))); });
   const shape = bp => { const c = bp.container; return !c ? "none" : c.kind === "disk" ? "circle" : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
   if (was !== is) settings.set("Container shape", ["Container shape", was, is]);
   else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
@@ -945,7 +1003,7 @@ function showComparison(before, now) {
   }
   body.appendChild(compareTable("Results", [""].concat(head, "Change"), d.metrics.filter(m => METRIC_NAMES[m.key]).map(m => m.key === "density"
     ? [METRIC_NAMES[m.key], m.a === null ? "none" : (m.a * 100).toFixed(2) + "%", m.b === null ? "none" : (m.b * 100).toFixed(2) + "%", m.delta === null ? "" : (m.delta > 0 ? "+" : "") + (m.delta * 100).toFixed(2)]
-    : [METRIC_NAMES[m.key], num(m.a), num(m.b), m.delta === null ? "" : (m.delta > 0 ? "+" : "") + num(m.delta)])));
+    : [METRIC_NAMES[m.key], figure(m, m.a), figure(m, m.b), m.delta === null ? "" : (m.delta > 0 ? "+" : "") + figure(m, m.delta)])));
   if (settings.size) body.appendChild(compareTable("Settings that differ", [""].concat(head), Array.from(settings.values())));
   else if (d.recipe.length && !code) body.appendChild(el("p", "Recorded details that differ: " + d.recipe.slice(0, 6).map(x => x.path).join(", ") + (d.recipe.length > 6 ? " and " + (d.recipe.length - 6) + " more" : ""), "margin:8px 0; overflow-wrap:anywhere;"));
   if (code) body.appendChild(el("p", "The code of a plugin or of the engine also changed between these runs.", "margin:8px 0;"));
@@ -991,10 +1049,11 @@ function drawableRun(bp) {
   if (!bp.finalUnits.every(u => u.coords.length === 2 && num(u.params.r) && u.params.r > 0)) return null;
   if (!c) return { shape: "circle", R: bp.config.legacy && num(bp.config.legacy.R) && bp.config.legacy.R > 0 ? bp.config.legacy.R : 160, polygon: [], bounded: false };
   if (!num(p.R) || p.R <= 0 || (c.holes && c.holes.length)) return null;
-  if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true };
+  const margin = num(c.inset) && c.inset > 0 ? c.inset : 0;
+  if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true, margin };
   const v = p.vertices;
   if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
-  return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true };
+  return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true, margin };
 }
 function showOpenedRun(bp, done, fileName, fromHistory) {
   const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
@@ -1006,7 +1065,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const plain = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
   const rExpr = plain(legacy.rExpr), thetaExpr = plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
-  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, bounded: box.bounded, polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
+  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
     mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; };
@@ -1048,17 +1107,20 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
 function askRerun() {
   const bp = window.FDIP.kernel.getLastBlueprint();
   if (!bp || !runRecord || !runRecord.opened || busyWork()) return;
-  const src = ((bp.seedExpression && bp.seedExpression.terms) || []).map(t => t.name + " = " + t.source).join("   ");
+  const terms = (bp.seedExpression && bp.seedExpression.terms) || [], src = terms.map(t => t.name + " = " + t.source).join("   ");
+  // Plain arithmetic is worked out without running anything as code, so there is nothing to ask (decided 2026-12-25).
+  if (terms.every(t => { const p = window.FDIP.kernel.parseExpr(t.source); return p.ok && p.sameAsJs; })) return rerunCheck(bp);
   ask("This runs the file's own formula in your browser for " + bp.attempts.length + " attempts and compares every position. A formula is code: go on only if you trust where the file came from.   " + src,
-    [["Run it", () => withFileCheck("Rerunning...", async mine => {
-      const done = await checkRun(bp, { mode: "recompute", allowSeedCode: true }, mine), status = document.getElementById("statusBanner");
-      if (!done) { status.textContent = "Rerun stopped."; return; }
-      const a = done.answer, why = a.firstMismatch || {};
-      status.textContent = a.ok === true ? "Rerun matches: the same recipe gives the same run." : a.ok === false ? "Rerun differs from the file." : "The rerun could not settle it.";
-      if (a.ok === false) ask("The rerun gave a different result (" + String(why.path || why.reason).slice(0, 80) + "). The file may be altered, or the engine or a plugin has changed since it was saved.", []);
-      else if (a.ok === null) ask(why.reason === "PLUGIN_MISSING" ? "The rerun needs something that is not loaded here: " + String(why.id).slice(0, 60) + "." : NOTE_TEXT[a.warnings[a.warnings.length - 1]] || "The rerun could not be compared.", []);
-    })]]);
+    [["Run it", () => rerunCheck(bp)]]);
 }
+const rerunCheck = bp => withFileCheck("Rerunning...", async mine => {
+  const done = await checkRun(bp, { mode: "recompute", allowSeedCode: true }, mine), status = document.getElementById("statusBanner");
+  if (!done) { status.textContent = "Rerun stopped."; return; }
+  const a = done.answer, why = a.firstMismatch || {};
+  status.textContent = a.ok === true ? "Rerun matches: the same recipe gives the same run." : a.ok === false ? "Rerun differs from the file." : "The rerun could not settle it.";
+  if (a.ok === false) ask("The rerun gave a different result (" + String(why.path || why.reason).slice(0, 80) + "). The file may be altered, or the engine or a plugin has changed since it was saved.", []);
+  else if (a.ok === null) ask(why.reason === "PLUGIN_MISSING" ? "The rerun needs something that is not loaded here: " + String(why.id).slice(0, 60) + "." : NOTE_TEXT[a.warnings[a.warnings.length - 1]] || "The rerun could not be compared.", []);
+});
 
 // --- Sweep sets: many sweeps in a row, each with one or two things changed, then all of them compared.
 // The set runs beside the page, one sweep at a time. Its plan and every finished run are kept in this browser, so it can be
@@ -1135,8 +1197,9 @@ function setAxes() {
   const list = [
     pick("formula", "Formula", formulas, (s, v) => { s.rExpr = v[0]; s.tExpr = v[1]; }),
     range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
-    range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001 }),
-    range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001 }),
+    range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001, length: now.length }),
+    range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001, length: now.length }),
+    range("margin", "Edge margin", now.margin, now.margin, now.margin ? now.margin * 2 : now.r0 / 2, (s, v) => { s.margin = v; }, { min: 0, length: now.length }),
     range("offset", "First offset", 0, 0, 1, (s, v) => { s.offset = v; }),
     range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
     range("overlap", "Overlap (+) or gap (-), as a part of the unit radius", now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, 0.2, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: 1 }),
@@ -1153,10 +1216,11 @@ function setAxes() {
   return { now, params, list, lack: window.FDIP.kernel.checkSettings(rawSettings()) };
 }
 const SET_MOST = { values: 1000, runs: 10000, attempts: 100000 };       // a slip of the finger must not freeze the page
+const axisUnit = axis => axis.length === "mm" ? window.FDIP.kernel.LENGTH_UNITS[unitShown || "mm"] : { label: "", per: 1 };
 function rangeValues(axis, from, to, count) {
   const out = new Set();
   for (let i = 0; i < count; i++) { const v = count === 1 ? from : from + (to - from) * i / (count - 1); out.add(axis.whole ? Math.round(v) : round(v)); }
-  return Array.from(out).map(v => ({ label: String(v), value: v }));
+  const u = axisUnit(axis); return Array.from(out).map(v => ({ label: u.label ? window.FDIP.kernel.lengthText(v, "mm", unitPref()) : String(v), value: v }));
 }
 const setTotal = () => sweepSet.axes.reduce((n, a) => n * a.values.length, 1), setDone = () => sweepSet.rows.filter(Boolean).length;
 const setChoice = i => sweepSet.axes.length > 1 ? [Math.floor(i / sweepSet.axes[1].values.length), i % sweepSet.axes[1].values.length] : [i];      // the first factor changes slowest
@@ -1221,19 +1285,20 @@ function axisEditor(slot, plan) {
     axis.options.forEach((o, i) => { const l = el("label", undefined, "display:inline-flex; gap:5px; align-items:center; margin:2px 12px 2px 0;"), c = el("input"); c.type = "checkbox"; c.checked = true; c.dataset.at = String(i); l.append(c, el("span", o.label)); box.appendChild(l); });
     return;
   }
-  [["from", "From", axis.whole ? Math.round(axis.from) : axis.from], ["to", "to", axis.whole ? Math.round(axis.to) : axis.to], ["count", "in", axis.count]].forEach(([id, label, v]) => {
+  const u = axisUnit(axis), here = v => u.per === 1 ? v : round(v / u.per);
+  [["from", "From", axis.whole ? Math.round(axis.from) : here(axis.from)], ["to", "to", axis.whole ? Math.round(axis.to) : here(axis.to)], ["count", "in", axis.count]].forEach(([id, label, v]) => {
     const l = el("label", undefined, "display:inline-flex; gap:6px; align-items:center; margin:2px 8px 2px 0;"), n = el("input", undefined, "width:84px;");
     n.type = "number"; n.step = id === "count" || axis.whole ? "1" : "any"; n.value = String(v); n.dataset.part = id; if (id === "count") n.min = "1";
     l.append(el("span", label), n); if (id === "count") l.append(el("span", "values"));
     box.appendChild(l);
   });
-  box.appendChild(el("span", "Now " + axis.now, "color:var(--muted); font-size:12px;"));
+  box.appendChild(el("span", (u.label ? u.label + ". " : "") + "Now " + (u.label ? window.FDIP.kernel.lengthText(axis.now, "mm", unitPref()) : axis.now), "color:var(--muted); font-size:12px;"));
 }
 function readAxis(slot) {                         // { axis, values } or a sentence that says what is missing
   const box = document.getElementById("setAxis" + slot), axis = box._axis;
   if (!axis) return null;
   if (axis.kind === "pick") { const values = Array.from(box.querySelectorAll("input:checked")).map(c => axis.options[+c.dataset.at]); return values.length ? { axis, values } : "Tick at least one " + axis.label.toLowerCase() + "."; }
-  const part = id => parseFloat(box.querySelector('[data-part="' + id + '"]').value), from = part("from"), to = part("to"), count = Math.floor(part("count"));
+  const per = axisUnit(axis).per, part = id => parseFloat(box.querySelector('[data-part="' + id + '"]').value), from = part("from") * per, to = part("to") * per, count = Math.floor(part("count"));
   if (!isFinite(from) || !isFinite(to) || !(count >= 1)) return axis.label + " needs a first value, a last value and how many.";
   const low = Math.min(from, to), high = Math.max(from, to);
   if (axis.min !== undefined && low < axis.min || axis.max !== undefined && high > axis.max) return axis.label + " must be " + (axis.min !== undefined ? axis.min + " or more" : "") + (axis.max !== undefined ? " and at most " + axis.max : "") + ".";
@@ -1297,7 +1362,7 @@ async function startSet() {
 // --- The results
 const SET_COLUMNS = { eff: "Efficiency", full: "Full-size units", fillers: "Small fillers", size: "Container size", offset: "Best offset" };
 const SET_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
-const setValue = (row, by) => by === "eff" ? (row.eff === null ? "none" : (row.eff * 100).toFixed(2) + "%") : row[by] === null ? "none" : String(round(row[by], 2));
+const setValue = (row, by) => by === "eff" ? (row.eff === null ? "none" : (row.eff * 100).toFixed(2) + "%") : row[by] === null ? "none" : by === "size" && sweepSet.base.length === "mm" ? sizeSays(row[by], sweepSet.base) : String(round(row[by], 2));
 function spanText(ms) { const m = Math.round(ms / 60000); return ms < 90000 ? Math.max(1, Math.round(ms / 1000)) + " seconds" : m < 90 ? m + " minutes" : (ms / 3600000).toFixed(1) + " hours"; }
 function setBest() { let best = -1; sweepSet.rows.forEach((r, i) => { if (r && !r.error && !r.unsure && r.eff !== null && (best < 0 || r.eff > sweepSet.rows[best].eff)) best = i; }); return best; }
 function showSet() {
@@ -1405,7 +1470,7 @@ async function saveSet() {
     for (const x of rows) if (x.r.hash && await setStore.get(runKey(set, x.i)) !== undefined) kept.push(x.i);
     const gone = rows.filter(x => x.r.hash).length - kept.length;
     const plan = { kind: "playced.sweepset", schemaVersion: 1, made: set.made, app: set.app, mixed: !!set.mixed, solveMode: set.base.solveMode, axes: set.axes.map(a => ({ key: a.key, label: a.label, short: a.short, kind: a.kind, values: a.values })), runs: rows.map(({ r, i }) => ({ index: i, file: kept.includes(i) ? files(i) : null, error: r.error || (r.hash && !kept.includes(i) ? "This run was no longer stored when the set was saved" : null), ms: r.ms })) };
-    const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size", "best_offset", "attempts", "error", "remark"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error, r.remark || null])));
+    const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size" + (set.base.length === "mm" ? "_mm" : ""), "best_offset", "attempts", "error", "remark"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error, r.remark || null])));
     const blob = await makeZip([["sweep-set.json", JSON.stringify(plan)], ["results.csv", "\ufeff" + csv.map(l => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], ["README.txt", "A PlayCED sweep set.\r\n\r\nresults.csv opens in any spreadsheet. Each file in runs/ is one saved run:\r\nits settings, its layout, and the steps of its best attempt. The other attempts keep their results only.\r\nTo look at the whole set again, start PlayCED, press \"Open run\" and choose this zip. Opening runs no formula.\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]
       .concat(kept.map(i => [files(i), () => setStore.get(runKey(set, i))])));
     const name = saveFile("playced-sweep-set-" + set.made.slice(0, 10) + ".zip", blob);
@@ -1555,13 +1620,13 @@ function outcomeText(e) {
   if (e.end === "cut") return "Cut off when the page closed";
   if (e.end === "failed" || !f) return e.why || "Failed";
   if (f.error) return f.error;
-  return unitsText(f.full, "unit") + (f.fillers ? ", " + unitsText(f.fillers, "small filler") : "") + (f.eff === null ? "" : ", " + pct2(f.eff) + " covered") + (e.settings.solveMode === "fit" && f.size !== null ? ", " + window.FDIP.kernel.describeContainer(e.settings, f.size) : "");
+  return unitsText(f.full, "unit") + (f.fillers ? ", " + unitsText(f.fillers, "small filler") : "") + (f.eff === null ? "" : ", " + pct2(f.eff) + " covered") + (e.settings.solveMode === "fit" && f.size !== null ? ", " + window.FDIP.kernel.describeContainer(e.settings, f.size, unitPref()) : "");
 }
 // What a run did differently from the one before it. That is what people look for in a list.
 function changeText(e, before) {
   const K = window.FDIP.kernel;
-  if (!before) return K.describeSettings(e.settings);
-  const list = K.changedSettings(before.settings, e.settings), name = c => { const m = /^params\.([^.]+)\.(.+)$/.exec(c.key), hit = m && settingName("constraintStack.adjust:" + m[1] + ".params." + m[2]); return m ? hit : c.label; };
+  if (!before) return K.describeSettings(e.settings, [], unitPref());
+  const list = K.changedSettings(before.settings, e.settings, unitPref()), name = c => { const m = /^params\.([^.]+)\.(.+)$/.exec(c.key), hit = m && settingName("constraintStack.adjust:" + m[1] + ".params." + m[2]); return m ? hit : c.label; };
   if (!list.length) return "Same settings as the run before" + (e.figures && before.figures && e.figures.hash ? e.figures.hash === before.figures.hash ? ", same result" : ", other result" : "");
   const text = v => v.length > 40 ? v.slice(0, 38) + "..." : v;
   return list.slice(0, 3).map(c => name(c) + (c.from || c.to ? ": " + text(c.from || "none") + " \u2192 " + text(c.to || "none") : " changed")).join("; ") + (list.length > 3 ? "; and " + (list.length - 3) + " more" : "");
@@ -1605,10 +1670,10 @@ function drawHistory() {
 }
 function runDetails(e, button) {
   const box = el("div", undefined, "background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin:0 4px 10px; font-size:12px; line-height:1.6;"), acts = el("div", undefined, "display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;"), name = el("input"), label = el("label", "Name ");
-  box.appendChild(el("div", window.FDIP.kernel.describeSettings(e.settings) + "."));
+  box.appendChild(el("div", window.FDIP.kernel.describeSettings(e.settings, [], unitPref()) + "."));
   if (e.attempts.length) {
     const wrap = el("div", undefined, "overflow:auto; max-height:200px; margin-top:6px;"), fit = e.attempts.some(a => a.size !== null && a.size !== undefined), listed = e.attempts.slice(0, ATTEMPTS_LISTED), all = e.tries || e.attempts.length;
-    wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), listed.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
+    wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), listed.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? e.settings.length === "mm" ? sizeSays(a.size, e.settings) : a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
     if (all > listed.length) box.appendChild(el("div", "The first " + listed.length + " of " + all.toLocaleString("en-US") + " attempts." + (e.packed ? " The others are in the run itself." : ""), "color:#a3b3c9;"));
   }
   if (e.winnerOnly) box.appendChild(el("div", "Too large to keep whole: it holds the steps of the best attempt, and the results of the others.", "color:#a3b3c9;"));
@@ -1706,7 +1771,7 @@ async function solveUnitSize(n, done) {
     for (let r = it.next(); ; r = it.next()) {
       best = r.value.best;
       if (r.done) break;
-      status.textContent = "Finding a unit size that fits " + n + " units: trying " + r.value.trying.toFixed(3) + (best ? ", best so far " + best.toFixed(3) : "");
+      status.textContent = "Finding a unit size that fits " + n + " units: trying " + sizeSays(r.value.trying, now) + (best ? ", best so far " + sizeSays(best, now) : "");
       await new Promise(next => setTimeout(next, 0));
       if (mine.stop) break;
     }
@@ -1718,7 +1783,7 @@ async function solveUnitSize(n, done) {
   const use = () => { setSetting("r0", best); done(); };
   if (mine.stop) {
     status.textContent = "Size search stopped.";
-    if (best) ask("The search was stopped. Size " + best + " fits " + n + " units; a larger one may exist.", [["Use size " + best, use]]);
+    if (best) ask("The search was stopped. A unit radius of " + sizeSays(best, now) + " fits " + n + " units; a larger one may exist.", [["Use " + sizeSays(best, now), use]]);
     return;
   }
   if (!best) {
@@ -1733,7 +1798,7 @@ function askAboutRun(out) {
   const undef = (best && best.skippedSteps || []).filter(s => s.code === "DISTANCE_UNDEFINED").length;
   const spacing = (best && best.notes || []).find(n => n.code === "SPACING_NOT_APPLIED"), wanted = spacing && spacing.data;
   const K = window.FDIP.kernel, own = runRecord && runRecord.settings;
-  if (best && !best.count && own && own.bounded && !lost) ask("Not even one unit fits: the unit radius is " + own.r0 + " and the container radius is " + own.R + ". Use smaller units or a larger container.",
+  if (best && !best.count && own && own.bounded && !lost) ask("Not even one unit fits: the unit radius is " + sizeSays(own.r0, own) + " and the container radius is " + sizeSays(own.R, own) + (own.margin ? ", with an edge margin of " + sizeSays(own.margin, own) : "") + ". Use smaller units or a larger container.",
     K.getEngine() === "v2" && own.solveMode !== "fit" ? [["Find the smallest container for " + own.targetN + " units", () => { setSetting("solveMode", "fit"); document.getElementById("toggleRunBtn").click(); }]] : []);
   else if (wanted && typeof wanted.value === "number") ask((wanted.value < 0 ? "The gap" : "The overlap") + " set in Tolerance & Clumping could not be made after placing, so the units keep their old spacing. A gap or overlap set before placing always holds, but the number of units that fit can change.",
     [["Place with this " + (wanted.value < 0 ? "gap" : "overlap"), () => { setSetting("overlap.mode", wanted.mode === "units" ? "units" : "ratio"); setSetting("overlap.value", wanted.value); document.getElementById("toggleRunBtn").click(); }]]);
@@ -1838,7 +1903,7 @@ function fillPlaces() {
       box.appendChild(own);
       try {
         const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record, summary: () => record && window.FDIP.kernel.summarizeRun(record), health: () => window.FDIP.kernel.checkLayout(record),
-          openResults: place === "results.summary" ? null : openResults }));
+          openResults: place === "results.summary" ? null : openResults, unit: unitPref() || null }));
         if (typeof done === "function") undo.push(done);
         list.push({ part, undo });
       } catch (e) { own.remove(); console.error("Screen part " + part.id + " failed:", e); }      // the other parts carry on
@@ -1900,6 +1965,7 @@ window.FDIP = {
   syncPlugins: () => fetchAndLoadPlugins(),           // load new and changed plugins, take out removed ones; gives the number changed
   TAU, PHI, PRESETS,
   addNote: (code, text) => addTechNote(code, text),   // a technical detail: run history only, unless expert mode is on
+  getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
@@ -2047,16 +2113,17 @@ function bindAutoScale(numId, sliderId, isInt) {
   numEl.addEventListener("input", () => {
     let v = parseFloat(numEl.value);
     if (isNaN(v) || v <= 0) return;
-    if (isInt) v = Math.round(v);
-    if (v > parseFloat(sldEl.max)) sldEl.max = isInt ? Math.ceil(v * 1.5) : (v * 1.5).toFixed(1);
-    if (v < parseFloat(sldEl.min)) sldEl.min = isInt ? Math.max(1, Math.floor(v * 0.5)) : Math.max(0.5, v * 0.5).toFixed(1);
+    const whole = isInt && (numId === "targetNNum" || perUnit() === 1);
+    if (whole) v = Math.round(v);
+    if (v > parseFloat(sldEl.max)) sldEl.max = whole ? Math.ceil(v * 1.5) : +(v * 1.5).toPrecision(3);
+    if (v < parseFloat(sldEl.min)) sldEl.min = whole ? Math.max(1, Math.floor(v * 0.5)) : +(v * 0.5).toPrecision(2);
     sldEl.value = v;
     syncOverlapLimits();
     renderAllViewports();
   });
   sldEl.addEventListener("input", () => {
     let v = parseFloat(sldEl.value);
-    numEl.value = isInt ? Math.round(v) : v;
+    numEl.value = isInt && (numId === "targetNNum" || perUnit() === 1) ? Math.round(v) : v;
     syncOverlapLimits();
     renderAllViewports();
   });
@@ -2071,7 +2138,7 @@ function syncOverlapLimits() {
   const modeEl = document.getElementById("overlapMode");
   const numEl = document.getElementById("overlapNum");
   const sldEl = document.getElementById("overlapSlider");
-  const r0 = Math.max(0.5, parseFloat(document.getElementById("innerRNum").value) || 16);
+  const r0 = Math.max(1e-6, parseFloat(document.getElementById("innerRNum").value) || 16 / perUnit());      // in the unit on screen, like the gap itself
   const minBound = modeEl.value === "ratio" ? -1.0 : -r0;
   const maxBound = modeEl.value === "ratio" ? 1.0 : r0;
   if (strict) {
@@ -2084,11 +2151,13 @@ function syncOverlapLimits() {
   if (cur > maxBound) cur = maxBound;
   if (cur < minBound * 2) cur = minBound * 2;
   sldEl.min = Math.min(minBound, cur);
-  sldEl.max = maxBound;
+  sldEl.max = maxBound; sldEl.step = modeEl.value === "ratio" ? 0.05 : +(r0 / 40).toPrecision(1);
   numEl.value = cur;
   sldEl.value = cur;
 }
 
+document.getElementById("unitSelect").addEventListener("change", e => setUnit(e.target.value, true));
+["input", "change"].forEach(type => document.getElementById("sidebar").addEventListener(type, sizeHint));
 document.getElementById("strictOverlap").addEventListener("change", syncOverlapLimits);
 document.getElementById("overlapMode").addEventListener("change", syncOverlapLimits);
 document.getElementById("overlapNum").addEventListener("input", syncOverlapLimits);
@@ -2423,7 +2492,10 @@ function getContainerOutline() {
 }
 
 // Without an outline of its own a layout is drawn in the container on screen.
-function renderLayout(cvs, layout, opts) { return PLAYCED_DRAW.layout(cvs, layout.outline ? layout : Object.assign({}, layout, { outline: getContainerOutline() }), opts); }
+function renderLayout(cvs, layout, opts) {
+  const real = shown().length === "mm" ? { ruler: window.FDIP.kernel.LENGTH_UNITS[(u => u && u !== "none" ? u : "mm")(unitPref())] } : null;
+  return PLAYCED_DRAW.layout(cvs, layout.outline ? layout : Object.assign({}, layout, { outline: getContainerOutline() }), Object.assign({}, real, opts));
+}
 
 // --- Viewport cards (the main grid) ---------------------------------------
 function layoutViewportCanvas(cvs) {
@@ -2486,7 +2558,7 @@ function drawSingleViewport(cvs, sess) {
   const { shape: shapeValue, polygon } = shown();
   const res = renderLayout(cvs, { units: sess && sess.units ? sess.units : [], outline: outline }, {
     // Never zoom below the nominal container size R: otherwise the view would jump while a custom polygon is being clicked out.
-    extent: Math.max(outline.R, outline.extent, sess ? sess.rEff : 0, 80),
+    extent: Math.max(outline.R, outline.extent, sess ? sess.rEff : 0),
     showOutline: !(shapeValue === "custom" && polygon.length < 3),   // while still clicking out a polygon, show only the dots
     underlay: (ctx) => {
       if (!bgImage) return;
@@ -2594,10 +2666,10 @@ function runFitSweep() {
     sess.rEff = sess.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
-    document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length +
+    document.getElementById("metricsBanner").textContent = "Smallest R: " + (s.length === "mm" ? sizeSays(c.params.R, s) : c.params.R.toFixed(2)) + " | Sizes tried: " + res.attempts.length +
       (res.winner && res.winner.monotone === "violated" ? " | Fit was not monotone: extra sizes checked" : "");
     runFinished(res.blueprint, entry);
-    finishSweep("Fit Complete! Smallest container R = " + c.params.R.toFixed(2));
+    finishSweep("Fit Complete! Smallest container R = " + (s.length === "mm" ? sizeSays(c.params.R, s) : c.params.R.toFixed(2)));
   }).catch(e => { if (fitHandle === handle) stop("Fit failed: " + e.message); });
 }
 
@@ -2947,6 +3019,7 @@ window.FDIP.kernel.setEngine(_engParam === "v1" ? "v1" : "v2");
 syncOverlapLimits();
 buildIdleViewports();
 fetchAndLoadPlugins();
+{ const u = unitPref(); if (u && u !== "none") setUnit(u); }      // the unit you used last time
 loadHistory();
 setStore.get("set").then(s => { if (s && s.v === 1 && !sweepSet) { sweepSet = s; sweepSet.at = null; showSet(); } });      // a set from an earlier visit, ready to resume
 </script>

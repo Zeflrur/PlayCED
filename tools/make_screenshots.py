@@ -9,7 +9,7 @@ This is a DEVELOPER tool, not part of FDIP itself (FDIP stays zero-dependency). 
     pip install playwright pillow
     python3 -m playwright install chromium
 
-Usage:   python3 tools/make_screenshots.py                          (writes docs/images/*.png and replay.gif)
+Usage:   python3 tools/make_screenshots.py                          (writes docs/images/*.png and replay.webp)
          python3 tools/make_screenshots.py ask-missing.png ...      (writes only the pictures named)
 
 The sweeps are deterministic, so running it twice produces the same pictures. Re-run it
@@ -152,6 +152,14 @@ def feature_and_issue_shots(browser, Image, host_url):
       e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } }""")
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "spacing-gap.png")
+
+    pg = fresh()
+    pg.select_option("#unitSelect", "in")
+    for box, value in (("#outerRNum", "6"), ("#marginNum", "0.25"), ("#maxAttemptsNum", "3")):
+        pg.fill(box, value)
+    run_sweep(pg, "circle", 12, 1, size="1")
+    pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
+    shot(pg, "real-sizes.png")
 
     pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
@@ -321,13 +329,14 @@ def main():
                 pg.evaluate(f"""() => {{ const s = document.getElementById('replayScrub');
                   s.value = {count}; s.dispatchEvent(new Event('input')); }}""")
                 pg.wait_for_timeout(40)
-                im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((300, 300), Image.LANCZOS)
-                frames.append(im.quantize(colors=48, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
+                im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((420, 420), Image.LANCZOS)
+                frames.append(im)
                 durations.append(130)
             durations[-1] = 2200                                  # hold the finished layout
-            gif = os.path.join(OUT, "replay.gif")
-            frames[0].save(gif, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
-            print(f"  replay.gif: {os.path.getsize(gif) // 1024} KB ({len(frames)} frames)")
+            film = os.path.join(OUT, "replay.webp")
+            if not ONLY or "replay.webp" in ONLY:
+                frames[0].save(film, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=55, method=6)
+                print(f"  replay.webp: {os.path.getsize(film) // 1024} KB ({len(frames)} frames)")
             pg.close()
 
             # 4. Control Center

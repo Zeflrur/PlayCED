@@ -126,7 +126,18 @@ const PLAYCED_DRAW = (function () {
     }
     if (opts.overlay) opts.overlay(ctx, scale);
     ctx.restore();
+    if (opts.ruler) drawRuler(ctx, scale, opts.ruler, w, h);
     return { scale: scale, w: w, h: h, cx: w / 2, cy: h / 2 };
+  }
+
+  // A line with a round length in the corner, for layouts in real sizes. ruler: { label, per }, per = millimetres in one of them.
+  function drawRuler(ctx, scale, ruler, w, h) {
+    const px = scale * ruler.per, want = Math.min(w, h) * 0.2 / px, ten = Math.pow(10, Math.floor(Math.log10(want))), step = [5, 2, 1].find(k => k * ten <= want) * ten || ten, long = step * px, x = w - 10 - long, y = h - 10;
+    if (!(long > 8) || Math.min(w, h) < 120) return;
+    const line = () => { ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y); ctx.lineTo(x + long, y); ctx.lineTo(x + long, y - 5); ctx.stroke(); }, size = Math.max(11, Math.round(Math.min(w, h) / 45));
+    ctx.save(); ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(9, 13, 22, 0.8)"; ctx.lineWidth = 4; line(); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5; line();
+    ctx.font = "600 " + size + "px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(9, 13, 22, 0.8)"; ctx.fillStyle = "#e2e8f0";
+    const say = String(+step.toPrecision(3)) + " " + ruler.label; ctx.strokeText(say, x + long, y - 8); ctx.fillText(say, x + long, y - 8); ctx.restore();
   }
 
   // The winner of a saved or finished run as a layout to draw, or null when it is not flat circles.

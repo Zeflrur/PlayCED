@@ -1453,6 +1453,9 @@ window.FDIP.kernel = (function () {
     return f(n, n, rStep, r0, R, offset, KTAU, Math.PI, KPHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, KTAU, KPHI);
   }
   const diskUnit = (x, y, r) => ({ id: null, coords: [x, y], orientation: null, shape: "disk", params: { r: r } });
+  // The 0.3.1 steps below are lengths made for units of radius 3 and up. Smaller units get them in proportion, so a design in
+  // small numbers comes out like the same design in large ones.
+  const fineness = (r0) => isNum(r0) && r0 > 0 ? Math.min(1, r0 / 3) : 1;
   const patchOf = (ops) => ({ schemaVersion: 1, ops: ops });
 
   function legacySeed(view) {              // the findTopSeed scan, then the first unit
@@ -1460,13 +1463,13 @@ window.FDIP.kernel = (function () {
     if (view.config.overrides && view.config.overrides.empty) return patchOf([]);
     let sx = 0, sy = 0;
     if (L.bounded && L.topSeedCheck && c) {
-      const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } };
+      const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } }, by = r0 < 3 ? Math.max(fineness(r0), R / 500) : 1.0;
       let found = null;
       outer:
-      for (let y = R - r0; y >= -R + r0; y -= 1.0) {
+      for (let y = R - r0 - (c.inset || 0); y >= -R + r0; y -= by) {
         tmp.coords[0] = 0; tmp.coords[1] = y;
         if (g.isContained(tmp, c)) { found = [0, y]; break; }
-        for (let dx = 1.0; dx <= R; dx += 1.0) {
+        for (let dx = by; dx <= R; dx += by) {
           tmp.coords[0] = -dx; if (g.isContained(tmp, c)) { found = [-dx, y]; break outer; }
           tmp.coords[0] = dx; if (g.isContained(tmp, c)) { found = [dx, y]; break outer; }
         }
@@ -1490,7 +1493,7 @@ window.FDIP.kernel = (function () {
     return { unit: diskUnit(rawX, rawY, L.r0), anchor: [rawX, rawY], formula: { rad: rad, ang: ang } };
   }
   function legacyCircleSnap(view) {        // port of snapToTangent: last 14 units, 48 angles, 0.5 floor, score biased to higher y
-    const L = view.config.legacy, I = view.internal, g = I.g, tol = I.tol, r0 = L.r0;
+    const L = view.config.legacy, I = view.internal, g = I.g, tol = I.tol, r0 = L.r0, least = 0.5 * fineness(r0);
     const cand = view.candidate, targetX = cand.unit.coords[0], targetY = cand.unit.coords[1];
     const recent = I.state.recent(14);
     const none = patchOf([{ op: "remove", id: cand.id }]);
@@ -1500,7 +1503,7 @@ window.FDIP.kernel = (function () {
     const tmp = { id: -1, coords: [0, 0], params: { r: r0 } };
     for (let k = 0; k < recent.length; k++) {
       const ref = I.state.unit(recent[k]);
-      const touchDist = Math.max(0.5, (ref.params.r + r0) + tol);
+      const touchDist = Math.max(least, (ref.params.r + r0) + tol);
       const candidates = [];
       for (let i = 0; i < 48; i++) {
         const sign = (i % 2 === 0) ? 1 : -1;
@@ -2541,6 +2544,7 @@ window.FDIP.kernel = (function () {
     if (isNum(cfg.fillerTolerance)) recipeObj.config.fillerTolerance = cfg.fillerTolerance;
     else if (constraintStack.some(e => e.id === "legacy_interstitial")) recipeObj.config.fillerTolerance = zeroFix((isNum(cfg.tolerance) ? cfg.tolerance : 0) * 0.15);
     if (isPlain(cfg.executor)) recipeObj.config.executor = jsonClone(cfg.executor);
+    if (cfg.length === "mm") recipeObj.config.length = "mm";      // every length in this record is in millimetres
 
     const winAttempt = winnerInfo && winnerInfo.winnerId != null
       ? (attempts.find(a => a.index === winnerInfo.winnerId) || attempts.at(0) || null)
@@ -2734,7 +2738,7 @@ window.FDIP.kernel = (function () {
     const str = (v) => typeof v === "string", opt = (v, f) => v === undefined || v === null || f(v), nums = (v) => Array.isArray(v) && v.every(isNum);
     const need = (ok, path) => ok || no(path);
     const each = (list, path, f) => { if (need(Array.isArray(list), path)) for (let i = 0; i < list.length && !bad; i++) if (need(isPlain(list[i]), path + "." + i)) f(list[i], path + "." + i); };
-    const box = (c, path) => need(c === null || (isPlain(c) && str(c.kind) && isPlain(c.params) && opt(c.holes, h => Array.isArray(h) && h.every(isPlain))), path);
+    const box = (c, path) => need(c === null || (isPlain(c) && str(c.kind) && isPlain(c.params) && opt(c.holes, h => Array.isArray(h) && h.every(isPlain)) && opt(c.inset, isNum)), path);
     need(isPlain(bp.hashes) && str(bp.hashes.recipe) && str(bp.hashes.result) && opt(bp.hashes.eventLog, str), "hashes");
     need(isPlain(bp.geometry) && str(bp.geometry.id), "geometry.id");
     box(bp.container, "container");
@@ -2743,7 +2747,7 @@ window.FDIP.kernel = (function () {
       need(isNum(c.tolerance), "config.tolerance"); need(opt(c.fillerTolerance, isNum), "config.fillerTolerance");
       need(isPlain(c.solveMode) && str(c.solveMode.id) && opt(c.solveMode.params, isPlain), "config.solveMode");
       need(opt(c.unitDefaults, u => isPlain(u) && opt(u.params, isPlain)), "config.unitDefaults");
-      need(opt(c.settle, isPlain), "config.settle"); need(opt(c.executor, isPlain), "config.executor");
+      need(opt(c.settle, isPlain), "config.settle"); need(opt(c.length, str), "config.length"); need(opt(c.executor, isPlain), "config.executor");
       need(opt(c.limits, l => isPlain(l) && Object.keys(l).every(k => isNum(l[k]))), "config.limits");
       need(opt(c.count, isInt), "config.count"); need(opt(c.maxSteps, isInt), "config.maxSteps");
       need(opt(c.legacy, l => isPlain(l) && opt(l.rExpr, str) && opt(l.tExpr, str)), "config.legacy");
@@ -2860,6 +2864,7 @@ window.FDIP.kernel = (function () {
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         change: start !== null && final !== null ? num(final - start) : null } : null,
+      length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
       reach: reachOf(bp.finalUnits), overlapAllowed: layoutTolerance(bp).pair < 0 };
   }
@@ -3479,16 +3484,35 @@ window.FDIP.kernel = (function () {
     { id: "log", label: "Logarithmic Spiral", r: "r_step * exp(0.035 * (n + offset))", t: "n * 0.65 + offset * tau" },
     { id: "lava_lamp", label: "Lava Lamp (Chaotic Flow)", r: "0.95 * r_step * sqrt(n) * (1 + 0.15 * sin(n * 1.9 + offset * tau))", t: "n * 2.39996 + 0.4 * cos(n + offset)" },
   ];
+  // The engine counts in plain numbers. With `length` "mm" every length in a run is in millimetres; centimetres and inches are
+  // ways to show and type them, so choosing another one never changes a layout. length: true marks a setting that is a length.
+  const LENGTH_UNITS = { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 }, cm: { label: "cm", name: "Centimetres", per: 10, digits: 3 }, in: { label: "in", name: "Inches", per: 25.4, digits: 4 } };
+  const unitFor = (length, shown) => length !== "mm" ? null : LENGTH_UNITS[Object.prototype.hasOwnProperty.call(LENGTH_UNITS, shown) ? shown : "mm"];
+  const grouped = (v, digits) => v.toLocaleString("en-US", { maximumFractionDigits: digits });
+  // length: "mm" or anything else for plain numbers. shown: "mm" (the usual), "cm" or "in". digits: only for plain numbers.
+  function lengthText(v, length, shown, digits) {
+    const u = unitFor(length, shown); if (!isNum(v)) return "unknown";
+    return u ? grouped(v / u.per, u.digits + (u.per === 1 && Math.abs(v) < 1 ? 1 : 0)) + " " + u.label : digits === undefined ? short(v) : grouped(v, digits);
+  }
+  function areaText(v, length, shown, digits) {
+    const u = unitFor(length, shown); if (!isNum(v)) return "unknown";
+    if (!u) return grouped(v, digits === undefined ? 0 : digits);
+    if (u.label === "in") return grouped(v / 645.16, 2) + " in\u00b2";
+    const a = Math.abs(v); return a < 1e4 ? grouped(v, 1) + " mm\u00b2" : a < 1e6 ? grouped(v / 100, 1) + " cm\u00b2" : grouped(v / 1e6, 3) + " m\u00b2";
+  }
+  const settingIsLength = (d, s) => !!d.length || d.key === "overlap.value" && getSetting(s, "overlap.mode") === "units";
   // kind: number, whole, choice, switch, formula, points, map. above / min / max: what is accepted. unusedIn: goals that ignore it.
   // main: worth showing first. ask: a run cannot start without it, so a screen asks instead of filling it in.
   const pick = (value, label, needs) => needs ? { value, label, needs } : { value, label };
   const SETTINGS = [
     { key: "solveMode", label: "Goal", kind: "choice", start: "manual", main: true, choices: [pick("manual", "Place this many units"), pick("fill", "Fill the container"), pick("fit", "Find the smallest container")] },
+    { key: "length", label: "Real sizes", kind: "choice", start: "none", choices: [pick("none", "Plain numbers"), pick("mm", "Millimetres")] },
     { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
-    { key: "r0", label: "Unit radius", kind: "number", above: 0, start: 16, main: true, ask: true },
-    { key: "R", label: "Container radius", kind: "number", above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
+    { key: "r0", label: "Unit radius", kind: "number", length: true, above: 0, start: 16, main: true, ask: true },
+    { key: "R", label: "Container radius", kind: "number", length: true, above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
     { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("custom", "Drawn shape", "polygon")] },
     { key: "bounded", label: "Keep inside the container", kind: "switch", start: true, when: { key: "solveMode", is: "manual" } },
+    { key: "margin", label: "Edge margin", kind: "number", length: true, min: 0, start: 0, when: { key: "bounded", is: true }, help: "Room to keep free along the edge of the container." },
     { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
     { key: "overlap.mode", label: "Overlap or gap", kind: "choice", start: "none", choices: [pick("none", "Just touching"), pick("ratio", "Part of the unit radius"), pick("units", "Fixed length")] },
     { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0, when: { key: "overlap.mode", not: "none" } },
@@ -3555,9 +3579,11 @@ window.FDIP.kernel = (function () {
   function requestFrom(settings) {
     const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s);
     const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon)) : null;
+    if (container && s.margin) container.inset = s.margin;
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
-      legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5, 2 * r0 - over), offset: 0, breach: 1.45,
+      legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
+    if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
     if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
     return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
   }
@@ -3570,29 +3596,32 @@ window.FDIP.kernel = (function () {
   }
   // Settings in words, so every screen says them the same way. leave: keys that are not part of the question.
   const short = (v) => String(+(+v).toPrecision(6)), formulaOf = (s) => FORMULAS.find(f => f.r === s.rExpr && f.t === s.tExpr), choiceOf = (key, v) => { const d = SETTINGS.find(x => x.key === key), c = d.choices.find(x => x.value === v); return c ? c.label : String(v); };
-  function describeContainer(s, R) {
-    const name = choiceOf("shape", s.shape).toLowerCase();
-    return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + short(2 * R) : s.shape === "hexagon" ? " with sides of " + short(R) : " of radius " + short(R));
+  // shown: the unit to say lengths in, for settings that are real sizes.
+  function describeContainer(s, R, shown) {
+    const name = choiceOf("shape", s.shape).toLowerCase(), say = (v) => lengthText(v, s.length, shown);
+    return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + say(2 * R) : s.shape === "hexagon" ? " with sides of " + say(R) : (s.shape === "custom" ? " of size " : " of radius ") + say(R));
   }
-  function describeOverlap(o) { return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + short(Math.abs(o.value)) + (o.mode === "ratio" ? " of the unit radius" : ""); }
+  function describeOverlap(s, shown) { const o = s.overlap; return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + (o.mode === "ratio" ? short(Math.abs(o.value)) + " of the unit radius" : lengthText(Math.abs(o.value), s.length, shown)); }
   const formulaName = (f) => f.label.replace(/ \(.*/, "");
-  function describeSettings(settings, leave) {
-    const s = cleanSettings(settings), skip = leave || [], bits = [], f = formulaOf(s), over = s.overlap;
+  function describeSettings(settings, leave, shown) {
+    const s = cleanSettings(settings), skip = leave || [], bits = [], f = formulaOf(s), over = describeOverlap(s, shown);
     if (s.solveMode !== "fill" && !skip.includes("targetN")) bits.push(short(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
-    if (!skip.includes("r0")) bits.push("unit radius " + short(s.r0));
-    bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R));
-    if (describeOverlap(over) !== "none") bits.push(describeOverlap(over));
+    if (!skip.includes("r0")) bits.push("unit radius " + lengthText(s.r0, s.length, shown));
+    bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R, shown));
+    if (s.margin && (s.bounded || s.solveMode !== "manual")) bits.push("edge margin " + lengthText(s.margin, s.length, shown));
+    if (over !== "none") bits.push(over);
     bits.push(f ? formulaName(f) : "own formula");
     return bits.join(", ");
   }
   // The winner's positions as a table for a spreadsheet: full precision, x to the right and y up from the middle of the container.
-  function positionsTable(bp) {
+  // shown: "mm", "cm" or "in" for a run in real sizes; the names of the columns say which.
+  function positionsTable(bp, shown) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
-    const meta = new Map(bp.unitMeta.map(m => [m.id, m])), dim = bp.finalUnits.length ? bp.finalUnits[0].coords.length : 2, flat = dim === 2, cell = (v) => isNum(v) ? String(v) : "";
-    const lines = [["unit", "kind", "n"].concat(flat ? ["x", "y"] : bp.finalUnits.length ? bp.finalUnits[0].coords.map((_, i) => "x" + (i + 1)) : [], ["radius"], flat ? ["distance_from_middle", "angle_degrees"] : []).join(",")];
+    const meta = new Map(bp.unitMeta.map(m => [m.id, m])), dim = bp.finalUnits.length ? bp.finalUnits[0].coords.length : 2, flat = dim === 2, u_ = unitFor(bp.config.length, shown), per = u_ ? u_.per : 1, tag = u_ ? "_" + u_.label : "", cell = (v) => isNum(v) ? String(v) : "", len = (v) => cell(v / per);
+    const lines = [["unit", "kind", "n"].concat(flat ? ["x" + tag, "y" + tag] : bp.finalUnits.length ? bp.finalUnits[0].coords.map((_, i) => "x" + (i + 1) + tag) : [], ["radius" + tag], flat ? ["distance_from_middle" + tag, "angle_degrees"] : []).join(",")];
     bp.finalUnits.forEach((u, i) => {
       const m = meta.get(u.id) || {}, small = m.role === "filler", [x, y] = u.coords;
-      lines.push([String(i + 1), small ? "small filler" : "full size", small ? "" : cell(m.n)].concat(u.coords.map(cell), [cell(u.params.r)], flat ? [cell(Math.hypot(x, y)), cell((Math.atan2(y, x) * 180 / Math.PI + 360) % 360)] : []).join(","));
+      lines.push([String(i + 1), small ? "small filler" : "full size", small ? "" : cell(m.n)].concat(u.coords.map(len), [len(u.params.r)], flat ? [len(Math.hypot(x, y)), cell((Math.atan2(y, x) * 180 / Math.PI + 360) % 360)] : []).join(","));
     });
     return lines.join("\r\n") + "\r\n";
   }
@@ -3600,22 +3629,22 @@ window.FDIP.kernel = (function () {
   function formulaText(bp) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
     const term = (name) => String((bp.seedExpression.terms.find(t => t.name === name) || {}).source || ""), r = term("r"), t = term("theta"), l = isPlain(bp.config.legacy) ? bp.config.legacy : {}, sum = summarizeRun(bp), known = FORMULAS.find(f => f.r === r && f.t === t), size = sum && sum.container && sum.container.final.size;
-    const units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? short(l.rStep) + ", the distance between two touching units" : ""], ["r0", isNum(l.r0) ? short(l.r0) + ", the unit radius" : ""],
-      ["R", isNum(size) || isNum(l.R) ? short(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
+    const say = (v) => lengthText(v, bp.config.length), units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? say(l.rStep) + ", the distance between two touching units" : ""], ["r0", isNum(l.r0) ? say(l.r0) + ", the unit radius" : ""],
+      ["R", isNum(size) || isNum(l.R) ? say(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
     return ["A formula from PlayCED" + (known ? ": " + formulaName(known) : ""), "", "r(n) = " + r, "theta(n) = " + t, "",
       "r is the distance from the middle, theta the angle. In them:"].concat(names.filter(([name, say]) => say && new RegExp("(^|[^A-Za-z0-9_])(" + name + (/^(tau|phi|pi)$/.test(name) ? "|" + name.toUpperCase() : "") + ")($|[^A-Za-z0-9_])").test(r + " " + t)).map(([name, say]) => "  " + name + ": " + say),
-      sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer({ shape: sum.container.kind === "disk" ? "circle" : sum.container.shape === "polygon" ? "custom" : sum.container.shape }, size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
+      sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer({ length: bp.config.length, shape: sum.container.kind === "disk" ? "circle" : sum.container.shape === "polygon" ? "custom" : sum.container.shape }, size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
         "The app also snaps units together, fills gaps and settles them, so the formula alone gives a looser picture."] : [], ["", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""]).join("\r\n");
   }
   // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
-  function changedSettings(before, after) {
+  function changedSettings(before, after, shown) {
     const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);
-    const say = (d, s) => { const v = getSetting(s, d.key); if (d.kind === "switch") return v ? "yes" : "no"; if (d.kind === "choice") return choiceOf(d.key, v); if (d.kind === "number" || d.kind === "whole") return short(v); return d.kind === "formula" ? String(v) : ""; };
+    const say = (d, s) => { const v = getSetting(s, d.key); if (d.kind === "switch") return v ? "yes" : "no"; if (d.kind === "choice") return choiceOf(d.key, v); if (d.kind === "number" || d.kind === "whole") return settingIsLength(d, s) ? lengthText(v, s.length, shown) : short(v); return d.kind === "formula" ? String(v) : ""; };
     for (const d of SETTINGS) {
       if (d.kind === "map" || !settingMatters(d, a) && !settingMatters(d, b) || canonicalJson(getSetting(a, d.key)) === canonicalJson(getSetting(b, d.key))) continue;
       if (d.key === "polygon" && a.shape !== "custom" && b.shape !== "custom") continue;
       if (d.kind === "formula" && fa && fb) { if (!out.some(x => x.key === "formula")) out.push({ key: "formula", label: "Formula", from: formulaName(fa), to: formulaName(fb) }); continue; }
-      if (/^overlap\./.test(d.key)) { const x = describeOverlap(a.overlap), y = describeOverlap(b.overlap); if (x !== y && !out.some(o => o.key === "overlap")) out.push({ key: "overlap", label: "Overlap or gap", from: x, to: y }); continue; }
+      if (/^overlap\./.test(d.key)) { const x = describeOverlap(a, shown), y = describeOverlap(b, shown); if (x !== y && !out.some(o => o.key === "overlap")) out.push({ key: "overlap", label: "Overlap or gap", from: x, to: y }); continue; }
       out.push({ key: d.key, label: d.label, from: say(d, a), to: say(d, b) });
     }
     const pa = a.params, pb = b.params, text = (v) => v === undefined ? "" : typeof v === "boolean" ? (v ? "yes" : "no") : isNum(v) ? short(v) : typeof v === "string" ? v : canonicalJson(v);
@@ -3664,7 +3693,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

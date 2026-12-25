@@ -16,13 +16,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_draw.js (146 lines)
+## core/fdip_draw.js (157 lines)
 - js fitCanvas(cvs)
 - js watchCanvas(cvs, fn)
 - js layout(cvs, layout, opts)
+- js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3694 lines)
+## core/fdip_kernel.js (3723 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -158,6 +159,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js packLayout(g)
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
+- js lengthText(v, length, shown, digits)
+- js areaText(v, length, shown, digits)
 - js getSetting(s, key)
 - js putSetting(s, key, value)
 - js settingValue(d, v)
@@ -167,12 +170,12 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js overlapLength(s)
 - js requestFrom(settings)
 - js settingMatters(d, raw)
-- js describeContainer(s, R)
-- js describeOverlap(o)
-- js describeSettings(settings, leave)
-- js positionsTable(bp)
+- js describeContainer(s, R, shown)
+- js describeOverlap(s, shown)
+- js describeSettings(settings, leave, shown)
+- js positionsTable(bp, shown)
 - js formulaText(bp)
-- js changedSettings(before, after)
+- js changedSettings(before, after, shown)
 - js unitSizeSteps(settings)
 - js fits(r)
 
@@ -186,7 +189,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js report(doc, share)
 - js open(text)
 
-## faces/calculator.html (222 lines)
+## faces/calculator.html (230 lines)
 - js control(d)
 - js write(key, v)
 - js read()
@@ -219,7 +222,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3248 lines)
+## fdip_host.py (3321 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -234,6 +237,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - class LocalServer:
 - class ModularHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
+- js showNumber(e, v, isLength)
+- js setUnit(unit, keep)
+- js sizeHint()
 - js fromControl(d)
 - js rawSettings()
 - js settingFor(key, value)
@@ -460,7 +466,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/hot_reload_plugins.js (69 lines)
 - (no functions)
 
-## plugins/run_summary.js (88 lines)
+## plugins/run_summary.js (92 lines)
 - (no functions)
 
 ## plugins/screen_parts.js (44 lines)
@@ -478,7 +484,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step3_series.js (43 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (380 lines)
+## plugins/tolerance_and_clumping.js (385 lines)
 - (no functions)
 
 ## plugins/version_history.js (135 lines)
@@ -574,7 +580,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (364 lines)
+## tools/make_screenshots.py (373 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

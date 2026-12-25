@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.5.0",
+      name: "tolerance_and_clumping", version: "1.6.0",
       title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
       features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -29,6 +29,11 @@
         pinSeed: true        // keep unit 0 (the formula's seed) fixed while the rest compacts around it
       };
 
+      // Two centres stay at least this far apart, whatever the overlap; in proportion for small units.
+      const least = r0 => 0.5 * (api.kernel && api.kernel.fineness ? api.kernel.fineness(r0) : 1);
+      // The setting in words, in the unit on screen when it is a real length.
+      const sayTolerance = v => { const unit = state.mode === "units" && api.getUnit ? api.getUnit() : null; return unit ? (v < 0 ? "-" : "") + api.kernel.lengthText(Math.abs(v), "mm", unit) : v.toFixed(2); };
+
       function getEffectiveSpacing(r0) {
         let overlapUnits = 0;
         if (state.mode === "ratio") {
@@ -37,7 +42,7 @@
         } else {
           overlapUnits = Math.max(-r0 * 2.0, Math.min(r0, state.tolerance));
         }
-        return Math.max(0.5, (2 * r0) - overlapUnits);
+        return Math.max(least(r0), (2 * r0) - overlapUnits);
       }
 
       // Rigid Gauss-Seidel projection: for every pair closer than its allowed distance, move the two
@@ -296,7 +301,7 @@
           allows: (p, legacy) => {
             const r0 = legacy.r0 || 0, over = p.mode === "ratio" ? Math.max(-2, Math.min(1, p.tolerance || 0)) * r0 : Math.max(-2 * r0, Math.min(r0, p.tolerance || 0));
             if (!(over > 0)) return null;
-            const part = 1 - Math.max(0.5, 2 * r0 - over) / (2 * r0);      // of the distance between two centres
+            const part = 1 - Math.max(least(r0), 2 * r0 - over) / (2 * r0);      // of the distance between two centres
             return { pair: 2 * r0 * part + 1e-3 * r0, filler: 1.154701 * r0 * part + 1e-3 * r0 };
           } });
       }
@@ -323,8 +328,8 @@
                 <option value="units" ${state.mode === "units" ? "selected" : ""}>Absolute Units (-r0 to +r0)</option>
               </select>
             </label>
-            <label>Signed Tolerance (+ Overlap / 0 Tangent / - Clearance Gap): <b id="tcTolVal">${state.tolerance.toFixed(2)}</b>
-              <input id="tcTolRange" type="range" min="${minBound}" max="${maxBound}" step="0.05" value="${state.tolerance}" style="width:100%;" />
+            <label>Signed Tolerance (+ Overlap / 0 Tangent / - Clearance Gap): <b id="tcTolVal">${sayTolerance(state.tolerance)}</b>
+              <input id="tcTolRange" type="range" min="${minBound}" max="${maxBound}" step="${state.mode === "ratio" ? 0.05 : +(maxBound / 40).toPrecision(1)}" value="${state.tolerance}" style="width:100%;" />
             </label>
             <label>Inward Clumping / Compaction Strength: <b id="tcClumpVal">${Math.round(state.clumpStrength * 100)}%</b>
               <input id="tcClumpRange" type="range" min="0" max="1" step="0.05" value="${state.clumpStrength}" style="width:100%;" />
@@ -351,14 +356,14 @@
             state.mode = modeSel.value;
             const lim = state.mode === "ratio" ? 1.0 : (api.getConfig().r0 || 10);
             tolRange.min = -lim;
-            tolRange.max = lim;
+            tolRange.max = lim; tolRange.step = state.mode === "ratio" ? 0.05 : +(lim / 40).toPrecision(1);
             state.tolerance = Math.max(-lim, Math.min(lim, state.tolerance));
             tolRange.value = state.tolerance;
-            tolVal.textContent = state.tolerance.toFixed(2);
+            tolVal.textContent = sayTolerance(state.tolerance);
           };
           tolRange.oninput = () => {
             state.tolerance = parseFloat(tolRange.value);
-            tolVal.textContent = state.tolerance.toFixed(2);
+            tolVal.textContent = sayTolerance(state.tolerance);
           };
           const pinBox = document.getElementById("tcPinSeed");
           if (pinBox) pinBox.onchange = () => { state.pinSeed = pinBox.checked; };
@@ -369,7 +374,7 @@
         }, 20);
       }, { group: "sidebar",
         state: () => (state.clumpStrength ? "Clumping " + Math.round(state.clumpStrength * 100) + "%" : "No clumping") + ", " +
-          (Math.abs(state.tolerance) < 1e-6 ? "no gap or overlap" : (state.tolerance > 0 ? "overlap " : "gap ") + Math.abs(state.tolerance).toFixed(2) + (state.mode === "ratio" ? " of the unit radius" : "")) });
+          (Math.abs(state.tolerance) < 1e-6 ? "no gap or overlap" : (state.tolerance > 0 ? "overlap " : "gap ") + sayTolerance(Math.abs(state.tolerance)) + (state.mode === "ratio" ? " of the unit radius" : "")) });
     }
   };
 

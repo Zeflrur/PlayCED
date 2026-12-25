@@ -104,6 +104,10 @@ A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer cop
 [plugin_skeleton_template.txt](plugin_skeleton_template.txt), and every host function is listed in
 [API_SURFACE.md](../API_SURFACE.md).
 
+## Real sizes
+Every number a plugin gets or gives is in the engine's own count, which is millimetres when `FDIP.getUnit()` is not null. To show one, use
+`FDIP.kernel.lengthText(v, "mm", FDIP.getUnit())`, or `areaText`. Never convert before handing a number back.
+
 ## Settle stages
 A stage with scope `settle` runs in the app's sweeps after placement and before the gap fill, and sees what earlier settle
 stages changed. Check boundaries with `view.contains(unit)`, because an attempt's container can differ from the one on screen.

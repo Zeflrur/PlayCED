@@ -1205,6 +1205,16 @@ A face is a page. It carries the engine, `core/fdip_draw.js` if it shows layouts
 - `verifyBlueprint` also compares `metrics.core.placed`, `requested`, `freeMeasure` and `rEff`, and picks the winner again with the run's solve mode. `WINNER_RULE_CHANGED` means the file is from a version with another rule.
 - `diff` works out both hashes itself, and a step differs when its unit's size, shape or orientation does.
 
+### 20.3 Real sizes
+
+Added in 0.7.12.0, additive.
+
+- `config.length: "mm"` says that every length in the record, container, positions and radii included, is in millimetres. It is part of the recipe, so the checksum covers it. Without it the numbers are plain. No other value has a meaning yet; a reader treats one as plain numbers.
+- The setting `length` is `"none"` or `"mm"`. Centimetres and inches exist on screens only: `LENGTH_UNITS[id] = { label, name, per, digits }`, where `per` is the number of millimetres in one. `lengthText(v, length, shown?, digits?)` and `areaText` write a number with its unit. `describeSettings`, `describeContainer`, `changedSettings` and `positionsTable` take `shown` too.
+- The setting `margin` becomes `container.inset` (contract 3), which `contains` already honours. The container's area does not shrink with it.
+- `fineness(r0)` is `min(1, r0 / 3)`. The fixed steps of the 0.3.1 stages (the seed scan of 1, the least spacing of 0.5) are multiplied by it, so layouts with a unit radius of 3 or more are as before.
+- `FDIP.getUnit()` is `"mm"`, `"cm"`, `"in"` or null. A screen part gets the same as `api.unit`. All numbers in the api stay in the engine's own count.
+
 ## 21. Formulas as data `fdip-expr@1`, and sheets
 
 Added 2026-12-25, additive.

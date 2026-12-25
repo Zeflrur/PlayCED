@@ -69,9 +69,15 @@ const num = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d === u
 
 // --- The question. Every control is made from the engine's table; this page only decides that "how big can a unit be" is a
 // goal too, and leaves out what it has no way to give: a drawn shape, and anything about forces.
-const SIZE = "size", defs = K.SETTINGS.filter(d => !["solveMode", "fillEach"].includes(d.key) && !["points", "names", "map"].includes(d.kind));
+const SIZE = "size", defs = K.SETTINGS.filter(d => !["solveMode", "fillEach", "length"].includes(d.key) && !["points", "names", "map"].includes(d.kind));
 const goals = K.SETTINGS.find(d => d.key === "solveMode").choices.concat({ value: SIZE, label: "Find the largest unit size" });
 const controls = new Map();                        // key -> { d, row, input, lack }
+// Real sizes: the engine counts in millimetres, and the boxes show them in the unit you picked. A box keeps the exact number behind it.
+const UNIT_KEY = "playced_unit_v1", unitPick = make("select"), unitRow = make("div", undefined, "field"), unitLabel = make("label", "Sizes in"); let unit = null;
+[["none", "Plain numbers"]].concat(Object.entries(K.LENGTH_UNITS).map(([k, u]) => [k, u.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; unitPick.appendChild(o); });
+unitPick.id = "unit"; unitLabel.htmlFor = "unit"; unitRow.append(unitLabel, unitPick); $("fields").appendChild(unitRow);
+const per = () => unit ? K.LENGTH_UNITS[unit].per : 1, lengthNow = d => !!d.length || d.key === "overlap.value" && controls.get("overlap.mode").input.value === "units";
+unitPick.addEventListener("change", () => { const raw = read(); unit = unitPick.value === "none" ? null : unitPick.value; try { localStorage.setItem(UNIT_KEY, unitPick.value); } catch (e) {} raw.length = unit ? "mm" : "none"; fill(raw, goal()); });
 const goal = () => document.querySelector('input[name="goal"]:checked').value;
 goals.forEach((g, i) => {
   const l = make("label", undefined, "goal"), r = make("input");
@@ -97,16 +103,18 @@ K.FORMULAS.forEach((f, i) => { const o = make("option", f.label); o.value = Stri
 formulaPick.addEventListener("change", () => { const f = K.FORMULAS[+formulaPick.value]; if (formulaPick.value && f) { write("rExpr", f.r); write("tExpr", f.t); } refresh(); });
 defs.forEach(d => { if (d.key === "rExpr") $("moreFields").appendChild(formulaRow); $(d.main ? "fields" : "moreFields").appendChild(control(d)); });
 
-function write(key, v) { const c = controls.get(key); if (!c) return; if (c.d.kind === "switch") c.input.checked = v; else c.input.value = v === null || v === undefined ? "" : String(v); }
+function write(key, v) { const c = controls.get(key); if (!c) return; if (c.d.kind === "switch") { c.input.checked = v; return; } const real = unit && typeof v === "number" && lengthNow(c.d); c.input.value = v === null || v === undefined ? "" : real && per() !== 1 ? String(+(v / per()).toFixed(K.LENGTH_UNITS[unit].digits)) : String(v); c.exact = real ? { shown: c.input.value, value: v } : null; }
 function read() {                                  // as filled in, holes included. forces: none, this page has no plugins
-  const raw = { solveMode: goal() === SIZE ? "manual" : goal(), forces: [] };
-  controls.forEach(({ d, input }) => { const v = d.kind === "switch" ? input.checked : d.kind === "number" || d.kind === "whole" ? parseFloat(input.value) : input.value; K.putSetting(raw, d.key, typeof v === "number" && !isFinite(v) ? null : v); });
+  const raw = { solveMode: goal() === SIZE ? "manual" : goal(), forces: [], length: unit ? "mm" : "none" };
+  controls.forEach(({ d, input, exact }) => { let v = d.kind === "switch" ? input.checked : d.kind === "number" || d.kind === "whole" ? parseFloat(input.value) : input.value; if (typeof v === "number" && unit && lengthNow(d)) v = exact && exact.shown === input.value ? exact.value : +(v * per()).toFixed(9); K.putSetting(raw, d.key, typeof v === "number" && !isFinite(v) ? null : v); });
   controls.forEach(({ d }) => { if (d.when && !K.settingMatters(d, raw)) K.putSetting(raw, d.key, d.start); });      // what is out of sight has its usual value
   if (goal() === SIZE) raw.bounded = true;
   return raw;
 }
 function fill(raw, g) {
   document.querySelectorAll('input[name="goal"]').forEach(r => { r.checked = r.value === g; });
+  const real = K.getSetting(raw, "length") === "mm"; if (real !== !!unit) { unit = real ? "mm" : null; } unitPick.value = unit || "none";
+  controls.forEach(({ d, row }) => { row.querySelector("label").textContent = d.label + (unit && d.length ? " (" + K.LENGTH_UNITS[unit].label + ")" : ""); });
   defs.forEach(d => { const v = K.getSetting(raw, d.key); write(d.key, d.kind === "choice" && d.choices.some(c => c.needs && c.value === v) ? d.start : v); });
   refresh();
 }
@@ -143,7 +151,7 @@ async function calculate() {
   try {
     if (g === SIZE) {
       const it = K.unitSizeSteps(raw); let r;
-      for (r = it.next(); !r.done; r = it.next()) { say("Trying " + num(r.value.trying) + (r.value.best ? ", best so far " + num(r.value.best) : "")); await pause(); if (mine.stop) return say("Stopped."); }
+      for (r = it.next(); !r.done; r = it.next()) { say("Trying " + K.lengthText(r.value.trying, raw.length, unit) + (r.value.best ? ", best so far " + K.lengthText(r.value.best, raw.length, unit) : "")); await pause(); if (mine.stop) return say("Stopped."); }
       if (!r.value.best) return say("No size was found that fits " + raw.targetN + " units with this formula.");
       raw.r0 = r.value.best;
     }
@@ -165,13 +173,13 @@ function headline(t) {
   const s = summaryOf(t), u = s.units, size = s.container && s.container.final.size, units = n => num(n) + (n === 1 ? " unit" : " units");
   if (t.record.status === "infeasible") return "No container size was found that holds " + units(t.settings.targetN);
   if (!u.placed) return "Not even one unit fits";
-  if (t.goal === "fit") return "A " + K.describeContainer(t.settings, size) + " holds " + units(u.placed);
+  if (t.goal === "fit") return "A " + K.describeContainer(t.settings, size, unit) + " holds " + units(u.placed);
   if (t.goal === "fill") return units(u.placed) + (u.placed === 1 ? " fits" : " fit");
-  if (t.goal === SIZE) return "A unit radius of " + num(t.settings.r0) + " fits " + units(u.placed);
+  if (t.goal === SIZE) return "A unit radius of " + (t.settings.length === "mm" ? K.lengthText(t.settings.r0, "mm", unit) : num(t.settings.r0)) + " fits " + units(u.placed);
   return u.missing ? num(u.placed) + " of " + units(u.asked) + " fit" : "All " + units(u.placed) + " fit";
 }
 function question(t) {
-  return K.describeSettings(t.settings, t.goal === SIZE ? ["r0"] : []) + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
+  return K.describeSettings(t.settings, t.goal === SIZE ? ["r0"] : [], unit) + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
 }
 // Nobody gave a first size when the smallest container was asked for, so "saved" compared with it would mean nothing here.
 function summaryOf(t) { const s = K.summarizeRun(t.record), c = s.container; if (t.goal === "fit" && c) { c.start = c.final; c.change = null; } return s; }
@@ -181,12 +189,12 @@ function place(box, name, size, t) {
   box.replaceChildren();
   const list = shownParts.filter(p => p.places.includes(name));
   if (!list.length) box.appendChild(make("small", "The run summary was removed. Install the run_summary plugin on the main screen to see the figures here."));
-  list.forEach(p => { const own = make("div"); box.appendChild(own); try { p.mount(own, Object.freeze({ place: name, size, record, summary: () => summaryOf(t), health: () => K.checkLayout(record), openResults: null })); } catch (e) { own.remove(); console.error("Screen part " + p.id + " failed:", e); } });
+  list.forEach(p => { const own = make("div"); box.appendChild(own); try { p.mount(own, Object.freeze({ place: name, size, record, summary: () => summaryOf(t), health: () => K.checkLayout(record), openResults: null, unit })); } catch (e) { own.remove(); console.error("Screen part " + p.id + " failed:", e); } });
 }
 function show(t) {
   open = t; $("headline").textContent = headline(t); $("asked").textContent = question(t); $("asked").hidden = false; $("result").hidden = false;
   place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
-  const pic = PLAYCED_DRAW.fromRun(t.record), cvs = $("picture"), draw = () => { if (pic) PLAYCED_DRAW.layout(cvs, pic, { fill: 0.47, background: "#090d16" }); };
+  const pic = PLAYCED_DRAW.fromRun(t.record), cvs = $("picture"), draw = () => { if (pic) PLAYCED_DRAW.layout(cvs, pic, { fill: 0.47, background: "#090d16", ruler: t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"] : null }); };
   cvs.hidden = !pic; cvs.setAttribute("aria-label", "The layout: " + headline(t)); draw(); PLAYCED_DRAW.watchCanvas(cvs, draw);
   $("tape").hidden = false;
   $("rows").replaceChildren(...tape.map(x => {
@@ -206,13 +214,13 @@ async function save(t) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. \"Open run\" on the main screen shows and checks it.");
 }
 $("copy").addEventListener("click", async () => {
-  const head = ["Question", "Answer", "Units", "Small fillers", "Unit radius", "Container radius", "Covered %"], rows = tape.slice().reverse().map(t => { const s = summaryOf(t), n = (v, d) => v === null || v === undefined ? "" : String(+v.toFixed(d)); return [question(t), headline(t), s.units.placed, s.units.fillers, n(t.settings.r0, 6), n(s.container && s.container.final.size, 6), n(s.material.share === null ? null : s.material.share * 100, 4)]; });
+  const each = t => t.settings.length === "mm" ? per() : 1, head = ["Question", "Answer", "Units", "Small fillers", "Unit radius", "Container radius", "Sizes in", "Covered %"], rows = tape.slice().reverse().map(t => { const s = summaryOf(t), n = (v, d) => v === null || v === undefined ? "" : String(+v.toFixed(d)); return [question(t), headline(t), s.units.placed, s.units.fillers, n(t.settings.r0 / each(t), 6), n(s.container && s.container.final.size / each(t), 6), t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"].label : "", n(s.material.share === null ? null : s.material.share * 100, 4)]; });
   const text = [head].concat(rows).map(r => r.join("\t")).join("\n");
   try { await navigator.clipboard.writeText(text); say("Copied. Paste it into a spreadsheet."); } catch (e) { say("This browser did not allow copying."); }
 });
 $("ask").addEventListener("submit", e => { e.preventDefault(); calculate(); });
 let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {}
-const start = Object.assign(K.cleanSettings({}), { forces: [] });
+const start = Object.assign(K.cleanSettings({}), { forces: [] }); try { const u = localStorage.getItem(UNIT_KEY); if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) { unit = u; start.length = "mm"; } } catch (e) {}
 if (was && goals.some(g => g.value === was.goal) && was.raw && typeof was.raw === "object") defs.forEach(d => { const v = K.settingValue(d, K.getSetting(was.raw, d.key)); if (v.ok) K.putSetting(start, d.key, v.value); });
 fill(start, was && goals.some(g => g.value === was.goal) ? was.goal : "manual");
 }

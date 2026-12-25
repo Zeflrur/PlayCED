@@ -22,6 +22,7 @@
 | FDIP.addNote | Yes | Yes |
 | FDIP.saveRun | Yes | Yes |
 | FDIP.saveFile | Yes | Yes |
+| FDIP.getUnit | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |
@@ -132,6 +133,11 @@
 | FDIP.kernel.cleanSettings | Yes | Yes |
 | FDIP.kernel.checkSettings | Yes | Yes |
 | FDIP.kernel.settingMatters | Yes | Yes |
+| FDIP.kernel.LENGTH_UNITS | Yes | Yes |
+| FDIP.kernel.lengthText | Yes | Yes |
+| FDIP.kernel.areaText | Yes | Yes |
+| FDIP.kernel.settingIsLength | Yes | Yes |
+| FDIP.kernel.fineness | Yes | Yes |
 | FDIP.kernel.describeSettings | Yes | Yes |
 | FDIP.kernel.describeContainer | Yes | Yes |
 | FDIP.kernel.changedSettings | Yes | Yes |

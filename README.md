@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.11.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.12.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,20 +18,19 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 - 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 - 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
 - 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
 - 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
-- 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 
 **What's next**
 
-- Real sizes in millimetres or inches, and cut files that are only written when the layout passes its check (queue row 10).
+- Rectangular sheets, and cut files for laser cutters that are only written when the layout passes its check (queue row 10).
 
 **Not yet approved** (waiting for the maintainer)
 
 - The playground: is this the direction, and what should it answer next?
-- Whether "Rerun to check" may start without asking when an opened run's formula is plain arithmetic, now that it no longer runs as code.
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -85,7 +84,7 @@ A backup of the older engine is at `?engine=v1`.
 
 <div align="center">
 
-<table><thead><tr><th align="center">Slow-motion formula replay (with solved coordinates &amp; effective-fit deltas)</th></tr></thead><tbody><tr><td align="center"><img src="docs/images/replay.gif" alt="Slow-motion formula replay (with solved coordinates and effective-fit deltas)" /></td></tr></tbody></table>
+<table><thead><tr><th align="center">Slow-motion formula replay (with solved coordinates &amp; effective-fit deltas)</th></tr></thead><tbody><tr><td align="center"><img src="docs/images/replay.webp" alt="Slow-motion formula replay (with solved coordinates and effective-fit deltas)" /></td></tr></tbody></table>
 
 </div>
 

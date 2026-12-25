@@ -322,7 +322,7 @@ class TestDocs(unittest.TestCase):
             self.assertTrue(os.path.isfile(path), f"README references a missing file: {ref}")
             with open(path, "rb") as f:
                 magic = f.read(8)
-            self.assertTrue(magic.startswith(b"\x89PNG") or magic.startswith(b"GIF8"), f"{ref} is not a PNG/GIF")
+            self.assertTrue(magic.startswith((b"\x89PNG", b"GIF8", b"RIFF")), f"{ref} is not a PNG, GIF or WebP")
 
     def test_image_size_budget(self):
         folder = os.path.join(ROOT, "docs", "images")

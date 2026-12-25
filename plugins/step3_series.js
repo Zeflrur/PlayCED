@@ -26,7 +26,7 @@
         if (part.record) {                                 // the backup engine leaves nothing to save
           const name = "playced-" + part.record.hashes.result.slice(0, 8);
           add("Save run to a file", "The whole run. It can be opened, checked and compared later", () => api.saveRun());
-          add("Save positions as a table", "Every unit with its position and size, for a spreadsheet or another program", () => api.saveFile(name + "-positions.csv", api.kernel.positionsTable(part.record), "text/csv"));
+          add("Save positions as a table", "Every unit with its position and size, for a spreadsheet or another program", () => api.saveFile(name + "-positions.csv", api.kernel.positionsTable(part.record, part.unit), "text/csv"));
           add("Save formula as text", "The formula, what its names stand for, and what it gave", () => api.saveFile(name + "-formula.txt", api.kernel.formulaText(part.record)));
         }
         add("Compare with other formulas", "Runs every formula you tick with these settings, one after the other", compare);

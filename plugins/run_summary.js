@@ -3,9 +3,9 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.1.0",
+    meta: { name: "run_summary", version: "1.2.0",
       title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
-      features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Can be hidden or replaced in Screen Parts"],
+      features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Real sizes in your own unit", "Can be hidden or replaced in Screen Parts"],
       requires: ["registerPart"] },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -39,10 +39,14 @@
         return { mark: "!", color: "#fca5a5", text: cap(say.join(", ")) };
       }
 
+      // Lengths and areas: in the person's own unit for a run in real sizes, else as plain numbers.
+      const K = api.kernel, sizes = (s, part) => ({ len: (v, d) => s.length ? K.lengthText(v, s.length, part.unit) : num(v, d), area: v => s.length ? K.areaText(v, s.length, part.unit) : num(v, 0) });
+      // How a container of this shape and size is said. The engine has the words, so every screen uses the same ones.
+      const named = (s, size, part) => cap(K.describeContainer({ shape: s.container.shape === "disk" ? "circle" : ["square", "hexagon"].includes(s.container.shape) ? s.container.shape : "custom", length: s.length }, size === null ? undefined : size, part.unit));
       function line(box, part) {
-        const s = part.summary(), h = healthText(part.health());
+        const s = part.summary(), h = healthText(part.health()), in_ = sizes(s, part);
         const c = s.container, bits = [unitsText(s), s.units.fillers ? count(s.units.fillers, "small filler", "small fillers") : null, pct(s.material.share) + " covered"];
-        if (c) bits.push(c.change && c.start.size !== null ? "size " + num(c.start.size, 2) + " \u2192 " + num(c.final.size, 2) : cap(c.shape) + (c.final.size === null ? "" : " " + num(c.final.size, 2)));
+        if (c) bits.push(c.change && c.start.size !== null ? "size " + in_.len(c.start.size, 2) + " \u2192 " + in_.len(c.final.size, 2) : named(s, c.final.size, part));
         const row = make("div", undefined, "display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:13px;");
         bits.filter(Boolean).forEach(t => row.appendChild(make("span", t)));
         if (s.steps && s.steps.unusable) row.appendChild(make("span", "! " + unusableText(s), "color:#fbbf24;"));
@@ -55,18 +59,18 @@
       }
 
       function full(box, part) {
-        const s = part.summary(), found = part.health(), h = healthText(found), c = s.container, m = s.material, rows = [];
+        const s = part.summary(), found = part.health(), h = healthText(found), c = s.container, m = s.material, rows = [], in_ = sizes(s, part);
         rows.push(["Covered", pct(m.share), true]);
         rows.push(["Units", unitsText(s) + (s.units.missing ? ", " + s.units.missing + " did not fit" : "")]);
         if (s.units.fillers) rows.push(["Small gap fillers", num(s.units.fillers, 0)]);
         if (c) {
-          rows.push(["Container", cap(c.shape) + (c.final.size === null ? "" : ", size " + (c.change ? num(c.start.size, 2) + " at the start, " + num(c.final.size, 2) + " now" : num(c.final.size, 2)))]);
-          if (c.change) rows.push([c.change < 0 ? "Container area saved" : "Extra container area needed", num(Math.abs(c.change), 0) + " (" + (Math.abs(c.change) / c.start.area * 100).toFixed(1) + "%)"]);
+          rows.push(["Container", named(s, c.final.size, part) + (c.change && c.start.size !== null ? ", at the start " + in_.len(c.start.size, 2) : "") + (s.margin ? ", edge margin " + in_.len(s.margin, 2) : "")]);
+          if (c.change) rows.push([c.change < 0 ? "Container area saved" : "Extra container area needed", in_.area(Math.abs(c.change)) + " (" + (Math.abs(c.change) / c.start.area * 100).toFixed(1) + "%)"]);
         } else rows.push(["Container", "None. Covered is measured in the circle around the layout"]);
-        rows.push(["Area used", num(m.used, 0) + (m.fillers ? ", of which fillers " + num(m.fillers, 0) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
-        if (m.left !== null) rows.push(["Area left over", num(m.left, 0) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
+        rows.push(["Area used", in_.area(m.used) + (m.fillers ? ", of which fillers " + in_.area(m.fillers) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
+        if (m.left !== null) rows.push(["Area left over", in_.area(m.left) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
         if (s.steps && s.steps.unusable) rows.push(["Formula", unusableText(s)]);
-        rows.push(["Farthest unit edge from the center", num(s.reach, 2)]);
+        rows.push(["Farthest unit edge from the center", in_.len(s.reach, 2)]);
         rows.push(["Winner", (s.winner === null ? "none" : "attempt #" + s.winner) + " of " + s.attempts + (s.offset === null ? "" : ", offset " + num(s.offset, 4)) + ". Mode: " + (MODES[s.mode] || s.mode)]);
         const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
         card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));

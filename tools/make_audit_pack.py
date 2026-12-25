@@ -39,7 +39,7 @@ def build(since, max_chars):
             if name.startswith("T-"):
                 with open(os.path.join(folder, name), encoding="utf-8") as f:
                     parts.append("Task card (%s): %s\n%s" % (kind, name, f.read()))
-    diff = git("diff", since, "HEAD", "--", ".", ":(exclude)*.png", ":(exclude)*.gif", ":(exclude)docs/REPO_MAP.md")
+    diff = git("diff", since, "HEAD", "--", ".", ":(exclude)*.png", ":(exclude)*.gif", ":(exclude)*.webp", ":(exclude)docs/REPO_MAP.md")
     if len(diff) > max_chars:
         diff = diff[:max_chars] + "\n[diff cut at %d characters; ask for the rest by file name]\n" % max_chars
     parts.append("Diff\n" + diff)

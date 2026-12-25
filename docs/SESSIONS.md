@@ -155,7 +155,7 @@ Left for later: GIF needs our own encoder to stay free of dependencies.
 U.6 also carries the ceiling, preview and receipt labels (IDEAS 12.1).
 
 - **Check this layout:** an independent geometry check on the result, shown as "no overlaps, all inside".
-- **Real units:** set 1 px = x mm and a kerf; report sizes, offcut area and material cost.
+- **Real units:** done in 0.7.12.0. The engine counts in millimetres; other units only show them. Left: a kerf, and the offcut area and material cost.
 - SVG, then DXF, of the border and units. A layout that fails the check is not written as a cut file.
 - **Reference lines for the efficiency graph.** Replace the single "equal-circle limit" line with sourced pieces:
   the best-known layout for this count in this container (source named) and the proven limit above it where one

@@ -32,6 +32,17 @@ In Fill mode the attempt with the most full-size units wins, then the most effic
 
 ![Tracing a polygon](docs/images/trace-polygon.png)
 
+## Work in real sizes
+**Use it to** design in millimetres, centimetres or inches instead of plain numbers.
+**Steps:** choose "Sizes In" under "Dimensions". Type sizes in that unit. The line below says how far things measure across.
+
+![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.png)
+
+Every screen then shows real lengths and areas, pictures get a small ruler, and the calculator uses the same unit. Changing the unit changes only how sizes are
+shown, never the layout: PlayCED counts in millimetres and a saved run says so, so it opens at the right size for someone who works in another unit.
+
+"Edge Margin" keeps a strip free along the edge of the container, also when you fill it or look for the smallest one.
+
 ## Control growth and spacing
 **Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping and gap filling.
 **Steps:** open "Overlap & Formula" in the sidebar, change values, run.
@@ -62,7 +73,7 @@ The replay places one unit at a time and says what the formula asked for, where 
 choose "10x faster" or "same speed" to see them one by one.
 
 ![Wide view of the replay](docs/images/results-replay.png)
-![Replay](docs/images/replay.gif)
+![Replay](docs/images/replay.webp)
 
 In a round container, tick "show the smallest possible circle". The dashed ring is a proven limit: no arrangement of the same
 full-size units at the same spacing fits in a smaller circle. Beside it you see how much wider the circle around
@@ -107,7 +118,8 @@ instead of it ([guide](docs/PLUGINS.md#screen-parts)).
 that it is a zip of the same file, or tick the box for the plain one. "Open run" takes either.
 
 Opening shows the run and checks it by replaying its saved steps: checksums, positions, overlaps, edges, efficiency and who won. It never runs the
-formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
+formula in the file. "Rerun to check" does. It asks first when the formula is code; plain arithmetic
+is worked out without running anything. A damaged file is refused with the reason.
 
 The file also says how the run began and ended, who won and why, and what the engine remarked on the way. The replay check compares
 that story with the result. Remarks from an opened run appear in the technical notes under the run history. Nothing is ever cut from
@@ -221,7 +233,7 @@ The plugins that come with PlayCED:
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
 | **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; The proven smallest circle for round containers; Works before the first sweep too. |
-| **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Can be hidden or replaced in Screen Parts. |
+| **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Real sizes in your own unit; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
 | **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |
 | **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |

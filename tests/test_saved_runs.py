@@ -199,9 +199,7 @@ class SavedRunPageTest(unittest.TestCase):
         self.assertEqual(page.evaluate("FDIP.getContainerOutline().R"), 160)
         self.assertIn("Opened " + name, page.inner_text("#staleNote"))
         self.assertFalse(page.locator("#askBar").is_visible())
-        page.click("#rerunCheckBtn")
-        self.assertIn("r_step * sqrt(n + offset)", page.inner_text("#askText"))
-        page.click("#askActions button:has-text('Run it')")
+        page.click("#rerunCheckBtn")                                         # plain arithmetic: nothing to ask
         self.wait("Rerun matches")
         self.assertEqual(page.inner_text("#toggleRunBtn"), "Start Sweep")
         page.click("#clearResultsBtn")

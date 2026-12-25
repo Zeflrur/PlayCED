@@ -11,20 +11,19 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 - 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 - 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
 - 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
 - 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
-- 0.7.7.0: one owner for every button, stage, formula and part, so plugins cannot replace each other by accident ([guide](docs/PLUGINS.md#names-and-owners)).
 
 **What's next**
 
-- Real sizes in millimetres or inches, and cut files that are only written when the layout passes its check (queue row 10).
+- Rectangular sheets, and cut files for laser cutters that are only written when the layout passes its check (queue row 10).
 
 **Not yet approved** (waiting for the maintainer)
 
 - The playground: is this the direction, and what should it answer next?
-- Whether "Rerun to check" may start without asking when an opened run's formula is plain arithmetic, now that it no longer runs as code.
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -120,7 +119,7 @@ Face = which parts go where
 | U.3 | Units, size and material achieved for each solve mode | M | Done in 0.7.3.0 |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
-| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
+| U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Real sizes are done (0.7.12.0). Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
@@ -432,7 +431,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.6 | **DXF export** ✦ (plain-text format read by laser cutters and CNC software) | S-M | |
 | 3.7 | **Interactive HTML export** ✦: one self-contained file with the final layout and slow-motion replay, no server needed | M | Teaching, forum posts, papers |
 | 3.8 | **No-go (keep-out) zones** ✦: areas units may not enter (bolt holes, wood knots, sheet defects, or a part of the container to leave empty) | M | Built in row 11 as part of U.7, before the showcases that use it. The engine holds zones as `Container.holes` (K1.2); today the circle container takes round holes only, and there is no drawing control. Every solve mode, the Blueprint, the layout check and the cut files respect zones. Until then, to use only one part of a space, draw that part as a custom border |
-| 3.9 | **Real-world units and product presets** ✦: millimetres/inches; coins, washers, bottle caps, pipes, rods; kerf and clearance | M | Extended by K10.1 (sourced material and stock library) |
+| 3.9 | **Product presets** ✦: coins, washers, bottle caps, pipes, rods; kerf | M | Real sizes and the edge margin are done (0.7.12.0). Extended by K10.1 (sourced material and stock library) |
 | 3.10 | **Robustness score** ✦: jitter sizes/positions by +/- x % many times and report how efficiency degrades | M | Tells engineers if a layout survives real tolerances |
 | 3.11 | **Undo and redo** ✦ | S | Compare (0.6.8.0) and keeping runs through a reload (0.7.10.0) are done; "Use settings" in the run history is the large step back |
 | 3.12 | **Auto-Discover formulas** ✦: built-in optimiser (random search, then evolutionary) tunes a formula's constants for a given container and N; runs headless from the launcher | M-L | Possible genuinely new results |
