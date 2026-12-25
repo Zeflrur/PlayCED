@@ -161,6 +161,14 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "open-run.png")
 
     pg = fresh()
+    run_sweep(pg, "circle", 36, 1)
+    pg.evaluate("() => FDIP.kernel.clearLastBlueprint()")
+    run_sweep(pg, "hexagon", 36, 1)
+    pg.wait_for_function("() => FDIP.kernel.getLastBlueprint() !== null")
+    pg.click("#compareRunBtn")
+    shot(pg, "compare-runs.png")
+
+    pg = fresh()
     run_sweep(pg, "circle", 40, 2)
     pg.click("#openLogBtn")
     shot(pg, "ledger.png")

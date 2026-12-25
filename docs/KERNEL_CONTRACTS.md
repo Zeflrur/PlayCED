@@ -507,12 +507,13 @@ Event    { seq, attempt | null, step | null, type, data }
 
 ### 8.4 API [F]
 - `FDIP.blueprint`: `get(runRef?)`, `export({ attempts, includeEvents, level })`, `import(text, { mode: 'view' })`, `verify(bp, { mode: 'fold' | 'recompute', epsilon = 1e-9 })`, `diff(a, b)`, `effectiveFit(bp)`, `fold(log, seq)`, `canonicalize(obj)`, `hash(obj)`.
-- Hook `onRunComplete(fn, key)` receives the frozen Blueprint. `onSweepComplete` and the legacy getters are unchanged.
+- Hook `onRunComplete(fn, key)` receives the frozen Blueprint (a copy, so the page's own record stays as it is; built 2026-12-24). `fold` also takes a Blueprint that holds its log. `onSweepComplete` and the legacy getters are unchanged.
 - `verify` returns `{ ok, mode, hashMatches, maxDelta, firstMismatch, warnings[], checked? }` and never throws. `ok` is `true` (checked), `false` (shown wrong) or `null` (could not be checked here). `checked: { attempts, of }` counts the attempts replayed or rerun (added 2026-12-24).
 - `export` returns text. `attempts: 'all'` (default) keeps every attempt's events; `'winner'` keeps the winner's and lists it in `eventLog.attempts`. `includeEvents: false` leaves the log out and sets `hashes.eventLog` to `null`. `hashes.eventLog` covers the log as exported, `attempts` included; the recipe and result hashes never change (added 2026-12-24).
 - `import` returns `{ ok, blueprint, error: { path, reason, message } }`. `'view'` is the only mode (added 2026-12-24).
 - Fold-verify checks every attempt the log holds, its units and its efficiency. A partial log passes with the warning `PARTIAL_EVENT_LOG`. A file with no log gives `ok: null` with `MISSING_EVENT_LOG` after the layout itself has passed (added 2026-12-24).
-- `diff` returns `{ recipe: [{path, a, b}], metrics: [{key, a, b, delta}], units: { moved: [{index, dist}], onlyA, onlyB }, effectiveFit }`. Units match by `UnitMeta.index`, never by array position.
+- `diff` returns `{ recipe: [{path, a, b}], metrics: [{key, a, b, delta}], units: { moved: [{index, dist}], onlyA, onlyB }, effectiveFit }`. Units match by `UnitMeta.n`, the formula step that placed them, and by `UnitMeta.index` when there is no step; never by array position. (Changed 2026-12-24: before, by `index` alone, so one skipped step made every later unit look moved.)
+- `diff` also returns `same: { recipe, result }`, `units.changed` (size or shape), `units.same`, `units.fillers: { a, b, same }`, `stepsCompared`, and `firstStep: { n, a, b } | null`, the first formula step where the two winners part ways. Stages are matched by name and turn. Gap fillers are counted and compared by place, never listed. A file that fails validation throws `INVALID_BLUEPRINT` (added 2026-12-24).
 
 ### 8.5 Trust rules [F]
 - **Replay** and fold-verify execute no code. **Recompute** reruns the recipe with local plugins whose hashes match, and compares within epsilon.

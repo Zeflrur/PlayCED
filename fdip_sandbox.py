@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.6.7.0"
+VERSION = "0.6.8.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -177,6 +177,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       stageEl.appendChild(b);
     },
     onSweepComplete: (fn) => { try { fn(MOCK_SESSIONS.at(0), MOCK_SESSIONS); } catch (e) { onRuntimeErr(e); } },
+    onRunComplete: (fn) => { try { fn(Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] })); } catch (e) { onRuntimeErr(e); } },
     openPluginModal: (html) => {
       const box = document.createElement("div");
       box.style.cssText = "margin-top:8px;padding:8px;background:#1e293b;border:1px solid #38bdf8;border-radius:6px;";
@@ -220,7 +221,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         getSolverMode: (id) => _modes.get(id),
         run: () => Promise.resolve({ status: "complete", winnerId: null, blueprint: null, attempts: [], units: [], count: 0, eta: null, rEff: null, unitsHash: null }),
         clearLastBlueprint: () => {}, setLastBlueprint: () => {},
-        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null,
+        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null, trimBlueprint: (bp) => bp, diffBlueprints: () => ({ mock: true, same: { recipe: false, result: false }, recipe: [], metrics: [], units: { moved: [], changed: [], onlyA: [], onlyB: [], same: 0, fillers: { a: 0, b: 0, same: 0 } }, effectiveFit: [], firstStep: null, stepsCompared: false }),
         verifyBlueprintSteps: function* () { return { answer: api.kernel.verifyBlueprint(), folded: null }; },
         runPipeline: () => ({
           cancel: () => {},
@@ -267,7 +268,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     registerSolverMode: (m) => api.kernel.registerSolverMode(m),
     runPipeline: (req) => api.kernel.runPipeline(req),
     registerConstraintTerm: (t) => api.kernel.registerConstraintTerm(t),
-    blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v), analyzeFit: () => api.kernel.analyzeEffectiveFit(), verify: () => api.kernel.verifyBlueprint(), export: () => api.kernel.exportBlueprint(), import: () => api.kernel.importBlueprint() },
+    blueprint: { get: () => null, canonicalize: (v) => api.kernel.canonicalJson(v), hash: (v) => api.kernel.hashCanonical(v), analyzeFit: () => api.kernel.analyzeEffectiveFit(), verify: () => api.kernel.verifyBlueprint(), export: () => api.kernel.exportBlueprint(), import: () => api.kernel.importBlueprint(), diff: () => api.kernel.diffBlueprints(), effectiveFit: () => api.kernel.analyzeEffectiveFit(), fold: () => api.kernel.foldEventLog() },
     registerSkeleton: (mod) => { api._captured = mod; }
   };
   return api;

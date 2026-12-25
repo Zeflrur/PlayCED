@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.6.8.0 - 2026-12-24 - Compare runs
+
+### Added
+- **Compare two runs** ([features](FEATURES.md#compare-two-runs)): the last two sweeps, or the run on screen with a saved file. One line says what matters, a picture shows both layouts over each other, and tables list results, settings and units.
+- From code: `FDIP.blueprint.diff`, `FDIP.blueprint.fold`, `FDIP.blueprint.effectiveFit`, and the hook `FDIP.onRunComplete`. Contract 8.4 is complete.
+- `diff` names the first step where two winners part ways (roadmap G.2).
+
 ## 0.6.7.0 - 2026-12-24 - Event log
 
 ### Added

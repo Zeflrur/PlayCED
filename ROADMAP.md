@@ -11,14 +11,14 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.6.8.0: compare the last two runs, or a run with a saved file ([picture](FEATURES.md#compare-two-runs)).
 - 0.6.7.0: the event log tells the whole story of a run, and the replay check holds it to that ([details](FEATURES.md#save-open-and-check-a-run)).
 - 0.6.6.0: gaps are filled again after clumping, for clearly denser layouts, and Fill mode has one rule for its winner ([picture](FEATURES.md#control-growth-and-spacing)).
 - 0.6.5.0: save a run to a file, open it again and check it by replaying it ([picture](FEATURES.md#save-open-and-check-a-run)).
-- 0.6.4.0 and 0.6.4.1: the app asks when a size or count is missing, and can find one that fits ([picture](FEATURES.md#something-missing)).
 
 **What's next**
 
-- Comparing two runs, then the QUBO export to its contract (A.2).
+- The QUBO export to its contract (A.2).
 - Screen parts that can be swapped (queue row 6).
 
 **Not yet approved** (waiting for the maintainer)
@@ -114,7 +114,7 @@ Face = which parts go where
 |---|---|---|---|
 | U.3 | Units, size and material achieved for each solve mode | M | |
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers) |
-| U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, compare two runs, keep the last run | L | Absorbs 3.11 |
+| U.5 | Run file that reloads after a restart, formula only, CSV, PNG, replay video, keep the last run through a reload | L | Absorbs 3.11. Saving, opening and comparing runs are done (0.6.5.0, 0.6.8.0) |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
@@ -138,7 +138,7 @@ Face = which parts go where
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| A.2 | Contract gaps: QUBO signatures and limits (9.3), Blueprint diff and the rest of 8.4 | L | |
+| A.2 | Contract gaps: QUBO signatures and limits (9.3) | M | |
 | A.3 | K3 remainder: custom stop rule in the alien suite, hot-reload leak guard (K3.2) | S-M | |
 
 ## Tier W - Wishes: one source for each thing
@@ -593,7 +593,6 @@ Tier G is built through the merges in IDEAS 17.1, so nothing is made twice. Item
 | # | Item | Size | Notes |
 |---|---|---|---|
 | G.1 | ✦ **Claim files (`claim@1`)** with a falsification log and a generated evidence sentence | M | Feeds the Proof Workbench (16.2), Bounty Board and Sabotage Roulette |
-| G.2 | ✦ **Blueprint diff:** the first event where two Blueprints diverge | S-M | Built on the verifier's first-mismatch report |
 | G.3 | ✦ **Sabotage Roulette as a verifier mutation test** | S | Every sabotage the verifier misses is a bug in it |
 | G.4 | ✦ **Exponent estimator with error bars** for the unit-distance explorer | M | Bootstrap, confidence bands, cited reference lines; never a single epsilon |
 | G.5 | ✦ **Cited reference lines in the atlas** | S | Sources and dates (3.13 rule) |

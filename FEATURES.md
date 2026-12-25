@@ -66,6 +66,15 @@ the log to save space.
 
 "Keep layout" in the results window keeps the last 25 layouts in this browser. Those are pictures, not runs that can be checked.
 
+## Compare two runs
+**Use it to** see what a change did, or how a saved run differs from this one.
+**Steps:** run a sweep, change something, run again and press "Compare". Or choose a saved run to compare with.
+
+It says in one line which run is more efficient and at which step the two winners part ways, draws both over each other, and lists the
+results, the settings that differ and the units that moved. Units are matched by the formula step that placed them.
+
+![Two runs drawn over each other, with their results side by side](docs/images/compare-runs.png)
+
 ## Compare formulas
 **Use it to** rank the preset formulas against your winner.
 **Steps:** press "Series & Blueprints" after a sweep.

@@ -2829,6 +2829,12 @@ window.FDIP.kernel = (function () {
   // the other attempts keep their results, and eventLog.attempts says whose steps are held.
   const EVENT_LEVELS = { minimal: 0, standard: 1, verbose: 2 }, EVENT_NEEDS = { "step.reject": 1, "settle.iter": 2 };
   function exportBlueprint(bp, opts) {
+    const out = trimBlueprint(bp, opts);
+    try { return JSON.stringify(out); }
+    catch (e) { throw new KernelError("TOO_LONG_FOR_TEXT", "this run is longer than one text can be in this browser; export the winner only"); }
+  }
+  // The same choice as an object: a shallow copy that shares everything it keeps.
+  function trimBlueprint(bp, opts) {
     const o = opts || {}, attempts = o.attempts === undefined ? "all" : o.attempts;
     if (!bp) throw new KernelError("NO_BLUEPRINT", "there is no finished run to export");
     if (attempts !== "all" && attempts !== "winner") throw new KernelError("BAD_OPTION", "attempts must be 'all' or 'winner'");
@@ -2850,8 +2856,80 @@ window.FDIP.kernel = (function () {
         out.hashes = Object.assign({}, bp.hashes, { eventLog: log.complete ? eventLogHash(next, bp.hashes.recipe) : null });
       }
     }
-    try { return JSON.stringify(out); }
-    catch (e) { throw new KernelError("TOO_LONG_FOR_TEXT", "this run is longer than one text can be in this browser; export the winner only"); }
+    return out;
+  }
+
+  // What differs between two runs (contracts 8.4). Changes read from a to b; delta is b minus a. Pure: runs nothing.
+  function diffBlueprints(a, b) {
+    for (const bp of [a, b]) { const bad = validateBlueprint(bp); if (bad) throw new KernelError("INVALID_BLUEPRINT", "cannot compare: " + (bad.path || "the file") + " " + bad.reason); }
+    const recipe = Array.of();
+    const same = (x, y) => (x === undefined || y === undefined) ? x === y : canonicalJson(x) === canonicalJson(y);
+    const walk = (x, y, path) => {
+      if (same(x, y)) return;
+      const lists = Array.isArray(x) && Array.isArray(y);
+      if (!lists && !(isPlain(x) && isPlain(y))) { recipe.push({ path, a: x, b: y }); return; }
+      const keys = lists ? Array.from({ length: Math.max(x.length, y.length) }, (_, i) => String(i)) : Array.from(new Set(Object.keys(x).concat(Object.keys(y)))).sort();
+      for (const k of keys) walk(x[k], y[k], path + "." + k);
+    };
+    for (const k of ["space", "geometry", "container", "config", "seedExpression"]) walk(a[k], b[k], k);
+    // Stages are matched by name and turn, so one added stage does not make every later one look changed.
+    const named = (bp) => { const seen = {}, out = new Map(); for (const e of bp.constraintStack) { const k = e.role + ":" + e.id; seen[k] = (seen[k] || 0) + 1; out.set(seen[k] > 1 ? k + "#" + seen[k] : k, e); } return out; };
+    const sa = named(a), sb = named(b);
+    for (const k of new Set([...sa.keys(), ...sb.keys()])) walk(sa.get(k), sb.get(k), "constraintStack." + k);
+    const shared = (x, y) => Array.from(x.keys()).filter(k => y.has(k));
+    if (shared(sa, sb).join() !== shared(sb, sa).join()) recipe.push({ path: "constraintStack.order", a: Array.from(sa.keys()), b: Array.from(sb.keys()) });
+
+    const split = (bp) => {
+      const meta = new Map(bp.unitMeta.map(m => [m.id, m])), full = new Map(), fillers = Array.of();
+      for (const u of bp.finalUnits) {
+        const m = meta.get(u.id) || {};
+        if (m.role === "filler") { fillers.push(u); continue; }
+        // A unit is the same unit when the same formula step placed it. Without a step, or twice in one step: by index.
+        let key = isInt(m.n) ? "n" + m.n : "i" + (isInt(m.index) ? m.index : u.id);
+        if (full.has(key)) key = "i" + (isInt(m.index) ? m.index : u.id) + "/" + u.id;
+        full.set(key, { unit: u, ref: { n: isInt(m.n) ? m.n : null, index: isInt(m.index) ? m.index : null, id: u.id } });
+      }
+      return { full, fillers };
+    };
+    const ua = split(a), ub = split(b), far = (p, q) => p.length === q.length ? Math.hypot(...p.map((v, d) => v - q[d])) : Infinity;
+    const units = { moved: Array.of(), changed: Array.of(), onlyA: Array.of(), onlyB: Array.of(), same: 0, fillers: { a: ua.fillers.length, b: ub.fillers.length, same: 0 } };
+    for (const [k, x] of ua.full) {
+      const y = ub.full.get(k);
+      if (!y) { units.onlyA.push(x.ref); continue; }
+      const dist = far(x.unit.coords, y.unit.coords), other = x.unit.shape !== y.unit.shape || !same(x.unit.params, y.unit.params) || !same(x.unit.orientation, y.unit.orientation);
+      if (dist > 1e-9) units.moved.push(Object.assign({}, x.ref, { dist: isNum(dist) ? dist : null }));
+      if (other) units.changed.push(Object.assign({}, x.ref, { a: x.unit.params, b: y.unit.params }));
+      if (!(dist > 1e-9) && !other) units.same++;
+    }
+    for (const [k, y] of ub.full) if (!ua.full.has(k)) units.onlyB.push(y.ref);
+    const spot = (u) => canonicalJson([u.coords, u.shape, u.params]), spots = new Map();
+    ua.fillers.forEach(u => { const s = spot(u); spots.set(s, (spots.get(s) || 0) + 1); });
+    ub.fillers.forEach(u => { const s = spot(u), n = spots.get(s) || 0; if (n) { units.fillers.same++; spots.set(s, n - 1); } });
+
+    const metrics = Array.of(), pair = (list, key, x, y) => { if (isNum(x) || isNum(y)) list.push({ key, a: isNum(x) ? x : null, b: isNum(y) ? y : null, delta: isNum(x) && isNum(y) ? zeroFix(y - x) : null }); };
+    for (const k of new Set(Object.keys(a.metrics.core).concat(Object.keys(b.metrics.core)))) pair(metrics, k, a.metrics.core[k], b.metrics.core[k]);
+    pair(metrics, "fullSizeUnits", ua.full.size, ub.full.size); pair(metrics, "fillers", ua.fillers.length, ub.fillers.length); pair(metrics, "attempts", a.attempts.length, b.attempts.length);
+    const fit = Array.of(), sum = (bp) => (isPlain(bp.effectiveFit) && isPlain(bp.effectiveFit.summary) ? bp.effectiveFit.summary : {});
+    for (const k of ["count", "meanDisplacement", "maxDisplacement", "fractionMoved"]) pair(fit, k, sum(a)[k], sum(b)[k]);
+
+    // Where the two winners part ways: the first formula step that did not end the same. null when a log is missing.
+    const story = (bp) => {
+      const log = bp.eventLog, win = bp.winner ? bp.winner.attemptIndex : null;
+      if (!log.embedded || win === null || (log.attempts && log.attempts.indexOf(win) < 0)) return null;
+      const out = new Map();
+      for (const e of log.events) if (e.attempt === win && isPlain(e.data) && isInt(e.data.n)) {
+        if (e.type === "step.commit" && isPlain(e.data.unit) && Array.isArray(e.data.unit.coords)) out.set(e.data.n, { outcome: "placed", coords: e.data.unit.coords });
+        else if (e.type === "step.skip") out.set(e.data.n, { outcome: "skipped", code: String(e.data.code) });
+      }
+      return out;
+    };
+    const ta = story(a), tb = story(b), none = { outcome: "not reached" };
+    let firstStep = null;
+    if (ta && tb) for (const n of Array.from(new Set([...ta.keys(), ...tb.keys()])).sort((x, y) => x - y)) {
+      const x = ta.get(n) || none, y = tb.get(n) || none;
+      if (x.outcome !== y.outcome || x.code !== y.code || (x.coords && !(far(x.coords, y.coords) <= 1e-9))) { firstStep = { n, a: x, b: y }; break; }
+    }
+    return { same: { recipe: a.hashes.recipe === b.hashes.recipe, result: a.hashes.result === b.hashes.result }, recipe, metrics, units, effectiveFit: fit, firstStep, stepsCompared: !!(ta && tb) };
   }
   // Opens the text of a saved run for viewing. Runs nothing from it, and answers { ok, blueprint, error }.
   const BLUEPRINT_KEYS = ["schemaVersion", "kind", "stamp", "space", "geometry", "container", "config", "seedExpression", "constraintStack", "status", "attempts", "winner",
@@ -3135,7 +3213,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, importBlueprint, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
     KernelError, KernelHalt,
   };
@@ -3154,5 +3232,12 @@ window.FDIP.blueprint = Object.assign(window.FDIP.blueprint || {}, {
   verify: function (bp, opts) { return window.FDIP.kernel.verifyBlueprint(bp || window.FDIP.kernel.getLastBlueprint(), opts); },
   export: function (opts) { return window.FDIP.kernel.exportBlueprint(window.FDIP.kernel.getLastBlueprint(), opts); },
   import: function (text, opts) { return window.FDIP.kernel.importBlueprint(text, opts); },
+  diff: function (a, b) { return window.FDIP.kernel.diffBlueprints(a, b || window.FDIP.kernel.getLastBlueprint()); },
+  effectiveFit: function (bp) { return window.FDIP.kernel.analyzeEffectiveFit(bp || window.FDIP.kernel.getLastBlueprint()); },
+  // log: an event log, or a Blueprint that holds one. seq: stop after this event.
+  fold: function (log, seq) {
+    const from = log || window.FDIP.kernel.getLastBlueprint();
+    return window.FDIP.kernel.foldEventLog(from && from.kind === "fdip.blueprint" ? Object.assign({}, from.eventLog, { geometryId: from.geometry.id }) : from, seq);
+  },
 });
 // ==== KERNEL v0.4 END ====

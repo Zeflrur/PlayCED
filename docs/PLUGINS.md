@@ -64,6 +64,10 @@ units can never touch.
 `FDIP.addNote(code, text)` records a technical detail in the Attempt Ledger. It appears on the main screen only in expert
 mode, which is off by default. Use it for anything most people can ignore. Keep the main screen for things that stop or change what the person is doing.
 
+## Finished runs
+`FDIP.onRunComplete(fn, key)` calls `fn` after every sweep with the run's Blueprint, frozen all the way down. Use it to read results;
+`onSweepComplete` is for changing what is on screen. `FDIP.blueprint.diff(a, b)` says what differs between two Blueprints.
+
 ## Opened runs
 `FDIP.getLeader()` may be a run from someone else's file. Treat its text as untrusted: put formulas on the page with `textContent`, and never
 evaluate them. `FDIP.saveRun()` opens the save dialog.

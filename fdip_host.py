@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.6.7.0"
+VERSION = "0.6.8.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -367,6 +367,7 @@ HTML_APP = r"""<!DOCTYPE html>
       <span id="staleNote" style="color:#f59e0b; font-size:13px;"></span>
       <button type="button" id="rerunCheckBtn" hidden>Rerun to check</button>
       <button type="button" id="saveRunBtn">Save run</button>
+      <button type="button" id="compareRunBtn">Compare</button>
       <button type="button" id="clearResultsBtn">Clear sweep results</button>
     </div>
     <div id="viewportGrid"></div>
@@ -421,6 +422,23 @@ HTML_APP = r"""<!DOCTYPE html>
   <div class="modal" id="pluginModalBody"></div>
 </div>
 
+<div id="compareModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="row">
+      <h2 style="margin:0; font-size:15px; color:var(--accent);">Compare runs</h2>
+      <button type="button" id="compareClose">Close</button>
+    </div>
+    <div class="row" style="justify-content:flex-start; gap:8px; flex-wrap:wrap;">
+      <span style="font-size:13px;">Compare the run on screen with</span>
+      <button type="button" id="comparePrev">the run before it</button>
+      <button type="button" id="compareFile">a saved run</button>
+      <input type="file" id="compareFileInput" accept=".json,.zip" hidden aria-label="Saved run to compare" />
+    </div>
+    <div id="compareStatus" class="hint" role="status"></div>
+    <div id="compareBody" style="font-size:13px;"></div>
+  </div>
+</div>
+
 <div id="saveRunModal" class="modal-backdrop">
   <div class="modal" style="max-width:520px;">
     <div class="row">
@@ -467,7 +485,7 @@ let nextAttemptIdx = 1;
 let totalAttempts = 6;
 
 // --- Public Plugin Extensibility API (window.FDIP) ---
-const pluginHooks = { onSweepComplete: [] };
+const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // The run being shown keeps the settings it was started with, so changing controls never redraws old results.
 const RUN_CONTROLS = ["shapeSelect", "outerRNum", "enforceBoundaryCheck", "innerRNum", "targetNNum", "solveModeSelect",
   "strictOverlap", "overlapMode", "overlapNum", "rExprInput", "tExprInput"];
@@ -490,7 +508,7 @@ function refreshRunBar() {
   document.getElementById("runBar").style.display = runRecord ? "flex" : "none";
   const opened = runRecord && runRecord.opened;
   document.getElementById("rerunCheckBtn").hidden = !opened;
-  document.getElementById("saveRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
+  document.getElementById("saveRunBtn").hidden = document.getElementById("compareRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
   document.getElementById("staleNote").textContent = opened ? opened : runRecord && runRecord.asked !== liveSignature() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
@@ -716,7 +734,8 @@ const IMPORT_TEXT = {
   NEWER_VERSION: "This run was saved by a newer version of PlayCED. Update PlayCED to open it.",
   INVALID_BLUEPRINT: "This is not a saved run, or part of it is missing or has the wrong type."
 };
-async function openRunFile(file) {
+// Reads a saved run and hands its checked Blueprint to `use`. Asks first when it is very large.
+async function readRunFile(file, use) {
   closeAsk();
   if (busyWork()) { document.getElementById("statusBanner").textContent = "Stop what is running first, then open the file."; return; }
   let source = null;
@@ -734,11 +753,140 @@ async function openRunFile(file) {
     if (!res.ok) throw new FileProblem((IMPORT_TEXT[res.error.reason] || "This file holds something a saved run cannot hold (" + res.error.reason + ").") + (res.error.path ? " Found at: " + res.error.path.slice(0, 80) : ""));
     const done = await checkRun(res.blueprint, { mode: "fold" }, mine);
     if (!done) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
-    showOpenedRun(res.blueprint, done, file.name);
+    use(res.blueprint, done);
   }); };
   if (source.size > ASK_SIZE) ask("This run is " + sizeText(source.size) + " unpacked. Opening it can take a while and a lot of memory.", [["Open it", open]]);
   else await open();
 }
+const openRunFile = file => readRunFile(file, (bp, done) => { showOpenedRun(bp, done, file.name); rememberRun(bp, file.name); });
+
+// --- Comparing runs. The page keeps the run on screen and the one before it, with the winner's steps only.
+let seenRuns = [];                                 // [{ bp, name }], newest first, two at most
+function rememberRun(bp, name) {
+  if (bp) seenRuns = [{ bp: window.FDIP.kernel.trimBlueprint(bp, { attempts: "winner" }), name }].concat(seenRuns).slice(0, 2);
+}
+function deepFreeze(root) {
+  const todo = [root];
+  while (todo.length) { const v = todo.pop(); if (v === null || typeof v !== "object" || Object.isFrozen(v) && v !== root) continue; Object.freeze(v); for (const k of Object.keys(v)) todo.push(v[k]); }
+  return root;
+}
+function runFinished(bp) {
+  if (!bp) return;
+  rememberRun(bp, "This sweep");
+  if (!pluginHooks.onRunComplete.length) return;
+  const own = JSON.parse(window.FDIP.kernel.exportBlueprint(bp));       // a copy: freezing the page's own record would reach the units on screen
+  deepFreeze(own);
+  pluginHooks.onRunComplete.forEach(fn => { try { fn(own); } catch (e) { console.error(e); } });
+}
+// Settings in the words of the sidebar. Several paths can hold one setting; it is shown once.
+const SETTING_NAMES = [[/^container\.params\.R$/, "Container radius"], [/^container/, null],
+  [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
+  [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
+  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"],
+  [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
+function settingName(path) {
+  const hit = SETTING_NAMES.find(([re]) => re.test(path));
+  if (hit) return hit[1];
+  const stage = /^constraintStack\.\w+:([^.]+)(?:\.params\.(.+)|$)/.exec(path);
+  return stage ? "Plugin step " + stage[1] + (stage[2] ? ": " + stage[2] : "") : path;
+}
+const METRIC_NAMES = { density: "Efficiency", fullSizeUnits: "Full-size units", fillers: "Small fillers", rEff: "Farthest unit edge", freeMeasure: "Container area", attempts: "Attempts" };
+function showValue(v) {
+  if (v === undefined || v === null) return "none";
+  if (typeof v === "number") return String(+v.toFixed(4));
+  if (typeof v === "boolean") return v ? "on" : "off";
+  const t = typeof v === "string" ? v : JSON.stringify(v);
+  return t.length > 90 ? t.slice(0, 90) + "..." : t;
+}
+function el(tag, text, css) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; return e; }
+function compareTable(title, head, rows) {
+  const box = el("div"), t = el("table", undefined, "width:100%; border-collapse:collapse; table-layout:fixed;");
+  const line = (cells, tag) => { const tr = el("tr"); cells.forEach((c, i) => tr.appendChild(el(tag, c, "padding:4px 6px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; text-align:" + (i ? "right" : "left") + ";"))); t.appendChild(tr); };
+  line(head, "th"); rows.forEach(r => line(r, "td"));
+  box.append(el("h3", title, "font-size:13px; margin:12px 0 4px; color:var(--accent);"), t);
+  return box;
+}
+function showComparison(before, now) {
+  const K = window.FDIP.kernel, d = K.diffBlueprints(before.bp, now.bp), u = d.units, body = document.getElementById("compareBody"), num = v => v === null ? "none" : String(+v.toFixed(2));
+  const settings = new Map();
+  d.recipe.forEach(x => { const n = settingName(x.path); if (n && !settings.has(n)) settings.set(n, [n].concat([x.a, x.b].map(v => /^constraintStack\.\w+:[^.]+$/.test(x.path) ? (v ? "on" : "off") : showValue(v)))); });
+  const shape = bp => { const c = bp.container; return !c ? "none" : c.kind === "disk" ? "circle" : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
+  if (was !== is) settings.set("Container shape", ["Container shape", was, is]);
+  else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
+  const code = d.recipe.some(x => /codeHash$/.test(x.path)), head = [before.name, now.name];
+  let say;
+  if (d.same.recipe && d.same.result) say = "The two runs are identical.";
+  else if (d.same.result) say = "The layouts are identical, although some settings differ.";
+  else {
+    const eff = d.metrics.find(m => m.key === "density"), gain = eff && eff.delta !== null ? eff.delta * 100 : 0;
+    say = Math.abs(gain) < 0.005 ? "Efficiency is the same. " : now.name + " is " + Math.abs(gain).toFixed(2) + " points " + (gain > 0 ? "more" : "less") + " efficient. ";
+    if (d.firstStep) say += "The winners part ways at step " + d.firstStep.n + ".";
+    else if (d.stepsCompared) say += "Both winners placed the same units step by step; only the finishing stages differ.";
+  }
+  body.replaceChildren(el("p", say, "margin:4px 0; font-size:14px;"));
+  if (d.same.recipe && !d.same.result) body.appendChild(el("p", "The settings match but the results do not. A plugin or formula may use its own random numbers, or one file was changed.", "margin:4px 0; color:#f59e0b;"));
+  const boxA = drawableRun(before.bp), boxB = drawableRun(now.bp);
+  if (boxA && boxB && !d.same.result) {
+    const cvs = el("canvas", undefined, "width:100%; height:300px; display:block; margin-top:8px;");
+    cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "Full-size units of both runs drawn over each other");
+    const key = el("div", undefined, "display:flex; gap:16px; flex-wrap:wrap; font-size:12px;");
+    key.append(el("span", "Filled blue: " + now.name), el("span", "Dashed orange: " + before.name), el("span", "Full-size units only", "color:var(--muted);"));
+    body.append(cvs, key);
+    const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => ({ x: x.coords[0], y: x.coords[1], r: x.params.r, n: (role.get(x.id) || {}).n })); };
+    const A = full(before.bp), B = full(now.bp), outline = b => ({ R: b.R, vertices: b.shape === "circle" ? null : b.polygon, bounded: b.bounded });
+    const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...b.polygon.map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
+    const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: "#090d16", palette: { gen0Fill: "rgba(56,189,248,0.35)", gen0Stroke: "#38bdf8" },
+      overlay: (ctx, scale) => {
+        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4 / scale; ctx.setLineDash([4 / scale, 3 / scale]);
+        const o = outline(boxA); ctx.beginPath();
+        if (o.vertices) { o.vertices.forEach((p, i) => i ? ctx.lineTo(p[0], -p[1]) : ctx.moveTo(p[0], -p[1])); ctx.closePath(); } else if (o.bounded) ctx.arc(0, 0, o.R, 0, TAU);
+        ctx.stroke();
+        A.forEach(x => { ctx.beginPath(); ctx.arc(x.x, -x.y, x.r, 0, TAU); ctx.stroke(); });
+        ctx.setLineDash([]);
+      } });
+    requestAnimationFrame(draw);
+    watchCanvas(cvs, draw);
+  }
+  body.appendChild(compareTable("Results", [""].concat(head, "Change"), d.metrics.filter(m => METRIC_NAMES[m.key]).map(m => m.key === "density"
+    ? [METRIC_NAMES[m.key], m.a === null ? "none" : (m.a * 100).toFixed(2) + "%", m.b === null ? "none" : (m.b * 100).toFixed(2) + "%", m.delta === null ? "" : (m.delta > 0 ? "+" : "") + (m.delta * 100).toFixed(2)]
+    : [METRIC_NAMES[m.key], num(m.a), num(m.b), m.delta === null ? "" : (m.delta > 0 ? "+" : "") + num(m.delta)])));
+  if (settings.size) body.appendChild(compareTable("Settings that differ", [""].concat(head), Array.from(settings.values())));
+  else if (d.recipe.length && !code) body.appendChild(el("p", "Recorded details that differ: " + d.recipe.slice(0, 6).map(x => x.path).join(", ") + (d.recipe.length > 6 ? " and " + (d.recipe.length - 6) + " more" : ""), "margin:8px 0; overflow-wrap:anywhere;"));
+  if (code) body.appendChild(el("p", "The code of a plugin or of the engine also changed between these runs.", "margin:8px 0;"));
+  if (!d.same.result) {
+    const far = u.moved.reduce((m, x) => Math.max(m, x.dist || 0), 0), rows = [["Same place and size", String(u.same)], ["Moved", u.moved.length ? u.moved.length + ", farthest " + num(far) : "0"], ["Different size or shape", String(u.changed.length)],
+      ["Only in " + before.name, String(u.onlyA.length)], ["Only in " + now.name, String(u.onlyB.length)], ["Small fillers in the same place", u.fillers.same + " of " + u.fillers.b]];
+    body.appendChild(compareTable("Units, matched by formula step", ["", "Units"], rows));
+  }
+}
+function openCompare() {
+  document.getElementById("compareBody").replaceChildren();
+  document.getElementById("comparePrev").disabled = seenRuns.length < 2;
+  document.getElementById("compareStatus").textContent = seenRuns.length < 2 ? "There is no earlier run in this window yet. Run another sweep, or choose a saved run." : "";
+  document.getElementById("compareModal").classList.add("open");
+  if (seenRuns.length > 1) comparePrevious();
+}
+const comparePrevious = () => showComparison({ bp: seenRuns[1].bp, name: seenRuns[1].name === seenRuns[0].name ? "The run before" : seenRuns[1].name }, seenRuns[0]);
+async function compareWithFile(file) {
+  const note = document.getElementById("compareStatus"), was = document.getElementById("statusBanner").textContent;
+  if (busyWork() || !seenRuns.length) { note.textContent = "Stop what is running first."; return; }
+  note.textContent = "Reading " + file.name + "...";
+  document.getElementById("compareBody").replaceChildren();
+  let read = false;
+  await readRunFile(file, (bp, done) => {
+    read = true; closeAsk();
+    note.textContent = done.answer.ok === false ? "Careful: " + file.name + " fails its own check (" + String(done.answer.firstMismatch.path || done.answer.firstMismatch.reason).slice(0, 60) + "), so its numbers may be wrong." : "";
+    const w = done.answer.firstMismatch || {};
+    if (w.reason === "BAD_UNIT" || w.reason === "BAD_CONTAINER") { note.textContent = file.name + " holds units or a container that make no sense, so it cannot be compared."; return; }
+    showComparison({ bp, name: file.name }, seenRuns[0]);
+  });
+  if (read) document.getElementById("statusBanner").textContent = was;
+  else if (document.getElementById("askBar").style.display !== "none") {      // the question or problem sits behind this window
+    note.textContent = document.getElementById("askText").textContent;
+    if (document.querySelectorAll("#askActions button").length > 1) document.getElementById("compareModal").classList.remove("open");
+  }
+}
+
 // What this page can draw: flat circles in a disk, a polygon or no container. Null when it cannot.
 function drawableRun(bp) {
   const num = v => typeof v === "number" && isFinite(v), c = bp.winner ? bp.winner.container : bp.container, p = c && c.params;
@@ -969,6 +1117,12 @@ window.FDIP = {
     const k = key || String(fn);
     const list = pluginHooks.onSweepComplete;
     const i = list.findIndex(h => h._fdipKey === k);
+    fn._fdipKey = k;
+    if (i >= 0) list[i] = fn; else list.push(fn);
+  },
+  // Called with the finished run's Blueprint, frozen all the way down, after every sweep. Same `key` rule as above.
+  onRunComplete: (fn, key) => {
+    const k = key || String(fn), list = pluginHooks.onRunComplete, i = list.findIndex(h => h._fdipKey === k);
     fn._fdipKey = k;
     if (i >= 0) list[i] = fn; else list.push(fn);
   },
@@ -1370,7 +1524,7 @@ function recordSweep() {
   const cfg = ran[0]._runner.config;
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
-    .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); }).catch(e => console.error("Blueprint not written:", e));
+    .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint); }).catch(e => console.error("Blueprint not written:", e));
 }
 
 function kernelFinalizeLeader() {
@@ -1718,6 +1872,7 @@ function runFitSweep() {
     document.getElementById("logContent").textContent = JSON.stringify(checkpoints, null, 2);
     document.getElementById("metricsBanner").textContent = "Smallest R: " + c.params.R.toFixed(2) + " | Sizes tried: " + res.attempts.length +
       (res.winner && res.winner.monotone === "violated" ? " | Fit was not monotone: extra sizes checked" : "");
+    runFinished(res.blueprint);
     finishSweep("Fit Complete! Smallest container R = " + c.params.R.toFixed(2));
   }).catch(e => { if (fitHandle === handle) stop("Fit failed: " + e.message); });
 }
@@ -1856,6 +2011,11 @@ document.getElementById("saveRunClose").addEventListener("click", closeSaveRun);
 document.getElementById("saveRunGo").addEventListener("click", saveRunNow);
 document.getElementById("saveRunChoices").addEventListener("change", describeSave);
 document.getElementById("rerunCheckBtn").addEventListener("click", askRerun);
+document.getElementById("compareRunBtn").addEventListener("click", openCompare);
+document.getElementById("compareClose").addEventListener("click", () => document.getElementById("compareModal").classList.remove("open"));
+document.getElementById("comparePrev").addEventListener("click", comparePrevious);
+document.getElementById("compareFile").addEventListener("click", () => document.getElementById("compareFileInput").click());
+document.getElementById("compareFileInput").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) compareWithFile(f); });
 document.getElementById("openRunBtn").addEventListener("click", () => document.getElementById("openRunFile").click());
 document.getElementById("openRunFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) openRunFile(f); });
 document.getElementById("clearResultsBtn").addEventListener("click", () => clearResults());

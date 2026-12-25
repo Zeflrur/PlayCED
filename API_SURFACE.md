@@ -26,6 +26,7 @@
 | FDIP.addToolbarButton | Yes | Yes |
 | FDIP.addCompletionAction | Yes | Yes |
 | FDIP.onSweepComplete | Yes | Yes |
+| FDIP.onRunComplete | Yes | Yes |
 | FDIP.openPluginModal | Yes | Yes |
 | FDIP.closePluginModal | Yes | Yes |
 | FDIP.theoreticalMinRadius | Yes | Yes |
@@ -92,7 +93,9 @@
 | FDIP.kernel.verifyBlueprintSteps | Yes | Yes |
 | FDIP.kernel.validateBlueprint | Yes | Yes |
 | FDIP.kernel.exportBlueprint | Yes | Yes |
+| FDIP.kernel.trimBlueprint | Yes | Yes |
 | FDIP.kernel.importBlueprint | Yes | Yes |
+| FDIP.kernel.diffBlueprints | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |
 | FDIP.kernel.getLastBlueprint | Yes | Yes |
 | FDIP.kernel.setLastBlueprint | Yes | Yes |

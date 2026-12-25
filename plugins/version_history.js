@@ -29,13 +29,13 @@
 
   function compressSummary(code) {
     const clean = code.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
-    const hooks = ["registerFormula", "addToolbarButton", "addCompletionAction", "onSweepComplete", "openPluginModal"]
+    const hooks = ["registerFormula", "addToolbarButton", "addCompletionAction", "onSweepComplete", "onRunComplete", "openPluginModal"]
       .filter(h => clean.includes(h));
     return (hooks.length ? "[" + hooks.join("+") + "] " : "[custom] ") + clean.slice(0, 88) + (clean.length > 88 ? "..." : "");
   }
 
   // Wrap FDIP hooks to monitor runtime health of future modules
-  ["registerFormula", "addToolbarButton", "addCompletionAction", "onSweepComplete"].forEach(hook => {
+  ["registerFormula", "addToolbarButton", "addCompletionAction", "onSweepComplete", "onRunComplete"].forEach(hook => {
     const orig = FDIP[hook];
     if (typeof orig !== "function" || orig._wrapped) return;
     FDIP[hook] = function(...args) {
