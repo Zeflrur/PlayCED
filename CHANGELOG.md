@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.6.0 - 2026-12-25 - Calculator
+
+### Added
+- **A calculator** ([features](FEATURES.md#calculator)): one small page for quick answers. How many fit? How small can the container be? How large can a unit be? Every answer has a picture, the same summary and layout check as the main screen, and stays in a list you can copy into a spreadsheet, change or save as a run. Open it from the main screen or the Control Center, or add `/calculator` to the address.
+- It is built on the engine alone, without any code of the main screen. That is the proof roadmap item F.5 asked for: a new screen needs the engine, the drawing code and the parts it wants to show, nothing else.
+- From code: `unitSizeSteps` (the search for a unit size, moved out of the main screen) and `settingMatters`.
+
+### Changed
+- The code that draws a layout has its own file, `core/fdip_draw.js`, and every screen uses that one.
+- The run summary says how many steps got no usable position from the formula, on every screen that shows it.
+
+### Fixed
+- Building standalone files no longer makes the "repo map is current" test fail afterwards. No picture: a developer check.
+
 ## 0.7.5.0 - 2026-12-25 - Settings as data, fixes from a second review
 
 Claude Sonnet 5.6 reviewed 0.7.0.0 by running it, with scripts for every claim. Each finding was reproduced here before it was fixed. Most of this code was written by a model of the same family, so this is a useful second look, not an independent audit.

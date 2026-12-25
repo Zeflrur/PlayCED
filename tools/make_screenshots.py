@@ -160,6 +160,16 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "gap-asked.png")
 
+    pg = fresh("calculator")
+    for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):
+        pg.check('input[name="goal"][value="%s"]' % goal)
+        if units:
+            pg.fill("#s-targetN", units)
+        pg.click("#go")
+        pg.wait_for_function("n => document.querySelectorAll('#rows li').length > n && document.getElementById('go').textContent === 'Calculate'", arg=n, timeout=60000)
+    pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
+    shot(pg, "calculator.png")
+
     # A run saved to a file, opened again, and the rerun question it asks first.
     pg = fresh()
     run_sweep(pg, "circle", 40, 1)

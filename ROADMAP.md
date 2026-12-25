@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.6.0: a calculator for quick answers, built on the engine alone ([picture](FEATURES.md#calculator)).
 - 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
 - 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
 - 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
-- 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
 
 **What's next**
 
-- A small calculator screen built on the engine alone, then the rest of the main screen on parts, with one owner for each button (queue row 7).
+- The rest of the main screen on parts, with one owner for each button (queue row 7).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -62,7 +62,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 4 | One call, request in and record out | F.2, A.5 | 0.6.0 | Done |
 | 5 | Engine and test loose ends | A.3, 2.2, W.3, W.5 | 0.6.0 to 0.7.1 | Done |
 | 6 | Part contract, with solve-mode summaries as the first part | F.3, U.3, W.1, W.4 (after 1.0: U.12) | 0.7.3, 0.7.4 | Done |
-| 7 | Current face moved onto parts; calculator face as proof | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | **Next** |
+| 7 | Current face moved onto parts; calculator face as proof (F.5 done in 0.7.6) | F.4, F.5, W.2 (after 1.0: U.16 to U.19) | next | **In progress** |
 | 8 | Results window | U.4 | next | Planned |
 | 9 | Run files, reload, compare | U.5 (after 1.0: U.14) | next | Planned |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | next | Planned |
@@ -109,7 +109,7 @@ Face = which parts go where
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
 | F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come |
 | F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules) |
-| F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished |
+| F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished. **Done in 0.7.6.0:** it needed only the engine, the drawing code (now `core/fdip_draw.js`) and the run summary part |
 
 ## Tier U - Interface (from tester feedback)
 

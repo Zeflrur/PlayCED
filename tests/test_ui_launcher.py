@@ -53,3 +53,23 @@ class LauncherSweepTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_the_calculator_button_opens_the_calculator_only(self):
+        server = fdip_launcher.LocalServer(("127.0.0.1", 0), fdip_launcher.LauncherHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto("http://127.0.0.1:%d/" % server.server_address[1])
+                for _ in range(2):                                             # the second time the host is running already
+                    with page.expect_popup(timeout=30000) as got:
+                        page.click("#launchCalcBtn")
+                    got.value.wait_for_selector("#go")
+                    self.assertTrue(got.value.url.endswith("/calculator"))
+                    got.value.close()
+                browser.close()
+        finally:
+            fdip_launcher.stop_managed_app("host")
+            server.shutdown()
+            server.server_close()

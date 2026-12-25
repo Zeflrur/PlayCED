@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     The calculator: a second, small face. It uses the engine, the drawing code and the run summary part, and nothing
+     from the main screen. Its controls come from the engine's own table of settings (contract 20). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Calculator</title>
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  :root { --bg: #090d16; --card: #162033; --line: #33415580; --ink: #f1f5f9; --soft: #a3b3c9; --sky: #38bdf8; --leaf: #22c55e; --warn: #fbbf24; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; padding: 16px 20px 0; max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 17px; margin: 0; } header a { color: var(--sky); } header p { margin: 0; color: var(--soft); font-size: 13px; flex: 1 1 260px; }
+  main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
+  form, #answer, #tape li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  form { padding: 16px; }
+  fieldset { border: 0; margin: 0 0 14px; padding: 0; } legend { padding: 0; margin-bottom: 6px; color: var(--soft); }
+  .goal { display: block; border: 1px solid var(--line); padding: 9px 12px; cursor: pointer; } .goal + .goal { border-top: 0; }
+  .goal:first-of-type { border-radius: 9px 9px 0 0; } .goal:last-of-type { border-radius: 0 0 9px 9px; }
+  .goal:has(:checked) { background: #0c4a6e; border-color: var(--sky); } .goal input { accent-color: var(--sky); margin: 0 8px 0 0; }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 2px 12px; align-items: center; margin: 9px 0; }
+  .field.wide { grid-template-columns: minmax(0, 1fr); } .field.tick { grid-template-columns: minmax(0, 1fr) auto; } .field small { grid-column: 1 / -1; color: var(--soft); font-size: 12.5px; line-height: 1.35; }
+  .field .lack { color: var(--warn); }
+  input:not([type=radio], [type=checkbox]), select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid #475569; border-radius: 7px; padding: 7px 9px; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--sky); justify-self: end; margin: 0; }
+  :focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+  details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; } summary { cursor: pointer; color: var(--sky); }
+  button { font: inherit; color: var(--ink); background: #334155; border: 1px solid #475569; border-radius: 8px; padding: 6px 12px; cursor: pointer; } button:hover { border-color: var(--sky); }
+  #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: #05202e; font-weight: 700; font-size: 16px; } #go.busy { background: #7f1d1d; border-color: #b91c1c; color: #fff; }
+  #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  #answer { padding: 18px 20px; } h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.15; margin: 0 0 14px; } #asked { margin: -8px 0 14px; color: var(--soft); }
+  .result { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; } canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: var(--bg); }
+  h3 { font-size: 15px; margin: 24px 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; } ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  #tape li { padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; } #tape li.on { border-color: var(--sky); } #tape strong { font-weight: 600; }
+  #tape .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } #tape .acts button { font-size: 13px; padding: 4px 10px; } #tape .was { color: var(--soft); font-size: 13px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } header { padding-inline: 16px; } }
+  @media (max-width: 560px) { .result, #tape li { grid-template-columns: minmax(0, 1fr); } #tape .acts { justify-content: flex-start; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Calculator</h1>
+  <p id="note">The engine alone. The main screen also uses plugins such as clumping, so its answer can differ.</p>
+  <a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <form id="ask" novalidate>
+    <fieldset id="goals"><legend>What do you want to know?</legend></fieldset>
+    <div id="fields"></div>
+    <button type="submit" id="go">Calculate</button>
+    <p id="say" role="status" aria-live="polite"></p>
+    <div id="ways"></div>
+    <details id="more"><summary>More settings</summary><div id="moreFields"></div></details>
+  </form>
+  <div>
+    <section id="answer"><h2 id="headline" aria-live="polite">Fill in what you know, then press Calculate</h2>
+      <p id="asked" hidden></p>
+      <div class="result" id="result" hidden><canvas id="picture" class="picture" role="img"></canvas><div data-place="results.summary"></div></div>
+    </section>
+    <section id="tape" hidden><h3>Your calculations <button type="button" id="copy">Copy as a table</button></h3><ol id="rows"></ol></section>
+  </div>
+</main>
+<script>
+window.FDIP = {};
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+/*__FDIP_KERNEL__*/
+/*__FDIP_DRAW__*/
+// Parts offer themselves here, exactly as they do on the main screen (contract 19).
+const shownParts = [];
+window.FDIP.registerPart = part => { shownParts.push(part); };
+</script>
+/*__FDIP_PARTS__*/
+<script>
+"use strict";
+{
+const K = window.FDIP.kernel, $ = id => document.getElementById(id), KEEP = "playced_calculator_v1", FULL_RUNS = 20;
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const num = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d === undefined ? 3 : d });
+
+// --- The question. Every control is made from the engine's table; this page only decides that "how big can a unit be" is a
+// goal too, and leaves out what it has no way to give: a drawn shape, and anything about forces.
+const SIZE = "size", defs = K.SETTINGS.filter(d => !["solveMode", "fillEach"].includes(d.key) && !["points", "names", "map"].includes(d.kind));
+const goals = K.SETTINGS.find(d => d.key === "solveMode").choices.concat({ value: SIZE, label: "Find the largest unit size" });
+const controls = new Map();                        // key -> { d, row, input, lack }
+const goal = () => document.querySelector('input[name="goal"]:checked').value;
+goals.forEach((g, i) => {
+  const l = make("label", undefined, "goal"), r = make("input");
+  r.type = "radio"; r.name = "goal"; r.value = g.value; r.checked = i === 0; r.addEventListener("change", refresh);
+  l.append(r, g.label); $("goals").appendChild(l);
+});
+function control(d) {
+  const row = make("div", undefined, "field" + (d.kind === "switch" ? " tick" : d.kind === "formula" || (d.choices || []).some(c => c.label.length > 12) ? " wide" : "")), id = "s-" + d.key.replace(".", "-"), label = make("label", d.label);
+  const input = make(d.kind === "choice" ? "select" : "input"), lack = make("small", "", "lack");
+  input.id = id; label.htmlFor = id; lack.id = id + "-lack"; lack.hidden = true; input.setAttribute("aria-describedby", lack.id);
+  if (d.kind === "choice") d.choices.filter(c => !c.needs).forEach(c => { const o = make("option", c.label); o.value = c.value; input.appendChild(o); });
+  else if (d.kind === "switch") input.type = "checkbox";
+  else if (d.kind === "formula") { input.type = "text"; input.spellcheck = false; }
+  else { input.type = "number"; input.step = d.kind === "whole" ? "1" : "any"; input.inputMode = "decimal"; }
+  row.append(label, input); if (d.help) row.appendChild(make("small", d.help)); row.appendChild(lack);
+  input.addEventListener("input", refresh); controls.set(d.key, { d, row, input, lack });
+  return row;
+}
+const formulaPick = make("select"), formulaRow = make("div", undefined, "field wide"), formulaLabel = make("label", "Formula");
+formulaPick.id = "formula"; formulaLabel.htmlFor = "formula"; formulaRow.append(formulaLabel, formulaPick);
+K.FORMULAS.forEach((f, i) => { const o = make("option", f.label); o.value = String(i); formulaPick.appendChild(o); });
+{ const o = make("option", "My own"); o.value = ""; formulaPick.appendChild(o); }
+formulaPick.addEventListener("change", () => { const f = K.FORMULAS[+formulaPick.value]; if (formulaPick.value && f) { write("rExpr", f.r); write("tExpr", f.t); } refresh(); });
+defs.forEach(d => { if (d.key === "rExpr") $("moreFields").appendChild(formulaRow); $(d.main ? "fields" : "moreFields").appendChild(control(d)); });
+
+function write(key, v) { const c = controls.get(key); if (!c) return; if (c.d.kind === "switch") c.input.checked = v; else c.input.value = v === null || v === undefined ? "" : String(v); }
+function read() {                                  // as filled in, holes included. forces: none, this page has no plugins
+  const raw = { solveMode: goal() === SIZE ? "manual" : goal(), forces: [] };
+  controls.forEach(({ d, input }) => { const v = d.kind === "switch" ? input.checked : d.kind === "number" || d.kind === "whole" ? parseFloat(input.value) : input.value; K.putSetting(raw, d.key, typeof v === "number" && !isFinite(v) ? null : v); });
+  controls.forEach(({ d }) => { if (d.when && !K.settingMatters(d, raw)) K.putSetting(raw, d.key, d.start); });      // what is out of sight has its usual value
+  if (goal() === SIZE) raw.bounded = true;
+  return raw;
+}
+function fill(raw, g) {
+  document.querySelectorAll('input[name="goal"]').forEach(r => { r.checked = r.value === g; });
+  defs.forEach(d => { const v = K.getSetting(raw, d.key); write(d.key, d.kind === "choice" && d.choices.some(c => c.needs && c.value === v) ? d.start : v); });
+  refresh();
+}
+function lacking(raw) { return K.checkSettings(raw).filter(x => !(goal() === SIZE && x.key === "r0")); }
+function refresh() {
+  const raw = read();
+  controls.forEach(({ d, row, lack }) => { row.hidden = !K.settingMatters(d, raw) || (goal() === SIZE && ["r0", "bounded"].includes(d.key)); lack.hidden = true; });
+  const f = K.FORMULAS.findIndex(x => x.r === raw.rExpr && x.t === raw.tExpr); formulaPick.value = f < 0 ? "" : String(f);
+  $("ways").replaceChildren();
+  try { localStorage.setItem(KEEP, JSON.stringify({ goal: goal(), raw })); } catch (e) {}
+}
+
+// --- The answer
+let work = null, tape = [], open = null, count = 0;      // work: { stop, handle } while it calculates. tape: newest first
+const say = text => { $("say").textContent = text; };
+const wayOut = (label, fn) => { const b = make("button", label); b.type = "button"; b.addEventListener("click", fn); $("ways").appendChild(b); };
+const pause = () => new Promise(next => setTimeout(next, 0));
+function askFor(raw, lack) {
+  lack.forEach(x => { const c = controls.get(x.key); if (c) { c.lack.textContent = x.message; c.lack.hidden = false; c.row.hidden = false; if (!c.d.main) $("more").open = true; } });
+  const first = controls.get(lack[0].key), go = g => { fill(read(), g); calculate(); };
+  if (first) first.input.focus();
+  say(lack.length === 1 ? "One value is missing." : lack.length + " values are missing.");
+  if (lack.length === 1 && lack[0].key === "R") wayOut("Find the smallest container", () => go("fit"));
+  if (lack.length === 1 && lack[0].key === "targetN") wayOut("Place as many as fit", () => go("fill"));
+  if (lack.length === 1 && lack[0].key === "r0") wayOut("Find the largest unit size", () => go(SIZE));
+}
+async function calculate() {
+  if (work) { work.stop = true; if (work.handle) work.handle.cancel(); return; }
+  refresh();
+  const raw = read(), g = goal(), lack = lacking(raw);
+  if (lack.length) return askFor(raw, lack);
+  const mine = work = { stop: false, handle: null };
+  $("go").textContent = "Stop"; $("go").classList.add("busy"); say("Calculating...");
+  try {
+    if (g === SIZE) {
+      const it = K.unitSizeSteps(raw); let r;
+      for (r = it.next(); !r.done; r = it.next()) { say("Trying " + num(r.value.trying) + (r.value.best ? ", best so far " + num(r.value.best) : "")); await pause(); if (mine.stop) return say("Stopped."); }
+      if (!r.value.best) return say("No size was found that fits " + raw.targetN + " units with this formula.");
+      raw.r0 = r.value.best;
+    }
+    const settings = K.cleanSettings(raw); settings.forces = [];
+    const run = mine.handle = K.runPipeline(Object.assign(K.requestFrom(settings), { background: true }));
+    const tell = setInterval(() => say("Attempt " + Math.max(1, run.progress.attempt) + (settings.solveMode === "fit" ? "" : " of " + settings.attempts)), 120);
+    let out; try { out = await run.result; } finally { clearInterval(tell); }
+    if (mine.stop || out.status === "cancelled") return say("Stopped.");
+    if (!out.blueprint) throw new Error("the engine gave no result");
+    if (out.blueprint.attempts.every(a => a.status === "halted")) { const a = out.attempts[0]; return say("The formula failed: " + (a && a.outcome || "no position") + "."); }
+    const item = { no: ++count, goal: g, settings, bp: out.blueprint, record: freeze(JSON.parse(K.exportBlueprint(out.blueprint, { includeEvents: false }))) };
+    tape.unshift(item); tape.slice(FULL_RUNS).forEach(t => { t.bp = null; });       // an older one is worked out again when it is saved: the same recipe gives the same run
+    say(""); show(item);
+  } catch (e) { console.error(e); say("It did not work: " + (e && e.message || e)); }
+  finally { work = null; $("go").textContent = "Calculate"; $("go").classList.remove("busy"); }
+}
+function freeze(o) { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; }
+const shapeName = s => K.SETTINGS.find(d => d.key === "shape").choices.find(c => c.value === s.shape).label.toLowerCase();
+const sized = (s, R) => shapeName(s) + (s.shape === "square" ? " with sides of " + num(2 * R) : s.shape === "hexagon" ? " with sides of " + num(R) : " of radius " + num(R));
+function headline(t) {
+  const s = summaryOf(t), u = s.units, size = s.container && s.container.final.size, units = n => num(n) + (n === 1 ? " unit" : " units");
+  if (t.record.status === "infeasible") return "No container size was found that holds " + units(t.settings.targetN);
+  if (!u.placed) return "Not even one unit fits";
+  if (t.goal === "fit") return "A " + sized(t.settings, size) + " holds " + units(u.placed);
+  if (t.goal === "fill") return units(u.placed) + (u.placed === 1 ? " fits" : " fit");
+  if (t.goal === SIZE) return "A unit radius of " + num(t.settings.r0) + " fits " + units(u.placed);
+  return u.missing ? num(u.placed) + " of " + units(u.asked) + " fit" : "All " + units(u.placed) + " fit";
+}
+function question(t) {
+  const s = t.settings, bits = [];
+  if (t.goal !== "fill") bits.push(num(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
+  if (t.goal !== SIZE) bits.push("unit radius " + num(s.r0));
+  bits.push(s.bounded ? t.goal === "fit" ? shapeName(s) : sized(s, s.R) : "no container");
+  if (s.overlap.mode !== "none" && s.overlap.value) bits.push((s.overlap.value < 0 ? "gap " : "overlap ") + num(Math.abs(s.overlap.value)) + (s.overlap.mode === "ratio" ? " of the unit radius" : ""));
+  const f = K.FORMULAS.find(x => x.r === s.rExpr && x.t === s.tExpr); bits.push(f ? f.label.replace(/ \(.*/, "") : "own formula");
+  return bits.join(", ") + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
+}
+// Nobody gave a first size when the smallest container was asked for, so "saved" compared with it would mean nothing here.
+function summaryOf(t) { const s = K.summarizeRun(t.record), c = s.container; if (t.goal === "fit" && c) { c.start = c.final; c.change = null; } return s; }
+// Fills one spot with the parts that belong there. Each gets the run's record and nothing else.
+function place(box, name, size, t) {
+  const record = t.record;
+  box.replaceChildren();
+  const list = shownParts.filter(p => p.places.includes(name));
+  if (!list.length) box.appendChild(make("small", "The run summary was removed. Install the run_summary plugin on the main screen to see the figures here."));
+  list.forEach(p => { const own = make("div"); box.appendChild(own); try { p.mount(own, Object.freeze({ place: name, size, record, summary: () => summaryOf(t), health: () => K.checkLayout(record), openResults: null })); } catch (e) { own.remove(); console.error("Screen part " + p.id + " failed:", e); } });
+}
+function show(t) {
+  open = t; $("headline").textContent = headline(t); $("asked").textContent = question(t); $("asked").hidden = false; $("result").hidden = false;
+  place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
+  const pic = PLAYCED_DRAW.fromRun(t.record), cvs = $("picture"), draw = () => { if (pic) PLAYCED_DRAW.layout(cvs, pic, { fill: 0.47, background: "#090d16" }); };
+  cvs.hidden = !pic; cvs.setAttribute("aria-label", "The layout: " + headline(t)); draw(); PLAYCED_DRAW.watchCanvas(cvs, draw);
+  $("tape").hidden = false;
+  $("rows").replaceChildren(...tape.map(x => {
+    const li = make("li", undefined, x === t ? "on" : ""), text = make("div"), acts = make("div", undefined, "acts"), line = make("div");
+    const act = (label, fn) => { const b = make("button", label); b.type = "button"; b.setAttribute("aria-label", label + " calculation " + x.no); b.addEventListener("click", fn); acts.appendChild(b); };
+    place(line, "ledger.summary", "line", x);
+    text.append(make("strong", headline(x)), make("div", question(x), "was"), line);
+    if (x !== t) act("Show", () => show(x));
+    act("Change", () => { fill(x.settings, x.goal); $("ask").scrollIntoView({ block: "nearest" }); });
+    act("Save run", () => save(x));
+    li.append(text, acts); return li;
+  }));
+}
+async function save(t) {
+  const bp = t.bp || (await K.runPipeline(Object.assign(K.requestFrom(t.settings), { background: true })).result).blueprint, a = make("a");
+  a.href = URL.createObjectURL(new Blob([K.exportBlueprint(bp)], { type: "application/json" })); a.download = "playced-run-" + t.no + ".json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. \"Open run\" on the main screen shows and checks it.");
+}
+$("copy").addEventListener("click", async () => {
+  const head = ["Question", "Answer", "Units", "Small fillers", "Unit radius", "Container radius", "Covered %"], rows = tape.slice().reverse().map(t => { const s = summaryOf(t), n = (v, d) => v === null || v === undefined ? "" : String(+v.toFixed(d)); return [question(t), headline(t), s.units.placed, s.units.fillers, n(t.settings.r0, 6), n(s.container && s.container.final.size, 6), n(s.material.share === null ? null : s.material.share * 100, 4)]; });
+  const text = [head].concat(rows).map(r => r.join("\t")).join("\n");
+  try { await navigator.clipboard.writeText(text); say("Copied. Paste it into a spreadsheet."); } catch (e) { say("This browser did not allow copying."); }
+});
+$("ask").addEventListener("submit", e => { e.preventDefault(); calculate(); });
+let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {}
+const start = Object.assign(K.cleanSettings({}), { forces: [] });
+if (was && goals.some(g => g.value === was.goal) && was.raw && typeof was.raw === "object") defs.forEach(d => { const v = K.settingValue(d, K.getSetting(was.raw, d.key)); if (v.ok) K.putSetting(start, d.key, v.value); });
+fill(start, was && goals.some(g => g.value === was.goal) ? was.goal : "manual");
+}
+</script>
+</body>
+</html>

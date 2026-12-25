@@ -137,6 +137,19 @@ results, the settings that differ and the units that moved. Units are matched by
 **Technical notes** sit under the ledger: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
+## Calculator
+**Use it to** get a quick answer without the main screen: does this many fit, how many fit, how small can the container be, how large can a unit be.
+**Steps:** press "Calculator" under the title of the main screen or in the Control Center. Pick a question, fill in what you know, press Calculate.
+Leave out a value and it offers to work that one out.
+
+![The calculator with three answers](docs/images/calculator.png)
+
+Each answer shows the layout, the summary and the layout check. "Your calculations" keeps them while the page is open: show one again, change its
+question, save it as a run for the main screen, or copy the whole list into a spreadsheet. "More settings" holds overlap or gap, the formula and the rest.
+Answers found by searching say so; they are not proven to be the smallest or largest.
+
+The calculator uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
+
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
 **Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. Run `python3 fdip_sandbox.py`, paste a plugin and test it.

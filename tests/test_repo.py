@@ -276,6 +276,7 @@ class TestBundler(unittest.TestCase):
                 shutil.copy(os.path.join(ROOT, f), tmp)
             shutil.copytree(os.path.join(ROOT, "plugins"), os.path.join(tmp, "plugins"))
             shutil.copytree(os.path.join(ROOT, "core"), os.path.join(tmp, "core"))
+            shutil.copytree(os.path.join(ROOT, "faces"), os.path.join(tmp, "faces"))
             shutil.copytree(os.path.join(ROOT, "sandbox_plugins"), os.path.join(tmp, "sandbox_plugins"))
             # junk the bundler must refuse to bake in
             for fname, text in (("gone.js", "// removed"),

@@ -218,6 +218,17 @@ def add_support_modules(root, source):
     return "\n".join(lines[:after] + block + lines[after:])
 
 
+def read_page_file(root, name, required=True):
+    """The text of a file that a page carries (see the function of the same name in fdip_host.py)."""
+    path = os.path.join(root, *name.split("/"))
+    if not os.path.exists(path):
+        if required:
+            raise RuntimeError(name + " not found")
+        return ""
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
 def bundle_target(root, src_name, plugin_folder, out_name, hook_call, api_arg, versioned_prefix=None):
     """Build one standalone file. Returns {"files": [...], "version": "V1.0N", "plugins": [...], "warnings": [...]}."""
     src_path = os.path.join(root, src_name)
@@ -240,6 +251,7 @@ def bundle_target(root, src_name, plugin_folder, out_name, hook_call, api_arg, v
         first = core.index("// ==== KERNEL v0.4 BEGIN ====")
         core = core[first:core.index("// ==== KERNEL v0.4 END ====", first) + len("// ==== KERNEL v0.4 END ====")]
         src = src.replace(KERNEL_LINE, "KERNEL_JS = " + repr(core))
+    src = re.sub(r'read_page_file\("([^"]+)"(, False)?\)', lambda m: repr(read_page_file(root, m.group(1), not m.group(2))), src)
 
     n_mods = len(plugins)
     version_tag = f"V1.{n_mods:02d}"

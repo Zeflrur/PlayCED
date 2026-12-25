@@ -1,0 +1,143 @@
+// Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// Draws a finished layout on a canvas. It knows nothing about any screen: every face of PlayCED uses this one, so a layout
+// looks the same everywhere. Each page carries the text between the two markers.
+
+// ==== DRAW BEGIN ====
+const PLAYCED_DRAW = (function () {
+  const TAU = 2 * Math.PI;
+
+  // Size a canvas's pixel buffer to its on-screen (CSS) size, with sharp output on high-DPI screens.
+  // The canvas must have a CSS size (width/height or aspect-ratio); the buffer is made to match it.
+  function fitCanvas(cvs) {
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    if (!cvs.style.width && !cvs.style.height && !cvs.style.aspectRatio && !cvs.className) {
+      cvs.style.width = (cvs.clientWidth || cvs.width) + "px";      // unstyled canvas: freeze its size
+      cvs.style.height = (cvs.clientHeight || cvs.height) + "px";   // so the buffer can never feed back
+    }
+    const w = Math.max(1, cvs.clientWidth || cvs.width);
+    const h = Math.max(1, cvs.clientHeight || cvs.height);
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (cvs.width !== pw) cvs.width = pw;
+    if (cvs.height !== ph) cvs.height = ph;
+    return { w, h, dpr };
+  }
+
+  // Redraw a canvas whenever its on-screen size changes. The latest `fn` registered for a canvas
+  // wins (cvs._fdipRedraw), so a plugin can take over drawing of a canvas another plugin created.
+  function watchCanvas(cvs, fn) {
+    cvs._fdipRedraw = fn;
+    if (cvs._fdipRO || !window.ResizeObserver) { if (!window.ResizeObserver) fn(); return; }
+    let last = "";
+    cvs._fdipRO = new ResizeObserver(() => {
+      if (!cvs.isConnected) { cvs._fdipRO.disconnect(); return; }
+      const key = cvs.clientWidth + "x" + cvs.clientHeight + "@" + (window.devicePixelRatio || 1);
+      if (key === last) return;
+      last = key;
+      try { if (cvs._fdipRedraw) cvs._fdipRedraw(); } catch (e) { console.error("Canvas redraw failed:", e); }
+    });
+    cvs._fdipRO.observe(cvs);
+  }
+
+  // Draw a layout: container outline, optional reference rings, units. Returns the scale used.
+  // layout: { units: [{ x, y, r, gen }], outline: { R, vertices, bounded, extent } }   opts: see the keys read below (all optional).
+  function layout(cvs, layout, opts) {
+    opts = opts || {};
+    const fit = fitCanvas(cvs);
+    const w = fit.w, h = fit.h;
+    const ctx = cvs.getContext("2d");
+    ctx.setTransform(fit.dpr, 0, 0, fit.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (opts.background) { ctx.fillStyle = opts.background; ctx.fillRect(0, 0, w, h); }
+
+    const outline = layout.outline;
+    const units = layout.units || [];
+    const extent = Math.max(1e-6, opts.extent || outline.extent || 1);
+    const scale = (Math.min(w, h) * (opts.fill || 0.43)) / extent;   // ONE scale for x and y: circles stay round
+    const pal = Object.assign({
+      gen0Fill: "rgba(34, 197, 94, 0.58)", gen0Stroke: "#e2e8f0",
+      gen1Fill: "rgba(168, 85, 247, 0.78)", gen1Stroke: "#e2e8f0",
+      activeFill: "rgba(245, 158, 11, 0.55)", activeStroke: "#fbbf24",
+      ghostStroke: "rgba(100, 116, 139, 0.22)"
+    }, opts.palette || {});
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(scale, scale);
+    if (opts.underlay) opts.underlay(ctx, scale);
+
+    if (opts.showOutline !== false) {
+      ctx.save();
+      ctx.strokeStyle = outline.bounded ? "#38bdf8" : "#38bdf866";
+      if (!outline.bounded) ctx.setLineDash([5 / scale, 5 / scale]);
+      ctx.lineWidth = 2 / scale;
+      ctx.beginPath();
+      if (outline.vertices) {
+        const v = outline.vertices;
+        ctx.moveTo(v[0][0], -v[0][1]);
+        for (let i = 1; i < v.length; i++) ctx.lineTo(v[i][0], -v[i][1]);
+        ctx.closePath();
+      } else {
+        ctx.arc(0, 0, outline.R, 0, TAU);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (opts.afterOutline) opts.afterOutline(ctx, scale);
+
+    const rings = opts.rings || {};
+    if (rings.rEff > 0) {
+      ctx.strokeStyle = rings.rEffColor || "#22c55e"; ctx.lineWidth = (rings.rEffWidth || 2) / scale;
+      ctx.beginPath(); ctx.arc(0, 0, rings.rEff, 0, TAU); ctx.stroke();
+    }
+
+    const count = opts.visibleCount == null ? units.length : opts.visibleCount;
+    const minR = (opts.minRadiusPx || 0) / scale;
+    const strokePx = (opts.unitStrokePx || 0.8) / scale;
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i];
+      const placed = i < count, active = i === opts.activeIndex;
+      if (!placed && opts.showGhosts === false) continue;
+      ctx.beginPath(); ctx.arc(u.x, -u.y, Math.max(u.r, minR), 0, TAU);
+      if (active) {
+        ctx.fillStyle = pal.activeFill; ctx.fill();
+        ctx.strokeStyle = pal.activeStroke; ctx.lineWidth = 2.4 / scale; ctx.stroke();
+        if (opts.guideLine) {
+          ctx.save(); ctx.setLineDash([3 / scale, 3 / scale]);
+          ctx.strokeStyle = pal.activeStroke; ctx.lineWidth = 1 / scale;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(u.x, -u.y); ctx.stroke(); ctx.restore();
+        }
+      } else if (placed) {
+        const g0 = (u.gen || 0) === 0;
+        ctx.fillStyle = g0 ? pal.gen0Fill : pal.gen1Fill; ctx.fill();
+        ctx.strokeStyle = g0 ? pal.gen0Stroke : pal.gen1Stroke; ctx.lineWidth = strokePx; ctx.stroke();
+      } else {
+        ctx.strokeStyle = pal.ghostStroke; ctx.lineWidth = 0.8 / scale; ctx.stroke();
+      }
+    }
+    if (rings.rTheo > 0) {              // on top, so gap fillers do not hide it
+      const at = rings.rTheoAt || { x: 0, y: 0 };
+      ctx.save(); ctx.setLineDash([6 / scale, 4 / scale]);
+      ctx.strokeStyle = rings.rTheoColor || "#f59e0b"; ctx.lineWidth = 2.5 / scale;
+      ctx.beginPath(); ctx.arc(at.x, -at.y, rings.rTheo, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (opts.overlay) opts.overlay(ctx, scale);
+    ctx.restore();
+    return { scale: scale, w: w, h: h, cx: w / 2, cy: h / 2 };
+  }
+
+  // The winner of a saved or finished run as a layout to draw, or null when it is not flat circles.
+  function fromRun(bp) {
+    const c = bp.winner && bp.winner.container !== undefined ? bp.winner.container : bp.container, role = new Map(bp.unitMeta.map(m => [m.id, m.role]));
+    if (bp.geometry.id !== "default_circle_geometry" || !bp.finalUnits.every(u => u.coords.length === 2 && u.params.r > 0)) return null;
+    const units = bp.finalUnits.map(u => ({ x: u.coords[0], y: u.coords[1], r: u.params.r, gen: role.get(u.id) === "filler" ? 1 : 0 }));
+    const reach = units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6);
+    if (!c) return { units, outline: { R: reach, vertices: null, bounded: false, extent: reach } };
+    const v = c.kind === "polygon" ? c.params.vertices : null;
+    return { units, outline: { R: c.params.R, vertices: v, bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
+  }
+
+  return { fitCanvas, watchCanvas, layout, fromRun };
+})();
+// ==== DRAW END ====

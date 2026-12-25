@@ -3359,23 +3359,23 @@ window.FDIP.kernel = (function () {
   ];
   // kind: number, whole, choice, switch, formula, points, map. above / min / max: what is accepted. unusedIn: goals that ignore it.
   // main: worth showing first. ask: a run cannot start without it, so a screen asks instead of filling it in.
-  const pick = (value, label) => ({ value, label });
+  const pick = (value, label, needs) => needs ? { value, label, needs } : { value, label };
   const SETTINGS = [
     { key: "solveMode", label: "Goal", kind: "choice", start: "manual", main: true, choices: [pick("manual", "Place this many units"), pick("fill", "Fill the container"), pick("fit", "Find the smallest container")] },
     { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
     { key: "r0", label: "Unit radius", kind: "number", above: 0, start: 16, main: true, ask: true },
     { key: "R", label: "Container radius", kind: "number", above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
-    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("custom", "Drawn shape")] },
-    { key: "bounded", label: "Keep inside the container", kind: "switch", start: true },
+    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("custom", "Drawn shape", "polygon")] },
+    { key: "bounded", label: "Keep inside the container", kind: "switch", start: true, when: { key: "solveMode", is: "manual" } },
     { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
     { key: "overlap.mode", label: "Overlap or gap", kind: "choice", start: "none", choices: [pick("none", "Just touching"), pick("ratio", "Part of the unit radius"), pick("units", "Fixed length")] },
-    { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0 },
+    { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0, when: { key: "overlap.mode", not: "none" } },
     { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says")] },
     { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r },
     { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t },
     { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true },
     { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
-    { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false },
+    { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false, when: { key: "stepDown", is: true } },
     { key: "attempts", label: "Attempts", kind: "whole", min: 1, max: 100000, start: 6, main: true, unusedIn: ["fit"], help: "Each attempt starts the formula a little further on. The best one wins." },
     { key: "jitter", label: "Offset step", kind: "number", above: 0, start: 0.18, unusedIn: ["fit"], help: "How much further each attempt starts." },
     { key: "offset", label: "First offset", kind: "number", start: 0 },
@@ -3440,6 +3440,36 @@ window.FDIP.kernel = (function () {
     return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
   }
 
+  // Does this setting matter with these ones? A screen may hide it when it does not.
+  function settingMatters(d, raw) {
+    if ((d.unusedIn || []).includes(getSetting(raw, "solveMode"))) return false;
+    const v = d.when ? getSetting(raw, d.when.key) : undefined;
+    return !d.when || (Object.prototype.hasOwnProperty.call(d.when, "is") ? v === d.when.is : v !== d.when.not);
+  }
+  // Finds a unit size that holds every unit in every planned attempt. Smaller does not always fit better with these formulas,
+  // so it walks down from the largest size the area allows until one fits, then looks for a larger one above it. The answer
+  // fits with this formula and overlap; it is not a proven largest one. Yields { trying, best } before every attempt, so a
+  // screen can show it and stop; the last value is { best }, 0 when no size was found.
+  function* unitSizeSteps(settings) {
+    const s = cleanSettings(settings), n = s.targetN;
+    const requestAt = (r) => requestFrom(Object.assign({}, s, { solveMode: "manual", bounded: true, r0: r, maxSteps: Math.min(s.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
+    const cut = (r) => Math.floor(r * 1000) / 1000;     // test the size that will be used, not one that is rounded afterwards
+    let best = 0;
+    function* fits(r) {
+      const req = requestAt(r);
+      for (let k = 0; k < s.attempts; k++) {
+        yield { trying: r, best };
+        if (runAttemptSync({ solverMode: "manual", stack: "legacy", config: req.config }, { label: "size " + r, container: req.container, countLimit: n, overrides: { index: k + 1, offset: s.offset + k * s.jitter } }, k + 1).count < n) return false;
+      }
+      return true;
+    }
+    const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    for (let i = 0; i < 120 && !best; i++) { const r = cut(top * Math.pow(0.97, i)); if (r > 0 && (yield* fits(r))) best = r; }
+    let hi = top;
+    for (let i = 0; i < 10 && best; i++) { const r = cut((best + hi) / 2); if (r <= best) break; if (yield* fits(r)) best = r; else hi = r; }
+    return { best };
+  }
+
   // ------------------------------------------------------------------------------------------
   // Public surface. The engine switch lets the page use this kernel for sweeps ("v2") or the 0.3.1 code ("v1").
   // ------------------------------------------------------------------------------------------
@@ -3455,7 +3485,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, requestFrom, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

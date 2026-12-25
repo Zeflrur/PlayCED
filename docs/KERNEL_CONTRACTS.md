@@ -1165,14 +1165,22 @@ read from its source without running it. `FDIP.getPlugins()` returns `{ name, ru
 
 Added 2026-12-25, additive. Everything a run depends on is one plain JSON object.
 
-- `kernel.SETTINGS` is the list of settings: `{ key, label, kind, start, min?, above?, max?, choices?, main?, ask?, unusedIn?, help? }`. `kind` is `number`, `whole`, `choice`, `switch`, `formula`, `points`, `names` or `map`. A key may have a dot (`overlap.mode`). `main` marks what a small screen shows first, `ask` what a person has to give, `unusedIn` the solve modes that ignore it.
+- `kernel.SETTINGS` is the list of settings: `{ key, label, kind, start, min?, above?, max?, choices?, main?, ask?, unusedIn?, when?, help? }`. `kind` is `number`, `whole`, `choice`, `switch`, `formula`, `points`, `names` or `map`. A key may have a dot (`overlap.mode`). `main` marks what a small screen shows first, `ask` what a person has to give, `unusedIn` the solve modes that ignore it. `when: { key, is }` or `{ key, not }` names another setting it depends on, and `settingMatters(definition, raw)` answers both. A choice with `needs` only makes sense where that other setting can be given.
 - `cleanSettings(raw)` returns a complete copy: a value that is missing or not allowed becomes its `start`. `checkSettings(raw)` lists `{ key, label, message }` for what must be asked for. A screen asks first and never lets `cleanSettings` decide in silence.
 - `requestFrom(settings)` makes the request for `runPipeline`. Every screen uses it, so equal settings give equal runs.
 - `getSetting`, `putSetting`, `settingValue(definition, value) -> { ok, value }`, `shapeVertices` and `overlapLength` are the small steps. `kernel.FORMULAS` holds the built-in formulas.
 - `FDIP.getSettings()` returns what the next run will use. `FDIP.setSettings({ key: value })` changes the controls: all of the values, or none and an error.
 - A run keeps the settings it was started with. Changing a control changes the next run only.
 
-### 20.1 What a settle stage may leave
+- `unitSizeSteps(settings)` searches for a unit size that holds every unit in every attempt. It yields `{ trying, best }` before each attempt and ends with `{ best }`, 0 for none. The answer fits; it is not proven to be the largest.
+
+### 20.1 What a face needs (F.5)
+
+A face is a page. It carries the engine, `core/fdip_draw.js` if it shows layouts, and the parts it wants. It offers `registerPart`, mounts each part in a place with the `api` of section 19, asks for what `checkSettings` lists, and runs `runPipeline(requestFrom(settings))`. The calculator (`faces/calculator.html`) is the smallest example. A place name means the same on every face: `results.summary` is the full version, `ledger.summary` one line.
+
+`PLAYCED_DRAW` has `layout(canvas, { units, outline }, options)`, `fromRun(blueprint)`, `fitCanvas` and `watchCanvas`.
+
+### 20.2 What a settle stage may leave
 
 - `registerStage(..., { allows(params, legacy) -> { pair?, filler? } | null })`: the overlap, as lengths, that a stage may leave on purpose with these settings. The answer is stored as `allows` in its `constraintStack` entry, so it is part of the recipe hash. `checkLayout`, `verifyBlueprint` and `summarizeRun` widen the run's own tolerance by the largest one.
 - A runner always finishes a complete attempt, also one that ended at the outer boundary.

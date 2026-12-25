@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.5.0"
+VERSION = "0.7.6.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -192,7 +192,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@ Modular Host</h1>
     <div class="hint">Offline packing engine with live plugins</div>
-    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
+    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a></div>
   </div>
 
   <div class="card">
@@ -1462,36 +1462,23 @@ function sweepReady() {
   }
   return false;
 }
-// Finds a unit size that holds n units in every planned attempt. Smaller does not always fit better with these formulas,
-// so it walks down from the largest size the area allows until one fits, then looks for a larger one above it. The answer
-// fits with the current formula and overlap; it is not a proven largest one.
 let sizeSearch = null;             // { stop } while a search runs
 async function solveUnitSize(n, done) {
   const K = window.FDIP.kernel, btn = document.getElementById("toggleRunBtn"), status = document.getElementById("statusBanner");
   const mine = sizeSearch = { stop: false };
-  const now = readSettings(), { attempts, jitter } = now;
-  const locked = Array.from(document.querySelectorAll("#sidebar input, #sidebar select, #sidebar button")).filter(e => e !== btn && !e.disabled);
+  const locked = Array.from(document.querySelectorAll("#sidebar input, #sidebar select, #sidebar button")).filter(e => e !== btn && !e.disabled), now = readSettings();
   locked.forEach(e => { e.disabled = true; });      // the answer is only right for the settings it was searched with
   btn.textContent = "Stop Search"; btn.classList.add("running");
-  const requestAt = r => K.requestFrom(Object.assign({}, now, { r0: r, targetN: n, maxSteps: Math.min(now.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
   let best = 0, failed = null;
-  const fits = async r => {
-    status.textContent = "Finding a unit size that fits " + n + " units: trying " + r.toFixed(3) + (best ? ", best so far " + best.toFixed(3) : "");
-    const req = requestAt(r);
-    for (let k = 0; k < attempts; k++) {
-      await new Promise(next => setTimeout(next, 0));
-      if (mine.stop) return false;
-      const spec = { label: "size " + r, container: req.container, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
-      if (K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: req.config }, spec, k + 1).count < n) return false;
-    }
-    return true;
-  };
-  const cut = r => Math.floor(r * 1000) / 1000;     // test the size that will be used, not one that is rounded afterwards
   try {
-    const c = requestAt(DEFAULT_UNIT_R).container, top = Math.sqrt(K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
-    for (let i = 0; i < 120 && !best && !mine.stop; i++) { const r = cut(top * Math.pow(0.97, i)); if (r > 0 && await fits(r)) best = r; }
-    let hi = top;
-    for (let i = 0; i < 10 && best && !mine.stop; i++) { const r = cut((best + hi) / 2); if (r <= best) break; if (await fits(r)) best = r; else hi = r; }
+    const it = K.unitSizeSteps(Object.assign({}, now, { targetN: n }));
+    for (let r = it.next(); ; r = it.next()) {
+      best = r.value.best;
+      if (r.done) break;
+      status.textContent = "Finding a unit size that fits " + n + " units: trying " + r.value.trying.toFixed(3) + (best ? ", best so far " + best.toFixed(3) : "");
+      await new Promise(next => setTimeout(next, 0));
+      if (mine.stop) break;
+    }
   } catch (e) { failed = e; console.error("Size search failed:", e); }
   K.clearLastBlueprint();
   locked.forEach(e => { e.disabled = false; });
@@ -1973,6 +1960,9 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 
 /*__FDIP_KERNEL__*/
 
+/*__FDIP_DRAW__*/
+const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
+
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
 
 // --- Kernel v2 Page Adapter: steps the engine's own attempts, so they can be drawn while they grow --------
@@ -2125,38 +2115,6 @@ function updateLeaderPromotion() {
 // so circles stay round everywhere and every container shape is drawn the same way.
 // ---------------------------------------------------------------------------
 
-// Size a canvas's pixel buffer to its on-screen (CSS) size, with sharp output on high-DPI screens.
-// The canvas must have a CSS size (width/height or aspect-ratio); the buffer is made to match it.
-function fitCanvasToCss(cvs) {
-  const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-  if (!cvs.style.width && !cvs.style.height && !cvs.style.aspectRatio && !cvs.className) {
-    cvs.style.width = (cvs.clientWidth || cvs.width) + "px";      // unstyled canvas: freeze its size
-    cvs.style.height = (cvs.clientHeight || cvs.height) + "px";   // so the buffer can never feed back
-  }
-  const w = Math.max(1, cvs.clientWidth || cvs.width);
-  const h = Math.max(1, cvs.clientHeight || cvs.height);
-  const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
-  if (cvs.width !== pw) cvs.width = pw;
-  if (cvs.height !== ph) cvs.height = ph;
-  return { w, h, dpr };
-}
-
-// Redraw a canvas whenever its on-screen size changes. The latest `fn` registered for a canvas
-// wins (cvs._fdipRedraw), so a plugin can take over drawing of a canvas another plugin created.
-function watchCanvas(cvs, fn) {
-  cvs._fdipRedraw = fn;
-  if (cvs._fdipRO || !window.ResizeObserver) { if (!window.ResizeObserver) fn(); return; }
-  let last = "";
-  cvs._fdipRO = new ResizeObserver(() => {
-    if (!cvs.isConnected) { cvs._fdipRO.disconnect(); return; }
-    const key = cvs.clientWidth + "x" + cvs.clientHeight + "@" + (window.devicePixelRatio || 1);
-    if (key === last) return;
-    last = key;
-    try { if (cvs._fdipRedraw) cvs._fdipRedraw(); } catch (e) { console.error("Canvas redraw failed:", e); }
-  });
-  cvs._fdipRO.observe(cvs);
-}
-
 // Describes the container so plugins can draw it. Vertices are in math coordinates (y up).
 function getContainerOutline() {
   const { R, shape: shapeValue, bounded } = shown();
@@ -2173,92 +2131,8 @@ function getContainerOutline() {
   };
 }
 
-// Draw a layout: container outline, optional reference rings, units. Returns the scale used.
-// layout: { units, outline? }   opts: see the keys read below (all optional).
-function renderLayout(cvs, layout, opts) {
-  opts = opts || {};
-  const fit = fitCanvasToCss(cvs);
-  const w = fit.w, h = fit.h;
-  const ctx = cvs.getContext("2d");
-  ctx.setTransform(fit.dpr, 0, 0, fit.dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  if (opts.background) { ctx.fillStyle = opts.background; ctx.fillRect(0, 0, w, h); }
-
-  const outline = layout.outline || getContainerOutline();
-  const units = layout.units || [];
-  const extent = Math.max(1e-6, opts.extent || outline.extent);
-  const scale = (Math.min(w, h) * (opts.fill || 0.43)) / extent;   // ONE scale for x and y: circles stay round
-  const pal = Object.assign({
-    gen0Fill: "rgba(34, 197, 94, 0.58)", gen0Stroke: "#e2e8f0",
-    gen1Fill: "rgba(168, 85, 247, 0.78)", gen1Stroke: "#e2e8f0",
-    activeFill: "rgba(245, 158, 11, 0.55)", activeStroke: "#fbbf24",
-    ghostStroke: "rgba(100, 116, 139, 0.22)"
-  }, opts.palette || {});
-
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.scale(scale, scale);
-  if (opts.underlay) opts.underlay(ctx, scale);
-
-  if (opts.showOutline !== false) {
-    ctx.save();
-    ctx.strokeStyle = outline.bounded ? "#38bdf8" : "#38bdf866";
-    if (!outline.bounded) ctx.setLineDash([5 / scale, 5 / scale]);
-    ctx.lineWidth = 2 / scale;
-    ctx.beginPath();
-    if (outline.vertices) {
-      const v = outline.vertices;
-      ctx.moveTo(v[0][0], -v[0][1]);
-      for (let i = 1; i < v.length; i++) ctx.lineTo(v[i][0], -v[i][1]);
-      ctx.closePath();
-    } else {
-      ctx.arc(0, 0, outline.R, 0, TAU);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (opts.afterOutline) opts.afterOutline(ctx, scale);
-
-  const rings = opts.rings || {};
-  if (rings.rEff > 0) {
-    ctx.strokeStyle = rings.rEffColor || "#22c55e"; ctx.lineWidth = (rings.rEffWidth || 2) / scale;
-    ctx.beginPath(); ctx.arc(0, 0, rings.rEff, 0, TAU); ctx.stroke();
-  }
-
-  const count = opts.visibleCount == null ? units.length : opts.visibleCount;
-  const minR = (opts.minRadiusPx || 0) / scale;
-  const strokePx = (opts.unitStrokePx || 0.8) / scale;
-  for (let i = 0; i < units.length; i++) {
-    const u = units[i];
-    const placed = i < count, active = i === opts.activeIndex;
-    if (!placed && opts.showGhosts === false) continue;
-    ctx.beginPath(); ctx.arc(u.x, -u.y, Math.max(u.r, minR), 0, TAU);
-    if (active) {
-      ctx.fillStyle = pal.activeFill; ctx.fill();
-      ctx.strokeStyle = pal.activeStroke; ctx.lineWidth = 2.4 / scale; ctx.stroke();
-      if (opts.guideLine) {
-        ctx.save(); ctx.setLineDash([3 / scale, 3 / scale]);
-        ctx.strokeStyle = pal.activeStroke; ctx.lineWidth = 1 / scale;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(u.x, -u.y); ctx.stroke(); ctx.restore();
-      }
-    } else if (placed) {
-      const g0 = (u.gen || 0) === 0;
-      ctx.fillStyle = g0 ? pal.gen0Fill : pal.gen1Fill; ctx.fill();
-      ctx.strokeStyle = g0 ? pal.gen0Stroke : pal.gen1Stroke; ctx.lineWidth = strokePx; ctx.stroke();
-    } else {
-      ctx.strokeStyle = pal.ghostStroke; ctx.lineWidth = 0.8 / scale; ctx.stroke();
-    }
-  }
-  if (rings.rTheo > 0) {              // on top, so gap fillers do not hide it
-    const at = rings.rTheoAt || { x: 0, y: 0 };
-    ctx.save(); ctx.setLineDash([6 / scale, 4 / scale]);
-    ctx.strokeStyle = rings.rTheoColor || "#f59e0b"; ctx.lineWidth = 2.5 / scale;
-    ctx.beginPath(); ctx.arc(at.x, -at.y, rings.rTheo, 0, TAU); ctx.stroke(); ctx.restore();
-  }
-  if (opts.overlay) opts.overlay(ctx, scale);
-  ctx.restore();
-  return { scale: scale, w: w, h: h, cx: w / 2, cy: h / 2 };
-}
+// Without an outline of its own a layout is drawn in the container on screen.
+function renderLayout(cvs, layout, opts) { return PLAYCED_DRAW.layout(cvs, layout.outline ? layout : Object.assign({}, layout, { outline: getContainerOutline() }), opts); }
 
 // --- Viewport cards (the main grid) ---------------------------------------
 function layoutViewportCanvas(cvs) {
@@ -2773,7 +2647,25 @@ setStore.get("set").then(s => { if (s && s.v === 1 && !sweepSet) { sweepSet = s;
 # The engine lives in core/fdip_kernel.js and is inlined here, so the page is the same as when it was written
 # in place. bundle_fdip.py replaces the next line with the file's text, keeping standalone builds single files.
 KERNEL_JS = read_kernel_js(KERNEL_PATH)  # __FDIP_KERNEL_SOURCE__
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
+
+
+def read_page_file(name, required=True):
+    """A file that belongs in a page. bundle_fdip.py writes the text of each one into a standalone build."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), *name.split("/")), "r", encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        if required:
+            raise
+        return ""
+
+
+DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
+CALCULATOR_HTML = read_page_file("faces/calculator.html")
+CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False),)                     # the same summary as on the main screen
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+                   .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -2969,6 +2861,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                 page = page.replace("</head>", banner + "</head>", 1)
             page = inject_about(page, PRODUCT_NAME + " Modular Host")
             return self._send_bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")
+
+        if path == "/calculator":
+            return self._send_bytes(200, inject_about(CALCULATOR_HTML, PRODUCT_NAME + " Calculator").encode("utf-8"), "text/html; charset=utf-8")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 

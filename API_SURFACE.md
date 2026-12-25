@@ -126,7 +126,9 @@
 | FDIP.kernel.settingValue | Yes | Yes |
 | FDIP.kernel.cleanSettings | Yes | Yes |
 | FDIP.kernel.checkSettings | Yes | Yes |
+| FDIP.kernel.settingMatters | Yes | Yes |
 | FDIP.kernel.requestFrom | Yes | Yes |
+| FDIP.kernel.unitSizeSteps | Yes | Yes |
 | FDIP.kernel.shapeVertices | Yes | Yes |
 | FDIP.kernel.overlapLength | Yes | Yes |
 | FDIP.kernel.KernelError | Yes | Yes |

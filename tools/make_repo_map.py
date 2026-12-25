@@ -13,7 +13,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "REPO_MAP.md")
-GROUPS = ("*.py", "core/*.js", "plugins/*.js", "tools/*.py")
+GROUPS = ("*.py", "core/*.js", "faces/*.html", "plugins/*.js", "tools/*.py")
 JS_FUNC = re.compile(r"^( {0,4})(?:async\s+)?function\*?\s+(\w+)\s*\(([^)]*)\)")
 
 
@@ -21,6 +21,8 @@ def files():
     found = []
     for pattern in GROUPS:
         found += glob.glob(os.path.join(ROOT, pattern))
+    # Standalone builds made here are copies, not source.
+    found = [p for p in found if not re.search(r"^fdip_\w*(standalone|_V[\d.]+)\.py$", os.path.basename(p))]
     return sorted(os.path.relpath(p, ROOT).replace(os.sep, "/") for p in found)
 
 
