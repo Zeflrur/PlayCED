@@ -162,6 +162,16 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "real-sizes.png")
 
     pg = fresh()
+    pg.select_option("#unitSelect", "mm")
+    pg.select_option("#shapeSelect", "rectangle")
+    for box, value in (("#widthNum", "300"), ("#heightNum", "200"), ("#marginNum", "4"), ("#maxAttemptsNum", "3")):
+        pg.fill(box, value)
+    pg.select_option("#solveModeSelect", "fill")
+    run_sweep(pg, "rectangle", 20, 1, size="20")
+    pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
+    shot(pg, "sheet.png")
+
+    pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
     pg.wait_for_selector("#tcTolRange")
     pg.wait_for_timeout(100)

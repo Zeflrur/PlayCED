@@ -138,6 +138,8 @@
 | FDIP.kernel.areaText | Yes | Yes |
 | FDIP.kernel.settingIsLength | Yes | Yes |
 | FDIP.kernel.fineness | Yes | Yes |
+| FDIP.kernel.rectangleOf | Yes | Yes |
+| FDIP.kernel.containerWords | Yes | Yes |
 | FDIP.kernel.describeSettings | Yes | Yes |
 | FDIP.kernel.describeContainer | Yes | Yes |
 | FDIP.kernel.changedSettings | Yes | Yes |

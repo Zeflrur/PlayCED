@@ -61,6 +61,28 @@ class RealSizesEngineTest(unittest.TestCase):
           assert.strictEqual(K.fineness(3), 1); assert.strictEqual(K.fineness(300), 1); assert.strictEqual(K.fineness(0.3), 0.3 / 3);
         ''')
 
+    def test_a_rectangle_is_a_container_like_any_other(self):
+        node(r'''
+          const sheet = { shape: "rectangle", width: 300, height: 200, r0: 12.5, attempts: 2, length: "mm" };
+          for (const flip of [false, true]) for (const solveMode of ["manual", "fill", "fit"]) {
+            const s = Object.assign({}, sheet, { solveMode, targetN: 9 }, flip ? { width: 200, height: 300 } : {}), bp = await run(s), box = bp.winner.container, sides = K.rectangleOf(box), k = sides.width / s.width;
+            assert(Math.abs(sides.height / s.height - k) < 1e-12 && (solveMode === "fit" ? k < 0.6 : k === 1), solveMode + " " + JSON.stringify(sides));
+            assert.strictEqual(K.checkLayout(bp).ok, true);
+            assert(bp.finalUnits.every(u => Math.abs(u.coords[0]) + u.params.r <= sides.width / 2 + 1e-5 && Math.abs(u.coords[1]) + u.params.r <= sides.height / 2 + 1e-5));
+            assert.strictEqual(bp.finalUnits[0].coords[1], sides.height / 2 - 12.5, "the first unit touches the top");
+            assert.strictEqual(K.summarizeRun(bp).container.final.area, sides.width * sides.height);
+            assert.strictEqual(K.verifyBlueprint(bp, { mode: "recompute", allowSeedCode: true }).ok, true);
+          }
+          const c = K.cleanSettings(sheet); assert.strictEqual(c.R, 150); assert.strictEqual(K.cleanSettings({ R: 7 }).R, 7);
+          assert.strictEqual(K.describeSettings(c, [], "cm"), "55 units, unit radius 1.25 cm, rectangle of 30 cm by 20 cm, Swirl");
+          assert.strictEqual(K.describeContainer(c, 75), "rectangle of 150 mm by 100 mm");
+          assert.deepStrictEqual(K.changedSettings(c, Object.assign({}, c, { height: 210 })).map(x => x.label + " " + x.to), ["Height 210 mm"], "the radius that follows from it is not a second difference");
+          assert.deepStrictEqual(K.checkSettings({ shape: "rectangle", solveMode: "fit", targetN: 3, r0: 3, R: null, width: 0, height: 4 }).map(x => x.key), ["width"]);
+          // A file can call any four corners a rectangle. Only a real one is treated as one.
+          for (const v of [[[-1, -1], [1, -1], [1, 1], [-1, 1.1]], [[1, 1], [-1, 1], [-1, -1], [1, -1]], [[-1, -1], [1, -1], [1, 1]], [[-1, -1], [1, -1], ["1", 1], [-1, 1]]]) assert.strictEqual(K.rectangleOf({ kind: "polygon", params: { R: 1, preset: "rectangle", vertices: v } }), null);
+          let last; for (const x of K.unitSizeSteps({ shape: "rectangle", width: 0.3, height: 0.2, targetN: 5, attempts: 1 })) last = x; assert(last.best > 0.03 && last.best < 0.07, String(last.best));
+        ''')
+
     def test_a_table_and_a_text_say_their_unit(self):
         node(r'''
           const bp = await run({ targetN: 5, attempts: 1, stepDown: false, length: "mm" }), rows = K.positionsTable(bp, "in").split("\r\n"), first = rows[1].split(",");
@@ -155,6 +177,33 @@ class RealSizesPageTest(test_run_history.HistoryPageTest):
         self.assertIn("in\u00b2", page.inner_text("[data-place=\"results.summary\"]"))
         page.select_option("#unit", "mm")
         self.assertEqual(page.input_value("#s-R"), "152.4")
+        self.assertEqual(self.errors, [])
+
+    def test_a_sheet_goes_through_every_screen(self):
+        page = self.page
+        page.select_option("#unitSelect", "in")
+        self.assertFalse(page.locator("#widthNum").is_visible())
+        page.select_option("#shapeSelect", "rectangle")
+        self.assertFalse(page.locator("#outerRNum").is_visible())
+        for box, value in (("#widthNum", "12"), ("#heightNum", "8"), ("#innerRNum", "1")):
+            page.fill(box, value)
+        self.go(solveModeSelect="fill", maxAttemptsNum=1, stepDownCheck=False)
+        self.assertIn("Rectangle of 12 in by 8 in", page.inner_text("#runBar"))
+        self.assertIn("rectangle of 12 in by 8 in", self.rows()[0])
+        page.click("#closeLogBtn")
+        name, data = self.save()
+        self.go(solveModeSelect="fit", targetNNum=4)
+        self.assertRegex(page.inner_text("#runBar"), r"Rectangle of [\d.]+ in by [\d.]+ in, was 12 in by 8 in")
+        page.click("#clearResultsBtn")
+        page.select_option("#shapeSelect", "circle")
+        self.give(name, data)
+        self.wait("Opened playced-run")
+        page.click("#useSettingsBtn")
+        self.assertEqual([page.input_value(x) for x in ("#shapeSelect", "#widthNum", "#heightNum")], ["rectangle", "12", "8"])
+        page.fill("#heightNum", "")
+        page.click("#toggleRunBtn")
+        self.assertIn("The sheet has no usable height", page.inner_text("#askText"))
+        self.assertIn("Use 7.874 in", page.inner_text("#askActions"))
         self.assertEqual(self.errors, [])
 
     def test_a_plain_formula_is_rerun_without_asking_and_code_is_not(self):

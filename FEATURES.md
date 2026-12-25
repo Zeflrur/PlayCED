@@ -27,9 +27,10 @@ In Fill mode the attempt with the most full-size units wins, then the most effic
 ![Fill result: as many units as fit](docs/images/fill-mode.png)
 
 ## Shape the container
-**Use it to** match a real outline: circle, square, hexagon or your own polygon.
-**Steps:** choose Container Shape. To draw one, tick "Click-to-Draw Polygon" and click the corners on a viewport. A PNG or JPG can sit behind as a guide that you click around.
+**Use it to** match a real outline: circle, square, hexagon, a rectangular sheet or your own polygon.
+**Steps:** choose Container Shape. A rectangle asks for its width and height. To draw a shape, tick "Click-to-Draw Polygon" and click the corners on a viewport. A PNG or JPG can sit behind as a guide that you click around.
 
+![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
 ![Tracing a polygon](docs/images/trace-polygon.png)
 
 ## Work in real sizes

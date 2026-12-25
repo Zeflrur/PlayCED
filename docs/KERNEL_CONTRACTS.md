@@ -1212,6 +1212,7 @@ Added in 0.7.12.0, additive.
 - `config.length: "mm"` says that every length in the record, container, positions and radii included, is in millimetres. It is part of the recipe, so the checksum covers it. Without it the numbers are plain. No other value has a meaning yet; a reader treats one as plain numbers.
 - The setting `length` is `"none"` or `"mm"`. Centimetres and inches exist on screens only: `LENGTH_UNITS[id] = { label, name, per, digits }`, where `per` is the number of millimetres in one. `lengthText(v, length, shown?, digits?)` and `areaText` write a number with its unit. `describeSettings`, `describeContainer`, `changedSettings` and `positionsTable` take `shown` too.
 - The setting `margin` becomes `container.inset` (contract 3), which `contains` already honours. The container's area does not shrink with it.
+- The shape `rectangle` has the settings `width` and `height`. Its container is a polygon with `preset: "rectangle"` and `R` half the longer side, which is also what `R` means in a formula. `cleanSettings` sets `R` from the two sides. `rectangleOf(container)` gives `{ width, height }`, or null when the corners are not an upright rectangle around the middle. (0.7.13.0)
 - `fineness(r0)` is `min(1, r0 / 3)`. The fixed steps of the 0.3.1 stages (the seed scan of 1, the least spacing of 0.5) are multiplied by it, so layouts with a unit radius of 3 or more are as before.
 - `FDIP.getUnit()` is `"mm"`, `"cm"`, `"in"` or null. A screen part gets the same as `api.unit`. All numbers in the api stay in the engine's own count.
 

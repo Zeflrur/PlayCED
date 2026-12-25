@@ -1464,9 +1464,10 @@ window.FDIP.kernel = (function () {
     let sx = 0, sy = 0;
     if (L.bounded && L.topSeedCheck && c) {
       const R = L.R, tmp = { coords: [0, 0], params: { r: r0 } }, by = r0 < 3 ? Math.max(fineness(r0), R / 500) : 1.0;
+      const top = c.params.preset === "rectangle" && c.params.vertices ? Math.max(...c.params.vertices.map(p => p[1])) : R;
       let found = null;
       outer:
-      for (let y = R - r0 - (c.inset || 0); y >= -R + r0; y -= by) {
+      for (let y = top - r0 - (c.inset || 0); y >= -R + r0; y -= by) {
         tmp.coords[0] = 0; tmp.coords[1] = y;
         if (g.isContained(tmp, c)) { found = [0, y]; break; }
         for (let dx = by; dx <= R; dx += by) {
@@ -2843,6 +2844,13 @@ window.FDIP.kernel = (function () {
     for (const u of units) { if (!u.params || !isNum(u.params.r)) return null; far = Math.max(far, Math.hypot(...u.coords) + u.params.r); }
     return units.length && isNum(far) ? far : null;
   }
+  // { width, height } when a container really is an upright rectangle around the middle, whatever it calls itself; else null.
+  function rectangleOf(c) {
+    const p = c && c.kind === "polygon" && c.params, v = p && p.preset === "rectangle" && Array.isArray(p.vertices) && p.vertices.length === 4 ? p.vertices : null;
+    if (!v || !v.every(q => Array.isArray(q) && isNum(q[0]) && isNum(q[1]))) return null;
+    const w = v[2][0], h = v[2][1];
+    return w > 0 && h > 0 && [[-w, -h], [w, -h], [w, h], [-w, h]].every((q, i) => q[0] === v[i][0] && q[1] === v[i][1]) ? { width: 2 * w, height: 2 * h } : null;
+  }
   // What a run achieved, as plain numbers from its record. Every screen that sums up a run reads this one answer.
   function summarizeRun(bp) {
     if (validateBlueprint(bp)) return null;
@@ -2862,7 +2870,7 @@ window.FDIP.kernel = (function () {
       // How the winner's formula steps ended. unusable: the formula gave no position there, so it is no judgement of the packing.
       steps: win && isInt(win.placed) && isInt(win.skipped) ? { placed: win.placed, skipped: win.skipped, unusable: bp.skipped.filter(s => s.code === "BAD_UNIT").length } : null,
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
-      container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
+      container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         change: start !== null && final !== null ? num(final - start) : null } : null,
       length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
@@ -3494,11 +3502,12 @@ window.FDIP.kernel = (function () {
     const u = unitFor(length, shown); if (!isNum(v)) return "unknown";
     return u ? grouped(v / u.per, u.digits + (u.per === 1 && Math.abs(v) < 1 ? 1 : 0)) + " " + u.label : digits === undefined ? short(v) : grouped(v, digits);
   }
-  function areaText(v, length, shown, digits) {
+  // like: another area whose unit to use, so numbers that belong together can be compared.
+  function areaText(v, length, shown, digits, like) {
     const u = unitFor(length, shown); if (!isNum(v)) return "unknown";
     if (!u) return grouped(v, digits === undefined ? 0 : digits);
     if (u.label === "in") return grouped(v / 645.16, 2) + " in\u00b2";
-    const a = Math.abs(v); return a < 1e4 ? grouped(v, 1) + " mm\u00b2" : a < 1e6 ? grouped(v / 100, 1) + " cm\u00b2" : grouped(v / 1e6, 3) + " m\u00b2";
+    const a = Math.abs(isNum(like) ? like : v); return a < 1e4 ? grouped(v, 1) + " mm\u00b2" : a < 1e6 ? grouped(v / 100, 1) + " cm\u00b2" : grouped(v / 1e6, 3) + " m\u00b2";
   }
   const settingIsLength = (d, s) => !!d.length || d.key === "overlap.value" && getSetting(s, "overlap.mode") === "units";
   // kind: number, whole, choice, switch, formula, points, map. above / min / max: what is accepted. unusedIn: goals that ignore it.
@@ -3509,8 +3518,10 @@ window.FDIP.kernel = (function () {
     { key: "length", label: "Real sizes", kind: "choice", start: "none", choices: [pick("none", "Plain numbers"), pick("mm", "Millimetres")] },
     { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
     { key: "r0", label: "Unit radius", kind: "number", length: true, above: 0, start: 16, main: true, ask: true },
-    { key: "R", label: "Container radius", kind: "number", length: true, above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
-    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("custom", "Drawn shape", "polygon")] },
+    { key: "R", label: "Container radius", kind: "number", length: true, above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], when: { key: "shape", not: "rectangle" }, help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
+    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("rectangle", "Rectangle"), pick("custom", "Drawn shape", "polygon")] },
+    { key: "width", label: "Width", kind: "number", length: true, above: 0, start: 320, main: true, ask: true, when: { key: "shape", is: "rectangle" }, help: "For the smallest container only the proportion of width and height counts." },
+    { key: "height", label: "Height", kind: "number", length: true, above: 0, start: 200, main: true, ask: true, when: { key: "shape", is: "rectangle" } },
     { key: "bounded", label: "Keep inside the container", kind: "switch", start: true, when: { key: "solveMode", is: "manual" } },
     { key: "margin", label: "Edge margin", kind: "number", length: true, min: 0, start: 0, when: { key: "bounded", is: true }, help: "Room to keep free along the edge of the container." },
     { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
@@ -3557,15 +3568,21 @@ window.FDIP.kernel = (function () {
   function cleanSettings(raw) {
     const out = {};
     SETTINGS.forEach(d => putSetting(out, d.key, settingValue(d, getSetting(raw, d.key)).value));
+    if (out.shape === "rectangle") out.R = Math.max(out.width, out.height) / 2;      // like a square: half the (longer) side
     return out;
   }
   // What a screen has to ask about before a run: [{ key, label, message }]. An empty list means it can start.
   function checkSettings(raw) {
-    const mode = getSetting(raw, "solveMode");
-    return SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && !(d.unusedIn || []).includes(mode) && !settingValue(d, getSetting(raw, d.key)).ok)
+    return SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && settingMatters(d, raw) && !settingValue(d, getSetting(raw, d.key)).ok)
       .map(d => ({ key: d.key, label: d.label, message: d.label + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") }));
   }
-  function shapeVertices(shape, R, polygon) {           // corners of a container, or null for a circle or an unfinished drawing
+  // Corners of a container, or null for a circle or an unfinished drawing. sides: { width, height } of a rectangle; R scales them.
+  function shapeVertices(shape, R, polygon, sides) {
+    if (shape === "rectangle") {
+      if (!sides || !(sides.width > 0) || !(sides.height > 0)) return null;
+      const k = R / Math.max(sides.width, sides.height), w = sides.width * k, h = sides.height * k;
+      return [[-w, -h], [w, -h], [w, h], [-w, h]];
+    }
     if (shape === "custom") return polygon && polygon.length >= 3 ? polygon : null;
     if (shape === "square") return [[-R, -R], [R, -R], [R, R], [-R, R]];
     if (shape === "hexagon") return Array.from({ length: 6 }, (_, k) => [R * Math.cos(k * 2 * Math.PI / 6), R * Math.sin(k * 2 * Math.PI / 6)]);
@@ -3578,7 +3595,7 @@ window.FDIP.kernel = (function () {
   // The request for `runPipeline` (or `run`) that these settings ask for.
   function requestFrom(settings) {
     const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s);
-    const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon)) : null;
+    const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon, s)) : null;
     if (container && s.margin) container.inset = s.margin;
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
@@ -3599,6 +3616,11 @@ window.FDIP.kernel = (function () {
   // shown: the unit to say lengths in, for settings that are real sizes.
   function describeContainer(s, R, shown) {
     const name = choiceOf("shape", s.shape).toLowerCase(), say = (v) => lengthText(v, s.length, shown);
+    if (s.shape === "rectangle") {
+      if (!(s.width > 0) || !(s.height > 0)) return name;
+      const k = R === undefined ? 1 : 2 * R / Math.max(s.width, s.height);
+      return name + (R === undefined && s.solveMode === "fit" ? " in the proportion " + short(s.width) + " to " + short(s.height) : " of " + say(s.width * k) + " by " + say(s.height * k));
+    }
     return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + say(2 * R) : s.shape === "hexagon" ? " with sides of " + say(R) : (s.shape === "custom" ? " of size " : " of radius ") + say(R));
   }
   function describeOverlap(s, shown) { const o = s.overlap; return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + (o.mode === "ratio" ? short(Math.abs(o.value)) + " of the unit radius" : lengthText(Math.abs(o.value), s.length, shown)); }
@@ -3633,9 +3655,11 @@ window.FDIP.kernel = (function () {
       ["R", isNum(size) || isNum(l.R) ? say(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
     return ["A formula from PlayCED" + (known ? ": " + formulaName(known) : ""), "", "r(n) = " + r, "theta(n) = " + t, "",
       "r is the distance from the middle, theta the angle. In them:"].concat(names.filter(([name, say]) => say && new RegExp("(^|[^A-Za-z0-9_])(" + name + (/^(tau|phi|pi)$/.test(name) ? "|" + name.toUpperCase() : "") + ")($|[^A-Za-z0-9_])").test(r + " " + t)).map(([name, say]) => "  " + name + ": " + say),
-      sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer({ length: bp.config.length, shape: sum.container.kind === "disk" ? "circle" : sum.container.shape === "polygon" ? "custom" : sum.container.shape }, size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
+      sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer(containerWords(sum), size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
         "The app also snaps units together, fills gaps and settles them, so the formula alone gives a looser picture."] : [], ["", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""]).join("\r\n");
   }
+  // The part of a summary that describeContainer needs.
+  const containerWords = (sum) => { const c = sum.container, shape = c.shape === "disk" ? "circle" : c.sides ? "rectangle" : ["square", "hexagon"].includes(c.shape) ? c.shape : "custom"; return Object.assign({ shape, length: sum.length }, c.sides); };
   // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
   function changedSettings(before, after, shown) {
     const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);
@@ -3661,7 +3685,9 @@ window.FDIP.kernel = (function () {
   function* unitSizeSteps(settings) {
     const s = cleanSettings(settings), n = s.targetN;
     const requestAt = (r) => requestFrom(Object.assign({}, s, { solveMode: "manual", bounded: true, r0: r, maxSteps: Math.min(s.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
-    const cut = (r) => Math.floor(r * 1000) / 1000;     // test the size that will be used, not one that is rounded afterwards
+    const cut = (r) => Math.floor(r * grain) / grain;     // test the size that will be used, not one that is rounded afterwards
+    const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    const grain = Math.pow(10, Math.max(3, 2 - Math.floor(Math.log10(top))));      // three decimals, or three digits for tiny ones
     let best = 0;
     function* fits(r) {
       const req = requestAt(r);
@@ -3671,7 +3697,6 @@ window.FDIP.kernel = (function () {
       }
       return true;
     }
-    const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
     for (let i = 0; i < 120 && !best; i++) { const r = cut(top * Math.pow(0.97, i)); if (r > 0 && (yield* fits(r))) best = r; }
     let hi = top;
     for (let i = 0; i < 10 && best; i++) { const r = cut((best + hi) / 2); if (r <= best) break; if (yield* fits(r)) best = r; else hi = r; }
@@ -3693,7 +3718,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rectangleOf, containerWords, describeSettings, describeContainer, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

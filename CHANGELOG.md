@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.13.0 - 2026-12-25 - Rectangular sheets
+
+### Added
+- **Rectangular sheets** ([features](FEATURES.md#shape-the-container)): choose "Rectangle" as the container and type its width and height. Every goal works with it, in the main screen, the calculator and sweep sets. "Fit" keeps the proportion and finds the smallest sheet.
+- For code: the settings `width` and `height`, `rectangleOf` and `containerWords`.
+
+### Changed
+- Areas that stand together use one unit, so they can be compared at a glance.
+
 ## 0.7.12.0 - 2026-12-25 - Real sizes
 
 ### Added

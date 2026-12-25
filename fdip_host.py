@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.12.0"
+VERSION = "0.7.13.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -186,6 +186,7 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
   }
   .hint { font-size: 11px; color: var(--muted); }
+  [hidden] { display: none !important; }
   .unit-tag { font-size: 12px; color: var(--muted); }
 </style>
 </head>
@@ -240,6 +241,7 @@ HTML_APP = r"""<!DOCTYPE html>
         <option value="circle">Circle</option>
         <option value="square">Square</option>
         <option value="hexagon">Hexagon</option>
+        <option value="rectangle">Rectangle</option>
         <option value="custom">Custom Traced Polygon</option>
       </select>
     </div>
@@ -269,7 +271,11 @@ HTML_APP = r"""<!DOCTYPE html>
         <option value="in">Inches (in)</option>
       </select>
     </div>
-    <div class="row">
+    <div id="sheetRows" hidden>
+      <div class="row"><label for="widthNum">Sheet Width</label><span><input type="number" id="widthNum" value="320" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="heightNum">Sheet Height</label><span><input type="number" id="heightNum" value="200" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+    </div>
+    <div class="row" id="outerRRow">
       <label>Outer Reference Radius (R_out)</label>
       <span><input type="number" id="outerRNum" value="160" step="1" /> <span class="unit-tag"></span></span>
     </div>
@@ -541,7 +547,7 @@ const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // --- Settings (contract 20). Everything a run depends on is one plain object, and the engine's table says what may be in it.
 // The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
 const byId = id => document.getElementById(id);
-const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
+const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", width: "widthNum", height: "heightNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
   mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
 let lastSettings = null;
 // The engine's numbers are millimetres when real sizes are on. The controls show them in the person's own unit; a control keeps
@@ -574,8 +580,11 @@ function setUnit(unit, keep) {
 }
 // Makers measure across, not from the middle, so real sizes are also said that way.
 function sizeHint() {
-  const box = byId("sizeHint"); if (!box) return;
-  const K = window.FDIP.kernel, s = readSettings(), across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon) : null;
+  const sheet = !!byId("shapeSelect") && byId("shapeSelect").value === "rectangle", box = byId("sizeHint");
+  if (byId("sheetRows")) byId("sheetRows").hidden = !sheet;
+  ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet; });
+  if (!box) return;
+  const K = window.FDIP.kernel, s = readSettings(), across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
   const span = v && [0, 1].map(i => Math.max(...v.map(p => p[i])) - Math.min(...v.map(p => p[i])));
   const box_ = s.shape === "custom" && !v ? "" : span ? span.map(across).join(" by ") : s.bounded || s.solveMode !== "manual" ? across(2 * s.R) + " across" : "";
   box.textContent = s.length === "mm" ? "Units are " + across(2 * s.r0) + " across" + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";
@@ -960,12 +969,12 @@ function compareTable(title, head, rows) {
 function showComparison(before, now) {
   const K = window.FDIP.kernel, d = K.diffBlueprints(before.bp, now.bp), u = d.units, body = document.getElementById("compareBody"), num = v => v === null ? "none" : String(+v.toFixed(2));
   // Two runs in real sizes show them; when only one is, both stay plain numbers and the list of settings says why.
-  const real = before.bp.config.length === "mm" && now.bp.config.length === "mm" ? "mm" : null, figure = (m, v) => v === null || !real ? num(v) : m.key === "freeMeasure" ? K.areaText(v, real, unitPref()) : m.key === "reach" ? K.lengthText(v, real, unitPref()) : num(v);
+  const real = before.bp.config.length === "mm" && now.bp.config.length === "mm" ? "mm" : null, figure = (m, v) => v === null || !real ? num(v) : m.key === "freeMeasure" ? K.areaText(v, real, unitPref(), undefined, Math.max(m.a || 0, m.b || 0)) : m.key === "reach" ? K.lengthText(v, real, unitPref()) : num(v);
   const showSize = (path, v) => real && typeof v === "number" && /^container\.(params\.R|inset)$|(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$|^config\.tolerance$/.test(path) ? K.lengthText(v, real, unitPref()) : showValue(v);
   const settings = new Map();
   d.recipe.forEach(x => { const n = settingName(x.path); if (n && !settings.has(n)) settings.set(n, [n].concat([x.a, x.b].map(v => /^constraintStack\.\w+:[^.]+$/.test(x.path) ? (v ? "on" : "off") : showSize(x.path, v)))); });
-  const shape = bp => { const c = bp.container; return !c ? "none" : c.kind === "disk" ? "circle" : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
-  if (was !== is) settings.set("Container shape", ["Container shape", was, is]);
+  const shape = bp => { const c = bp.container, sides = K.rectangleOf(c); return !c ? "none" : c.kind === "disk" ? "circle" : sides ? K.describeContainer(Object.assign({ shape: "rectangle", length: bp.config.length }, sides), undefined, unitPref()) : String((c.params && c.params.preset) || c.kind); }, was = shape(before.bp), is = shape(now.bp);
+  if (was !== is) { settings.set("Container shape", ["Container shape", was, is]); if (/^rectangle of/.test(was) || /^rectangle of/.test(is)) settings.delete("Container radius"); }
   else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
   const code = d.recipe.some(x => /codeHash$/.test(x.path) && !(/^config\.solveMode\./.test(x.path) && before.bp.config.solveMode.id !== now.bp.config.solveMode.id)), head = [before.name, now.name];
   let say;
@@ -987,8 +996,8 @@ function showComparison(before, now) {
     key.append(el("span", "Filled blue: " + now.name), el("span", "Dashed orange: " + before.name), el("span", "Full-size units only", "color:var(--muted);"));
     body.append(cvs, key);
     const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => ({ x: x.coords[0], y: x.coords[1], r: x.params.r, n: (role.get(x.id) || {}).n })); };
-    const A = full(before.bp), B = full(now.bp), outline = b => ({ R: b.R, vertices: b.shape === "circle" ? null : b.polygon, bounded: b.bounded });
-    const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...b.polygon.map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
+    const A = full(before.bp), B = full(now.bp), corners = b => b.shape === "circle" ? null : window.FDIP.kernel.shapeVertices(b.shape, b.R, b.polygon, b), outline = b => ({ R: b.R, vertices: corners(b), bounded: b.bounded });
+    const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...corners(b).map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
     const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: "#090d16", palette: { gen0Fill: "rgba(56,189,248,0.35)", gen0Stroke: "#38bdf8" },
       overlay: (ctx, scale) => {
         ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4 / scale; ctx.setLineDash([4 / scale, 3 / scale]);
@@ -1008,7 +1017,7 @@ function showComparison(before, now) {
   else if (d.recipe.length && !code) body.appendChild(el("p", "Recorded details that differ: " + d.recipe.slice(0, 6).map(x => x.path).join(", ") + (d.recipe.length > 6 ? " and " + (d.recipe.length - 6) + " more" : ""), "margin:8px 0; overflow-wrap:anywhere;"));
   if (code) body.appendChild(el("p", "The code of a plugin or of the engine also changed between these runs.", "margin:8px 0;"));
   if (!d.same.result) {
-    const far = u.moved.reduce((m, x) => Math.max(m, x.dist || 0), 0), rows = [["Same place and size", String(u.same)], ["Moved", u.moved.length ? u.moved.length + ", farthest " + num(far) : "0"], ["Different size or shape", String(u.changed.length)],
+    const far = u.moved.reduce((m, x) => Math.max(m, x.dist || 0), 0), rows = [["Same place and size", String(u.same)], ["Moved", u.moved.length ? u.moved.length + ", farthest " + (real ? K.lengthText(far, real, unitPref()) : num(far)) : "0"], ["Different size or shape", String(u.changed.length)],
       ["Only in " + before.name, String(u.onlyA.length)], ["Only in " + now.name, String(u.onlyB.length)], ["Small fillers in the same place", u.fillers.same + " of " + u.fillers.b]];
     body.appendChild(compareTable("Units, matched by formula step", ["", "Units"], rows));
   }
@@ -1053,6 +1062,7 @@ function drawableRun(bp) {
   if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true, margin };
   const v = p.vertices;
   if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
+  const sides = window.FDIP.kernel.rectangleOf(c); if (sides) return Object.assign({ shape: "rectangle", R: p.R, polygon: [], bounded: true, margin }, sides);
   return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true, margin };
 }
 function showOpenedRun(bp, done, fileName, fromHistory) {
@@ -1065,7 +1075,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const plain = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
   const rExpr = plain(legacy.rExpr), thetaExpr = plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
-  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
+  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
     mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   const calm = t => { const p = K.parseExpr(t); return p.ok && p.sameAsJs; };
@@ -1198,7 +1208,8 @@ function setAxes() {
     pick("formula", "Formula", formulas, (s, v) => { s.rExpr = v[0]; s.tExpr = v[1]; }),
     range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
     range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001, length: now.length }),
-    range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001, length: now.length }),
+    ...(now.shape === "rectangle" ? [range("width", "Sheet width", now.width, now.width * 0.75, now.width * 1.25, (s, v) => { s.width = v; }, { min: 0.001, length: now.length }), range("height", "Sheet height", now.height, now.height * 0.75, now.height * 1.25, (s, v) => { s.height = v; }, { min: 0.001, length: now.length })] : []),
+    ...(now.shape === "rectangle" ? [] : [range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001, length: now.length })]),
     range("margin", "Edge margin", now.margin, now.margin, now.margin ? now.margin * 2 : now.r0 / 2, (s, v) => { s.margin = v; }, { min: 0, length: now.length }),
     range("offset", "First offset", 0, 0, 1, (s, v) => { s.offset = v; }),
     range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
@@ -1739,19 +1750,22 @@ function sweepReady() {
   const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0], mode = now.solveMode, n = Math.floor(now.targetN);
   if (!miss) return true;
   const start = () => document.getElementById("toggleRunBtn").click(), use = (key, v) => () => { setSetting(key, v); start(); }, have = key => K.settingValue(K.SETTINGS.find(d => d.key === key), K.getSetting(now, key)).ok;
-  const canSolve = now.bounded && K.getEngine() === "v2";
+  const canSolve = now.bounded && K.getEngine() === "v2", say = v => sizeSays(v, now), container = now.shape === "rectangle" ? "width" : "R";
   if (miss.key === "R") {                         // Fit finds the container size itself
-    const choices = [["Use radius 160", use("R", 160)]];
+    const choices = [["Use radius " + say(160), use("R", 160)]];
     if (canSolve && have("targetN") && have("r0")) choices.unshift(["Find the smallest container for " + n + " units", use("solveMode", "fit")]);
     ask("The container has no usable size. The Outer Reference Radius must be more than 0.", choices);
   } else if (miss.key === "targetN") {            // Fill finds the count itself
     const choices = [["Use 55 units", use("targetN", 55)]];
-    if (canSolve && have("R") && have("r0")) choices.unshift(["Place as many as fit", use("solveMode", "fill")]);
+    if (canSolve && have(container) && have("r0")) choices.unshift(["Place as many as fit", use("solveMode", "fill")]);
     ask("There is no usable number of units. Target Inner Units must be 1 or more.", choices);
   } else if (miss.key === "r0") {
-    const choices = [["Use size " + DEFAULT_UNIT_R, use("r0", DEFAULT_UNIT_R)]];
+    const choices = [["Use size " + say(DEFAULT_UNIT_R), use("r0", DEFAULT_UNIT_R)]];
     if (canSolve && have("targetN") && mode !== "fit") choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
     ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
+  } else if (miss.key === "width" || miss.key === "height") {
+    const first = K.SETTINGS.find(d => d.key === miss.key).start;
+    ask("The sheet has no usable " + miss.key + ". It must be more than 0.", [["Use " + say(first), use(miss.key, first)]]);
   } else {
     const first = K.SETTINGS.find(d => d.key === miss.key).start;
     ask("The formula for " + (miss.key === "rExpr" ? "r(n)" : "theta(n)") + " is empty, so there is nothing to place units with.", [["Use " + first, use(miss.key, first)]]);
@@ -2188,12 +2202,13 @@ document.getElementById("bgFileInput").addEventListener("change", (e) => {
 document.getElementById("bgOpacity").addEventListener("input", renderAllViewports);
 document.getElementById("clearBgBtn").addEventListener("click", () => { bgImage = null; renderAllViewports(); });
 document.getElementById("clearPolyBtn").addEventListener("click", () => { customPolygon = []; renderAllViewports(); });
-document.getElementById("shapeSelect").addEventListener("change", renderAllViewports);
+document.getElementById("shapeSelect").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
+["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
 document.getElementById("enforceBoundaryCheck").addEventListener("change", renderAllViewports);
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });
 
 function getAllowedOverlapUnits(r0) { return window.FDIP.kernel.overlapLength({ overlap: shown().overlap, r0 }); }
-function getContainerVertices(shape, R) { return window.FDIP.kernel.shapeVertices(shape, R, shown().polygon); }
+function getContainerVertices(shape, R) { return window.FDIP.kernel.shapeVertices(shape, R, shown().polygon, shown()); }
 
 function distToSegment(px, py, ax, ay, bx, by) {
   const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
@@ -2653,6 +2668,7 @@ function runFitSweep() {
     if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
     const c = win.spec.container;
     if (runRecord) runRecord.settings.R = +c.params.R.toFixed(3);   // the run keeps its fitted size
+    const sides = window.FDIP.kernel.rectangleOf(c); if (runRecord && sides) Object.assign(runRecord.settings, sides, { R: c.params.R });
     if (runRecord && c.params.preset === "custom" && c.params.vertices) runRecord.settings.polygon = c.params.vertices.map(v => [v[0], v[1]]);
     const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: s.r0, done: true, status: "testing", outcome: "Fit Complete",
       rExpr: s.rExpr, thetaExpr: s.tExpr, stepK: win.placed + win.skipped + 1,

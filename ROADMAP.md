@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
 - 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 - 0.7.11.0: take a run with you: the replay as a video, the positions as a table, the formula as text ([steps](FEATURES.md#take-a-run-with-you)).
 - 0.7.10.0: run history, which keeps every sweep so you can return to it, and a pause button ([picture](FEATURES.md#run-history)).
 - 0.7.9.0: a new results window with wide views, a replay of its own and exports ([picture](FEATURES.md#read-the-results)).
-- 0.7.8.0: a playground where a formula, a rule and an example give a report, and formulas that no longer run as code ([picture](FEATURES.md#playground)).
 
 **What's next**
 
-- Rectangular sheets, and cut files for laser cutters that are only written when the layout passes its check (queue row 10).
+- Cut files for laser cutters and CNC machines, only written when the layout passes its check (queue row 10).
 
 **Not yet approved** (waiting for the maintainer)
 

@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.12.0"
+VERSION = "0.7.13.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -283,7 +283,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         putSetting: (s, key, v) => { const p = key.split("."), last = p.pop(); let o = s; p.forEach(k => { o = o[k] = o[k] || {}; }); o[last] = v; return s; },
         settingValue: (d, raw) => { const v = d.kind === "number" || d.kind === "whole" ? parseFloat(raw) : raw, ok = v !== undefined && v === v; return { value: ok ? v : d.start, ok }; },
         cleanSettings: (s) => { const out = Object.assign({}, s); api.kernel.SETTINGS.forEach(d => { out[d.key] = api.kernel.settingValue(d, out[d.key]).value; }); return out; },
-        checkSettings: () => [], settingMatters: () => true, unitSizeSteps: function* () { return { best: 16 }; }, LENGTH_UNITS: { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 } }, lengthText: (v) => String(v), areaText: (v) => String(v), settingIsLength: () => false, fineness: () => 1, describeSettings: () => "55 units, unit radius 16", describeContainer: () => "circle", changedSettings: () => [], positionsTable: () => "", formulaText: () => "", shapeVertices: () => null, overlapLength: () => 0,
+        checkSettings: () => [], settingMatters: () => true, unitSizeSteps: function* () { return { best: 16 }; }, LENGTH_UNITS: { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 } }, lengthText: (v) => String(v), areaText: (v) => String(v), settingIsLength: () => false, fineness: () => 1, rectangleOf: () => null, containerWords: () => ({ shape: "circle", length: null }), describeSettings: () => "55 units, unit radius 16", describeContainer: () => "circle", changedSettings: () => [], positionsTable: () => "", formulaText: () => "", shapeVertices: () => null, overlapLength: () => 0,
         requestFrom: (s) => ({ solverMode: "manual", stack: "legacy", container: null, config: Object.assign({}, s), stageParams: {} }),
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
