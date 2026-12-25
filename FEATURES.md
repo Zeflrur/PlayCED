@@ -41,6 +41,11 @@ also fills between forces; it is off by default and only matters once two or mor
 
 ![A sweep with a required gap between units](docs/images/spacing-gap.png)
 
+A gap can be asked for in two places: before placing, in the sidebar, or after placing, in "Tolerance & Clumping". Moving finished
+units apart does not always work. When it does not, PlayCED says so and offers to place the units with that gap instead.
+
+![The app offering to place the units with the gap](docs/images/gap-asked.png)
+
 ## Read the results
 **Use it to** see the winner, efficiency by attempt and how the layout was built.
 **Steps:** press "View Test Results", then Play or +1 Step for the replay.
@@ -75,7 +80,7 @@ instead of it ([guide](docs/PLUGINS.md#screen-parts)).
 **Steps:** press "Save run". Keep every attempt, or the winner's steps only for a smaller file. Up to 5 MB it is a plain `.json` file; above
 that it is a zip of the same file, or tick the box for the plain one. "Open run" takes either.
 
-Opening shows the run and checks it by replaying its saved steps: checksums, positions, overlaps, edges and efficiency. It never runs the
+Opening shows the run and checks it by replaying its saved steps: checksums, positions, overlaps, edges, efficiency and who won. It never runs the
 formula in the file. "Rerun to check" does, and asks first. A damaged file is refused with the reason.
 
 The file also says how the run began and ended, who won and why, and what the engine remarked on the way. The replay check compares
@@ -103,7 +108,10 @@ or tick two runs to compare them.
 
 "Save set" writes one zip with every run and a `results.csv` for a spreadsheet. "Open run" takes that zip back for looking and
 comparing. A set from a file is never resumed, because that would run formulas from the file. Every run in it is replayed first; one that does not match its own record is listed
-without results. A set holds up to 10,000 runs. The browser keeps one set at a time.
+without results. A set holds up to 10,000 runs. The browser keeps one set at a time, for all its windows: a second window asks before it
+replaces a set and cannot touch one that is running.
+
+A row marked "!" is a real run, but something was left out; rest the pointer on the mark to read what. If a size is missing, the planner asks for it.
 
 ## Compare two runs
 **Use it to** see what a change did, or how a saved run differs from this one.
@@ -177,7 +185,7 @@ The plugins that come with PlayCED:
 
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes
-checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. `runPipeline({ eventLevel })` logs more: `"standard"` adds every rejected
+checked in up to 32 dimensions (placement is 2D only); energy and QUBO adapters. Settings are plain data: `FDIP.getSettings()`, `FDIP.setSettings()`. `runPipeline({ eventLevel })` logs more: `"standard"` adds every rejected
 placement, `"verbose"` adds how an energy settle progressed. The result is the same at every level.
 `compileQUBO` writes "which of these places?" as a yes/no problem for an outside solver, such as an annealer, and `scoreQuboSamples`
 checks and ranks what comes back. The small offline solver in `experiments/qubo_ref` reads it as it is. See the [contracts](docs/KERNEL_CONTRACTS.md).

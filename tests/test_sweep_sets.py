@@ -48,14 +48,16 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
             page.fill('#setAxis%s [data-part="%s"]' % (slot, part), str(value))
 
     def start(self):
-        self.page.click("#setStart")
-        replace = self.page.locator("#setStatus button:has-text('Replace it')")
+        page, was = self.page, self.page.evaluate("sweepSet && sweepSet.id")
+        page.click("#setStart")
+        page.wait_for_function("was => sweepSet && sweepSet.id !== was || /Replace it/.test(document.getElementById('setStatus').textContent)", arg=was)
+        replace = page.locator("#setStatus button:has-text('Replace it')")
         if replace.count():
             replace.click()
-        self.page.wait_for_function("setWork !== null")
+            page.wait_for_function("was => sweepSet && sweepSet.id !== was", arg=was)
 
     def finish(self):
-        self.page.wait_for_function("!setWork && setDone() === setTotal()", timeout=120000)
+        self.page.wait_for_function("sweepSet && !setWork && setDone() === setTotal()", timeout=120000)
 
     def ready(self):
         self.page.wait_for_function("sweepSet !== null")
@@ -96,7 +98,7 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         self.plan("targetN", "mode", s1_from=10, s1_to=20, s1_count=6)
         self.assertEqual(page.inner_text("#setCount"), "12 runs of 1 attempt.")
         page.click("#setStart")
-        page.wait_for_function("setDone() >= 3")
+        page.wait_for_function("sweepSet && setDone() >= 3")
         page.click("#setPlay")
         page.wait_for_function("!setWork")
         done = page.evaluate("setDone()")
@@ -124,7 +126,7 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         page = self.page
         self.fields(innerRNum=20)
         self.plan("targetN", s1_from=10, s1_to=14, s1_count=3)
-        page.click("#setStart")
+        self.start()
         self.finish()
         page.click("#setTable button:has-text('Efficiency')")
         boxes = page.locator("#setTable input[type=checkbox]")
@@ -186,7 +188,7 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         page = self.page
         self.fields(innerRNum=20)
         self.plan("targetN", s1_from=10, s1_to=14, s1_count=3)
-        page.click("#setStart")
+        self.start()
         self.finish()
         with page.expect_download() as got:
             page.click("#setSave")
@@ -268,11 +270,12 @@ class SweepSetPageTest(test_saved_runs.SavedRunPageTest):
         for i, box in enumerate(page.locator("#setAxis1 input").all()):
             if i > 1:
                 box.uncheck()
-        page.click("#setStart")
+        self.start()
         self.finish()
         self.assertEqual(page.evaluate("sweepSet.rows.map(r => r.error)"), ["The formula failed", None])
         self.plan("mode")
         page.click("#setStart")
+        page.wait_for_selector("#setStatus button:has-text('Keep it')")
         self.assertIn("This replaces the last set (2 finished runs)", page.inner_text("#setStatus"))
         page.click("#setStatus button:has-text('Keep it')")
         self.assertEqual(page.evaluate("sweepSet.axes[0].key"), "formula")

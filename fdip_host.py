@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.4.0"
+VERSION = "0.7.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -301,12 +301,6 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row">
       <label>Growth Pattern</label>
       <select id="formulaPreset">
-        <option value="swirl">Swirl (Golden Angle tau/phi^2)</option>
-        <option value="branch">Branch (Hexagonal Shells)</option>
-        <option value="wave">Wave (Harmonic Radial)</option>
-        <option value="linear">Linear (Radial Rings)</option>
-        <option value="log">Logarithmic Spiral</option>
-        <option value="lava_lamp">Lava Lamp (Chaotic Flow)</option>
       </select>
     </div>
     <label>r(n) Expression</label>
@@ -499,14 +493,7 @@ HTML_APP = r"""<!DOCTYPE html>
 const TAU = 2 * Math.PI;
 const PHI = (1 + Math.sqrt(5)) / 2;
 
-const PRESETS = {
-  swirl: ["r_step * sqrt(n + offset)", "n * tau / (phi ** 2) + offset * tau"],
-  branch: ["r_step * (1 + floor((n + offset) / 6))", "(n % 6) * (tau / 6) + 0.25 * floor(n / 6) + offset * tau"],
-  wave: ["0.92 * r_step * sqrt(n) + 0.25 * r_step * sin(n * 0.7 + offset * tau)", "n * tau / (phi ** 2) + offset"],
-  linear: ["r_step * (1 + floor(n / 8))", "(n % 8) * (tau / 8) + offset * tau"],
-  log: ["r_step * exp(0.035 * (n + offset))", "n * 0.65 + offset * tau"],
-  lava_lamp: ["0.95 * r_step * sqrt(n) * (1 + 0.15 * sin(n * 1.9 + offset * tau))", "n * 2.39996 + 0.4 * cos(n + offset)"]
-};
+const PRESETS = {}, presetNames = {};      // id -> [r(n), theta(n)] and id -> name: the engine's FORMULAS, then those of plugins
 
 const HARDWARE = {
   mobile: { batchSize: 6, delayMs: 22, maxSteps: 1200 },
@@ -526,30 +513,58 @@ let totalAttempts = 6;
 
 // --- Public Plugin Extensibility API (window.FDIP) ---
 const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
-// The run being shown keeps the settings it was started with, so changing controls never redraws old results.
-const RUN_CONTROLS = ["shapeSelect", "outerRNum", "enforceBoundaryCheck", "innerRNum", "targetNNum", "solveModeSelect",
-  "strictOverlap", "overlapMode", "overlapNum", "rExprInput", "tExprInput"];
-let runRecord = null;
-function ctl(id) { return (runRecord && runRecord.controls[id]) || document.getElementById(id); }
-function posNum(id, fallback, min) {      // a usable number from a field, or the fallback: drawing never sees a negative size
-  const v = parseFloat(ctl(id).value);
-  return isFinite(v) && v > 0 && v >= (min || 0) ? v : fallback;
+// --- Settings (contract 20). Everything a run depends on is one plain object, and the engine's table says what may be in it.
+// The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
+const byId = id => document.getElementById(id);
+const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
+  mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
+let lastSettings = null;
+function fromControl(d) {                    // undefined when its control is not here, null when it holds nothing usable
+  const e = byId(CONTROLS[d.key]);
+  if (!e) return undefined;
+  if (d.key === "maxSteps") return HARDWARE[e.value].maxSteps;
+  if (d.key === "overlap.mode" && byId("strictOverlap").checked) return "none";
+  if (d.kind === "switch") return e.checked;
+  if (d.kind !== "number" && d.kind !== "whole") return e.value;
+  const v = parseFloat(e.value);
+  return isFinite(v) ? v : null;
 }
-function shownPolygon() { return runRecord ? runRecord.polygon : customPolygon; }
-function liveSignature() {
-  return JSON.stringify([RUN_CONTROLS.map(id => { const e = document.getElementById(id); return e ? [e.value, !!e.checked] : null; }), customPolygon]);
+function rawSettings() {                     // as they are now, holes included, so that a missing one can be asked for
+  const K = window.FDIP.kernel;
+  lastSettings = lastSettings || K.cleanSettings({});
+  K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
+  if (K.getEngine() === "v1") lastSettings.solveMode = "manual";       // the backup engine knows no other
+  return lastSettings;
 }
-function captureRun() {
-  const controls = {};
-  RUN_CONTROLS.forEach(id => { const e = document.getElementById(id); if (e) controls[id] = { value: e.value, checked: !!e.checked }; });
-  return { controls, polygon: customPolygon.map(v => v.slice()), asked: liveSignature() };
+const readSettings = () => window.FDIP.kernel.cleanSettings(rawSettings());
+function settingFor(key, value) {            // the value in its exact form, or an error in plain words
+  const K = window.FDIP.kernel, d = K.SETTINGS.find(x => x.key === key), good = d && K.settingValue(d, value);
+  if (!d) throw new Error("There is no setting called " + key);
+  if (!good.ok) throw new Error(d.label + " cannot be " + JSON.stringify(value));
+  if (key === "maxSteps" && byId("hardwarePreset") && !Object.values(HARDWARE).some(h => h.maxSteps === good.value)) throw new Error(d.label + " can be " + Object.values(HARDWARE).map(h => h.maxSteps).join(", ") + " here");
+  return { d, good };
 }
+function setSetting(key, value) {
+  const K = window.FDIP.kernel, { d, good } = settingFor(key, value);
+  K.putSetting(rawSettings(), key, good.value);
+  if (key === "polygon") { customPolygon = good.value; renderAllViewports(); return; }
+  let e = byId(CONTROLS[key]);
+  if (!e) return refreshRunBar();
+  if (key === "maxSteps") { const p = Object.keys(HARDWARE).find(k => HARDWARE[k].maxSteps === value); if (p) e.value = p; }
+  else if (key === "overlap.mode") { const strict = byId("strictOverlap"); strict.checked = value === "none"; strict.dispatchEvent(new Event("change", { bubbles: true })); if (value === "none") return; e.value = value; }
+  else if (d.kind === "switch") e.checked = value; else e.value = String(value);
+  e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+}
+// The run on screen keeps the settings it was started with, so changing a control never redraws or alters it.
+let runRecord = null;                        // { settings, asked, opened? }
+const shown = () => runRecord ? runRecord.settings : readSettings();
+const settingsNow = () => window.FDIP.kernel.canonicalJson(rawSettings());
 function refreshRunBar() {
   document.getElementById("runBar").style.display = runRecord ? "flex" : "none";
   const opened = runRecord && runRecord.opened;
   document.getElementById("rerunCheckBtn").hidden = !opened;
   document.getElementById("saveRunBtn").hidden = document.getElementById("compareRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
-  document.getElementById("staleNote").textContent = opened ? opened : runRecord && runRecord.asked !== liveSignature() ? "Showing last run. Settings changed." : "";
+  document.getElementById("staleNote").textContent = opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
   if (fileCheck) fileCheck.stop = true;
@@ -581,6 +596,8 @@ const NOTE_TEXT = {
   PARTIAL_EVENT_LOG: "This saved run holds the steps of some attempts only. The others keep their results but cannot be replayed.",
   CHECK_FAILED: "The check stopped on something it could not read.",
   TERM_DISABLED: "One of the energy rules gave no usable number, so it was switched off for that settle. The others carried on.",
+  SPACING_NOT_APPLIED: "The spacing set in Tolerance & Clumping could not be made, so the units keep the spacing they were placed with.",
+  WINNER_RULE_CHANGED: "This run was saved by an older version that chose its winner by another rule, so the winner was not checked again.",
   MONOTONE_VIOLATED: "Fit found that a larger size is not always easier, so it checked extra sizes."
 };
 const NOTES_KEY = "fdip_expert_notes_v1";
@@ -963,13 +980,12 @@ function showOpenedRun(bp, done, fileName) {
   clearResults();
   const legacy = bp.config.legacy || {}, tol = bp.config.tolerance, first = bp.finalUnits[0].params.r, r0 = legacy.r0 > 0 ? legacy.r0 : first;
   // Plugins show formulas as HTML. A space after "<" means the same in a formula and can never start a tag.
-  const shown = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
-  const rExpr = shown(legacy.rExpr), thetaExpr = shown(legacy.tExpr), field = (value, checked) => ({ value: String(value), checked: !!checked });
+  const plain = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
+  const rExpr = plain(legacy.rExpr), thetaExpr = plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
-  runRecord = { polygon: box.polygon, asked: null, opened: "Opened " + fileName + " (" + verdict + ")", controls: {
-    shapeSelect: field(box.shape), outerRNum: field(box.R), enforceBoundaryCheck: field("on", box.bounded), innerRNum: field(r0),
-    targetNNum: field(bp.config.count || bp.finalUnits.length), solveModeSelect: field(["manual", "fill", "fit"].includes(bp.config.solveMode.id) ? bp.config.solveMode.id : "manual"),
-    strictOverlap: field("on", tol === 0), overlapMode: field("units"), overlapNum: field(-tol), rExprInput: field(rExpr) } };
+  const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, bounded: box.bounded, polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
+    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+  runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")" };
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
   const make = (id, att, units, metas) => {
     const byId = new Map(metas.map(m => [m.id, m]));
@@ -1045,35 +1061,45 @@ const setStore = {                                // IndexedDB, or memory when t
 };
 let sweepSet = null, setWork = null, setPicked = [], setSort = null;      // the set, { stop, handle } while it runs, ticked runs, { by, down }
 
-// The sidebar as plain data, whatever run is on screen. setupFrom turns it into what the engine takes.
-function readSettings() {
-  const by = id => document.getElementById(id), shown = runRecord;
-  runRecord = null;
-  try {
-    return { maxSteps: HARDWARE[by("hardwarePreset").value].maxSteps, r0: parseFloat(by("innerRNum").value) || 16, R: posNum("outerRNum", 160), targetN: Math.floor(posNum("targetNNum", 55, 1)),
-      overlap: { mode: by("strictOverlap").checked ? "none" : by("overlapMode").value, value: parseFloat(by("overlapNum").value) || 0 }, mode: by("placementMode").value, bounded: by("enforceBoundaryCheck").checked, shape: by("shapeSelect").value,
-      polygon: customPolygon.map(v => v.slice()), topSeedCheck: by("topSeedCheck").checked, stepDown: by("stepDownCheck").checked, fillEach: by("fillEachCheck").checked, rExpr: by("rExprInput").value, tExpr: by("thetaExprInput").value,
-      solveMode: by("solveModeSelect").value, attempts: Math.max(1, parseInt(by("maxAttemptsNum").value) || 6), jitter: parseFloat(by("offsetStepNum").value) || 0.18, offset: 0, forces: null, params: {} };
-  } finally { runRecord = shown; }
+const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: Object.assign({}, window.FDIP.kernel.requestFrom(readSettings()).config.legacy) } }).stageParams;
+
+// Every set has its own name in the store, so two windows never write into each other's. Only the window that holds the
+// lock may run a set, or put another one in its place.
+const runKey = (set, i) => set.id ? "run/" + set.id + "/" + i : "run/" + i;       // sets from before 0.7.5.0 have no id
+const newSetId = () => Array.from(crypto.getRandomValues(new Uint32Array(3)), v => v.toString(36)).join("");
+async function withSetLock(work) {                // false when another window has it
+  if (!navigator.locks) { await work(); return true; }
+  return navigator.locks.request("playced-sweep-set", { ifAvailable: true }, async lock => { if (!lock) return false; await work(); return true; });
 }
-function setupFrom(s) {
-  const o = s.overlap, r0 = s.r0, overlapUnits = o.mode === "none" ? 0 : o.mode === "ratio" ? Math.max(-2, Math.min(1, o.value)) * r0 : Math.max(-2 * r0, Math.min(r0, o.value));
-  const verts = s.shape === "circle" ? null : s.shape === "custom" && s.polygon.length >= 3 ? s.polygon : getContainerVertices(s.shape, s.R);
-  const config = { tolerance: -overlapUnits, fillerTolerance: -(overlapUnits * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
-    legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5, 2 * r0 - overlapUnits), offset: 0, breach: 1.45,
-      settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
-  if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
-  return { solverMode: s.solveMode, stack: "legacy", background: true, container: s.bounded ? window.FDIP.kernel.containerFor(s.shape, s.R, verts) : null, config, stageParams: s.params };
+const SET_BUSY = "A sweep set is running in another window. Pause it there first; nothing was changed.";
+// Puts `set` in the store in place of the last one, with its runs. False, and nothing touched, while another window runs one.
+async function storeNewSet(set, runs) {
+  pauseSet(); while (setWork) await new Promise(next => setTimeout(next, 20));
+  return withSetLock(async () => { await setStore.clear(); for (const [i, t] of runs || []) await setStore.put(runKey(set, i), t); await setStore.put("set", set); });
 }
-const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: Object.assign({}, setupFrom(readSettings()).config.legacy) } }).stageParams;
+// The stored set that a new one would wipe out, when it has finished runs that no file holds: { runs, elsewhere }, or null.
+async function unsavedSet() {
+  const kept = await setStore.get("set") || sweepSet, runs = kept ? (kept.rows || []).filter(Boolean).length : 0;
+  return runs && !kept.saved ? { runs, elsewhere: !sweepSet || kept.id !== sweepSet.id } : null;
+}
+// What another window did to the stored set meanwhile: "same" (its finished runs are taken over), "gone", or that newer set.
+async function meetStoredSet(set) {
+  const kept = await setStore.get("set");
+  if (!kept) return "gone";
+  if (kept.id !== set.id || kept.made !== set.made) return kept;
+  (kept.rows || []).forEach((r, i) => { if (r && !set.rows[i]) set.rows[i] = r; });
+  Object.keys(kept.codes || {}).forEach(k => { if (set.codes[k] === undefined) set.codes[k] = kept.codes[k]; else if (set.codes[k] !== kept.codes[k]) set.mixed = true; });
+  if (kept.mixed) set.mixed = true;
+  return "same";
+}
 
 // What a set can vary. pick: a list to tick. range: from, to and how many values. Settings of installed plugins join by themselves.
 const PARAM_NAMES = { "tc_clump_settle.clumpStrength": "Clumping strength", "tc_clump_settle.tolerance": "Clumping tolerance", "tc_clump_settle.pinSeed": "Clumping pins the first unit" };
 const round = (v, digits) => +v.toFixed(digits === undefined ? 4 : digits);
 function setAxes() {
-  const now = readSettings(), params = forceParams(), forces = Object.keys(params), text = id => Array.from(document.getElementById(id).options).map(o => ({ label: o.textContent, value: o.value }));
+  const now = readSettings(), params = forceParams(), forces = Object.keys(params), choices = key => window.FDIP.kernel.SETTINGS.find(d => d.key === key).choices;
   const range = (key, label, at, from, to, put, more) => Object.assign({ key, label, kind: "range", from: round(from), to: round(to), count: 5, now: at, put }, more), pick = (key, label, options, put) => ({ key, label, kind: "pick", options, put });
-  const formulas = text("formulaPreset").filter(o => Array.isArray(PRESETS[o.value])).map(o => ({ label: o.label.replace(/ \(.*/, ""), value: PRESETS[o.value].slice(0, 2) }));
+  const formulas = Object.keys(PRESETS).filter(k => Array.isArray(PRESETS[k])).map(k => ({ label: String(presetNames[k] || k).replace(/ \(.*/, ""), value: PRESETS[k].slice(0, 2) }));
   if (!formulas.some(f => f.value[0] === now.rExpr && f.value[1] === now.tExpr)) formulas.unshift({ label: "Formula in the sidebar", value: [now.rExpr, now.tExpr] });
   const list = [
     pick("formula", "Formula", formulas, (s, v) => { s.rExpr = v[0]; s.tExpr = v[1]; }),
@@ -1083,8 +1109,8 @@ function setAxes() {
     range("offset", "First offset", 0, 0, 1, (s, v) => { s.offset = v; }),
     range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
     range("overlap", "Overlap (+) or gap (-), as a part of the unit radius", now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, 0.2, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: 1 }),
-    pick("shape", "Container shape", text("shapeSelect").filter(o => o.value !== "custom" || now.polygon.length >= 3), (s, v) => { s.shape = v; }),
-    pick("mode", "Placement", text("placementMode"), (s, v) => { s.mode = v; }),
+    pick("shape", "Container shape", choices("shape").filter(o => o.value !== "custom" || now.polygon.length >= 3), (s, v) => { s.shape = v; }),
+    pick("mode", "Placement", choices("mode"), (s, v) => { s.mode = v; }),
     pick("fill", "Gap filling", [{ label: "None", value: "none" }, { label: "Before and after the forces", value: "end" }, { label: "After every force", value: "each" }], (s, v) => { s.stepDown = v !== "none"; s.fillEach = v === "each"; })
   ];
   if (forces.length) list.push(pick("forces", "Settling", [{ label: "None", value: [] }].concat(forces.map(id => ({ label: id === "tc_clump_settle" ? "Clumping" : id, value: [id] })), forces.length > 1 ? [{ label: "All", value: forces }] : []), (s, v) => { s.forces = v; }));
@@ -1093,7 +1119,7 @@ function setAxes() {
     if (typeof v === "number") list.push(range("param:" + id + "." + k, label, v, v > 0 && v <= 1 ? 0 : v ? v * 0.5 : 0, v > 0 && v <= 1 ? 1 : v ? v * 1.5 : 1, put));
     if (typeof v === "boolean") list.push(pick("param:" + id + "." + k, label, [{ label: "On", value: true }, { label: "Off", value: false }], put));
   }));
-  return { now, params, list };
+  return { now, params, list, lack: window.FDIP.kernel.checkSettings(rawSettings()) };
 }
 const SET_MOST = { values: 1000, runs: 10000, attempts: 100000 };       // a slip of the finger must not freeze the page
 function rangeValues(axis, from, to, count) {
@@ -1109,13 +1135,19 @@ const setName = i => setChoice(i).map((k, a) => sweepSet.axes[a].short + " " + s
 function setRow(bp, ms) {
   const win = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null, c = bp.winner && bp.winner.container, num = v => typeof v === "number" && isFinite(v) ? v : null;
   const fillers = bp.unitMeta.filter(m => m.role === "filler").length, halted = bp.attempts.length > 0 && bp.attempts.every(a => a.status === "halted");
-  return { error: halted ? "The formula failed" : bp.status === "infeasible" ? "No size fits" : null, eff: num(bp.metrics.core.density), full: bp.finalUnits.length - fillers, fillers, size: c && c.params ? num(c.params.R) : null,
+  const s = window.FDIP.kernel.summarizeRun(bp), lost = s && s.steps ? s.steps.unusable : 0, spacing = win && bp.eventLog.embedded && bp.eventLog.events.some(e => e.type === "note" && e.attempt === win.index && e.data.code === "SPACING_NOT_APPLIED");
+  const error = halted ? "The formula failed" : bp.status === "infeasible" ? "No size fits" : lost && !s.steps.placed ? "The formula gave no usable position" : !bp.finalUnits.length ? "Not even one unit fits" : null;
+  const remark = error ? null : lost ? "The formula gave no usable position for " + lost + " of " + (s.steps.placed + s.steps.skipped) + " steps" : spacing ? "The spacing set in Tolerance & Clumping could not be made" : null;
+  return { error, remark, eff: num(bp.metrics.core.density), full: bp.finalUnits.length - fillers, fillers, size: c && c.params ? num(c.params.R) : null,
     offset: win ? num((win.spec.overrides || {}).offset) : null, attempts: bp.attempts.length, ms: num(ms), hash: bp.hashes.result };
 }
 async function playSet() {
   if (setWork || !sweepSet || sweepSet.viewOnly) return;
   const mine = setWork = { stop: false, handle: null }, set = sweepSet, K = window.FDIP.kernel;
+  let instead = "";
   const go = async () => {
+    const kept = await meetStoredSet(set);
+    if (typeof kept === "object") { sweepSet = kept; sweepSet.at = null; setPicked = []; instead = "Another window put a newer set in its place, so that one is shown now."; return; }
     const axes = setAxes().list, total = setTotal(), app = (window.FDIP_ABOUT || {}).version || "";
     if (set.app !== app) set.mixed = true;
     for (let i = 0; i < total && !mine.stop; i++) {
@@ -1127,7 +1159,7 @@ async function playSet() {
       let row, text = null;
       try {
         setChoice(i).forEach((k, a) => { const axis = axes.find(x => x.key === set.axes[a].key); if (!axis) throw new Error(set.axes[a].label + " belongs to a plugin that is not loaded"); axis.put(s, set.axes[a].values[k].value); });
-        mine.handle = K.runPipeline(setupFrom(s));
+        mine.handle = K.runPipeline(Object.assign(K.requestFrom(s), { background: true }));
         const out = await mine.handle.result;
         if (mine.stop || out.status === "cancelled") break;
         if (!out.blueprint) throw new Error("no result");
@@ -1136,16 +1168,15 @@ async function playSet() {
         text = K.exportBlueprint(out.blueprint, { attempts: "winner" });
       } catch (e) { if (mine.stop) break; row = { error: String(e && e.message || e).slice(0, 200), eff: null, full: 0, fillers: 0, size: null, offset: null, attempts: 0, ms: null, hash: null }; }
       if (sweepSet !== set) return;                                 // replaced while it ran
-      if (text) await setStore.put("run/" + i, text);
+      if (text) await setStore.put(runKey(set, i), text);
       set.rows[i] = row;
       await setStore.put("set", set);
     }
   };
   try {
-    if (navigator.locks) await navigator.locks.request("playced-sweep-set", { ifAvailable: true }, async lock => { if (lock) await go(); else sayInSet("This set is already running in another window."); });
-    else await go();
+    if (!await withSetLock(go)) sayInSet("A sweep set is already running in another window.");
   } catch (e) { console.error("Sweep set stopped:", e); sayInSet("The set stopped: " + e.message); }
-  finally { set.at = null; if (setWork === mine) setWork = null; showSet(); }
+  finally { set.at = null; if (setWork === mine) setWork = null; showSet(); if (instead) sayInSet(instead); }
 }
 function pauseSet() { if (setWork) { setWork.stop = true; if (setWork.handle) setWork.handle.cancel(); } }
 function sayInSet(text) { document.getElementById("setStatus").textContent = text; }
@@ -1183,6 +1214,8 @@ function readPlan() {
   const attempts = Math.floor(parseFloat(document.getElementById("setAttempts").value)), parts = [readAxis(1), readAxis(2)].filter(Boolean), wrong = parts.find(p => typeof p === "string");
   if (wrong) return wrong;
   if (!parts.length) return "Choose what to change.";
+  const varied = parts.flatMap(p => p.axis.key === "formula" ? ["rExpr", "tExpr"] : [p.axis.key]), lack = setPlan.lack.find(x => !varied.includes(x.key));
+  if (lack) return lack.message + " Set it in the sidebar first" + (setPlan.list.some(a => a.key === lack.key || a.key === "formula" && /Expr$/.test(lack.key)) ? ", or change it in this set." : ".");
   if (!(attempts >= 1)) return "Attempts per run must be 1 or more.";
   if (attempts > SET_MOST.attempts) return "A run can have at most " + SET_MOST.attempts.toLocaleString("en-US") + " attempts.";
   const runs = parts.reduce((n, p) => n * p.values.length, 1);
@@ -1213,18 +1246,18 @@ async function startSet() {
   if (p.parts.length === 2 && p.parts[0].axis.key === p.parts[1].axis.key) { sayInSet("Both factors are the same. Choose two different ones."); return; }
   if (window.FDIP.kernel.getEngine() !== "v2") { sayInSet("Sweep sets need the main engine."); return; }
   const start = async () => {
-    pauseSet(); while (setWork) await new Promise(next => setTimeout(next, 20));
     const base = Object.assign({}, setPlan.now, { attempts: p.attempts, params: setPlan.params });
-    sweepSet = { v: 1, made: new Date().toISOString(), app: (window.FDIP_ABOUT || {}).version || "", base, axes: p.parts.map(x => ({ key: x.axis.key, label: x.axis.label, short: x.axis.kind === "pick" ? "" : x.axis.label.split(",")[0], kind: x.axis.kind, values: x.values })), rows: [], codes: {}, mixed: false, at: null };
-    setPicked = []; setSort = null;
-    await setStore.clear(); await setStore.put("set", sweepSet);
+    const next = { v: 1, id: newSetId(), made: new Date().toISOString(), app: (window.FDIP_ABOUT || {}).version || "", base, axes: p.parts.map(x => ({ key: x.axis.key, label: x.axis.label, short: x.axis.kind === "pick" ? "" : x.axis.label.split(",")[0], kind: x.axis.kind, values: x.values })), rows: [], codes: {}, mixed: false, at: null };
+    if (!await storeNewSet(next)) { sayInSet(SET_BUSY); return; }
+    sweepSet = next; setPicked = []; setSort = null;
     showSet(); playSet();
   };
-  if (sweepSet && setDone() && !sweepSet.saved) {
+  const last = await unsavedSet();
+  if (last) {
     const box = document.getElementById("setStatus"), yes = el("button", "Replace it"), no = el("button", "Keep it");
     yes.type = no.type = "button"; yes.style.marginLeft = no.style.marginLeft = "8px";
     yes.addEventListener("click", () => { box.textContent = ""; start(); }); no.addEventListener("click", () => { box.textContent = ""; showSet(); });
-    box.replaceChildren(el("span", "This replaces the last set (" + setDone() + " finished runs). Save it first if you want to keep it."), yes, no);
+    box.replaceChildren(el("span", "This replaces the last set" + (last.elsewhere ? ", made in another window" : "") + " (" + last.runs + " finished runs). Save it first" + (last.elsewhere ? " in that window" : "") + " if you want to keep it."), yes, no);
     return;
   }
   await start();
@@ -1248,6 +1281,8 @@ function showSet() {
     (left && timed.length && !sweepSet.viewOnly ? ". About " + spanText(timed.reduce((m, r) => m + r.ms, 0) / timed.length * left) + " left" : "") + ".";
   const say = [];
   if (best >= 0) say.push("Most efficient" + (left ? " so far" : "") + ": " + setName(best) + ", " + setValue(sweepSet.rows[best], "eff") + ".");
+  const odd = sweepSet.rows.filter(r => r && r.remark).length;
+  if (odd) say.push(odd + (odd === 1 ? " run is" : " runs are") + " marked ! because something was left out; hold the pointer over the mark to see what.");
   if (sweepSet.mixed) say.push("PlayCED or a plugin changed while this set was under way, so its runs may not compare fairly.");
   if (sweepSet.viewOnly) {
     const bad = sweepSet.rows.filter(r => r && r.error && !r.hash).length, unsure = sweepSet.rows.filter(r => r && r.unsure).length, runs = n => n + (n === 1 ? " run" : " runs");
@@ -1279,7 +1314,7 @@ function drawSetTable() {
     tick.addEventListener("change", () => { setPicked = tick.checked ? setPicked.concat(i).slice(-2) : setPicked.filter(x => x !== i); drawSetTable(); });
     first.appendChild(tick); tr.appendChild(first);
     setChoice(i).forEach((k, a) => tr.appendChild(el("td", axes[a].values[k].label, css + "left;")));
-    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach((k, c) => tr.appendChild(el("td", setValue(r, k) + (r.unsure && c === 0 ? " ?" : ""), css + "right;")));
+    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach((k, c) => { const td = el("td", setValue(r, k) + (r.unsure && c === 0 ? " ?" : ""), css + "right;"); if (r.remark && c === 0) { const m = el("span", " !", "color:#f59e0b; font-weight:700; cursor:help;"); m.title = r.remark; m.setAttribute("role", "img"); m.setAttribute("aria-label", r.remark); td.appendChild(m); } tr.appendChild(td); });
     if (r.hash) { const b = el("button", "Show", "padding:2px 8px; font-size:11px;"); b.type = "button"; b.setAttribute("aria-label", "Show " + setName(i)); b.addEventListener("click", () => showSetRun(i)); last.appendChild(b); }
     tr.appendChild(last); t.appendChild(tr);
   });
@@ -1312,7 +1347,7 @@ function drawSetChart() {
   if (many) key.appendChild(el("span", "The others are grey; the table names them.", "color:var(--muted);"));
 }
 async function setRun(i) {
-  const text = await setStore.get("run/" + i), res = text ? window.FDIP.kernel.importBlueprint(text) : null;
+  const text = await setStore.get(runKey(sweepSet, i)), res = text ? window.FDIP.kernel.importBlueprint(text) : null;
   if (!res || !res.ok) { sayInSet("That run is no longer stored in this browser."); return null; }
   return res.blueprint;
 }
@@ -1336,16 +1371,18 @@ async function saveSet() {
   btn.disabled = true; sayInSet("Packing " + rows.length + " runs...");
   try {
     const kept = [];
-    for (const x of rows) if (x.r.hash && await setStore.get("run/" + x.i) !== undefined) kept.push(x.i);
-    const plan = { kind: "playced.sweepset", schemaVersion: 1, made: set.made, app: set.app, mixed: !!set.mixed, solveMode: set.base.solveMode, axes: set.axes.map(a => ({ key: a.key, label: a.label, short: a.short, kind: a.kind, values: a.values })), runs: rows.map(({ r, i }) => ({ index: i, file: kept.includes(i) ? files(i) : null, error: r.error, ms: r.ms })) };
-    const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size", "best_offset", "attempts", "error"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error])));
-    const blob = await makeZip([["sweep-set.json", JSON.stringify(plan)], ["results.csv", "\ufeff" + csv.map(l => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], ["README.txt", "A PlayCED sweep set.\r\n\r\nresults.csv opens in any spreadsheet. Each file in runs/ is one saved run.\r\nTo look at the whole set again, start PlayCED, press \"Open run\" and choose this zip. Opening runs no formula.\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]
-      .concat(kept.map(i => [files(i), () => setStore.get("run/" + i)])));
+    for (const x of rows) if (x.r.hash && await setStore.get(runKey(set, x.i)) !== undefined) kept.push(x.i);
+    const gone = rows.filter(x => x.r.hash).length - kept.length;
+    const plan = { kind: "playced.sweepset", schemaVersion: 1, made: set.made, app: set.app, mixed: !!set.mixed, solveMode: set.base.solveMode, axes: set.axes.map(a => ({ key: a.key, label: a.label, short: a.short, kind: a.kind, values: a.values })), runs: rows.map(({ r, i }) => ({ index: i, file: kept.includes(i) ? files(i) : null, error: r.error || (r.hash && !kept.includes(i) ? "This run was no longer stored when the set was saved" : null), ms: r.ms })) };
+    const csv = [["run"].concat(set.axes.map(a => a.label), ["efficiency", "full_size_units", "small_fillers", "container_size", "best_offset", "attempts", "error", "remark"])].concat(rows.map(({ r, i }) => [i + 1].concat(setChoice(i).map((k, a) => set.axes[a].kind === "range" ? set.axes[a].values[k].value : set.axes[a].values[k].label), [r.eff, r.full, r.fillers, r.size, r.offset, r.attempts, r.error, r.remark || null])));
+    const blob = await makeZip([["sweep-set.json", JSON.stringify(plan)], ["results.csv", "\ufeff" + csv.map(l => l.map(csvCell).join(",")).join("\r\n") + "\r\n"], ["README.txt", "A PlayCED sweep set.\r\n\r\nresults.csv opens in any spreadsheet. Each file in runs/ is one saved run:\r\nits settings, its layout, and the steps of its best attempt. The other attempts keep their results only.\r\nTo look at the whole set again, start PlayCED, press \"Open run\" and choose this zip. Opening runs no formula.\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]
+      .concat(kept.map(i => [files(i), () => setStore.get(runKey(set, i))])));
     const a = document.createElement("a"), url = URL.createObjectURL(blob);
     a.href = url; a.download = "playced-sweep-set-" + set.made.slice(0, 10) + ".zip"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    set.saved = setDone() === setTotal(); await setStore.put("set", set);
-    sayInSet("Saved " + a.download + " (" + sizeText(blob.size) + ").");
+    set.saved = !gone && set.rows.filter(Boolean).length === set.axes.reduce((n, x) => n * x.values.length, 1);
+    if (!setWork && await meetStoredSet(set) === "same") await setStore.put("set", set);       // never over another window's set
+    sayInSet("Saved " + a.download + " (" + sizeText(blob.size) + ")." + (gone ? " " + gone + (gone === 1 ? " run is" : " runs are") + " not in it: this browser no longer stores " + (gone === 1 ? "it" : "them") + ", because another window started a newer set or the storage was full. The figures are in results.csv." : ""));
   } catch (e) { sayInSet("Not saved: " + e.message); }
   btn.disabled = false;
 }
@@ -1383,15 +1420,15 @@ async function openSetFile(entries, fileName) {
   };
   const put = () => withFileCheck("Opening " + fileName + "...", async mine => {
     if (!await load(mine)) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
-    pauseSet(); while (setWork) await new Promise(next => setTimeout(next, 20));
-    sweepSet = { v: 1, made: isText(p.made) ? p.made : "", app: isText(p.app) ? p.app : "", base: { solveMode: p.solveMode === "fit" ? "fit" : "manual" }, axes, rows, codes: {}, mixed: p.mixed === true, at: null, viewOnly: true, saved: true };
-    setPicked = []; setSort = null;
-    await setStore.clear(); for (const [i, t] of texts) await setStore.put("run/" + i, t); await setStore.put("set", sweepSet);
+    const next = { v: 1, id: newSetId(), made: isText(p.made) ? p.made : "", app: isText(p.app) ? p.app : "", base: { solveMode: p.solveMode === "fit" ? "fit" : "manual" }, axes, rows, codes: {}, mixed: p.mixed === true, at: null, viewOnly: true, saved: true };
+    if (!await storeNewSet(next, texts)) { document.getElementById("statusBanner").textContent = SET_BUSY; return; }
+    sweepSet = next; setPicked = []; setSort = null;
     document.getElementById("statusBanner").textContent = "Opened " + fileName + ": a set of " + rows.filter(Boolean).length + " runs.";
     openSetWindow();
   });
   const warn = [];
-  if (sweepSet && setDone() && !sweepSet.saved) warn.push("This replaces the sweep set in this browser (" + setDone() + " finished runs), which is not saved.");
+  const last = await unsavedSet();
+  if (last) warn.push("This replaces the sweep set in this browser (" + last.runs + " finished runs" + (last.elsewhere ? ", made in another window" : "") + "), which is not saved.");
   if (bytes > ASK_SIZE) warn.push("It is " + sizeText(bytes) + " unpacked, so opening it can take a while.");
   return warn.length ? () => ask(warn.join(" "), [["Open it", put]]) : put;
 }
@@ -1401,36 +1438,29 @@ function openSetWindow() {
 }
 
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
-function setField(id, v) {
-  const e = document.getElementById(id);
-  e.value = String(v); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
-}
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 function sweepReady() {
-  const fieldOk = (id, min) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) && v >= min && v > 0; };
-  const start = () => document.getElementById("toggleRunBtn").click(), mode = document.getElementById("solveModeSelect").value;
-  const canSolve = document.getElementById("enforceBoundaryCheck").checked && window.FDIP.kernel.getEngine() === "v2";
-  const haveR = fieldOk("outerRNum", 0), haveN = fieldOk("targetNNum", 1), haveSize = fieldOk("innerRNum", 0);
-  const n = Math.floor(parseFloat(document.getElementById("targetNNum").value)), solve = m => () => { setField("solveModeSelect", m); start(); };
-  if (!haveR && mode !== "fit") {                 // Fit finds the container size itself
-    const choices = [["Use radius 160", () => { setField("outerRNum", 160); start(); }]];
-    if (canSolve && haveN && haveSize) choices.unshift(["Find the smallest container for " + n + " units", solve("fit")]);
+  const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0], mode = now.solveMode, n = Math.floor(now.targetN);
+  if (!miss) return true;
+  const start = () => document.getElementById("toggleRunBtn").click(), use = (key, v) => () => { setSetting(key, v); start(); }, have = key => K.settingValue(K.SETTINGS.find(d => d.key === key), K.getSetting(now, key)).ok;
+  const canSolve = now.bounded && K.getEngine() === "v2";
+  if (miss.key === "R") {                         // Fit finds the container size itself
+    const choices = [["Use radius 160", use("R", 160)]];
+    if (canSolve && have("targetN") && have("r0")) choices.unshift(["Find the smallest container for " + n + " units", use("solveMode", "fit")]);
     ask("The container has no usable size. The Outer Reference Radius must be more than 0.", choices);
-    return false;
-  }
-  if (!haveN && mode !== "fill") {                // Fill finds the count itself
-    const choices = [["Use 55 units", () => { setField("targetNNum", 55); start(); }]];
-    if (canSolve && haveR && haveSize) choices.unshift(["Place as many as fit", solve("fill")]);
+  } else if (miss.key === "targetN") {            // Fill finds the count itself
+    const choices = [["Use 55 units", use("targetN", 55)]];
+    if (canSolve && have("R") && have("r0")) choices.unshift(["Place as many as fit", use("solveMode", "fill")]);
     ask("There is no usable number of units. Target Inner Units must be 1 or more.", choices);
-    return false;
-  }
-  if (!haveSize) {
-    const choices = [["Use size " + DEFAULT_UNIT_R, () => { setField("innerRNum", DEFAULT_UNIT_R); start(); }]];
-    if (canSolve && haveN && mode !== "fit") choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
+  } else if (miss.key === "r0") {
+    const choices = [["Use size " + DEFAULT_UNIT_R, use("r0", DEFAULT_UNIT_R)]];
+    if (canSolve && have("targetN") && mode !== "fit") choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
     ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
-    return false;
+  } else {
+    const first = K.SETTINGS.find(d => d.key === miss.key).start;
+    ask("The formula for " + (miss.key === "rExpr" ? "r(n)" : "theta(n)") + " is empty, so there is nothing to place units with.", [["Use " + first, use(miss.key, first)]]);
   }
-  return true;
+  return false;
 }
 // Finds a unit size that holds n units in every planned attempt. Smaller does not always fit better with these formulas,
 // so it walks down from the largest size the area allows until one fits, then looks for a larger one above it. The answer
@@ -1439,28 +1469,26 @@ let sizeSearch = null;             // { stop } while a search runs
 async function solveUnitSize(n, done) {
   const K = window.FDIP.kernel, btn = document.getElementById("toggleRunBtn"), status = document.getElementById("statusBanner");
   const mine = sizeSearch = { stop: false };
-  const attempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
-  const jitter = parseFloat(document.getElementById("offsetStepNum").value) || 0.18;
+  const now = readSettings(), { attempts, jitter } = now;
   const locked = Array.from(document.querySelectorAll("#sidebar input, #sidebar select, #sidebar button")).filter(e => e !== btn && !e.disabled);
   locked.forEach(e => { e.disabled = true; });      // the answer is only right for the settings it was searched with
   btn.textContent = "Stop Search"; btn.classList.add("running");
-  const liveConfig = r => { const shown = runRecord; runRecord = null; try { return collectLegacyConfig(0, r); } finally { runRecord = shown; } };
+  const requestAt = r => K.requestFrom(Object.assign({}, now, { r0: r, targetN: n, maxSteps: Math.min(now.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
   let best = 0, failed = null;
   const fits = async r => {
     status.textContent = "Finding a unit size that fits " + n + " units: trying " + r.toFixed(3) + (best ? ", best so far " + best.toFixed(3) : "");
-    const c = liveConfig(r), cfg = c.kernelCfg;
-    cfg.targetN = n; cfg.maxSteps = Math.min(cfg.maxSteps, 4 * n + 50); cfg.legacy.stepDown = false;
+    const req = requestAt(r);
     for (let k = 0; k < attempts; k++) {
       await new Promise(next => setTimeout(next, 0));
       if (mine.stop) return false;
-      const spec = { label: "size " + r, container: c.container, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
-      if (K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: cfg }, spec, k + 1).count < n) return false;
+      const spec = { label: "size " + r, container: req.container, countLimit: n, overrides: { index: k + 1, offset: k * jitter } };
+      if (K.runAttemptSync({ solverMode: "manual", stack: "legacy", config: req.config }, spec, k + 1).count < n) return false;
     }
     return true;
   };
   const cut = r => Math.floor(r * 1000) / 1000;     // test the size that will be used, not one that is rounded afterwards
   try {
-    const c = liveConfig(DEFAULT_UNIT_R).container, top = Math.sqrt(K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    const c = requestAt(DEFAULT_UNIT_R).container, top = Math.sqrt(K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
     for (let i = 0; i < 120 && !best && !mine.stop; i++) { const r = cut(top * Math.pow(0.97, i)); if (r > 0 && await fits(r)) best = r; }
     let hi = top;
     for (let i = 0; i < 10 && best && !mine.stop; i++) { const r = cut((best + hi) / 2); if (r <= best) break; if (await fits(r)) best = r; else hi = r; }
@@ -1469,7 +1497,7 @@ async function solveUnitSize(n, done) {
   locked.forEach(e => { e.disabled = false; });
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   sizeSearch = null;
-  const use = () => { setField("innerRNum", best); done(); };
+  const use = () => { setSetting("r0", best); done(); };
   if (mine.stop) {
     status.textContent = "Size search stopped.";
     if (best) ask("The search was stopped. Size " + best + " fits " + n + " units; a larger one may exist.", [["Use size " + best, use]]);
@@ -1485,7 +1513,13 @@ function askAboutRun(out) {
   const best = out.attempts.find(a => out.winner && a.index === out.winner.winnerId) || out.attempts[0];
   const lost = (best && best.skippedSteps || []).filter(s => s.code === "BAD_UNIT").length;
   const undef = (best && best.skippedSteps || []).filter(s => s.code === "DISTANCE_UNDEFINED").length;
-  if (lost) ask("The formula gave no usable position for " + lost + " of " + (best.placed + best.skipped) + " steps, so those units were not placed. Only " + best.placed + " were placed by the formula; anything else on screen is the first unit or gap filler.", []);
+  const spacing = (best && best.notes || []).find(n => n.code === "SPACING_NOT_APPLIED"), wanted = spacing && spacing.data;
+  const K = window.FDIP.kernel, own = runRecord && runRecord.settings;
+  if (best && !best.count && own && own.bounded && !lost) ask("Not even one unit fits: the unit radius is " + own.r0 + " and the container radius is " + own.R + ". Use smaller units or a larger container.",
+    K.getEngine() === "v2" && own.solveMode !== "fit" ? [["Find the smallest container for " + own.targetN + " units", () => { setSetting("solveMode", "fit"); document.getElementById("toggleRunBtn").click(); }]] : []);
+  else if (wanted && typeof wanted.value === "number") ask((wanted.value < 0 ? "The gap" : "The overlap") + " set in Tolerance & Clumping could not be made after placing, so the units keep their old spacing. A gap or overlap set before placing always holds, but the number of units that fit can change.",
+    [["Place with this " + (wanted.value < 0 ? "gap" : "overlap"), () => { setSetting("overlap.mode", wanted.mode === "units" ? "units" : "ratio"); setSetting("overlap.value", wanted.value); document.getElementById("toggleRunBtn").click(); }]]);
+  else if (lost) ask("The formula gave no usable position for " + lost + " of " + (best.placed + best.skipped) + " steps, so those units were not placed. Only " + best.placed + " were placed by the formula; anything else on screen is the first unit or gap filler.", []);
   else if (undef) ask(undef + " units were not placed because their shape has no defined distance to the units around them. The shape needs a rule that gives a number for every pair.", []);
 }
 function noteRunResult(out) {       // one note per kind of remark, however many units or attempts raised it
@@ -1632,21 +1666,17 @@ window.FDIP = {
   fitCanvas: (cvs) => fitCanvasToCss(cvs),
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
   layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional ring for the smallest possible circle)
-  getConfig: () => ({
-    R: posNum("outerRNum", 160),
-    r0: parseFloat(ctl("innerRNum").value) || 16,
-    targetN: Math.floor(posNum("targetNNum", 55, 1)),
-    bounded: ctl("enforceBoundaryCheck").checked,
-    shape: ctl("shapeSelect").value,
-    solveMode: (ctl("solveModeSelect") || {}).value || "manual",
-    rExpr: ctl("rExprInput").value,
-    thetaExpr: document.getElementById("thetaExprInput").value,
-    customPolygon: shownPolygon()
-  }),
+  // The settings of the run on screen, or of the controls when there is none (older names; see getSettings).
+  getConfig: () => {
+    const s = shown();
+    return { R: s.R, r0: s.r0, targetN: s.targetN, bounded: s.bounded, shape: s.shape, solveMode: s.solveMode, rExpr: s.rExpr, thetaExpr: s.tExpr, customPolygon: s.polygon };
+  },
+  getSettings: () => readSettings(),                  // what the next run will use: plain data, a copy (contract 20)
+  setSettings: (changes) => { const keys = Object.keys(changes || {}); keys.forEach(k => settingFor(k, changes[k])); keys.forEach(k => setSetting(k, changes[k])); return readSettings(); },      // all of them or none
   registerFormula: (key, label, rExpr, thetaExpr) => {
-    PRESETS[key] = [rExpr, thetaExpr];
+    PRESETS[key] = [rExpr, thetaExpr]; presetNames[key] = label;
     const sel = document.getElementById("formulaPreset");
-    if (![...sel.options].some(o => o.value === key)) {
+    if (sel && ![...sel.options].some(o => o.value === key)) {
       const opt = document.createElement("option");
       opt.value = key; opt.textContent = label;
       sel.appendChild(opt);
@@ -1816,23 +1846,8 @@ document.getElementById("shapeSelect").addEventListener("change", renderAllViewp
 document.getElementById("enforceBoundaryCheck").addEventListener("change", renderAllViewports);
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });
 
-function getAllowedOverlapUnits(r0) {
-  if (ctl("strictOverlap").checked) return 0;
-  const mode = ctl("overlapMode").value;
-  const val = parseFloat(ctl("overlapNum").value) || 0;
-  return mode === "ratio" ? Math.max(-2.0, Math.min(1.0, val)) * r0 : Math.max(-2.0 * r0, Math.min(r0, val));
-}
-
-function getContainerVertices(shape, R) {
-  if (shape === "custom" && shownPolygon().length >= 3) return shownPolygon();
-  if (shape === "square") return [[-R, -R], [R, -R], [R, R], [-R, R]];
-  if (shape === "hexagon") {
-    const pts = [];
-    for (let k = 0; k < 6; k++) pts.push([R * Math.cos(k * TAU / 6), R * Math.sin(k * TAU / 6)]);
-    return pts;
-  }
-  return null;
-}
+function getAllowedOverlapUnits(r0) { return window.FDIP.kernel.overlapLength({ overlap: shown().overlap, r0 }); }
+function getContainerVertices(shape, R) { return window.FDIP.kernel.shapeVertices(shape, R, shown().polygon); }
 
 function distToSegment(px, py, ax, ay, bx, by) {
   const vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
@@ -1845,9 +1860,8 @@ function distToSegment(px, py, ax, ay, bx, by) {
 }
 
 function containsCircle(x, y, unitR) {
-  if (!ctl("enforceBoundaryCheck").checked) return true;
-  const shape = ctl("shapeSelect").value;
-  const R = posNum("outerRNum", 160);
+  const { bounded, shape, R } = shown();
+  if (!bounded) return true;
   if (shape === "circle") return Math.hypot(x, y) + unitR <= R + 1e-6;
   if (shape === "square") return Math.abs(x) <= (R - unitR) + 1e-6 && Math.abs(y) <= (R - unitR) + 1e-6;
   const verts = getContainerVertices(shape, R);
@@ -1866,8 +1880,7 @@ function containsCircle(x, y, unitR) {
 }
 
 function containerArea() {
-  const shape = ctl("shapeSelect").value;
-  const R = posNum("outerRNum", 160);
+  const { shape, R } = shown();
   if (shape === "circle") return 0.5 * TAU * R * R;
   if (shape === "square") return 4 * R * R;
   const verts = getContainerVertices(shape, R);
@@ -1891,7 +1904,7 @@ function computeEnclosingRadius(units) {
 }
 
 function computeSessionEfficiency(units) {
-  const bounded = ctl("enforceBoundaryCheck").checked;
+  const bounded = shown().bounded;
   let packed = 0;
   for (const u of units) packed += 0.5 * TAU * u.r * u.r;
   if (bounded) {
@@ -1912,8 +1925,8 @@ function overlapsExisting(units, x, y, r, overlapUnits) {
 }
 
 function findTopSeed(r0) {
-  if (!ctl("enforceBoundaryCheck").checked) return [0, 0];
-  const R = posNum("outerRNum", 160);
+  const { bounded, R } = shown();
+  if (!bounded) return [0, 0];
   for (let y = R - r0; y >= -R + r0; y -= 1.0) {
     if (containsCircle(0, y, r0)) return [0, y];
     for (let dx = 1.0; dx <= R; dx += 1.0) {
@@ -1960,41 +1973,9 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 
 /*__FDIP_KERNEL__*/
 
-// --- Kernel v2 Page Adapter (reads DOM controls; keeps kernel pure) --------
-function collectLegacyConfig(jitter, unitSize) {
-  const hw = HARDWARE[document.getElementById("hardwarePreset").value];
-  const r0 = unitSize || parseFloat(ctl("innerRNum").value) || 16;
-  const R = posNum("outerRNum", 160);
-  const targetN = Math.floor(posNum("targetNNum", 55, 1));
-  const overlapUnits = getAllowedOverlapUnits(r0);
-  const mode = document.getElementById("placementMode").value;
-  const bounded = ctl("enforceBoundaryCheck").checked;
-  const shape = ctl("shapeSelect").value;
-  const rStep = Math.max(0.5, (2 * r0) - overlapUnits);
-  const verts = shape === "circle" ? null : getContainerVertices(shape, R);
-  const container = bounded ? window.FDIP.kernel.containerFor(shape, R, verts) : null;
+window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
 
-  return {
-    hw, r0, R, targetN, overlapUnits, container,
-    kernelCfg: {
-      tolerance: -overlapUnits,
-      fillerTolerance: -(overlapUnits * 0.15),
-      targetN,
-      maxSteps: hw.maxSteps,
-      validateSettle: false,
-      legacy: {
-        R, r0, mode, bounded,
-        topSeedCheck: document.getElementById("topSeedCheck").checked,
-        stepDown: document.getElementById("stepDownCheck").checked,
-        rExpr: ctl("rExprInput").value,
-        tExpr: document.getElementById("thetaExprInput").value,
-        rStep, offset: 0, breach: 1.45,
-        ...(document.getElementById("fillEachCheck").checked ? { fillAfter: "each" } : {})
-      }
-    }
-  };
-}
-
+// --- Kernel v2 Page Adapter: steps the engine's own attempts, so they can be drawn while they grow --------
 function syncKernelUnitsMirror(sess) {
   const kUnits = sess._runner.units();
   const kMetas = sess._runner.metas();
@@ -2024,22 +2005,15 @@ function syncKernelUnitsMirror(sess) {
   sess.eta = eta != null ? eta : 0;
 }
 
-function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer, overrideScale) {
-  const snap = collectLegacyConfig(0);
-  const sMode = (ctl("solveModeSelect") || {}).value || "manual";
-  const sc = overrideScale || 1.0;
-  const activeC = overrideContainer !== undefined ? overrideContainer : snap.container;
-  const cfg = Object.assign({}, snap.kernelCfg, {
-    solveMode: sMode,
-    container: activeC,
-    legacy: Object.assign({}, snap.kernelCfg.legacy, { R: snap.R * sc, offset: offsetVal, settlePlugins: true })
-  });
-  const runner = window.FDIP.kernel.createAttemptRunner({
+function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
+  const K = window.FDIP.kernel, s = shown(), req = K.requestFrom(s);
+  const cfg = Object.assign(req.config, { solveMode: req.solverMode, container: req.container, legacy: Object.assign(req.config.legacy, { offset: offsetVal }) });
+  const runner = K.createAttemptRunner({
     geometry: "default_circle_geometry",
-    container: activeC,
+    container: req.container,
     config: cfg,
     stack: "legacy",
-    stageParams: sessions.length && sessions[0]._runner ? sessions[0]._runner.stageParams : undefined,   // one sweep, one set of settings
+    stageParams: sessions.length && sessions[0]._runner ? sessions[0]._runner.stageParams : Object.keys(s.params).length ? s.params : undefined,   // one sweep, one set of settings
     attemptIndex: attemptIdx,
     recordEvents: true
   });
@@ -2057,9 +2031,7 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer
     outcome: "Running...",
     rExpr: cfg.legacy.rExpr,
     thetaExpr: cfg.legacy.tExpr,
-    _runner: runner,
-    _targetN: snap.targetN,
-    _maxSteps: snap.hw.maxSteps
+    _runner: runner
   };
   syncKernelUnitsMirror(sess);
   return sess;
@@ -2074,7 +2046,7 @@ function kernelAdvanceSession(sess, batchSize) {
     if (!sc.continue) {
       sess.done = true;
       sess.outcome = sc.reason || "Complete";
-      if (!sc.terminal) runner.finish();
+      runner.finish();
       syncKernelUnitsMirror(sess);
       return { halted: false, completed: true };
     }
@@ -2118,8 +2090,8 @@ function kernelFinalizeLeader() {
 
 function createAttemptSession(attemptIdx, offsetVal, r0) {
   let seed = [0, 0];
-  const bounded = ctl("enforceBoundaryCheck").checked;
-  if (bounded && document.getElementById("topSeedCheck").checked) {
+  const s = shown();
+  if (s.bounded && s.topSeedCheck) {
     const top = findTopSeed(r0);
     if (top) seed = top;
   }
@@ -2127,15 +2099,15 @@ function createAttemptSession(attemptIdx, offsetVal, r0) {
   return {
     id: attemptIdx, offset: offsetVal, units, stepK: 1, done: false,
     eta: computeSessionEfficiency(units), rEff: r0, status: "testing", outcome: "Running...",
-    rExpr: ctl("rExprInput").value,
-    thetaExpr: document.getElementById("thetaExprInput").value
+    rExpr: s.rExpr,
+    thetaExpr: s.tExpr
   };
 }
 
 function updateLeaderPromotion() {
   if (sessions.length === 0) return;
   // The same rule as the engine: Fill wants the most full-size units, then efficiency; the other modes want efficiency.
-  const fill = (ctl("solveModeSelect") || {}).value === "fill", full = s => fill ? s.units.reduce((n, u) => n + (u.gen ? 0 : 1), 0) : 0;
+  const fill = shown().solveMode === "fill", full = s => fill ? s.units.reduce((n, u) => n + (u.gen ? 0 : 1), 0) : 0;
   let best = sessions[0], most = full(best);
   for (const s of sessions) { const n = full(s); if (n > most || (n === most && s.eta > best.eta)) { best = s; most = n; } }
   if (leaderSessionId !== null && leaderSessionId !== best.id) {
@@ -2187,15 +2159,14 @@ function watchCanvas(cvs, fn) {
 
 // Describes the container so plugins can draw it. Vertices are in math coordinates (y up).
 function getContainerOutline() {
-  const R = posNum("outerRNum", 160);
-  const shapeValue = ctl("shapeSelect").value;
+  const { R, shape: shapeValue, bounded } = shown();
   const verts = shapeValue === "circle" ? null : getContainerVertices(shapeValue, R);
   const polygon = !!(verts && verts.length >= 3);
   const extent = polygon ? verts.reduce((m, v) => Math.max(m, Math.hypot(v[0], v[1])), 0) : R;
   return {
     shape: polygon ? shapeValue : "circle",
     R: R,
-    bounded: ctl("enforceBoundaryCheck").checked,
+    bounded,
     vertices: polygon ? verts.map(v => [v[0], v[1]]) : null,
     extent: extent,
     area: containerArea()
@@ -2313,9 +2284,10 @@ function watchViewportGrid(grid) {
   viewportResizeObserver.observe(grid);
 }
 
+const viewCount = () => Math.max(1, parseInt((byId("viewportCountNum") || {}).value) || 1);
 function rebuildViewportDOM() {
   const grid = document.getElementById("viewportGrid");
-  const maxViews = Math.max(1, parseInt(document.getElementById("viewportCountNum").value) || 1);
+  const maxViews = viewCount();
   const visible = sessions.slice(0, maxViews);
   grid.innerHTML = "";
   visible.forEach((sess) => {
@@ -2333,7 +2305,7 @@ function rebuildViewportDOM() {
       if (runRecord) { document.getElementById("statusBanner").textContent = "Press Clear sweep results to draw a new border."; return; }
       const rect = cvs.getBoundingClientRect();           // CSS pixels == drawing units after the DPR transform
       customPolygon.push([((e.clientX - rect.left) - rect.width / 2) / cvs._viewScale, (rect.height / 2 - (e.clientY - rect.top)) / cvs._viewScale]);
-      document.getElementById("shapeSelect").value = "custom";
+      setSetting("shape", "custom");
       renderAllViewports();
     });
     card.appendChild(header); card.appendChild(cvs); grid.appendChild(card);
@@ -2346,11 +2318,11 @@ function rebuildViewportDOM() {
 function drawSingleViewport(cvs, sess) {
   const outline = getContainerOutline();
   const R = outline.R;
-  const shapeValue = ctl("shapeSelect").value;
+  const { shape: shapeValue, polygon } = shown();
   const res = renderLayout(cvs, { units: sess && sess.units ? sess.units : [], outline: outline }, {
     // Never zoom below the nominal container size R: otherwise the view would jump while a custom polygon is being clicked out.
     extent: Math.max(outline.R, outline.extent, sess ? sess.rEff : 0, 80),
-    showOutline: !(shapeValue === "custom" && shownPolygon().length < 3),   // while still clicking out a polygon, show only the dots
+    showOutline: !(shapeValue === "custom" && polygon.length < 3),   // while still clicking out a polygon, show only the dots
     underlay: (ctx) => {
       if (!bgImage) return;
       ctx.save(); ctx.globalAlpha = parseFloat(document.getElementById("bgOpacity").value);
@@ -2359,9 +2331,9 @@ function drawSingleViewport(cvs, sess) {
       ctx.restore();
     },
     afterOutline: (ctx, scale) => {
-      if (shownPolygon().length === 0) return;
+      if (polygon.length === 0) return;
       ctx.fillStyle = "#f59e0b";
-      for (const pt of shownPolygon()) { ctx.beginPath(); ctx.arc(pt[0], -pt[1], 3.5 / scale, 0, TAU); ctx.fill(); }
+      for (const pt of polygon) { ctx.beginPath(); ctx.arc(pt[0], -pt[1], 3.5 / scale, 0, TAU); ctx.fill(); }
     }
   });
   cvs._viewScale = res.scale;
@@ -2371,7 +2343,7 @@ function renderAllViewports() { rebuildViewportDOM(); }
 
 function buildIdleViewports() {
   if (runRecord) { rebuildViewportDOM(); return; }      // changing the view count keeps the results
-  const nViews = Math.max(1, parseInt(document.getElementById("viewportCountNum").value) || 1);
+  const nViews = viewCount();
   sessions = [];
   for (let i = 1; i <= nViews; i++) {
     sessions.push({ id: i, offset: 0, units: [], stepK: 0, done: true, eta: 0, rEff: 0, status: "testing", outcome: "Idle" });
@@ -2380,11 +2352,11 @@ function buildIdleViewports() {
 }
 
 function applyInterstitialStepDown(sess, r0, overlapUnits) {
-  if (!document.getElementById("stepDownCheck").checked) return;
+  const { stepDown, bounded, R } = shown();
+  if (!stepDown) return;
   const r1 = r0 * 0.154701;
   if (r1 < 1.5) return;
-  const bounded = ctl("enforceBoundaryCheck").checked;
-  const scanR = bounded ? posNum("outerRNum", 160) : computeEnclosingRadius(sess.units);
+  const scanR = bounded ? R : computeEnclosingRadius(sess.units);
   const step = Math.max(r1 * 1.15, 2.5);
   for (let y = -scanR; y <= scanR; y += step) {
     for (let x = -scanR; x <= scanR; x += step) {
@@ -2422,7 +2394,7 @@ function finishSweep(headline) {
 // Fit mode (kernel v2): the kernel searches for the smallest container, then the page shows that answer.
 let fitHandle = null;
 function runFitSweep() {
-  const snap = collectLegacyConfig(0);
+  const s = shown(), req = window.FDIP.kernel.requestFrom(s);
   const status = document.getElementById("statusBanner");
   const stop = (msg) => {
     running = false; fitHandle = null;
@@ -2430,9 +2402,9 @@ function runFitSweep() {
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
     clearResults(msg);
   };
-  if (!snap.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
+  if (!req.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
   status.textContent = "Fitting the smallest container...";
-  const handle = window.FDIP.kernel.runPipeline({ solverMode: "fit", stack: "legacy", config: Object.assign({}, snap.kernelCfg, { legacy: Object.assign({}, snap.kernelCfg.legacy, { settlePlugins: true }) }), container: snap.container });
+  const handle = window.FDIP.kernel.runPipeline(req);
   fitHandle = handle;
   handle.result.then(res => {
     if (fitHandle !== handle) return;                    // stopped or replaced
@@ -2441,11 +2413,11 @@ function runFitSweep() {
     const win = res.winner && res.attempts.find(a => a.index === res.winner.winnerId);
     if (!win || res.status !== "complete") return stop("Fit: no feasible size found (" + res.status + "). Raise the step cap or change the formula.");
     const c = win.spec.container;
-    if (runRecord) runRecord.controls.outerRNum.value = String(+c.params.R.toFixed(3));   // the run keeps its fitted size
-    if (runRecord && c.params.preset === "custom" && c.params.vertices) runRecord.polygon = c.params.vertices.map(v => [v[0], v[1]]);
-    const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: snap.r0, done: true, status: "testing", outcome: "Fit Complete",
-      rExpr: snap.kernelCfg.legacy.rExpr, thetaExpr: snap.kernelCfg.legacy.tExpr, stepK: win.placed + win.skipped + 1,
-      eta: win.eta, rEff: win.rEff != null ? win.rEff : snap.r0,
+    if (runRecord) runRecord.settings.R = +c.params.R.toFixed(3);   // the run keeps its fitted size
+    if (runRecord && c.params.preset === "custom" && c.params.vertices) runRecord.settings.polygon = c.params.vertices.map(v => [v[0], v[1]]);
+    const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: s.r0, done: true, status: "testing", outcome: "Fit Complete",
+      rExpr: s.rExpr, thetaExpr: s.tExpr, stepK: win.placed + win.skipped + 1,
+      eta: win.eta, rEff: win.rEff != null ? win.rEff : s.r0,
       units: win.units.map((u, i) => {
         const m = win.unitMeta[i], o = { x: u.coords[0], y: u.coords[1], r: u.params.r, gen: m.gen || 0, step: m.n != null ? m.n : 0 };
         if (m.formula) { o.rad = m.formula.rad; o.ang = m.formula.ang; }
@@ -2465,19 +2437,11 @@ function runFitSweep() {
 
 function stepSweep() {
   if (!running) return;
-  const hw = HARDWARE[document.getElementById("hardwarePreset").value];
-  const r0 = parseFloat(ctl("innerRNum").value) || 16;
-  const R = posNum("outerRNum", 160);
-  const targetN = Math.floor(posNum("targetNNum", 55, 1));
-  const overlapUnits = getAllowedOverlapUnits(r0);
-  const mode = document.getElementById("placementMode").value;
-  const bounded = ctl("enforceBoundaryCheck").checked;
-  const execMode = document.getElementById("execModeSelect").value;
-  const nViews = Math.max(1, parseInt(document.getElementById("viewportCountNum").value) || 1);
-  const jitter = parseFloat(document.getElementById("offsetStepNum").value) || 0.18;
-  const rStep = Math.max(0.5, (2 * r0) - overlapUnits);
-  const rExpr = ctl("rExprInput").value;
-  const tExpr = document.getElementById("thetaExprInput").value;
+  // How the page paces and shows the work may change while it runs. What is computed may not: that is the run's own settings.
+  const hw = HARDWARE[(byId("hardwarePreset") || { value: "laptop" }).value];
+  const execMode = (byId("execModeSelect") || { value: "sequential" }).value, nViews = viewCount();
+  const { r0, R, targetN, mode, bounded, jitter, maxSteps, rExpr, tExpr } = runRecord.settings;
+  const overlapUnits = getAllowedOverlapUnits(r0), rStep = Math.max(0.5, (2 * r0) - overlapUnits);
 
   const maxConcurrent = execMode === "parallel" ? nViews : 1;
   const activeCount = sessions.filter(s => !s.done).length;
@@ -2486,7 +2450,7 @@ function stepSweep() {
     const useV2 = window.FDIP.kernel.getEngine() === "v2";
     for (let i = 0; i < toSpawn; i++) {
       const idx = nextAttemptIdx++;
-      const off = (idx - 1) * jitter;
+      const off = runRecord.settings.offset + (idx - 1) * jitter;
       sessions.push(useV2 ? createAttemptSessionKernel(idx, off, r0) : createAttemptSession(idx, off, r0));
     }
   }
@@ -2515,7 +2479,7 @@ function stepSweep() {
       continue;
     }
     for (let b = 0; b < hw.batchSize; b++) {
-      if (sess.units.length >= targetN || sess.stepK > hw.maxSteps) {
+      if (sess.units.length >= targetN || sess.stepK > maxSteps) {
         sess.done = true;
         sess.outcome = sess.units.length >= targetN ? "Target Reached" : "Step Cap Reached";
         applyInterstitialStepDown(sess, r0, overlapUnits);
@@ -2581,13 +2545,13 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   closeAsk();
   if (!sweepReady()) return;
   document.getElementById("completionPrompt").classList.remove("show");
-  totalAttempts = Math.max(1, parseInt(document.getElementById("maxAttemptsNum").value) || 6);
-  runRecord = null; runRecord = captureRun(); refreshRunBar();
+  runRecord = { settings: readSettings(), asked: settingsNow() }; refreshRunBar();
+  totalAttempts = runRecord.settings.attempts;
   window.FDIP.kernel.clearLastBlueprint(); recordChanged();
   sessions = []; leaderSessionId = null; nextAttemptIdx = 1; running = true;
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
-  if (window.FDIP.kernel.getEngine() === "v2" && document.getElementById("solveModeSelect").value === "fit") runFitSweep();
+  if (window.FDIP.kernel.getEngine() === "v2" && runRecord.settings.solveMode === "fit") runFitSweep();
   else stepSweep();
 });
 
@@ -2931,12 +2895,22 @@ def inject_about(page, app_name):
     return page.replace("</body>", block + "</body>", 1)
 
 
+class LocalServer(socketserver.ThreadingTCPServer):
+    """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
+    daemon_threads = True
+
+
 class ModularHandler(http.server.BaseHTTPRequestHandler):
+    timeout = 30                          # seconds without a word before a connection is closed
+    changing = threading.Lock()           # requests that change something go one at a time
+
     def _send_bytes(self, status, body, ctype):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -2999,6 +2973,10 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
     def do_POST(self):
+        with self.changing:
+            self._post()
+
+    def _post(self):
         if not request_is_local(self.headers):
             return self._send_json({"ok": False, "error": "Forbidden"}, 403)
         path = urlparse(self.path).path
@@ -3017,8 +2995,10 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             if not isinstance(code, str):
                 raise ValueError("'code' must be a string")
             os.makedirs(PLUGIN_DIR, exist_ok=True)
-            with open(os.path.join(PLUGIN_DIR, f"{safe_name}.js"), "w", encoding="utf-8", newline="\n") as f:
+            target = os.path.join(PLUGIN_DIR, f"{safe_name}.js")
+            with open(target + ".part", "w", encoding="utf-8", newline="\n") as f:
                 f.write(code)
+            os.replace(target + ".part", target)          # nobody ever reads half a plugin
             self._send_json({"ok": True, "saved": f"{safe_name}.js"})
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 400)
@@ -3031,12 +3011,12 @@ def main():
         port, explicit = int(sys.argv[1]), True
 
     try:
-        httpd = socketserver.TCPServer(("127.0.0.1", port), ModularHandler)
+        httpd = LocalServer(("127.0.0.1", port), ModularHandler)
     except OSError:
         if explicit:
             raise
         # Default port is busy (e.g. another host is already running): use any free port.
-        httpd = socketserver.TCPServer(("127.0.0.1", 0), ModularHandler)
+        httpd = LocalServer(("127.0.0.1", 0), ModularHandler)
 
     with httpd:
         port = httpd.server_address[1]

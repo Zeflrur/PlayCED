@@ -99,6 +99,8 @@ Also W.1 (plugins describe themselves) and W.4 (layout health line). Design the 
 
 ## 7. Current face on parts; calculator face proof (F.4, F.5)
 
+Done in 0.7.5.0: settings as plain data with one table (contract 20), used by the page, sweep sets and the size search.
+
 - Move the current controls, viewports, results, replay and graph onto parts.
 - Include the old cleanup: merge `ui_drawer_toggle` into the layout, explicit button groups instead of label matching, and a hot-reload leak check.
 - Give each button, stage, hook and setting one owner (W.2).

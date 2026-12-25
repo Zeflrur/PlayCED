@@ -12,7 +12,7 @@ This is a schema and contract reference. It contains data shapes and rules only,
 **Includes** the approved deltas D1 (build and brand provenance, section 10.11) and D2 (polyglot server and quantum bridge, section 9.4), approved 2026-12-01, and the v0.8.0 to v1.0.0 additions (sections 14 to 18), approved 2026-12-03.
 
 ## Contents
-0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · 14. Block IR · 15. Lessons · 16. Scheduling and streaming · 17. Community exchange · 18. Compatibility and extension points · Integrated deltas · Change log
+0. Conventions · 1. Data model · 2. Containers · 3. Geometry · 4. Projectors and scenes · 5. Pipeline · 6. Solver driver · 7. Constraint energy · 8. Blueprint, effective fit, event log · 9. Scale-out interfaces · 10. Plugin runtime and verification · 11. Legacy mapping · 12. Codes · 13. Open parameters · 14. Block IR · 15. Lessons · 16. Scheduling and streaming · 17. Community exchange · 18. Compatibility and extension points · 19. Screen parts · 20. Settings · Integrated deltas · Change log
 
 ---
 
@@ -23,6 +23,7 @@ This is a schema and contract reference. It contains data shapes and rules only,
 - Changes are additive. New fields are optional, and consumers ignore unknown fields.
 - A breaking change bumps `schemaVersion` and ships a `migrate` step and a test vector.
 - A `schemaVersion` greater than the engine's is rejected with a clear message.
+- An addition that older readers can ignore needs no version bump. It is written down with its date, in its section or under "Additions since the freeze" (made explicit 2026-12-25).
 
 ### 0.2 Data rules [F]
 - All public data is plain JSON: no functions, typed arrays, `NaN`, `Infinity` or `-0`. `-0` is canonicalized to `0`.
@@ -1159,6 +1160,25 @@ Added 2026-12-24, additive. Readouts are built. Controls, views and the shell ar
 Added 2026-12-24. `meta` may hold `title`, `summary` and `features[]` beside `name`, `version` and `requires`. The host reads them through `FDIP.registerSkeleton(MODULE)`,
 which also runs `validate` and `mount`. They are text from outside: cut to 60, 160 and 100 characters and never shown as HTML. For a plugin that is off, title and summary are
 read from its source without running it. `FDIP.getPlugins()` returns `{ name, running, on, error, title, summary, version, features }` for each.
+
+## 20. Settings (F.4)
+
+Added 2026-12-25, additive. Everything a run depends on is one plain JSON object.
+
+- `kernel.SETTINGS` is the list of settings: `{ key, label, kind, start, min?, above?, max?, choices?, main?, ask?, unusedIn?, help? }`. `kind` is `number`, `whole`, `choice`, `switch`, `formula`, `points`, `names` or `map`. A key may have a dot (`overlap.mode`). `main` marks what a small screen shows first, `ask` what a person has to give, `unusedIn` the solve modes that ignore it.
+- `cleanSettings(raw)` returns a complete copy: a value that is missing or not allowed becomes its `start`. `checkSettings(raw)` lists `{ key, label, message }` for what must be asked for. A screen asks first and never lets `cleanSettings` decide in silence.
+- `requestFrom(settings)` makes the request for `runPipeline`. Every screen uses it, so equal settings give equal runs.
+- `getSetting`, `putSetting`, `settingValue(definition, value) -> { ok, value }`, `shapeVertices` and `overlapLength` are the small steps. `kernel.FORMULAS` holds the built-in formulas.
+- `FDIP.getSettings()` returns what the next run will use. `FDIP.setSettings({ key: value })` changes the controls: all of the values, or none and an error.
+- A run keeps the settings it was started with. Changing a control changes the next run only.
+
+### 20.1 What a settle stage may leave
+
+- `registerStage(..., { allows(params, legacy) -> { pair?, filler? } | null })`: the overlap, as lengths, that a stage may leave on purpose with these settings. The answer is stored as `allows` in its `constraintStack` entry, so it is part of the recipe hash. `checkLayout`, `verifyBlueprint` and `summarizeRun` widen the run's own tolerance by the largest one.
+- A runner always finishes a complete attempt, also one that ended at the outer boundary.
+- `summarizeRun(bp).steps` is `{ placed, skipped, unusable }` for the winner, or `null`. `unusable` counts steps where the formula gave no position.
+- `verifyBlueprint` also compares `metrics.core.placed`, `requested`, `freeMeasure` and `rEff`, and picks the winner again with the run's solve mode. `WINNER_RULE_CHANGED` means the file is from a version with another rule.
+- `diff` works out both hashes itself, and a step differs when its unit's size, shape or orientation does.
 
 ## Integrated deltas
 

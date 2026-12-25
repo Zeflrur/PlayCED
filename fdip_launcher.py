@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.4.0"
+VERSION = "0.7.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -778,12 +778,22 @@ def inject_about(page, app_name):
     return page.replace("</body>", block + "</body>", 1)
 
 
+class LocalServer(socketserver.ThreadingTCPServer):
+    """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
+    daemon_threads = True
+
+
 class LauncherHandler(http.server.BaseHTTPRequestHandler):
+    timeout = 30                          # seconds without a word before a connection is closed
+    changing = threading.Lock()           # requests that change something go one at a time
+
     def _send_bytes(self, status, body, ctype):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -822,6 +832,10 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
     def do_POST(self):
+        with self.changing:
+            self._post()
+
+    def _post(self):
         if not request_is_local(self.headers):
             return self._send_json({"ok": False, "error": "Forbidden"}, 403)
         path = urlparse(self.path).path
@@ -842,7 +856,7 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
 
 
 def main():
-    with socketserver.TCPServer(("127.0.0.1", 0), LauncherHandler) as httpd:
+    with LocalServer(("127.0.0.1", 0), LauncherHandler) as httpd:
         port = httpd.server_address[1]
         url = f"http://127.0.0.1:{port}"
         print(f"{PRODUCT_NAME} Control Center v{VERSION} running at {url}")

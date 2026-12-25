@@ -101,6 +101,14 @@ api.registerStage("adjust", (view, ctx) => { /* use ctx.params.strength */ },
 The engine reads them once when a sweep starts and saves them in the Blueprint, so the run can be repeated later. Without
 `params`, a recheck that differs answers "cannot tell" (`SETTINGS_NOT_RECORDED`). Do not use `Math.random`; use `ctx.rng()`.
 
+If the stage presses units into each other on purpose, say how far, or the finished run counts as damaged:
+
+```js
+{ id: "my_stage", scope: "settle", params: () => ({ press: state.press }), allows: (p) => ({ pair: p.press, filler: p.press }) }
+```
+
+If it could not do what the person asked for, say so with `ctx.log("MY_CODE", { ... })`. The remark is saved with the run.
+
 ## Distances in custom geometries
 `clearance` must return a number for every pair. `NaN` means undefined, and the engine refuses the placement. Return `Infinity` if two
 units can never touch.

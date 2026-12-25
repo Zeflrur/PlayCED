@@ -78,16 +78,22 @@ function getVerts(shape, R, customPoly) {
     });
     const out = await handle.result;
     assert.strictEqual(out.status, "complete", runName);
-    assert.strictEqual(out.winner.winnerId, tc.leaderId, "leaderId mismatch on " + runName);
+    // 0.3.1 left the gaps empty after an attempt that left the boundary. The page has filled them since 0.5, and since
+    // 0.7.5.0 every other caller does too, so there only the units placed by the formula are compared.
+    const breached = tc.attempts.some(a => a.outcome === "Outer Boundary Breach");
+    if (!breached) assert.strictEqual(out.winner.winnerId, tc.leaderId, "leaderId mismatch on " + runName);
     const expectedOrder = tc.attempts.slice().sort((a, b) => (b.eta - a.eta) || (a.id - b.id)).map(a => a.id);
-    assert.deepStrictEqual(out.winner.ranking.map(r => r.attemptId), expectedOrder, "ranking sort mismatch on " + runName);
+    if (!breached) assert.deepStrictEqual(out.winner.ranking.map(r => r.attemptId), expectedOrder, "ranking sort mismatch on " + runName);
 
     const byId = new Map(out.attempts.map(a => Array.of(a.index, a)));
     for (const expAtt of tc.attempts) {
       const gotAtt = byId.get(expAtt.id);
       assert(gotAtt, "missing attempt " + expAtt.id + " on " + runName);
-      assert(Math.abs(gotAtt.eta - expAtt.eta) < 1e-12, "eta mismatch on " + runName + " #" + expAtt.id);
-      assert.strictEqual(gotAtt.units.length, expAtt.unitCount, "unitCount mismatch on " + runName + " #" + expAtt.id);
+      const compared = breached ? gotAtt.units.filter((u, i) => gotAtt.unitMeta.at(i).role !== "filler") : gotAtt.units;
+      if (breached) assert(gotAtt.units.length > compared.length, "the gaps were not filled on " + runName);
+      const eta = breached ? K.computeEta(K.getGeometry("default_circle_geometry"), compared, container) : gotAtt.eta;
+      assert(Math.abs(eta - expAtt.eta) < 1e-12, "eta mismatch on " + runName + " #" + expAtt.id);
+      assert.strictEqual(compared.length, expAtt.unitCount, "unitCount mismatch on " + runName + " #" + expAtt.id);
       const gotPrim = gotAtt.units.map((u, idx) => {
         const m = gotAtt.unitMeta.at(idx);
         return Array.of(u.coords.at(0), u.coords.at(1), u.params.r, m.gen, m.n);

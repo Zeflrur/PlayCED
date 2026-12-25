@@ -119,5 +119,15 @@
 | FDIP.kernel.evalFormula | Yes | Yes |
 | FDIP.kernel.FORMULA_PARAMS | Yes | Yes |
 | FDIP.kernel.legacyStack | Yes | Yes |
+| FDIP.kernel.FORMULAS | Yes | Yes |
+| FDIP.kernel.SETTINGS | Yes | Yes |
+| FDIP.kernel.getSetting | Yes | Yes |
+| FDIP.kernel.putSetting | Yes | Yes |
+| FDIP.kernel.settingValue | Yes | Yes |
+| FDIP.kernel.cleanSettings | Yes | Yes |
+| FDIP.kernel.checkSettings | Yes | Yes |
+| FDIP.kernel.requestFrom | Yes | Yes |
+| FDIP.kernel.shapeVertices | Yes | Yes |
+| FDIP.kernel.overlapLength | Yes | Yes |
 | FDIP.kernel.KernelError | Yes | Yes |
 | FDIP.kernel.KernelHalt | Yes | Yes |

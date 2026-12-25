@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.3.3",
+      name: "tolerance_and_clumping", version: "1.4.0",
       title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
       features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -278,6 +278,8 @@
             // Check the attempt's own container, which in Fit differs from the one on screen.
             const inside = view.container && view.contains && ((x, y, r) => view.contains({ id: -1, coords: [x, y], shape: "disk", params: { r } }));
             compactSession(sess, { deterministic: true, inside, allow: ctx.tolerance === 0 ? 0 : -ctx.tolerance });
+            // The person asked for a spacing and did not get it: say so, with what they asked for.
+            if (sess.compaction && sess.compaction.reverted && Math.abs(state.tolerance) >= 1e-6 && ctx.log) ctx.log("SPACING_NOT_APPLIED", { mode: state.mode, value: state.tolerance });
             for (let i = 0; i < sim.length; i++) {
               const orig = view.unit(sim.at(i).id);
               if (orig.coords.at(0) !== sim.at(i).x || orig.coords.at(1) !== sim.at(i).y) {
@@ -287,7 +289,14 @@
           }
           } finally { Object.assign(state, onScreen); }
           return { schemaVersion: 1, ops };
-        }, { id: "tc_clump_settle", scope: "settle", order: 70, params: () => Object.assign({}, state) });
+        }, { id: "tc_clump_settle", scope: "settle", order: 70, params: () => Object.assign({}, state),
+          // The overlap this stage may leave with these settings. It is saved with the run, so a later check judges the run by it.
+          allows: (p, legacy) => {
+            const r0 = legacy.r0 || 0, over = p.mode === "ratio" ? Math.max(-2, Math.min(1, p.tolerance || 0)) * r0 : Math.max(-2 * r0, Math.min(r0, p.tolerance || 0));
+            if (!(over > 0)) return null;
+            const part = 1 - Math.max(0.5, 2 * r0 - over) / (2 * r0);      // of the distance between two centres
+            return { pair: 2 * r0 * part + 1e-3 * r0, filler: 1.154701 * r0 * part + 1e-3 * r0 };
+          } });
       }
       api.onSweepComplete((winner, allSessions) => {
         // Sessions the engine already settled must not move again, or the screen leaves the record.

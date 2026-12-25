@@ -11,16 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.5.0: fixes from a second outside review, and settings as plain data that any screen can use ([details](CHANGELOG.md)).
 - 0.7.4.0: every plugin says what it does, and switches on and off at once ([picture](FEATURES.md#plugins)).
 - 0.7.3.0: one summary of a run on every screen, with a layout check, built as the first screen part you can swap or hide ([picture](FEATURES.md#one-summary-everywhere)).
 - 0.7.2.1: fixes from an outside review: a changed run inside an opened sweep set is caught, and an enormous plan no longer freezes the page ([details](CHANGELOG.md)).
 - 0.7.2.0: an experiment that studies very different mathematical systems side by side, without touching the engine ([details](experiments/systems/README.md)).
-- 0.7.0.0: sweep sets run many algorithms or settings in a row, with pause, resume and a comparison of all of them ([picture](FEATURES.md#sweep-sets)).
 
 **What's next**
 
-- The rest of the screen moved onto parts, with one owner for each button and setting (queue row 7).
-- Fixes from a second outside review, when it arrives.
+- A small calculator screen built on the engine alone, then the rest of the main screen on parts, with one owner for each button (queue row 7).
 
 **Not yet approved** (waiting for the maintainer)
 

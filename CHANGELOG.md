@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 0.7.5.0 - 2026-12-25 - Settings as data, fixes from a second review
+
+Claude Sonnet 5.6 reviewed 0.7.0.0 by running it, with scripts for every claim. Each finding was reproduced here before it was fixed. Most of this code was written by a model of the same family, so this is a useful second look, not an independent audit.
+
+### Fixed
+- **Changing placement, gap filling or the angle formula during a sweep mixed two settings in one run (KI-29).** A run now keeps the settings it was started with, whatever you touch. No picture: nothing looked wrong, which was the problem.
+- **Two windows could wipe out each other's sweep set (KI-30).** Every set has its own name now, only the window that holds the lock can start or replace one, and you are told when another window has a set or put a newer one in its place. No picture: one line of text.
+- **"Exactly where the formula says" placed fewer units in a set than by hand (KI-31).** An attempt that left the container skipped its last step, the gap filling, everywhere but on the main screen. Now every way of running it is the same. "Rerun to check" can report a difference for such runs saved from sets by 0.7.0.0 to 0.7.4.0. No picture: a different number in a table.
+- **A set could show a result that was none (KI-32).** A row whose formula gave no position now says so instead of looking like a run, and a row where part of the formula failed is marked "!". No picture: it needs a broken formula.
+- **A set quietly filled in a size you left empty (KI-33).** The planner now asks for it, as the main screen does. No picture: one line of text.
+- **Overlap set in Tolerance & Clumping was reported as damage (KI-34).** A force now says how much overlap it may leave, the run records it, and every check goes by it. No picture: a wrong word in a check.
+- **A gap set in Tolerance & Clumping could be dropped without a word (KI-35).** PlayCED now says so and offers to place the units with that gap instead ([picture](FEATURES.md#control-growth-and-spacing)).
+- **The first unit was placed even where it did not fit (KI-36),** sticking out of a container that was too small. Now nothing is placed, and you are offered the smallest container that works. Fit with one unit gives a real answer. No picture: an empty container.
+- **Opening a run did not check every number in the file (KI-37).** The unit count, radius, free area and the choice of the winner are now worked out again. No picture: it needs a forged file.
+- "Compare" looks at the runs themselves instead of their own checksums, and notices a different size or shape in a step.
+- A formula that gives `true`, an empty text or a list no longer counts as 0 or 1.
+- One silent browser connection can no longer hold up the page.
+
+### Added
+- **Settings are plain data with one table** of what exists, what it may be and what it starts as ([contract 20](docs/KERNEL_CONTRACTS.md)). The page, sweep sets and the size search build a run from it in one way, so they cannot drift apart. It is the base for other screens.
+- `FDIP.getSettings` and `FDIP.setSettings` for code.
+
+### Security
+- PlayCED's pages can no longer be shown inside another website's page.
+
+### Tests
+- Every deliberate break that the review's tests let through is now caught.
+
 ## 0.7.4.0 - 2026-12-24 - Plugins say what they do
 
 ### Added

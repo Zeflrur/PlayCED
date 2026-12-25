@@ -987,11 +987,12 @@ window.FDIP.kernel = (function () {
     if (typeof o.id !== "string" || !o.id) throw new KernelError("BAD_STAGE", "opts.id must be a non-empty string");
     if (o.apiVersion !== undefined && o.apiVersion !== KERNEL_API) throw new KernelError("BAD_STAGE", "apiVersion must be " + KERNEL_API);
     if (o.order !== undefined && !isNum(o.order)) throw new KernelError("BAD_STAGE", "order must be a number");
+    if (o.allows !== undefined && typeof o.allows !== "function") throw new KernelError("BAD_STAGE", "allows must be a function that returns the overlap the stage may leave");
     if (o.params !== undefined && typeof o.params !== "function") throw new KernelError("BAD_STAGE", "params must be a function that returns the stage's settings");
     const scope = o.scope || "step";
     if (stage === "adjust" && scope !== "step" && scope !== "settle") throw new KernelError("BAD_STAGE", "adjust scope must be 'step' or 'settle'");
     // Re-registering an id replaces it, so a hot reload never duplicates a stage.
-    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, params: o.params || null, trusted: !!builtin, optIn: !!builtin });
+    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, params: o.params || null, allows: o.allows || null, trusted: !!builtin, optIn: !!builtin });
     return o.id;
   }
   function registerStage(stage, handler, opts) { return registerStageImpl(stage, handler, opts, false); }
@@ -1022,6 +1023,24 @@ window.FDIP.kernel = (function () {
       let p = null;
       try { p = e.params ? e.params() : e.meta.params; } catch (err) { p = null; }
       if (isPlain(p) && isPlainJson(p)) out[e.id] = jsonClone(p);
+    }
+    return out;
+  }
+
+  // The overlap a settle stage may leave on purpose, with these settings: { pair, filler } lengths, or null for none.
+  function stageAllowance(e, params, cfg) {
+    if (!e.allows) return null;
+    let a = null; try { a = e.allows(jsonClone(params || {}), jsonClone(isPlainJson(cfg.legacy) ? cfg.legacy : {})); } catch (err) { return null; }
+    const len = (v) => isNum(v) && v > 0 ? v : 0;
+    return a && (len(a.pair) || len(a.filler)) ? { pair: len(a.pair), filler: len(a.filler) } : null;
+  }
+  // The tolerances a finished layout is judged by: the run's own, widened by what its stages say they may leave.
+  function layoutTolerance(bp) {
+    const c = bp.config || {}, out = { pair: isNum(c.tolerance) ? c.tolerance : 0 };
+    out.filler = isNum(c.fillerTolerance) ? c.fillerTolerance : out.pair;
+    for (const e of Array.isArray(bp.constraintStack) ? bp.constraintStack : []) if (isPlain(e.allows)) {
+      if (isNum(e.allows.pair)) out.pair = Math.min(out.pair, -e.allows.pair);
+      if (isNum(e.allows.filler)) out.filler = Math.min(out.filler, -e.allows.filler);
     }
     return out;
   }
@@ -1114,13 +1133,14 @@ window.FDIP.kernel = (function () {
     const copyM = (m) => Object.freeze(Object.assign({}, m));
     const bump = () => { if (++pairChecks > limits.maxPairChecks) throw new KernelError("PAIR_BUDGET", "more than " + limits.maxPairChecks + " pair checks in one run; reduce the unit count or use a smaller region"); };
     const margin = () => Math.max(0, tol) + (g.epsilon ? g.epsilon.pair : 0);
+    let undefinedSeen = false;                   // in this step: a pair whose distance is not a number
     function conflictIds(u, t, excludeId, firstOnly) {
       const ids = state.grid.query(g.bounds(u, Math.max(0, t) + (g.epsilon ? g.epsilon.pair : 0))), out = [];
       for (let i = 0; i < ids.length; i++) {
         const id = ids[i]; if (id === excludeId) continue;
         const o = state.unit(id); if (!o) continue;
         bump();
-        if (!separated(g, o, u, t)) { out.push(id); if (firstOnly) return out; }
+        if (!separated(g, o, u, t)) { if (undefinedDistance(g, o, u)) undefinedSeen = true; out.push(id); if (firstOnly) return out; }
       }
       return out;
     }
@@ -1194,7 +1214,7 @@ window.FDIP.kernel = (function () {
       if (halted) return { outcome: "halt", code: halted.code, message: halted.message };
       if (finished) throw new KernelError("RUN_FINISHED", "this run has already finished");
       const stepN = n, ov = new Overlay(state);
-      progress.step++;
+      progress.step++; undefinedSeen = false;
       let proposal = null, proposer = null;
       try {
         for (const e of snap.propose) { const r = call(e, mkView(stepN, ov, null, e.trusted), mkCtx(e, stepN)); if (r.value) { proposal = r.value; proposer = e; break; } }
@@ -1226,9 +1246,10 @@ window.FDIP.kernel = (function () {
         }
         if (!ov.has(candId)) {
           ov.rollback();
-          if (evLevel !== "minimal") emitEv("step.reject", stepN, { n: stepN, stage: "adjust", code: "NO_CANDIDATE" });
-          emitEv("step.skip", stepN, { n: stepN, code: "NO_CANDIDATE" });
-          return endStep("skipped", "NO_CANDIDATE");
+          const why = undefinedSeen ? "DISTANCE_UNDEFINED" : "NO_CANDIDATE";
+          if (evLevel !== "minimal") emitEv("step.reject", stepN, { n: stepN, stage: "adjust", code: why });
+          emitEv("step.skip", stepN, { n: stepN, code: why });
+          return endStep("skipped", why);
         }
         const verdict = runValidate(ov, candId, stepN);
         if (verdict.ok) {
@@ -1330,6 +1351,8 @@ window.FDIP.kernel = (function () {
       }
       if (found) { sx = found[0]; sy = found[1]; }
     }
+    // Not even one unit fits: place none, instead of one that sticks out and counts.
+    if (L.bounded && c && !g.isContained({ coords: [sx, sy], params: { r: r0 } }, c)) return patchOf([]);
     return patchOf([{ op: "add", unit: diskUnit(sx, sy, r0), role: "seed", gen: 0, n: 0 }]);
   }
   function legacyPropose(view) {           // the formula: a raw target position measured from the seed
@@ -1339,6 +1362,8 @@ window.FDIP.kernel = (function () {
       rad = evalFormula(L.rExpr, view.step, L.rStep, L.r0, L.R, L.offset);
       ang = evalFormula(L.tExpr, view.step, L.rStep, L.r0, L.R, L.offset);
     } catch (err) { throw new KernelHalt("FORMULA_ERROR", err && err.message ? err.message : String(err)); }
+    if (typeof rad !== "number") rad = NaN;       // null, true, "" and [] would quietly count as 0 or 1
+    if (typeof ang !== "number") ang = NaN;
     const rawX = seedU.coords[0] + rad * Math.cos(ang), rawY = seedU.coords[1] + rad * Math.sin(ang);
     return { unit: diskUnit(rawX, rawY, L.r0), anchor: [rawX, rawY], formula: { rad: rad, ang: ang } };
   }
@@ -1639,15 +1664,15 @@ window.FDIP.kernel = (function () {
     if (cfg.legacy && isNum(spec.overrides.scale)) cfg.legacy = Object.assign({}, cfg.legacy, { R: cfg.legacy.R * spec.overrides.scale });
     const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, stageParams: recipe.stageParams, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
     runner.seed();
-    let status = "complete", reason = null, terminal = false, k = 0;
+    let status = "complete", reason = null, k = 0;
     for (;;) {
       const sc = mode.shouldContinue(runner.progress(), { config: cfg, limits: Object.assign({}, DEFAULT_LIMITS, recipe.limits || {}) });
-      if (!sc.continue) { reason = sc.reason; terminal = !!sc.terminal; break; }
+      if (!sc.continue) { reason = sc.reason; break; }
       const r = runner.step();
       if (r.outcome === "halt") { status = "halted"; reason = r.message; break; }
       if (++k % chunk === 0) yield runner;
     }
-    if (status === "complete" && !terminal) runner.finish();
+    if (status === "complete") runner.finish();       // also after a boundary breach: whoever runs it, the gaps are filled
     const fin = runner.finalize();
     return {
       index: index, label: spec.label, spec: spec, status: status, outcome: reason,
@@ -2347,6 +2372,8 @@ window.FDIP.kernel = (function () {
           params: jsonClone((params.stageParams && params.stageParams[entry.id]) || {})
         });
         if (entry.params && params.stageParams && params.stageParams[entry.id]) constraintStack.at(-1).paramsDeclared = true;
+        const allows = stageAllowance(entry, params.stageParams && params.stageParams[entry.id], cfg);
+        if (allows) constraintStack.at(-1).allows = allows;
       }
     }
     const settle = settleRecord(cfg.settle);
@@ -2604,7 +2631,7 @@ window.FDIP.kernel = (function () {
       need(opt(s.vars, x => isPlain(x) && Object.keys(x).every(k => opt(x[k], isNum))), "seedExpression.vars");
       if (s.terms !== undefined) each(s.terms, "seedExpression.terms", (t, p) => need(str(t.name) && opt(t.source, str), p));
     }
-    each(bp.constraintStack, "constraintStack", (e, p) => need(str(e.role) && str(e.id) && str(e.codeHash) && opt(e.params, isPlain), p));
+    each(bp.constraintStack, "constraintStack", (e, p) => need(str(e.role) && str(e.id) && str(e.codeHash) && opt(e.params, isPlain) && opt(e.allows, isPlain), p));
     const seen = new Set();
     each(bp.attempts, "attempts", (a, p) => {
       need(isInt(a.index) && !seen.has(a.index), p + ".index"); seen.add(a.index);
@@ -2671,10 +2698,10 @@ window.FDIP.kernel = (function () {
     const cannot = (reason) => ({ ok: null, units: 0, invalid: 0, outside: 0, overlaps: 0, first: { reason }, checked: [], notChecked: ["sizes", "overlaps", "container", "steps"] });
     if (validateBlueprint(bp)) return cannot("INVALID_BLUEPRINT");
     if (!geometries.has(bp.geometry.id)) return cannot("PLUGIN_MISSING");
-    const g = getGeometry(bp.geometry.id), box = winnerBox(bp), tol = isNum(bp.config.tolerance) ? bp.config.tolerance : 0;
+    const g = getGeometry(bp.geometry.id), box = winnerBox(bp), tol = layoutTolerance(bp);
     if (validateContainer(box, g.dim) || box && !Object.prototype.hasOwnProperty.call(g.containers, box.kind)) return cannot("BAD_CONTAINER");
     try {
-      const it = layoutSteps(g, bp.finalUnits, bp.unitMeta, box, tol, isNum(bp.config.fillerTolerance) ? bp.config.fillerTolerance : tol, false);
+      const it = layoutSteps(g, bp.finalUnits, bp.unitMeta, box, tol.pair, tol.filler, false);
       for (;;) {
         const r = it.next(); if (!r.done) continue;
         const v = r.value;
@@ -2706,11 +2733,13 @@ window.FDIP.kernel = (function () {
     const num = (v) => isNum(v) ? v : null, start = area(bp.container), final = area(box), placed = bp.finalUnits.length - fillers, asked = bp.config.count;
     const win = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
     return { schemaVersion: 1, mode, status: bp.status, attempts: bp.attempts.length, winner: win ? win.index : null, offset: win ? num((win.spec.overrides || {}).offset) : null,
+      // How the winner's formula steps ended. unusable: the formula gave no position there, so it is no judgement of the packing.
+      steps: win && isInt(win.placed) && isInt(win.skipped) ? { placed: win.placed, skipped: win.skipped, unusable: bp.skipped.filter(s => s.code === "BAD_UNIT").length } : null,
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         change: start !== null && final !== null ? num(final - start) : null } : null,
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
-      reach: reachOf(bp.finalUnits), overlapAllowed: isNum(bp.config.tolerance) && bp.config.tolerance < 0 };
+      reach: reachOf(bp.finalUnits), overlapAllowed: layoutTolerance(bp).pair < 0 };
   }
   // The same check in small pieces, so a page can show progress and stop it. Returns { answer, folded }.
   function* verifyBlueprintSteps(bp, opts) {
@@ -2746,9 +2775,8 @@ window.FDIP.kernel = (function () {
       return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "geometry.id", reason: "PLUGIN_MISSING", id: gId }, warnings };
     }
     const g = getGeometry(gId);
-    const tol = (bp.config && isNum(bp.config.tolerance)) ? bp.config.tolerance : 0;
-    const tolF = (bp.config && isNum(bp.config.fillerTolerance)) ? bp.config.fillerTolerance : tol;
-    const units = bp.finalUnits, winContainer = winnerBox(bp);
+    const tol = isNum(bp.config.tolerance) ? bp.config.tolerance : 0, leave = layoutTolerance(bp);
+    const units = bp.finalUnits, winContainer = winnerBox(bp), smode = bp.config.solveMode && bp.config.solveMode.id;
     const winAtt = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
     const wrong = (firstMismatch) => ({ ok: false, mode, hashMatches, maxDelta: null, firstMismatch, warnings });
     if (winAtt && canonicalJson(winContainer) !== canonicalJson(winAtt.spec.container)) return wrong({ path: "winner.container", reason: "CONTAINER_MISMATCH" });
@@ -2756,7 +2784,7 @@ window.FDIP.kernel = (function () {
     if (!boxOk(bp.container) || !boxOk(winContainer)) return wrong({ path: "container", reason: "BAD_CONTAINER" });
     const badBox = bp.attempts.find(a => !boxOk(a.spec.container));
     if (badBox) return wrong({ path: "attempts.spec.container", reason: "BAD_CONTAINER", id: badBox.index });
-    const layout = yield* layoutSteps(g, units, bp.unitMeta, winContainer, tol, tolF, true);
+    const layout = yield* layoutSteps(g, units, bp.unitMeta, winContainer, leave.pair, leave.filler, true);
     if (layout.first) return wrong(layout.first);
     const recomputedEta = computeEta(g, units, winContainer);
     const claimedEta = bp.metrics && bp.metrics.core ? bp.metrics.core.density : null;
@@ -2765,6 +2793,27 @@ window.FDIP.kernel = (function () {
       maxDelta = Math.abs(recomputedEta - claimedEta);
       if (maxDelta > eps) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "metrics.core.density", expected: claimedEta, actual: recomputedEta }, warnings };
     }
+    // The other stated numbers, worked out from the layout. An older file may lack one; a wrong one is refused.
+    const core = bp.metrics && isPlain(bp.metrics.core) ? bp.metrics.core : {};
+    const room = winContainer ? g.containers[winContainer.kind].freeMeasure(winContainer) : null;
+    const facts = [["metrics.core.placed", core.placed, units.length], ["metrics.core.requested", core.requested, isInt(bp.config.count) ? bp.config.count : null], ["metrics.core.freeMeasure", core.freeMeasure, isNum(room) ? room : null]];
+    if (winAtt && winAtt.metrics) facts.push(["metrics.core.rEff", core.rEff, winAtt.metrics.rEff], ["attempts.metrics.count", winAtt.metrics.count, units.length]);
+    for (const [path, said, is] of facts) if (said !== undefined && is !== undefined && !(said === is || (isNum(said) && isNum(is) && Math.abs(said - is) <= 1e-9 * Math.max(1, Math.abs(is))))) return wrong({ path, expected: said, actual: is });
+    // Would this mode pick the same winner from these attempts? `strict` when the record is new enough to use today's rule.
+    const pickAgain = (list, strict) => {
+      const m = solverModes.get(bp.config.solveMode && bp.config.solveMode.id);
+      if (!m || typeof m.selectWinner !== "function" || !bp.winner || !list.length) return null;
+      let won; try { won = m.selectWinner(list, { config: { targetN: bp.config.count }, container: bp.container, limits: DEFAULT_LIMITS }); } catch (e) { return null; }
+      if (!won || !Array.isArray(won.ranking)) return null;
+      const mine = won.ranking.find(r => r.attemptId === bp.winner.attemptIndex), near = (x, y) => (x === y) || (!isNum(x) && y === null) || (isNum(x) && isNum(y) && Math.abs(x - y) <= Math.max(eps, 1e-9 * Math.abs(x)));
+      const sameRule = !!mine && Array.isArray(bp.winner.key) && mine.key.length === bp.winner.key.length && mine.key.every((k, i) => near(k, bp.winner.key[i]));
+      if (won.winnerId === bp.winner.attemptIndex && (sameRule || !strict)) return null;
+      if (!sameRule && !strict) { warnings.push("WINNER_RULE_CHANGED"); return null; }
+      const best = won.ranking.find(r => r.attemptId === won.winnerId);
+      // Attempts that tie within rounding are not a wrong winner: another machine may round the last digit the other way.
+      if (sameRule && best && best.key.every((k, i) => near(k, mine.key[i]))) return null;
+      return wrong({ path: "winner", expected: bp.winner.attemptIndex, actual: won.winnerId });
+    };
     if (mode === "fold") {
       const log = o.eventLog || (bp.eventLog && bp.eventLog.embedded ? bp.eventLog : null);
       if (!log || !Array.isArray(log.events)) {        // the layout passed; there are no steps to replay
@@ -2796,6 +2845,12 @@ window.FDIP.kernel = (function () {
       // Logs from before 0.6.7.0 do not say who won or how the run ended.
       if (folded.winner && (!bp.winner || folded.winner.attemptIndex !== bp.winner.attemptIndex || canonicalJson(folded.winner.key) !== canonicalJson(bp.winner.key)))
         return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "winner", expected: bp.winner && bp.winner.attemptIndex, actual: folded.winner.attemptIndex }, warnings };
+      // With every attempt replayed the winner is picked again from the layouts. With some of them, only a mode that goes by
+      // stated efficiency can be asked.
+      const again = held.length === bp.attempts.length
+        ? pickAgain(bp.attempts.map(a => { const f = folded.attempts.get(a.index); return { index: a.index, status: a.status, spec: a.spec, eta: computeEta(g, f.units, a.spec.container), count: f.units.length, units: f.units, unitMeta: f.metas }; }), !!folded.winner)
+        : smode === "manual" ? pickAgain(bp.attempts.map(a => ({ index: a.index, status: a.status, spec: a.spec, eta: a.metrics ? a.metrics.eta : null })), true) : null;
+      if (again) return again;
       if (folded.status !== null && folded.status !== bp.status) return { ok: false, mode, hashMatches, maxDelta, firstMismatch: { path: "status", expected: bp.status, actual: folded.status }, warnings };
       if (bp.winner && bp.winner.attemptIndex != null) {
         const winFold = folded.attempts.get(bp.winner.attemptIndex);
@@ -2878,6 +2933,7 @@ window.FDIP.kernel = (function () {
     };
     const attList = Array.isArray(bp.attempts) ? bp.attempts : Array.of();
     let winRes = null;
+    const rerun = [];
     for (let i = 0; i < attList.length; i++) {
       const att = attList.at(i);
       const it = attemptSteps(rRecipe, att.spec, att.index, 200);
@@ -2887,6 +2943,7 @@ window.FDIP.kernel = (function () {
         const r = it.next(); if (r.done) res = r.value;
       }
       if (bp.winner && att.index === bp.winner.attemptIndex) winRes = res;
+      rerun.push(res);
       if (isNum(res.eta) && isNum(att.metrics && att.metrics.eta)) {
         const d = Math.abs(res.eta - att.metrics.eta);
         if (d > maxDelta) maxDelta = d;
@@ -2905,6 +2962,8 @@ window.FDIP.kernel = (function () {
         }
       }
     }
+    const again = pickAgain(rerun, false);
+    if (again) return again;
     return { ok: true, mode, hashMatches, maxDelta, firstMismatch: null, warnings, checked: { attempts: attList.length, of: attList.length } };
   }
 
@@ -3001,7 +3060,7 @@ window.FDIP.kernel = (function () {
       if (!log.embedded || win === null || (log.attempts && log.attempts.indexOf(win) < 0)) return null;
       const out = new Map();
       for (const e of log.events) if (e.attempt === win && isPlain(e.data) && isInt(e.data.n)) {
-        if (e.type === "step.commit" && isPlain(e.data.unit) && Array.isArray(e.data.unit.coords)) out.set(e.data.n, { outcome: "placed", coords: e.data.unit.coords });
+        if (e.type === "step.commit" && isPlain(e.data.unit) && Array.isArray(e.data.unit.coords)) out.set(e.data.n, { outcome: "placed", coords: e.data.unit.coords, form: canonicalJson([e.data.unit.shape === undefined ? null : e.data.unit.shape, e.data.unit.params === undefined ? null : e.data.unit.params, e.data.unit.orientation === undefined ? null : e.data.unit.orientation]) });
         else if (e.type === "step.skip") out.set(e.data.n, { outcome: "skipped", code: String(e.data.code) });
       }
       return out;
@@ -3010,9 +3069,10 @@ window.FDIP.kernel = (function () {
     let firstStep = null;
     if (ta && tb) for (const n of Array.from(new Set([...ta.keys(), ...tb.keys()])).sort((x, y) => x - y)) {
       const x = ta.get(n) || none, y = tb.get(n) || none;
-      if (x.outcome !== y.outcome || x.code !== y.code || (x.coords && !(far(x.coords, y.coords) <= 1e-9))) { firstStep = { n, a: x, b: y }; break; }
+      if (x.outcome !== y.outcome || x.code !== y.code || x.form !== y.form || (x.coords && !(far(x.coords, y.coords) <= 1e-9))) { firstStep = { n, a: x, b: y }; break; }
     }
-    return { same: { recipe: a.hashes.recipe === b.hashes.recipe, result: a.hashes.result === b.hashes.result }, recipe, metrics, units, effectiveFit: fit, firstStep, stepsCompared: !!(ta && tb) };
+    const own = (bp) => { const p = extractRecipeAndResult(bp); return { recipe: hashCanonical(p.recipeObj), result: hashCanonical(p.resultObj) }; }, ha = own(a), hb = own(b);
+    return { same: { recipe: ha.recipe === hb.recipe, result: ha.result === hb.result }, recipe, metrics, units, effectiveFit: fit, firstStep, stepsCompared: !!(ta && tb) };
   }
   // Opens the text of a saved run for viewing. Runs nothing from it, and answers { ok, blueprint, error }.
   const BLUEPRINT_KEYS = ["schemaVersion", "kind", "stamp", "space", "geometry", "container", "config", "seedExpression", "constraintStack", "status", "attempts", "winner",
@@ -3285,6 +3345,102 @@ window.FDIP.kernel = (function () {
   }
 
   // ------------------------------------------------------------------------------------------
+  // Settings (contract 20): what a person can choose, as plain data. This table is the one place that says what each
+  // setting is called, what it may be and what it starts as. A screen shows some or all of it, `cleanSettings` makes it
+  // usable, and `requestFrom` turns it into what the engine takes. So any screen gets the same run from the same choices.
+  // ------------------------------------------------------------------------------------------
+  const FORMULAS = [
+    { id: "swirl", label: "Swirl (Golden Angle tau/phi^2)", r: "r_step * sqrt(n + offset)", t: "n * tau / (phi ** 2) + offset * tau" },
+    { id: "branch", label: "Branch (Hexagonal Shells)", r: "r_step * (1 + floor((n + offset) / 6))", t: "(n % 6) * (tau / 6) + 0.25 * floor(n / 6) + offset * tau" },
+    { id: "wave", label: "Wave (Harmonic Radial)", r: "0.92 * r_step * sqrt(n) + 0.25 * r_step * sin(n * 0.7 + offset * tau)", t: "n * tau / (phi ** 2) + offset" },
+    { id: "linear", label: "Linear (Radial Rings)", r: "r_step * (1 + floor(n / 8))", t: "(n % 8) * (tau / 8) + offset * tau" },
+    { id: "log", label: "Logarithmic Spiral", r: "r_step * exp(0.035 * (n + offset))", t: "n * 0.65 + offset * tau" },
+    { id: "lava_lamp", label: "Lava Lamp (Chaotic Flow)", r: "0.95 * r_step * sqrt(n) * (1 + 0.15 * sin(n * 1.9 + offset * tau))", t: "n * 2.39996 + 0.4 * cos(n + offset)" },
+  ];
+  // kind: number, whole, choice, switch, formula, points, map. above / min / max: what is accepted. unusedIn: goals that ignore it.
+  // main: worth showing first. ask: a run cannot start without it, so a screen asks instead of filling it in.
+  const pick = (value, label) => ({ value, label });
+  const SETTINGS = [
+    { key: "solveMode", label: "Goal", kind: "choice", start: "manual", main: true, choices: [pick("manual", "Place this many units"), pick("fill", "Fill the container"), pick("fit", "Find the smallest container")] },
+    { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
+    { key: "r0", label: "Unit radius", kind: "number", above: 0, start: 16, main: true, ask: true },
+    { key: "R", label: "Container radius", kind: "number", above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
+    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("custom", "Drawn shape")] },
+    { key: "bounded", label: "Keep inside the container", kind: "switch", start: true },
+    { key: "polygon", label: "Drawn shape", kind: "points", start: [] },
+    { key: "overlap.mode", label: "Overlap or gap", kind: "choice", start: "none", choices: [pick("none", "Just touching"), pick("ratio", "Part of the unit radius"), pick("units", "Fixed length")] },
+    { key: "overlap.value", label: "Overlap (+) or gap (-)", kind: "number", start: 0 },
+    { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says")] },
+    { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r },
+    { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t },
+    { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true },
+    { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
+    { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false },
+    { key: "attempts", label: "Attempts", kind: "whole", min: 1, max: 100000, start: 6, main: true, unusedIn: ["fit"], help: "Each attempt starts the formula a little further on. The best one wins." },
+    { key: "jitter", label: "Offset step", kind: "number", above: 0, start: 0.18, unusedIn: ["fit"], help: "How much further each attempt starts." },
+    { key: "offset", label: "First offset", kind: "number", start: 0 },
+    { key: "maxSteps", label: "Most steps per attempt", kind: "whole", min: 1, max: 1000000, start: 3500 },
+    { key: "forces", label: "Settling", kind: "names", start: null },
+    { key: "params", label: "Plugin settings", kind: "map", start: {} },
+  ];
+  const ownKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  function getSetting(s, key) {
+    return key.split(".").reduce((o, k) => o && typeof o === "object" && ownKey(o, k) ? o[k] : undefined, s);
+  }
+  function putSetting(s, key, value) {                  // changes and returns s
+    if (!SETTINGS.some(d => d.key === key)) throw new KernelError("BAD_SETTING", "there is no setting called " + key);
+    const path = key.split("."), last = path.pop(), at = path.reduce((o, k) => o[k] || (o[k] = {}), s);
+    at[last] = value; return s;
+  }
+  // Is this value usable for this setting? Returns { ok, value }: the value in its exact form, or the start value.
+  function settingValue(d, v) {
+    const start = () => ({ ok: false, value: JSON.parse(JSON.stringify(d.start)) }), ok = (value) => ({ ok: true, value });
+    if (d.kind === "number" || d.kind === "whole") {
+      if (!isNum(v)) return start();
+      const x = d.kind === "whole" ? Math.floor(v) : v;
+      return (d.above !== undefined && !(x > d.above)) || (d.min !== undefined && x < d.min) || (d.max !== undefined && x > d.max) ? start() : ok(x);
+    }
+    if (d.kind === "choice") return d.choices.some(c => c.value === v) ? ok(v) : start();
+    if (d.kind === "switch") return typeof v === "boolean" ? ok(v) : start();
+    if (d.kind === "formula") return typeof v === "string" && v.trim() ? ok(v) : start();
+    if (d.kind === "points") return Array.isArray(v) && v.every(p => Array.isArray(p) && isNum(p[0]) && isNum(p[1])) ? ok(v.map(p => [p[0], p[1]])) : start();
+    if (d.kind === "names") return v === null || (Array.isArray(v) && v.every(x => typeof x === "string")) ? ok(v && v.slice()) : start();
+    return isPlain(v) ? ok(JSON.parse(JSON.stringify(v))) : start();
+  }
+  // Settings from anywhere, made complete and usable: what is missing or makes no sense gets its start value.
+  function cleanSettings(raw) {
+    const out = {};
+    SETTINGS.forEach(d => putSetting(out, d.key, settingValue(d, getSetting(raw, d.key)).value));
+    return out;
+  }
+  // What a screen has to ask about before a run: [{ key, label, message }]. An empty list means it can start.
+  function checkSettings(raw) {
+    const mode = getSetting(raw, "solveMode");
+    return SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && !(d.unusedIn || []).includes(mode) && !settingValue(d, getSetting(raw, d.key)).ok)
+      .map(d => ({ key: d.key, label: d.label, message: d.label + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") }));
+  }
+  function shapeVertices(shape, R, polygon) {           // corners of a container, or null for a circle or an unfinished drawing
+    if (shape === "custom") return polygon && polygon.length >= 3 ? polygon : null;
+    if (shape === "square") return [[-R, -R], [R, -R], [R, R], [-R, R]];
+    if (shape === "hexagon") return Array.from({ length: 6 }, (_, k) => [R * Math.cos(k * 2 * Math.PI / 6), R * Math.sin(k * 2 * Math.PI / 6)]);
+    return null;
+  }
+  function overlapLength(s) {                           // > 0 may overlap, < 0 must keep a gap
+    const o = s.overlap, r0 = s.r0;
+    return o.mode === "none" ? 0 : o.mode === "ratio" ? Math.max(-2, Math.min(1, o.value)) * r0 : Math.max(-2 * r0, Math.min(r0, o.value));
+  }
+  // The request for `runPipeline` (or `run`) that these settings ask for.
+  function requestFrom(settings) {
+    const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s);
+    const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon)) : null;
+    const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
+      legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5, 2 * r0 - over), offset: 0, breach: 1.45,
+        settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
+    if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
+    return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
+  }
+
+  // ------------------------------------------------------------------------------------------
   // Public surface. The engine switch lets the page use this kernel for sweeps ("v2") or the 0.3.1 code ("v1").
   // ------------------------------------------------------------------------------------------
   let engine = "v2";
@@ -3299,6 +3455,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, legacyStack,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, requestFrom, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

@@ -15,7 +15,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_kernel.js (3328 lines)
+## core/fdip_kernel.js (3485 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -71,6 +71,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js listStages()
 - js snapshotRegistry(stack)
 - js resolveStageParams(snap, given)
+- js stageAllowance(e, params, cfg)
+- js layoutTolerance(bp)
 - js registerSolverMode(mode)
 - js getSolverMode(id)
 - js measureEta(g, units, container)
@@ -146,8 +148,16 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js packLayout(g)
 - js pack(units, metas, g)
 - js unpack(buf, units, metas, g)
+- js getSetting(s, key)
+- js putSetting(s, key, value)
+- js settingValue(d, v)
+- js cleanSettings(raw)
+- js checkSettings(raw)
+- js shapeVertices(shape, R, polygon)
+- js overlapLength(s)
+- js requestFrom(settings)
 
-## fdip_host.py (3058 lines)
+## fdip_host.py (3038 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -158,13 +168,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - is_tombstone(code)
 - _load_optional_json(rel_path)
 - inject_about(page, app_name)
-- class ModularHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST
+- class LocalServer:
+- class ModularHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
-- js ctl(id)
-- js posNum(id, fallback, min)
-- js shownPolygon()
-- js liveSignature()
-- js captureRun()
+- js fromControl(d)
+- js rawSettings()
+- js settingFor(key, value)
+- js setSetting(key, value)
 - js refreshRunBar()
 - js clearResults(message)
 - js renderTechNotes()
@@ -199,8 +209,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawableRun(bp)
 - js showOpenedRun(bp, done, fileName)
 - js askRerun()
-- js readSettings()
-- js setupFrom(s)
+- js withSetLock(work)
+- js storeNewSet(set, runs)
+- js unsavedSet()
+- js meetStoredSet(set)
 - js setAxes()
 - js rangeValues(axis, from, to, count)
 - js setRow(bp, ms)
@@ -224,7 +236,6 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js saveSet()
 - js openSetFile(entries, fileName)
 - js openSetWindow()
-- js setField(id, v)
 - js sweepReady()
 - js solveUnitSize(n, done)
 - js askAboutRun(out)
@@ -252,9 +263,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js findTopSeed(r0)
 - js snapToTangent(units, targetX, targetY, r0, overlapUnits)
 - js evalCustomFormula(expr, n, rStep, r0, R, offset)
-- js collectLegacyConfig(jitter, unitSize)
 - js syncKernelUnitsMirror(sess)
-- js createAttemptSessionKernel(attemptIdx, offsetVal, r0, overrideContainer, overrideScale)
+- js createAttemptSessionKernel(attemptIdx, offsetVal, r0)
 - js kernelAdvanceSession(sess, batchSize)
 - js recordSweep()
 - js kernelFinalizeLeader()
@@ -293,7 +303,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js onKey(e)
 - js open()
 
-## fdip_launcher.py (860 lines)
+## fdip_launcher.py (874 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -306,7 +316,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - validate_expression(expr, label)
 - run_headless_sweep(params)
 - inject_about(page, app_name)
-- class LauncherHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST
+- class LocalServer:
+- class LauncherHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
 - js setConsole(text, color)
 - js apiPost(endpoint, payload)
@@ -329,12 +340,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (621 lines)
+## fdip_sandbox.py (650 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - inject_about(page, app_name)
-- class SandboxHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST
+- class LocalServer:
+- class SandboxHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
 - js lockPromotion(reason)
 - js unlockPromotion(name, code)
@@ -378,7 +390,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step3_series.js (208 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (367 lines)
+## plugins/tolerance_and_clumping.js (376 lines)
 - (no functions)
 
 ## plugins/ui_drawer_toggle.js (174 lines)
@@ -477,7 +489,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (313 lines)
+## tools/make_screenshots.py (321 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

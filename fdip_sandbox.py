@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.4.0"
+VERSION = "0.7.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -194,6 +194,8 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         try { part.mount(box, { place, size: place === "results.summary" ? "full" : "line", record, summary: () => api.kernel.summarizeRun(record), health: () => api.kernel.checkLayout(record), openResults: () => {} }); } catch (e) { onRuntimeErr(e); }
       });
     },
+    getSettings: () => Object.assign(api.kernel.cleanSettings({}), _settings),
+    setSettings: (changes) => { Object.assign(_settings, changes); return api.getSettings(); },
     getFace: () => [],
     showPart: () => {},
     getPlugins: async () => [],
@@ -213,6 +215,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     // Kernel v0.4 mock mirror (keeps Sandbox API surface aligned with fdip_host.py)
     kernel: (function () {
       let _engine = "v1";
+      const _settings = {};
       const _geoms = new Map([["default_circle_geometry", { id: "default_circle_geometry", apiVersion: 1, dim: 2 }]]);
       const _stages = { seed: new Map(), propose: new Map(), adjust: new Map(), validate: new Map(), finalize: new Map() };
       const _modes = new Map([["manual", { id: "manual", apiVersion: 1 }]]);
@@ -264,6 +267,16 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         GridIndex: function () {},
         computeEta: () => 0,
         hash64: () => "0000000000000000", canonicalJson: (v) => JSON.stringify(v), sha256: () => "0".repeat(64), hashCanonical: () => "0".repeat(64), computeManifestHash: () => null, computeBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), getBuildIdentity: () => ({ schemaVersion: 1, badgeState: "developer-build" }), analyzeEffectiveFit: () => ({ schemaVersion: 1, form: "polar2", frame: { origin: Array.of(0, 0), basis: null }, samples: Array.of(), summary: { count: 0, fillersCount: 0, rms: Array.of(null, null), max: Array.of(null, null), meanDisplacement: 0, maxDisplacement: 0, fractionMoved: 0, byStage: {} }, fit: null }), foldEventLog: () => ({ units: Array.of(), unitsHash: "0000000000000000", attempts: new Map(), checkpoints: Array.of() }), checkLayout: () => ({ ok: null, mock: true, units: 0, invalid: 0, outside: 0, overlaps: 0, first: null, checked: [], notChecked: ["sizes", "overlaps", "container", "steps"] }), summarizeRun: () => ({ mock: true, schemaVersion: 1, mode: "manual", status: "complete", attempts: 6, winner: 2, offset: 0.15, units: { asked: 40, placed: 38, fillers: 0, missing: 2, extra: 0 }, container: { kind: "circle", shape: "circle", start: { size: 150, area: 70686 }, final: { size: 150, area: 70686 }, change: 0 }, material: { used: 53000, fillers: 0, left: 17686, share: 0.75 }, reach: 150, overlapAllowed: false }), verifyBlueprint: () => ({ ok: false, mock: true, mode: "fold", hashMatches: null, maxDelta: null, firstMismatch: null, warnings: ["SANDBOX_MOCK: nothing was verified"] }), unregisterConstraintTerm: () => true, registerConstraintTerm: (t) => t.id, evaluateEnergy: () => ({ total: 0, byTerm: {} }), compileQUBO: () => ({ mock: true, schemaVersion: 1, variables: [], linear: [], quadratic: { rows: [], cols: [], values: [] }, offset: 0, penalties: { hard: 0, count: 0, auto: true, enough: true }, stats: { n: 0, nnz: 0, density: 0, maxDegree: 0, slack: 0, removed: [] }, hashes: { candidates: "", problem: "" }, context: {} }), decodeQUBO: () => ({ mock: true, patch: { schemaVersion: 1, ops: [] }, feasible: true, conflicts: [], repaired: false, candidates: [], count: { placed: 0, target: null, mode: null, reached: true }, energy: 0, eta: 0 }), scoreQuboSamples: () => ({ mock: true, best: null, samples: [], problemMatches: null }), buildBlueprint: () => null, getLastBlueprint: () => null,
+        // Settings (contract 20): a few rows of the real table, so a control built from it can be tried here.
+        FORMULAS: [{ id: "swirl", label: "Swirl", r: "r_step * sqrt(n + offset)", t: "n * tau / (phi ** 2) + offset * tau" }],
+        SETTINGS: [{ key: "targetN", label: "Units", kind: "whole", start: 55, min: 1, main: true, ask: true, help: "" }, { key: "r0", label: "Unit radius", kind: "number", start: 16, above: 0, main: true, ask: true, help: "" },
+          { key: "R", label: "Container radius", kind: "number", start: 160, above: 0, main: true, ask: true, help: "" }, { key: "bounded", label: "Keep units inside the container", kind: "switch", start: true, help: "" }],
+        getSetting: (s, key) => key.split(".").reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), s),
+        putSetting: (s, key, v) => { const p = key.split("."), last = p.pop(); let o = s; p.forEach(k => { o = o[k] = o[k] || {}; }); o[last] = v; return s; },
+        settingValue: (d, raw) => { const v = d.kind === "number" || d.kind === "whole" ? parseFloat(raw) : raw, ok = v !== undefined && v === v; return { value: ok ? v : d.start, ok }; },
+        cleanSettings: (s) => { const out = Object.assign({}, s); api.kernel.SETTINGS.forEach(d => { out[d.key] = api.kernel.settingValue(d, out[d.key]).value; }); return out; },
+        checkSettings: () => [], shapeVertices: () => null, overlapLength: () => 0,
+        requestFrom: (s) => ({ solverMode: "manual", stack: "legacy", container: null, config: Object.assign({}, s), stageParams: {} }),
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),
         makeDefaultNdSphereGeometry: (d, id) => _geoms.get(id || "default_nd_sphere_geometry"),
@@ -523,12 +536,22 @@ def inject_about(page, app_name):
     return page.replace("</body>", block + "</body>", 1)
 
 
+class LocalServer(socketserver.ThreadingTCPServer):
+    """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
+    daemon_threads = True
+
+
 class SandboxHandler(http.server.BaseHTTPRequestHandler):
+    timeout = 30                          # seconds without a word before a connection is closed
+    changing = threading.Lock()           # requests that change something go one at a time
+
     def _send_bytes(self, status, body, ctype):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)
 
@@ -578,6 +601,10 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
     def do_POST(self):
+        with self.changing:
+            self._post()
+
+    def _post(self):
         if not request_is_local(self.headers):
             return self._send_json({"ok": False, "error": "Forbidden"}, 403)
         path = urlparse(self.path).path
@@ -594,8 +621,10 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
             else:
                 folder, label = HOST_PLUGIN_DIR, f"plugins/{safe}.js"
             os.makedirs(folder, exist_ok=True)
-            with open(os.path.join(folder, f"{safe}.js"), "w", encoding="utf-8", newline="\n") as f:
+            target = os.path.join(folder, f"{safe}.js")
+            with open(target + ".part", "w", encoding="utf-8", newline="\n") as f:
                 f.write(code)
+            os.replace(target + ".part", target)          # nobody ever reads half a plugin
             self._send_json({"ok": True, "saved": label})
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 400)
@@ -603,7 +632,7 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
 
 def main():
     os.makedirs(SANDBOX_PLUGIN_DIR, exist_ok=True)
-    with socketserver.TCPServer(("127.0.0.1", 0), SandboxHandler) as httpd:
+    with LocalServer(("127.0.0.1", 0), SandboxHandler) as httpd:
         port = httpd.server_address[1]
         url = f"http://127.0.0.1:{port}"
         print(f"{PRODUCT_NAME} Lite Sandbox v{VERSION} running at {url}")

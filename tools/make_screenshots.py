@@ -152,6 +152,14 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "spacing-gap.png")
 
+    pg = fresh()
+    pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
+    pg.wait_for_selector("#tcTolRange")
+    pg.wait_for_timeout(100)
+    pg.evaluate("""() => { const e = document.getElementById("tcTolRange"); e.value = -0.5; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); FDIP.closePluginModal(); }""")
+    run_sweep(pg, "circle", 40, 1)
+    shot(pg, "gap-asked.png")
+
     # A run saved to a file, opened again, and the rerun question it asks first.
     pg = fresh()
     run_sweep(pg, "circle", 40, 1)
