@@ -26,6 +26,7 @@
 | FDIP.runAgain | Yes | Yes |
 | FDIP.cut | Yes | Yes |
 | FDIP.limits | Yes | Yes |
+| FDIP.board | Yes | Yes |
 | FDIP.getConfig | Yes | Yes |
 | FDIP.registerFormula | Yes | Yes |
 | FDIP.addToolbarButton | Yes | Yes |
@@ -35,6 +36,7 @@
 | FDIP.registerSkeleton | Yes | Yes |
 | FDIP.getPlugins | Yes | Yes |
 | FDIP.registerPart | Yes | Yes |
+| FDIP.registerBorderMaker | Yes | Yes |
 | FDIP.getFace | Yes | Yes |
 | FDIP.showPart | Yes | Yes |
 | FDIP.onCleanup | Yes | Yes |

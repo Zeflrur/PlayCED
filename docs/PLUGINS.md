@@ -59,6 +59,16 @@ api.addToolbarButton("Edge glow", open, { group: "sidebar", state: () => glow ? 
 To make a home for a group, such as a menu of your own, call `api.registerToolbarGroup("my-group", changed)` and draw what `api.getToolbar("my-group")` lists: `{ label, note, state(), press() }`.
 A button after a sweep comes from `addCompletionAction`. Give it `{ opens: "results" }` if it opens a results window; `api.openResults()` then opens it from anywhere.
 
+## Ways to make a border
+A plugin can add a button under Container Shape, for a border from a file, a formula or a machine. Hand over corners; the page checks them and centres them.
+
+```javascript
+FDIP.registerBorderMaker({ id: "my-kite", apiVersion: 1, name: "Kite",
+  open(desk) { desk.use([[0, 0], [60, 90], [0, 140], [-60, 90]]); } });
+```
+
+`desk` holds `border` (the corners there are now, or `null`), `settings`, `unit` and `use(corners)`. `use` throws when sides cross; `FDIP.board.problems(corners)` says so beforehand.
+
 ## Screen parts
 A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.
 

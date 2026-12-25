@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 - 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 - 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 - 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 - 0.7.13.0: rectangular sheets as a container ([picture](FEATURES.md#shape-the-container)).
-- 0.7.12.0: real sizes in millimetres, centimetres or inches, and an edge margin ([picture](FEATURES.md#work-in-real-sizes)).
 
 **What's next**
 
-- A proper place to draw a shape, and areas that units may not enter (queue row 11).
+- Areas that units may not enter, such as bolt holes and knots, drawn in the new window (queue row 11).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -29,7 +29,6 @@
 
 **Bugs you may notice**
 
-- There is no proper space to trace a shape yet ([KI-9](KNOWN_ISSUES.md)).
 - Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
@@ -120,7 +119,7 @@ Face = which parts go where
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Done in 0.7.12.0 to 0.7.16.0. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
-| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | Absorbs the drawing part of 3.8; custom unit shapes are 3.1 |
+| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. Left: no-go zones (3.8) and custom unit shapes (3.1) |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
@@ -129,7 +128,7 @@ Face = which parts go where
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
-| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Replaces clicking on a viewport card (KI-9). Same design model as the Studio, so nothing is built twice |
+| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Done in 0.7.17.0 without the link, which waits for the Studio. The Studio builds on its drawing module (`core/fdip_board.js`), so nothing is built twice |
 | U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
 | U.21 | ✦ **Live yield strip:** count, yield, waste, Fit, ceiling and headroom, cut length, narrowest web; a one-number mode | M | Every figure is labelled ceiling, preview or receipt (IDEAS 12.1). Needs the layout checker (W.4) and units (U.6); also shown in the small canvas (U.19) once both exist |
 | U.22 | ✦ **Ghost-packing overlay:** formula ghosts, next-unit ghost, void map, anchored ghosts | M | Switchable layers over the sketch; previews are cached by sketch hash |

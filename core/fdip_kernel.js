@@ -1492,7 +1492,7 @@ window.FDIP.kernel = (function () {
       }
       return { places, holes, tags: ["rows", kind, along === 0 ? "across" : "upright"] };
     };
-    let best = null; const wide = (hi[0] - lo[0]) / d + 2, high = (hi[1] - lo[1]) / d + 2, few = wide * high * 60 > ROW_CELLS;
+    let best = null; const wide = (hi[0] - lo[0]) / d + 2, high = (hi[1] - lo[1]) / d + 2, few = !!o.quick || wide * high * 60 > ROW_CELLS;
     const score = (p) => want === null ? p.places.length : Math.min(p.places.length, want);
     const consider = (p) => { if (!best || score(p) > score(best)) best = p; return want !== null && score(best) >= want; };
     const search = () => {
@@ -2940,7 +2940,7 @@ window.FDIP.kernel = (function () {
       // How the winner's formula steps ended. unusable: the formula gave no position there, so it is no judgement of the packing.
       steps: win && isInt(win.placed) && isInt(win.skipped) ? { placed: win.placed, skipped: win.skipped, unusable: bp.skipped.filter(s => s.code === "BAD_UNIT").length } : null,
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
-      container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
+      container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), span: box.params && box.params.preset === "custom" && Array.isArray(box.params.vertices) && box.params.vertices.length > 2 ? [0, 1].map(k => Math.max(...box.params.vertices.map(p => p[k])) - Math.min(...box.params.vertices.map(p => p[k]))) : null, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         change: start !== null && final !== null ? num(final - start) : null } : null,
       rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
@@ -3589,7 +3589,7 @@ window.FDIP.kernel = (function () {
     { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
     { key: "r0", label: "Unit radius", kind: "number", length: true, above: 0, start: 16, main: true, ask: true },
     { key: "R", label: "Container radius", kind: "number", length: true, above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], when: { key: "shape", not: "rectangle" }, help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
-    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("rectangle", "Rectangle"), pick("custom", "Drawn shape", "polygon")] },
+    { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("rectangle", "Rectangle"), pick("custom", "Drawn border", "polygon")] },
     { key: "width", label: "Width", kind: "number", length: true, above: 0, start: 320, main: true, ask: true, when: { key: "shape", is: "rectangle" }, help: "For the smallest container only the proportion of width and height counts." },
     { key: "height", label: "Height", kind: "number", length: true, above: 0, start: 200, main: true, ask: true, when: { key: "shape", is: "rectangle" } },
     { key: "bounded", label: "Keep inside the container", kind: "switch", start: true, when: { key: "solveMode", is: "manual" } },
@@ -3644,8 +3644,9 @@ window.FDIP.kernel = (function () {
   }
   // What a screen has to ask about before a run: [{ key, label, message }]. An empty list means it can start.
   function checkSettings(raw) {
-    return SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && settingMatters(d, raw) && !settingValue(d, getSetting(raw, d.key)).ok)
-      .map(d => ({ key: d.key, label: d.label, message: d.label + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") }));
+    const boxed = getSetting(raw, "bounded") !== false || getSetting(raw, "solveMode") !== "manual", drawn = getSetting(raw, "polygon"), bare = boxed && getSetting(raw, "shape") === "custom" && !(Array.isArray(drawn) && drawn.length > 2);
+    return (bare ? [{ key: "polygon", label: "Drawn shape", message: "Nothing is drawn yet." }] : []).concat(SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && settingMatters(d, raw) && !settingValue(d, getSetting(raw, d.key)).ok)
+      .map(d => ({ key: d.key, label: d.label, message: d.label + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") })));
   }
   // Corners of a container, or null for a circle or an unfinished drawing. sides: { width, height } of a rectangle; R scales them.
   function shapeVertices(shape, R, polygon, sides) {
@@ -3695,6 +3696,9 @@ window.FDIP.kernel = (function () {
       const k = R === undefined ? 1 : 2 * R / Math.max(s.width, s.height);
       return name + (R === undefined && s.solveMode === "fit" ? " in the proportion " + short(s.width) + " to " + short(s.height) : " of " + say(s.width * k) + " by " + say(s.height * k));
     }
+    // A drawn shape is as large as its corners reach from left to right and from bottom to top.
+    const v = s.shape === "custom" && s.R > 0 && (s.span || Array.isArray(s.polygon) && s.polygon.length > 2 && [0, 1].map(k => Math.max(...s.polygon.map(p => p[k])) - Math.min(...s.polygon.map(p => p[k]))));
+    if (v && R !== undefined) return name + " of " + v.map(x => say(x * R / s.R)).join(" by ");
     return R === undefined ? name : name + (s.shape === "square" ? " with sides of " + say(2 * R) : s.shape === "hexagon" ? " with sides of " + say(R) : (s.shape === "custom" ? " of size " : " of radius ") + say(R));
   }
   function describeOverlap(s, shown) { const o = s.overlap; return o.mode === "none" || !o.value ? "none" : (o.value < 0 ? "gap " : "overlap ") + (o.mode === "ratio" ? short(Math.abs(o.value)) + " of the unit radius" : lengthText(Math.abs(o.value), s.length, shown)); }
@@ -3734,7 +3738,7 @@ window.FDIP.kernel = (function () {
         "The app also snaps units together, fills gaps and settles them, so the formula alone gives a looser picture."] : [], ["", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""]).join("\r\n");
   }
   // The part of a summary that describeContainer needs.
-  const containerWords = (sum) => { const c = sum.container, shape = c.shape === "disk" ? "circle" : c.sides ? "rectangle" : ["square", "hexagon"].includes(c.shape) ? c.shape : "custom"; return Object.assign({ shape, length: sum.length }, c.sides); };
+  const containerWords = (sum) => { const c = sum.container, shape = c.shape === "disk" ? "circle" : c.sides ? "rectangle" : ["square", "hexagon"].includes(c.shape) ? c.shape : "custom"; return Object.assign({ shape, length: sum.length }, c.sides, c.span ? { span: c.span, R: c.final.size } : {}); };
   // What differs between two sets of settings, in words: [{ key, label, from, to }]. What neither of them uses is left out.
   function changedSettings(before, after, shown) {
     const a = cleanSettings(before), b = cleanSettings(after), out = [], fa = formulaOf(a), fb = formulaOf(b);

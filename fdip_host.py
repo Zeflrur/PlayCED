@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.16.0"
+VERSION = "0.7.17.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -186,6 +186,8 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
   }
   .hint { font-size: 11px; color: var(--muted); }
+  #askedFor { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.45; margin: 4px 0 8px; }
+  #askedPicture { width: 64px; height: 64px; flex: none; border-radius: 6px; background: #090d16; }
   [hidden] { display: none !important; }
   .unit-tag { font-size: 12px; color: var(--muted); }
 </style>
@@ -231,7 +233,7 @@ HTML_APP = r"""<!DOCTYPE html>
   </div>
 
   <div class="card">
-    <div class="card-title">2. Boundary &amp; Image Tracer</div>
+    <div class="card-title">2. Container</div>
     <div class="row">
       <label><input type="checkbox" id="enforceBoundaryCheck" checked /> Enforce Outer Boundary Clip</label>
     </div>
@@ -242,21 +244,12 @@ HTML_APP = r"""<!DOCTYPE html>
         <option value="square">Square</option>
         <option value="hexagon">Hexagon</option>
         <option value="rectangle">Rectangle</option>
-        <option value="custom">Custom Traced Polygon</option>
+        <option value="custom">Your Own Border</option>
       </select>
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="drawToggle" /> Click-to-Draw Polygon</label>
-      <button id="clearPolyBtn" style="padding:3px 7px;">Clear Trace</button>
-    </div>
-    <div class="row">
-      <label>Trace PNG / JPG</label>
-      <input type="file" id="bgFileInput" accept="image/png, image/jpeg, image/webp" style="width:180px; font-size:11px;" />
-    </div>
-    <div class="row">
-      <label>Image Opacity</label>
-      <input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.35" style="width:140px;" />
-      <button id="clearBgBtn" style="padding:3px 6px; font-size:11px;">Hide</button>
+    <div class="row" id="borderRow">
+      <span id="borderSays" class="hint"></span>
+      <span id="borderMakers"></span>
     </div>
   </div>
 
@@ -353,6 +346,10 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row"><label title="A gap you ask for counts for 15% beside a small filler. Tick this to give small fillers the whole gap, as a cut file needs"><input type="checkbox" id="fullGapCheck" /> Small Fillers Keep the Whole Gap</label></div>
   </div>
 
+  <div id="askedFor">
+    <canvas id="askedPicture" role="img" aria-label="The container and one unit, at the same scale"></canvas>
+    <div id="askedWords"></div>
+  </div>
   <div class="btn-grid">
     <button id="toggleRunBtn" class="primary">Start Sweep</button>
     <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
@@ -538,7 +535,6 @@ const HARDWARE = {
 };
 
 let customPolygon = [];
-let bgImage = null;
 let sessions = [];
 let checkpoints = [];
 let running = false;
@@ -583,14 +579,32 @@ function setUnit(unit, keep) {
   document.querySelectorAll(".unit-tag").forEach(t => { t.textContent = unitShown ? K.LENGTH_UNITS[unitShown].label : ""; });
   syncOverlapLimits(); sizeHint(); refreshRunBar();
 }
+// --- The small picture beside Start: the container and one unit at the same scale, and the question in words.
+let askedSoon = 0;
+function refreshAsked() { if (!askedSoon) askedSoon = requestAnimationFrame(() => { askedSoon = 0; drawAsked(); }); }
+function drawAsked() {
+  const cvs = byId("askedPicture"), words = byId("askedWords"); if (!cvs || !words) return;
+  const K = window.FDIP.kernel, s = readSettings(), boxed = s.bounded || s.solveMode !== "manual", missing = boxed && s.shape === "custom" && s.polygon.length < 3;
+  const c = !boxed || missing ? null : K.requestFrom(Object.assign({}, s, { bounded: true })).container, v = c && c.params.vertices, g = K.getGeometry("default_circle_geometry"), at = { coords: [0, 0], params: { r: s.r0 } };
+  let spot = null;                             // the middle, or else the place nearest to it where one unit fits
+  if (!c || g.isContained(at, c)) spot = [0, 0];
+  else for (let i = 0, b = g.containers[c.kind].bounds(c); i < 1600; i++) { const q = [0, 1].map(k => b.min[k] + (b.max[k] - b.min[k]) * ((k ? Math.floor(i / 40) : i % 40) + 0.5) / 40); at.coords = q; if ((!spot || Math.hypot(...q) < Math.hypot(...spot)) && g.isContained(at, c)) spot = q; }
+  const R = v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c ? s.R : 3 * s.r0;
+  PLAYCED_DRAW.layout(cvs, { units: [{ x: (spot || [0, 0])[0], y: (spot || [0, 0])[1], r: s.r0, gen: 0 }], outline: { R: c ? s.R : 3 * s.r0, vertices: v, bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
+  words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
+  words.style.color = missing || !spot && s.solveMode !== "fit" ? "#fbbf24" : "";
+}
 // Makers measure across, not from the middle, so real sizes are also said that way.
 function sizeHint() {
   const sheet = !!byId("shapeSelect") && byId("shapeSelect").value === "rectangle", box = byId("sizeHint");
   if (byId("sheetRows")) byId("sheetRows").hidden = !sheet;
   const rows = !!byId("placementMode") && byId("placementMode").value === "rows"; if (byId("rowsHint")) { byId("rowsHint").hidden = !rows; byId("formulaRows").hidden = rows; }
-  ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet; });
+  const K = window.FDIP.kernel, s = readSettings(), drawn = s.shape === "custom" ? K.shapeVertices("custom", s.R, s.polygon) : null, wide = drawn && PLAYCED_BOARD.boxOf(drawn).size;
+  ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
+  if (byId("borderSays")) { byId("borderSays").textContent = drawn ? sizeSays(wide[0], s) + " by " + sizeSays(wide[1], s) + ", " + drawn.length + " corners" : s.shape === "custom" ? "Nothing drawn yet." : ""; drawBorderMakers(s.shape === "custom", !!drawn); }
+  refreshAsked();
   if (!box) return;
-  const K = window.FDIP.kernel, s = readSettings(), across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
+  const across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
   const span = v && [0, 1].map(i => Math.max(...v.map(p => p[i])) - Math.min(...v.map(p => p[i])));
   const box_ = s.shape === "custom" && !v ? "" : span ? span.map(across).join(" by ") : s.bounded || s.solveMode !== "manual" ? across(2 * s.R) + " across" : "";
   box.textContent = s.length === "mm" ? "Units are " + across(2 * s.r0) + " across" + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";
@@ -625,7 +639,7 @@ function settingFor(key, value) {            // the value in its exact form, or 
 function setSetting(key, value) {
   const K = window.FDIP.kernel, { d, good } = settingFor(key, value);
   K.putSetting(rawSettings(), key, good.value);
-  if (key === "polygon") { customPolygon = good.value; renderAllViewports(); return; }
+  if (key === "polygon") { customPolygon = good.value; sizeHint(); renderAllViewports(); return; }
   if (key === "length") { if ((value === "mm") !== !!unitShown) { const was = unitPref(); setUnit(value === "mm" ? (was && was !== "none" ? was : "mm") : null); } return; }
   let e = byId(CONTROLS[key]);
   if (!e) return refreshRunBar();
@@ -1759,14 +1773,33 @@ function runWith(changes) {
 }
 let againFrom = null;                      // the run that the next sweep repeats
 
+// --- Ways to make a border of your own (contract 24). Each opens a window of its own and hands back corners; the page checks them.
+const borderMakers = new Map();
+let makersShown = "";
+function drawBorderMakers(wanted, drawn) {
+  const box = byId("borderMakers"), key = [wanted, drawn, ...borderMakers.keys()].join(); if (!box || key === makersShown) return; makersShown = key;
+  box.replaceChildren(...Array.from(borderMakers.values()).map(m => { const b = document.createElement("button"); b.type = "button"; b.className = "border-maker" + (wanted && !drawn ? " primary" : ""); b.dataset.maker = m.id; b.textContent = drawn && m.again || m.name; b.style.cssText = "padding:4px 10px;margin-left:6px;"; b.addEventListener("click", () => openBorder(m)); return b; }));
+}
+function openBorder(m) {
+  const s = readSettings();
+  m.open(Object.freeze({ border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, settings: s, unit: unitShown, use: useBorder }));
+}
+function useBorder(points) {                 // corners in the engine's numbers; throws when they cannot be a border
+  const b = PLAYCED_BOARD.settle(points);
+  setSetting("polygon", b.points); setSetting("R", b.R); setSetting("shape", "custom"); setSetting("bounded", true); closeAsk();
+  document.getElementById("statusBanner").textContent = "Your border is in place. Start a sweep to fill it.";
+}
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 function sweepReady() {
-  const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0], mode = now.solveMode, n = Math.floor(now.targetN);
+  const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0] || ((now.bounded || now.solveMode !== "manual") && now.shape === "custom" && PLAYCED_BOARD.problems(now.polygon).length ? { key: "polygon" } : null), mode = now.solveMode, n = Math.floor(now.targetN);
   if (!miss) return true;
   const start = () => document.getElementById("toggleRunBtn").click(), use = (key, v) => () => { setSetting(key, v); start(); }, have = key => K.settingValue(K.SETTINGS.find(d => d.key === key), K.getSetting(now, key)).ok;
   const canSolve = now.bounded && K.getEngine() === "v2", say = v => sizeSays(v, now), container = now.shape === "rectangle" ? "width" : "R";
-  if (miss.key === "R") {                         // Fit finds the container size itself
+  if (miss.key === "polygon") {
+    const crossing = (now.polygon || []).length > 2;
+    ask(crossing ? "The sides of your border cross each other, so it has no clear inside." : "You chose your own border, but nothing is drawn yet.", Array.from(borderMakers.values()).map(m => [crossing && m.again || m.name, () => openBorder(m)]).concat([["Use a circle", use("shape", "circle")]]));
+  } else if (miss.key === "R") {                         // Fit finds the container size itself
     const choices = [["Use radius " + say(160), use("R", 160)]];
     if (canSolve && have("targetN") && have("r0")) choices.unshift(["Find the smallest container for " + n + " units", use("solveMode", "fit")]);
     ask("The container has no usable size. The Outer Reference Radius must be more than 0.", choices);
@@ -1974,6 +2007,14 @@ window.FDIP = {
     parts.set(part.id, part); fillPlaces();
     onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
   },
+  // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), open(desk) }. desk: { border, settings, unit, use(corners) }. Contract 24
+  registerBorderMaker: (m) => {
+    if (!m || typeof m.id !== "string" || !m.id || m.apiVersion !== 1 || typeof m.name !== "string" || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk).");
+    own("border maker", m.id);
+    if (borderMakers.has(m.id)) throw new Error("There is already a border maker called " + m.id + ".");
+    borderMakers.set(m.id, m); sizeHint();
+    onPluginUnload(() => { if (borderMakers.get(m.id) === m) { borderMakers.delete(m.id); sizeHint(); } });
+  },
   // Which parts are where. showPart(place, id, false) takes one out of one place; the choice is kept in this browser.
   getFace: () => Object.keys(PLACES).map(p => ({ place: p, name: PLACES[p][0], size: PLACES[p][1], parts: Array.from(parts.values()).filter(x => x.places.includes(p)).map(x => ({ id: x.id, name: x.name, shown: !(face[p] || []).includes(x.id) })) })),
   showPart: (place, id, on) => {
@@ -1991,6 +2032,7 @@ window.FDIP = {
   getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   runAgain: (changes) => runWith(changes),            // the run on screen again with these settings changed; false when it cannot start
+  get board() { return PLAYCED_BOARD; },              // drawn borders without a screen: checking, snapping, rounding, shapes in pictures. Contract 24
   get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
@@ -2193,24 +2235,10 @@ document.getElementById("formulaPreset").addEventListener("change", (e) => {
   }
 });
 
-document.getElementById("bgFileInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => { bgImage = img; renderAllViewports(); };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
-
-document.getElementById("bgOpacity").addEventListener("input", renderAllViewports);
-document.getElementById("clearBgBtn").addEventListener("click", () => { bgImage = null; renderAllViewports(); });
-document.getElementById("clearPolyBtn").addEventListener("click", () => { customPolygon = []; renderAllViewports(); });
 document.getElementById("shapeSelect").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
 ["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
 document.getElementById("enforceBoundaryCheck").addEventListener("change", renderAllViewports);
+["input", "change"].forEach(e => document.getElementById("sidebar").addEventListener(e, refreshAsked));
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });
 
 function getAllowedOverlapUnits(r0) { return window.FDIP.kernel.overlapLength({ overlap: shown().overlap, r0 }); }
@@ -2343,6 +2371,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_DRAW__*/
 /*__FDIP_CUT__*/
 /*__FDIP_LIMITS__*/
+/*__FDIP_BOARD__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
@@ -2561,14 +2590,6 @@ function rebuildViewportDOM() {
     header.innerHTML = `<span><b>Attempt #${sess.id}</b> (off=${sess.offset.toFixed(2)}) &bull; \u03b7=${(sess.eta * 100).toFixed(2)}%</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
     const cvs = document.createElement("canvas");
     cvs.className = "attempt-canvas"; cvs._sess = sess;
-    cvs.addEventListener("click", (e) => {
-      if (!document.getElementById("drawToggle").checked || !cvs._viewScale) return;
-      if (runRecord) { document.getElementById("statusBanner").textContent = "Press Clear sweep results to draw a new border."; return; }
-      const rect = cvs.getBoundingClientRect();           // CSS pixels == drawing units after the DPR transform
-      customPolygon.push([((e.clientX - rect.left) - rect.width / 2) / cvs._viewScale, (rect.height / 2 - (e.clientY - rect.top)) / cvs._viewScale]);
-      setSetting("shape", "custom");
-      renderAllViewports();
-    });
     card.appendChild(header); card.appendChild(cvs); grid.appendChild(card);
   });
   // Cards only get their final width once ALL of them are in the grid, so size and draw in a second pass.
@@ -2578,26 +2599,7 @@ function rebuildViewportDOM() {
 
 function drawSingleViewport(cvs, sess) {
   const outline = getContainerOutline();
-  const R = outline.R;
-  const { shape: shapeValue, polygon } = shown();
-  const res = renderLayout(cvs, { units: sess && sess.units ? sess.units : [], outline: outline }, {
-    // Never zoom below the nominal container size R: otherwise the view would jump while a custom polygon is being clicked out.
-    extent: Math.max(outline.R, outline.extent, sess ? sess.rEff : 0),
-    showOutline: !(shapeValue === "custom" && polygon.length < 3),   // while still clicking out a polygon, show only the dots
-    underlay: (ctx) => {
-      if (!bgImage) return;
-      ctx.save(); ctx.globalAlpha = parseFloat(document.getElementById("bgOpacity").value);
-      const scale = Math.min((R * 2) / bgImage.width, (R * 2) / bgImage.height);
-      ctx.drawImage(bgImage, -(bgImage.width * scale) / 2, -(bgImage.height * scale) / 2, bgImage.width * scale, bgImage.height * scale);
-      ctx.restore();
-    },
-    afterOutline: (ctx, scale) => {
-      if (polygon.length === 0) return;
-      ctx.fillStyle = "#f59e0b";
-      for (const pt of polygon) { ctx.beginPath(); ctx.arc(pt[0], -pt[1], 3.5 / scale, 0, TAU); ctx.fill(); }
-    }
-  });
-  cvs._viewScale = res.scale;
+  renderLayout(cvs, { units: sess && sess.units ? sess.units : [], outline: outline }, { extent: Math.max(outline.vertices ? 0 : outline.R, outline.extent, sess ? sess.rEff : 0) });
 }
 
 function renderAllViewports() { rebuildViewportDOM(); }
@@ -3071,11 +3073,12 @@ def read_page_file(name, required=True):
 DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
 LIMITS_JS = (read_page_file("core/fdip_limits.js").split("// ==== LIMITS BEGIN ====", 1)[1]              # yardsticks, with the published table they use
              + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
+BOARD_JS = read_page_file("core/fdip_board.js").split("// ==== BOARD BEGIN ====", 1)[1]      # the drawing board without a screen
 CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
 CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)

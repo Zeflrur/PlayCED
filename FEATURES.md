@@ -27,11 +27,28 @@ In Fill mode the attempt with the most full-size units wins, then the most effic
 ![Fill result: as many units as fit](docs/images/fill-mode.png)
 
 ## Shape the container
-**Use it to** match a real outline: circle, square, hexagon, a rectangular sheet or your own polygon.
-**Steps:** choose Container Shape. A rectangle asks for its width and height. To draw a shape, tick "Click-to-Draw Polygon" and click the corners on a viewport. A PNG or JPG can sit behind as a guide that you click around.
+**Use it to** match a real outline: circle, square, hexagon, a rectangular sheet or a border you draw.
+**Steps:** choose Container Shape. A rectangle asks for its width and height. The small picture beside Start Sweep shows the container with one unit at the same scale.
 
 ![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
-![Tracing a polygon](docs/images/trace-polygon.png)
+
+## Draw your own border
+**Use it to** fill a shape of your own: a scrap of leather, an odd sheet, a room.
+**Steps:** press "Draw your own" under Container Shape, make the border, and press "Use this border".
+
+![An L shape with rounded corners, 300 by 200 mm](docs/images/drawing-board.png)
+
+| Way | How |
+|---|---|
+| Corners | Click corner after corner, then the first one again. Drag a corner to move it; click a side to add one |
+| Sizes | Type the length and direction of a side, the place of a corner, or the width and height of the whole border |
+| A shape | Start from a rectangle, L, U, triangle, cut corners or half circle, and change it |
+| By hand | Hold and draw the border in one go |
+| A picture | Under "From a picture", open a file and click on the shape. For real sizes, press "Set its size", click two points and type their distance |
+
+The green circles show how plain rows would fill it. They are a look ahead; your formula may hold fewer. Ctrl + Z takes a step back.
+
+![The edge of a shape found in a picture](docs/images/drawing-picture.png)
 
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
@@ -272,6 +289,7 @@ The plugins that come with PlayCED:
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out the circles, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
+| **Drawing board** (`drawing_board.js`) | A place to draw your own border: click its corners, draw it by hand, type its sizes, or take it from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Undo, redo, and your last drawing is kept. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |

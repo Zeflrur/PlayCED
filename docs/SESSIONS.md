@@ -162,8 +162,8 @@ Also U.21 to U.26 and 3.20 (IDEAS 11 and 12). This row is large: take it as seve
 
 Also U.15 (shape studio): build the window first, then put tracing, zones and symbols in it.
 
-- A small drawing of the selected container and unit beside **Start Sweep**, updating as controls change.
-- For a traced or drawn border: show its symbol and ask "Is this your border?" (Use it / Redo) before it is used.
+- **Done in 0.7.17.0:** the drawing window (corners, sizes, by hand, from a picture), "Is this your border?", and the small picture beside Start Sweep.
+- A design is a list of corners now; zones join it as a second list, drawn in the same window.
 - Custom **unit** shapes are a separate, large engine feature: placement only handles circles. It needs polygon
   collision, rotation and a new placer (see ROADMAP, K5 laser nesting). Do not show a custom unit symbol that the
   engine will silently replace with a circle.

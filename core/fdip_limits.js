@@ -66,6 +66,14 @@ const PLAYCED_LIMITS = function (K, DATA) {
   const knownCount = (R, r, space) => { const ratio = (R - r + space / 2) / (space / 2); if (!best.length || !(R - r >= -EPS) || ratio > best[best.length - 1]) return null; let n = 0; while (n < best.length && best[n] <= ratio + 1e-9) n++; return n; };
   const knownSize = (n, r, space, margin) => n >= 1 && n <= best.length ? best[n - 1] * space / 2 - space / 2 + r + margin : null;
 
+  // What a container could hold before anything is in it: { rows: [[x, y]], limit }. rows is what plain rows give, a look ahead
+  // and no promise about a formula; null when there would be too many to try. limit is proven. Null for a container it cannot judge.
+  function previews(c, r, tolerance) {
+    const at = boxOf(c, 1), tol = tolerance || 0, space = 2 * r + tol; if (!at || !(r > 0) || !(space > 0)) return null;
+    const round = at.box.circle !== undefined, limit = mostIn(round ? { circle: at.box.circle - at.margin } : at.box, round ? r - 1e-6 : r + at.margin - 1e-6, space - 2e-5), work = limit * (round ? 1 : at.box.corners.length);
+    return { limit, rows: work > 1e6 ? null : K.rowArrangement({ container: c, r0: r, tolerance: tol, quick: work > 2e4 }).places };
+  }
+
   // How a run stands: { asks: "count" | "size", mine, rows, known, limit, source, size } or null when there is nothing to compare.
   // Counts are of full-size units; more is better. Sizes are the run's own container size (R); smaller is better.
   function yardsticks(bp) {
@@ -93,6 +101,6 @@ const PLAYCED_LIMITS = function (K, DATA) {
     for (const [k, least] of PROOFS) if (n >= k) x = Math.max(x, least);
     return r + Math.max(0, space) * x;
   }
-  return { PLANE, yardsticks, mostIn, leastCircle, knownCount, knownSize, hullOf, shrunk };
+  return { PLANE, yardsticks, previews, mostIn, leastCircle, knownCount, knownSize, hullOf, shrunk };
 };
 // ==== LIMITS END ====

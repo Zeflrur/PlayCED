@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.16.0"
+VERSION = "0.7.17.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -193,6 +193,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     },
     closePluginModal: () => {},
     onCleanup: () => {},
+    registerBorderMaker: (m) => { if (!m || !m.id || m.apiVersion !== 1 || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk)."); },
     registerPart: (part) => {
       claim("screen part", part.id);
       const record = Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] });
@@ -210,7 +211,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
     addNote: () => {},
-    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
+    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
     getContainerOutline: () => ({ shape: "circle", R: 150, bounded: true, vertices: null, extent: 150, area: Math.PI * 150 * 150 }),
     fitCanvas: (cvs) => ({ w: cvs.width, h: cvs.height, dpr: 1 }),
     watchCanvas: (cvs, fn) => { cvs._fdipRedraw = fn; try { fn(); } catch (e) { onRuntimeErr(e); } },

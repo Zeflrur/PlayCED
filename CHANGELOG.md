@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.7.17.0 - 2026-12-25 - Draw your own border
+
+### Added
+- **Draw your own border** (roadmap U.19 and part of U.7, [features](FEATURES.md#draw-your-own-border)) A window with a grid: click corners, draw by hand, start from a shape, or type every length. It snaps to the grid and to level, upright and slanted lines, rounds corners, and has undo and redo. While you draw it shows how rows would fill the shape and how many units can never fit. It ends with "Is this your border?".
+- **From a picture:** open a photo or drawing, click on the shape, and its edge is found. Two points with a known distance give it its real size. The picture stays on your device.
+- **The question beside Start Sweep:** a small picture of the container with one unit at the same scale, and the settings in words. It says so when not even one unit fits.
+- Your last drawing is kept, also when the page is closed.
+- For plugins: `FDIP.registerBorderMaker` adds another way to make a border, `FDIP.board` holds the drawing work without a screen ([contract 24](docs/KERNEL_CONTRACTS.md#24-drawn-borders-corefdip_boardjs)), and `FDIP.limits.previews` says what a container could hold.
+
+### Changed
+- "Click-to-Draw Polygon", "Clear Trace" and the picture behind the viewports moved into the new window. Fixes KI-9.
+- A drawn border is described by its width and height, not by a radius.
+- Pictures of squares, hexagons, sheets and drawn borders fill their space, so they are up to half as large again.
+
+### Fixed
+- **KI-46** A sweep with "Custom" chosen and nothing drawn quietly used a circle. Now you are asked to draw it, or to take the circle. A border whose sides cross is refused too.
+
 ## 0.7.16.0 - 2026-12-25 - How good is it?
 
 ### Added

@@ -56,7 +56,11 @@ const PLAYCED_DRAW = (function () {
     const outline = layout.outline;
     const units = layout.units || [];
     const extent = Math.max(1e-6, opts.extent || outline.extent || 1);
-    const scale = (Math.min(w, h) * (opts.fill || 0.43)) / extent;   // ONE scale for x and y: circles stay round
+    // ONE scale for x and y: circles stay round. A container with corners fills the picture by its width and height, not by the
+    // circle around it, unless the caller asks for more room than the container needs.
+    const ringReach = Math.max((opts.rings || {}).rEff || 0, (opts.rings || {}).rTheo ? opts.rings.rTheo + Math.hypot((opts.rings.rTheoAt || {}).x || 0, (opts.rings.rTheoAt || {}).y || 0) : 0);
+    const half = outline.vertices && !(extent > (outline.extent || 0) * 1.0001) ? [0, 1].map(k => outline.vertices.reduce((m, p) => Math.max(m, Math.abs(p[k])), Math.max(1e-6, ringReach))) : [extent, extent];
+    const scale = Math.min(w / half[0], h / half[1]) * (opts.fill || 0.43);
     const pal = Object.assign({
       gen0Fill: "rgba(34, 197, 94, 0.58)", gen0Stroke: "#e2e8f0",
       gen1Fill: "rgba(168, 85, 247, 0.78)", gen1Stroke: "#e2e8f0",

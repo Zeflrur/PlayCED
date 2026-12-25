@@ -1254,6 +1254,20 @@ Added in 0.7.16.0, additive. `PLAYCED_LIMITS(kernel, table)` (on the main screen
 - A limit is never rounded in favour of a layout. Whoever adds a table adds its source to the file, and a test that checks the copy.
 - `leastCircle(n, r, spacing)` is what `FDIP.theoreticalMinRadius` returns. `PLANE` holds the two densities of endless patterns.
 
+## 24. Drawn borders (`core/fdip_board.js`)
+
+Added in 0.7.17.0, additive. `PLAYCED_BOARD` (on the main screen `FDIP.board`) is the drawing work without a screen.
+
+- A border is a list of corners `[x, y]`, y up, in the engine's numbers, millimetres when sizes are real. The last corner joins the first.
+- `problems(corners)` returns `[{ code, sides? }]`: `NOT_POINTS`, `TOO_FEW`, `CROSSING` or `FLAT`. An empty list means the border can be used. Sides that only touch count as crossing.
+- `settle(corners)` returns `{ points, R }`: idle corners removed, counter-clockwise, the middle of its width and height at 0, 0, and the farthest corner. It throws with the code of the first problem.
+- `roundCorners` draws a round as short straight sides that never take in more room than the true round, so what fits the drawing fits the real thing.
+- `shapeAt(picture, x, y, tolerance)` finds the edge of the shape at a dot of a picture. `simplify(corners, slack)` keeps every corner it was given within `slack` of the result.
+
+A plugin adds a way to make a border with `FDIP.registerBorderMaker({ id, apiVersion: 1, name, again, open(desk) })`. `again` is its name when there is a border to change. `desk` has `border` (corners or null), `settings`, `unit` (`mm`, `cm`, `in` or null) and `use(corners)`, which checks the border again and throws when it is not sound.
+
+`LIMITS.previews(container, r, tolerance)` returns `{ rows, limit }` for a container with nothing in it: what plain rows give, and the proven limit. `rows` is null when there would be too many to try.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

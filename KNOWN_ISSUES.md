@@ -25,12 +25,6 @@ The radius is up to 14% above the proven best for 2 to 9 equal circles. Worst me
 
 ![Backup engine with Solve Mode greyed out](docs/images/backup-engine.png)
 
-### KI-9 There is no proper space to trace a shape
-Points are clicked onto a small viewport card. There is no drawing window, single-point undo or auto-trace; an imported image is only a backdrop.
-**Steps:** tick "Click-to-Draw Polygon" and click on a viewport.
-
-![Three traced points on a viewport](docs/images/trace-polygon.png)
-
 ### KI-18 Custom geometries are not checked for sound distances
 Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
 then be kept. No warning is given.

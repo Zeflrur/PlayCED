@@ -6,7 +6,5 @@ be retaken after any screen change. Remove a row when its picture is in place.
 | Needed | For | Steps to show |
 |---|---|---|
 | Clumping off and on | Features: growth and spacing | Same run twice |
-| Finished sweep in a drawn polygon | Features: shape the container | Draw five corners, Start Sweep |
-| Image used as a tracing guide | Features: shape the container; KI-9 | Choose a PNG, click around it |
 | Launcher sweep results | Features: Control Center | Run the headless sweep card |
 | Stopped sweep | Features: save and verify | Start, then stop; show the banner |

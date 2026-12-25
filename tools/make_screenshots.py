@@ -96,6 +96,18 @@ def run_sweep(pg, shape="circle", units=40, viewports=2, size="16"):
     sys.exit("sweep did not finish")
 
 
+def scrap_of_leather(Image):
+    """A made-up photo: a brown shape with a wavy edge on a light table."""
+    import math
+    from PIL import ImageDraw, ImageFilter
+    im = Image.new("RGB", (900, 600), (236, 232, 222))
+    edge = [(i * math.tau / 200, 230 + 60 * math.sin(3 * i * math.tau / 200)) for i in range(200)]
+    ImageDraw.Draw(im).polygon([(450 + 1.4 * r * math.cos(a), 290 + 0.88 * r * math.sin(a)) for a, r in edge], fill=(150, 96, 52))
+    out = io.BytesIO()
+    im.filter(ImageFilter.GaussianBlur(1.2)).save(out, "PNG")
+    return out.getvalue()
+
+
 def feature_and_issue_shots(browser, Image, host_url):
     """Pictures used by FEATURES.md and KNOWN_ISSUES.md. Each starts from a fresh page."""
     def fresh(query=""):
@@ -115,12 +127,26 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "fit-five.png")
 
     pg = fresh()
-    pg.check("#drawToggle")
-    for fx, fy in ((0.35, 0.3), (0.65, 0.35), (0.6, 0.7)):
-        box = pg.locator(".attempt-canvas").first.bounding_box()
-        pg.mouse.click(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
-        pg.wait_for_timeout(300)
-    shot(pg, "trace-polygon.png")
+    pg.select_option("#unitSelect", "mm")
+    pg.fill("#innerRNum", "12.5")
+    pg.click(".border-maker")
+    pg.click("#boardStart-l")
+    for box, size in (("#boardWide", "300"), ("#boardHigh", "200"), ("#boardRound", "15")):
+        pg.fill(box, size)
+        pg.press(box, "Tab")
+    pg.click("#boardRoundGo")
+    pg.click("#boardStraight")
+    pg.click("#boardStraight")
+    shot(pg, "drawing-board.png")
+
+    pg = fresh()
+    pg.click(".border-maker")
+    pg.click("#boardWindow summary")
+    pg.set_input_files("#boardFile", {"name": "scrap.png", "mimeType": "image/png", "buffer": scrap_of_leather(Image)})
+    pg.wait_for_timeout(500)
+    box = pg.locator("#boardCanvas").bounding_box()
+    pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    shot(pg, "drawing-picture.png")
 
     pg = fresh()
     pg.select_option("#solveModeSelect", "fit")

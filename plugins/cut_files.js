@@ -115,9 +115,8 @@
           const scale = real ? 1 : mine.scale || 1, c = outer, v = corners && corners.map(p => [p[0] * scale, p[1] * scale]);
           const lines = plan.cuts.length ? plan.cuts : record.finalUnits.map(u => ({ x: u.coords[0] * scale, y: u.coords[1] * scale, r: u.params.r * scale })), reach = lines.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6), R = c ? c.params.R * scale : reach;
           const holes = mine.keep === "sheet", extent = Math.max(reach, v ? 0 : R);
-          const fill = v ? 0.47 * extent * Math.min(Math.max(shape, 1) / (half[0] * scale), Math.max(1 / shape, 1) / (half[1] * scale)) : 0.47;      // as large as a picture of this shape allows
           api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
-            fill, background: "#090d16", extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
+            fill: 0.47, background: "#090d16", extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
             palette: { gen0Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen0Stroke: "#f87171", gen1Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen1Stroke: "#60a5fa" },
             overlay: (ctx, px) => { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
           });

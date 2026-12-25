@@ -597,27 +597,6 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(box["bufW"], box["cssW"] * 2, "buffer should be 2x the CSS size on a 2x display")
         self.assertAlmostEqual(box["w"] / box["h"], 1.0, delta=0.03)
 
-    def test_click_to_draw_polygon_lands_where_you_click(self):
-        pg = self.page()
-        pg.check("#drawToggle")
-        box = pg.eval_on_selector("canvas.attempt-canvas", "e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
-        targets = [(80, -60), (-90, 50), (10, 100)]                # offsets in screen pixels from the canvas centre
-        for dx, dy in targets:
-            pg.mouse.click(box[0] + box[2] / 2 + dx, box[1] + box[3] / 2 + dy)
-            pg.wait_for_timeout(120)
-        found = pg.evaluate("""(targets) => {
-          const c = document.querySelector('canvas.attempt-canvas'), x = c.getContext('2d'), dpr = c.width / c.clientWidth;
-          return targets.map(([dx, dy]) => {
-            // look for the orange point marker (245,158,11) within 5 css px of where the click happened
-            const cx = Math.round((c.clientWidth / 2 + dx) * dpr), cy = Math.round((c.clientHeight / 2 + dy) * dpr), r = Math.round(5 * dpr);
-            const d = x.getImageData(cx - r, cy - r, 2 * r, 2 * r).data;
-            for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 120 && d[i + 1] < 190 && d[i + 2] < 60) return true;
-            return false;
-          });
-        }""", [list(t) for t in targets])
-        self.assertEqual(found, [True, True, True], "polygon points are not drawn where they were clicked")
-        self.assertEqual(self.errors, [])
-
     def test_container_outline_api(self):
         pg = self.page()
         res = pg.evaluate("""() => {
