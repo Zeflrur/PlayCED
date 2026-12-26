@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.24.0 - 2026-12-25 - A home screen, and things you can carry
+
+### Added
+- **A home screen** ([picture](FEATURES.md#the-home-screen)): one point that opens into the tools. Two of them can stand beside each other, or in windows of their own for a second screen. It comes back as you left it. Open `/home`, or press "Home Screen" in the Control Center.
+- **Carry things between tools.** Drag a unit, a container or a whole question onto the main screen, from the calculator, from the basket on the home screen or from another PlayCED window. Every drag also has a button. Nothing starts by itself, and "Undo" puts back what was there.
+- **A basket** keeps the things you drop into it. Six ready-made ones are there from the start, such as an A4 sheet.
+- Drop a saved run on the main screen to open it.
+- For whoever adds a tool: the rooms and the ready-made things are a list in `faces/home.json` ([contract 31](docs/KERNEL_CONTRACTS.md#31-the-home-screen)), and `core/fdip_things.js` packs and checks what is carried ([contract 30](docs/KERNEL_CONTRACTS.md#30-things-that-are-carried)).
+
+### Changed
+- PlayCED's own pages may show each other inside themselves. Other sites still may not.
+
+### Fixed
+- **Labels and cards with rounded corners were placed askew, and fewer than a plain grid holds (KI-54).** On an endless floor they fit tighter askew, and only that was tried. Now a plain grid is tried as well: 24 rounded squares of 50 on a sheet of 300 by 200 instead of 17, and 31 labels on an A4 sheet instead of 27.
+
 ## 0.7.23.0 - 2026-12-25 - Results you can work with
 
 ### Added

@@ -470,15 +470,25 @@ const PLAYCED_SHAPES = function (K) {
       }
       return list;
     };
+    // A plain grid of the boxes around the units, along the upright and level edges. Units with rounded corners fit tighter askew on an
+    // endless floor, but in a sheet the grid often holds more. It is looked at first, so of two equal layouts the straight one wins.
+    const grid = () => {
+      for (const t of same ? turns : only(turns.concat(pat.units[0].turn ? [-pat.units[0].turn] : [], form.outline.length > 1 ? form.outline.map((p, i) => { const q = form.outline[(i + 1) % form.outline.length]; return -Math.atan2(q[1] - p[1], q[0] - p[0]) - pat.units[0].turn; }) : []).flatMap(x => [x, x + TAU / 4])).slice(0, 24)) {
+        const turn = pat.units[0].turn + t, pieces = placed(form, 0, 0, turn); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of pieces) for (const z of q.v) { x0 = Math.min(x0, z[0]); x1 = Math.max(x1, z[0]); y0 = Math.min(y0, z[1]); y1 = Math.max(y1, z[1]); }
+        const wide = x1 - x0 + 2 * form.round + need, high = y1 - y0 + 2 * form.round + need, u = [{ p: [0, 0], turn, pieces }], left = lo[0] - x0 + form.round, low = lo[1] - y0 + form.round, spare = [(hi[0] - lo[0] + need) % wide / 2, (hi[1] - lo[1] + need) % high / 2];
+        for (const T of [[left, low], [left + spare[0], low + spare[1]]]) { const list = lay(t, [wide, 0], [0, high], u, T); list.grid = true; if (consider(list, t)) return true; }
+      }
+      return false;
+    };
     const consider = (list, t) => { if (!best || list.length > best.length) best = list; if (o.more) { runners.push({ list, t }); if (runners.length > 60) { runners.sort((p, q) => q.list.length - p.list.length); runners.length = 12; } } return good(); };
-    search: for (const t of turns) {
+    if (!(o.grid && grid())) search: for (const t of turns) {
       const A = spin(pat.a, t), B = spin(pat.b, t), units = pat.units.map(u => { const pieces = placed(form, 0, 0, u.turn + t); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of pieces) for (const z of q.v) { x0 = Math.min(x0, z[0]); x1 = Math.max(x1, z[0]); y0 = Math.min(y0, z[1]); y1 = Math.max(y1, z[1]); } return { p: spin(u.at, t), turn: u.turn + t, pieces, box: [x0 - form.round, y0 - form.round, x1 + form.round, y1 + form.round] }; });
       const from = []; for (const u of units) for (const [i, j] of [[0, 1], [0, 0], [1, 1], [1, 0]]) from.push([(i ? hi[0] - u.box[2] : lo[0] - u.box[0]) - u.p[0], (j ? hi[1] - u.box[3] : lo[1] - u.box[1]) - u.p[1]]);
       from.push([mid[0] - units[0].p[0], mid[1] - units[0].p[1]], [mid[0] - units[0].p[0] - (A[0] + B[0]) / 2, mid[1] - units[0].p[1] - (A[1] + B[1]) / 2]);
       for (let k = 0; k < shifts; k++) { const z = (o.offset || 0) + k + 1, x = ((z * 0.7548776662466927) % 1 + 1) % 1, y = ((z * 0.5698402909980532) % 1 + 1) % 1; from.push([mid[0] + x * A[0] + y * B[0], mid[1] + x * A[1] + y * B[1]]); }
       for (const T of from) if (consider(lay(t, A, B, units, T), t)) break search;
     }
-    if (!best) return none; const full = want !== null && (best.length >= want || o.fit && best.length < 0.8 * want) || best.length >= cap; if (!o.more || full) return { places: order(best), tags, cover: pat.cover };
+    if (!best) return none; const full = want !== null && (best.length >= want || o.fit && best.length < 0.8 * want) || best.length >= cap; const how = (list) => list.grid ? ["rows", "grid"] : tags; if (!o.more || full) return { places: order(best), tags: how(best), cover: pat.cover };
     // The best few are filled up, and the one that then holds the most wins.
     let won = { list: best, extra: [] }; runners.sort((p, q) => q.list.length - p.list.length);
     for (const { list, t } of runners.slice(0, o.quick || o.fit ? 1 : 3)) {
@@ -486,7 +496,7 @@ const PLAYCED_SHAPES = function (K) {
       const extra = fillUp(list, form, c, need, ways, Math.min(cap, want === null ? most : want)); if (list.length + extra.length > won.list.length + won.extra.length) won = { list, extra };
       if (want !== null && won.list.length + won.extra.length >= want) break;
     }
-    return { places: order(won.list).concat(won.extra), tags: won.extra.length ? tags.concat("more") : tags, cover: pat.cover };
+    return { places: order(won.list).concat(won.extra), tags: won.extra.length ? how(won.list).concat("more") : how(won.list), cover: pat.cover };
   }
 
   // ------------------------------------------------------------------------------------------
@@ -498,7 +508,7 @@ const PLAYCED_SHAPES = function (K) {
   const patch = (ops) => ({ schemaVersion: 1, ops }), plans = new WeakMap();
   function plan(view) {
     const had = plans.get(view.config); if (had) return had; const L = view.config.legacy, U = L.unit;
-    const p = arrange({ container: L.bounded ? view.container : null, shape: U.shape, params: U.params, need: view.config.tolerance || 0, how: U.how === "same" ? "same" : "free", by: U.by || 0, pattern: L.pattern, want: Number.isInteger(L.rowsWant) ? L.rowsWant : null, offset: L.offset, more: L.rowsMore === true, fit: view.config.solveMode === "fit", maxUnits: view.limits && view.limits.maxUnits });
+    const p = arrange({ container: L.bounded ? view.container : null, shape: U.shape, params: U.params, need: view.config.tolerance || 0, how: U.how === "same" ? "same" : "free", by: U.by || 0, pattern: L.pattern, want: Number.isInteger(L.rowsWant) ? L.rowsWant : null, offset: L.offset, more: L.rowsMore === true, grid: L.rowsGrid === true, fit: view.config.solveMode === "fit", maxUnits: view.limits && view.limits.maxUnits });
     plans.set(view.config, p); return p;
   }
   function seed(view) {

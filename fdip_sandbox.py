@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.23.0"
+VERSION = "0.7.24.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -161,6 +161,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     getSessions: () => MOCK_SESSIONS,
     getLeader: () => MOCK_SESSIONS.at(0),
     getAttempts: () => MOCK_SESSIONS.map((s, i) => ({ index: s.id, status: "complete", placement: "formula", offset: s.offset, scale: null, size: null, area: null, units: s.units.length, fillers: 0, count: s.units.length, covered: s.eta, reach: s.rEff, skipped: 0, winner: i === 0, whole: true })),
+    takeThing: () => true, things: { TYPE: "application/x-playced+json", NAMES: {}, pack: (K, what, settings, name) => ({ kind: "fdip.thing", schemaVersion: 1, what, name, settings }), read: () => null, into: (K, settings) => settings, words: () => "", picture: () => null, offer: () => {}, accept: () => () => {}, knock: async () => false, send: async () => "new", listen: () => () => {} },
     showAttempt: () => true, getShown: () => MOCK_SESSIONS.at(0), watchShown: () => () => {}, attemptLayout: () => null,
     getCheckpoints: () => Array.of({ attempt: 2, offset: 0.15, placed: 36, r_eff: 138.0, efficiency_pct: 83.5, outcome: "Target Reached" }),
     getConfig: () => ({ R: 150, r0: 14, targetN: 36, bounded: true, shape: "circle", rExpr: MOCK_SESSIONS.at(0).rExpr, thetaExpr: MOCK_SESSIONS.at(0).thetaExpr }),

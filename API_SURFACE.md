@@ -18,6 +18,8 @@
 | FDIP.getShown | Yes | Yes |
 | FDIP.watchShown | Yes | Yes |
 | FDIP.attemptLayout | Yes | Yes |
+| FDIP.takeThing | Yes | Yes |
+| FDIP.things | Yes | Yes |
 | FDIP.getCheckpoints | Yes | Yes |
 | FDIP.getContainerOutline | Yes | Yes |
 | FDIP.renderLayout | Yes | Yes |

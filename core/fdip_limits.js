@@ -80,7 +80,7 @@ const PLAYCED_LIMITS = function (K, DATA) {
     const o = g.outline(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), each = g.measure(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), least = each - 2e-5 * (aroundOf(o.corners) + TAU * o.round);
     try { const a = K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); return a >= 0 && least > 0 ? Math.floor(a / least + 1e-9) : a < 0 ? 0 : Infinity; } catch (e) { return Infinity; }
   }
-  const inPattern = (g, u, c, need, more) => g.arrange(Object.assign({ container: c, shape: u.shape, params: u.params, need, how: u.how === "same" ? "same" : "free", by: u.by || 0 }, more)).places;
+  const inPattern = (g, u, c, need, more) => g.arrange(Object.assign({ container: c, shape: u.shape, params: u.params, need, how: u.how === "same" ? "same" : "free", by: u.by || 0, grid: true }, more)).places;
 
   // What a container could hold before anything is in it: { rows: [[x, y]], limit }. rows is what plain rows give, a look ahead
   // and no promise about a formula; null when there would be too many to try. limit is proven. Null for a container it cannot judge.

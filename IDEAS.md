@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 - 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
 - 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
 - 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
-- 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 
 **What's next**
 
@@ -38,6 +38,8 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Not yet approved** (waiting for the maintainer)
 
+- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
@@ -1052,3 +1054,22 @@ Suggested order: experiment 1, then 2, then card 2 with Row 11, then experiment 
 - X.-G. Li et al., "Direct evidence for cosmic-ray-induced correlated errors in superconducting qubit array", arXiv:2402.04245.
 - E. Yelton et al., "Correlated quasiparticle poisoning from phonon-only events in superconducting qubits", arXiv:2503.09554.
 - J. M. Ziman, *Electrons and Phonons* (Clarendon Press, 1960); P. Jiang et al., "Interfacial phonon scattering and transmission loss in >1 um thick silicon-on-insulator thin films", *Phys. Rev. B* 97, 195308 (2018).
+
+## 20. One house for all tools (2026-12-25, first step built)
+
+Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at a side opens into everything: calculator, playground, placer, block coder, studio, and branches such as the classroom. With two screens, one tool stands on each, and you drag a unit, a container or a model into the placer. In time it takes in the launcher, the bundler, the main screen and the sandbox, like the home screen of an operating system.
+
+**Built in 0.7.24.0:** the point, three rooms, two panes or windows of their own, the basket, and things that are carried ([contracts 30 and 31](docs/KERNEL_CONTRACTS.md#30-things-that-are-carried)).
+
+**Taken from the new-user sweep of the same day:** the door has words on it, a press opens it and not hovering, the empty house is for the first visit only, and tools open beside each other before they move out.
+
+| Next step | Size | Waits for |
+|---|---|---|
+| PlayCED opens with the home screen | S | A decision |
+| Rooms for the block coder and the studio (U.15) | L each | Those tools |
+| The classroom as a branch: its own rooms, ready-made things and rules, from a file a teacher gives | M | What a first class needs |
+| Drawings and formulas as things too: a border from the drawing board, a formula from the playground | S | |
+| Start, stop and update from here, so the Control Center becomes a room | M | A decision on what a page may start |
+| Plugins that bring a room of their own | M | The isolated runtime (K4) |
+
+**What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.

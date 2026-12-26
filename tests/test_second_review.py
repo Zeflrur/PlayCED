@@ -127,7 +127,7 @@ class ServerTest(unittest.TestCase):
                 port = httpd.server_address[1]
                 silent = [socket.create_connection(("127.0.0.1", port)) for _ in range(3)]
                 with urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=5) as r:
-                    self.assertEqual((r.status, r.headers["X-Frame-Options"], r.headers["X-Content-Type-Options"]), (200, "DENY", "nosniff"))
+                    self.assertEqual((r.status, r.headers["X-Frame-Options"], r.headers["X-Content-Type-Options"]), (200, "SAMEORIGIN" if module is fdip_host else "DENY", "nosniff"))
                 for s in silent:
                     s.close()
                 httpd.shutdown()

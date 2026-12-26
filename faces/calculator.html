@@ -19,6 +19,7 @@
   #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: #05202e; font-weight: 700; font-size: 16px; } #go.busy { background: #7f1d1d; border-color: #b91c1c; color: #fff; }
   #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   #answer { padding: 18px 20px; } h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.15; margin: 0 0 14px; } #asked { margin: -8px 0 14px; color: var(--soft); }
+  #carry { margin: 0 0 14px; color: var(--soft); font-size: 13.5px; } #carried button { margin: 2px 4px 2px 0; padding: 3px 10px; font-size: 13px; }
   .result { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; } canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: var(--bg); }
   h3 { font-size: 15px; margin: 24px 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; } ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   #tape li { padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; } #tape li.on { border-color: var(--sky); } #tape strong { font-weight: 600; }
@@ -31,7 +32,7 @@
 <header>
   <h1>@@PRODUCT_NAME@@ Calculator</h1>
   <p id="note">The engine alone. The main screen also uses plugins such as clumping, so its answer can differ.</p>
-  <a href="/playground">Playground</a><a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
+  <a href="/home" target="_top">Home</a><a href="/playground">Playground</a><a href="/">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
   <form id="ask" novalidate>
@@ -45,6 +46,7 @@
   <div>
     <section id="answer"><h2 id="headline" aria-live="polite">Fill in what you know, then press Calculate</h2>
       <p id="asked" hidden></p>
+      <p id="carry" hidden>Take it along: <span id="carried"></span></p>
       <div class="result" id="result" hidden><canvas id="picture" class="picture" role="img"></canvas><div><div data-place="results.summary"></div><div id="yardstick"><h3>How good is it?</h3><div data-place="results.yardstick"></div></div></div></div>
     </section>
     <section id="tape" hidden><h3>Your calculations <button type="button" id="copy">Copy as a table</button></h3><ol id="rows"></ol></section>
@@ -57,6 +59,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_SHAPES__*/
 /*__FDIP_DRAW__*/
 /*__FDIP_LIMITS__*/
+/*__FDIP_THINGS__*/
 // Parts offer themselves here, exactly as they do on the main screen (contract 19).
 const shownParts = [];
 window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS;
@@ -197,6 +200,12 @@ function place(box, name, size, t) {
 }
 function show(t) {
   open = t; $("headline").textContent = headline(t); $("asked").textContent = question(t); $("asked").hidden = false; $("result").hidden = false;
+  // The answer as things for the other screens. A size that was searched for is the one that was found.
+  const found = t.record.winner && t.record.winner.container, sides = found && K.rectangleOf(found), own = Object.assign({}, t.settings, found ? { R: found.params.R } : {}, sides || {}), named = "From the calculator";
+  $("carry").hidden = !t.record.finalUnits.length; $("carried").replaceChildren(...["unit", "container", "question"].filter(w => w !== "container" || found).map(w => {
+    const b = make("button", w === "question" ? "Whole question" : w === "unit" ? "Unit" : "Container"), get = () => PLAYCED_THINGS.pack(K, w, own, named); b.type = "button"; b.dataset.thing = w; b.title = "Drag it onto the main screen, or press it to send it there";
+    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "A main screen opens with it." : "It is on the main screen."); }); return b;
+  }));
   place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
   const spot = document.querySelector('[data-place="results.yardstick"]'); spot.replaceChildren(); if (shownParts.some(p => p.places.includes("results.yardstick"))) place(spot, "results.yardstick", "full", t);
   $("yardstick").hidden = !spot.querySelector("[role=table]");

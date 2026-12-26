@@ -3011,7 +3011,7 @@ window.FDIP.kernel = (function () {
   function rowsText(bp) {
     const win = bp.winner && bp.attempts.find(a => a.index === bp.winner.attemptIndex), own = win && isPlain(win.spec.overrides) && win.spec.overrides.placement === "rows";
     if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows" && !own) return null;
-    if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return "A pattern that repeats" + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : "") + (Array.isArray(t) && t.includes("more") ? ", and more units where it left room" : ""); }
+    if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return (Array.isArray(t) && t[1] === "grid" ? "A plain grid" : "A pattern that repeats") + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : "") + (Array.isArray(t) && t.includes("more") ? ", and more units where it left room" : ""); }
     const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
@@ -3889,7 +3889,7 @@ window.FDIP.kernel = (function () {
     config.unitDefaults = { shape: one.shape, params: one.params };
     Object.assign(config.legacy, { rStep: 2 * Math.sqrt(g.measure(one) / Math.PI) + gap,             // a circle of the same area would be this wide
       stages: { seed: "shape_seed", propose: "shape_propose", snap: "shape_snap", fill: "shape_fill" }, unit: { shape: one.shape, params: one.params, how: s.turn, by: zeroFix(s.turnBy * Math.PI / 180) } });
-    if (rows) rows.rowsMore = true;                                            // and more units where the pattern leaves room
+    if (rows) { rows.rowsMore = true; rows.rowsGrid = true; }                                            // and more units where the pattern leaves room; a plain grid is tried too, since 0.7.24.0
     if (one.shape === "drawn") config.legacy.patternBy = 2;                                              // patterns are searched from corner to corner too, since 0.7.21.1
     if (rows) rows.pattern = g.pattern(one.shape, one.params, gap, s.turn === "same");      // saved with the run, so nobody has to find it again
     return { solverMode: s.solveMode, geometry: "flat_shapes", stack: "legacy", container, config, stageParams: s.params };

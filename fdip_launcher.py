@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.23.0"
+VERSION = "0.7.24.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -239,6 +239,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
       <div class="desc">Full multi-viewport adaptive packing workspace with all active plugins, results graphs, and slow-motion replay.</div>
       <div class="row">
         <button class="success" id="launchHostBtn">Launch Simulator</button>
+        <button id="launchHomeBtn" title="All tools beside each other, and a basket to carry things between them">Home Screen</button>
         <button id="launchCalcBtn" title="A small screen for quick answers. It uses the engine alone">Calculator</button>
         <button id="launchSafeBtn" title="Starts host without external plugins">Safe Mode (Core Only)</button>
         <button class="danger" id="stopHostBtn">Stop</button>
@@ -328,14 +329,14 @@ async function apiPost(endpoint, payload) {
     };
   }
 
-  document.getElementById("launchCalcBtn").onclick = async () => {      // the host serves it; the main screen stays closed
+  [["launchHomeBtn", "home", "home screen"], ["launchCalcBtn", "calculator", "calculator"]].forEach(([id, path, name]) => { document.getElementById(id).onclick = async () => {      // the host serves it; the main screen stays closed
     const targetScript = hostSel.value || "fdip_host.py";
-    setConsole("Opening the calculator...", "#86efac");
+    setConsole("Opening the " + name + "...", "#86efac");
     const out = await apiPost("/api/start", { key: "host", script: targetScript, safe: false, show: false });
     if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-    focusOrOpenTab("fdip_calculator_tab", out.url.replace(/\/$/, "") + "/calculator", out.status === "started");
+    focusOrOpenTab("fdip_" + path + "_tab", out.url.replace(/\/$/, "") + "/" + path, out.status === "started");
     refreshStatus();
-  };
+  }; });
 
   const safeBtn = document.getElementById("launchSafeBtn");
   if (safeBtn) {

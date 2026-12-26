@@ -1300,6 +1300,8 @@ Added in 0.7.19.0, additive. `core/fdip_shapes.js` registers the geometry `flat_
 - `positionsTable` adds the columns `shape` and `turned_degrees` when a run has other shapes; `radius` then reaches the farthest corner. `summarizeRun(record).unit` is null for circles.
 - `yardsticks` and `previews(container, r, tolerance, unit)` use the free area divided by the area of a unit as the limit, and `arrange` for the rows. `known` is null.
 
+`arrange` takes `grid: true` since 0.7.24.0: a plain grid of the boxes around the units is tried too, and `tags` then has `"grid"` in second place. New runs say so in `config.legacy.rowsGrid`; a saved run without it is worked out as before.
+
 ## 27. Examples
 
 Added in 0.7.21.0, additive. An example is data: `FDIP.registerExample({ id, apiVersion: 1, name, about, settings, look, sources })`. `settings` holds any of the settings of contract 20; the others get their start value. `look` is a list of texts, `sources` a list of `[name, web address]`. A number that belongs to somebody else's product or study must have one. `FDIP.getExamples()` lists them, `FDIP.tryExample(id)` puts one in place and runs it, or gives false while something else runs. The page keeps the person's own settings until they ask for them back or keep the example's.
@@ -1327,6 +1329,25 @@ Added in 0.7.23.0, additive. A run is its winner; these are for looking at the o
 - `FDIP.getAttempts()` is the table of the run on screen. `FDIP.showAttempt(index | null)` puts an attempt in the places `results.*`, `null` the winner; it returns `false` when it cannot. `FDIP.getShown()` is that attempt in the form of `getSessions()`, with its own `outline`. `FDIP.watchShown(fn) -> undo` tells when it changes. `FDIP.attemptLayout(index)` is what `renderLayout` wants.
 - A part gets `attempt`: the index of an attempt that did not win, or `null`. A part with `whole: true` shows the whole run: it always gets the run's record and is not mounted again when another attempt is shown.
 - A new run, or closing the window, goes back to the winner.
+
+## 30. Things that are carried
+
+Added in 0.7.24.0, additive. `core/fdip_things.js` (`PLAYCED_THINGS`, on the main screen `FDIP.things`) lets a unit, a container or a whole question go from one screen to another.
+
+- A thing is `{ kind: "fdip.thing", schemaVersion: 1, what: "unit" | "container" | "question", name, settings }`. `settings` holds the settings of contract 20 that belong to it, and no other. Settings of plugins never travel. As a drag it is JSON of the type `application/x-playced+json`.
+- `read(kernel, raw)` is the only way in. It returns checked values or `null`: one value that is not allowed, or a formula that is not plain arithmetic (contract 21), refuses the whole thing. Settings it does not know are left out.
+- `pack(kernel, what, settings, name)` makes one. `into(kernel, settings, thing)` gives settings with the thing in them; `length` only ever changes to `"mm"`. `words` and `picture` say and draw it.
+- `offer(element, get)` makes something draggable, `accept(element, take, files?, mark?)` lets things be dropped. `send(thing)` works without dragging: to the home screen around the page, else to a placer that is open in another window, else to a new one through `/#take=`. It answers `"home"`, `"open"` or `"new"`. `knock` and `listen` are the two ends of the middle way.
+- `FDIP.takeThing(thing)` puts one in the controls and returns `false` when it cannot. A placer never starts a sweep because something arrived.
+
+## 31. The home screen
+
+Added in 0.7.24.0, additive. `/home` shows other faces in panes or opens them in windows. It knows them only from `faces/home.json`.
+
+- `rooms` is a list of `{ id, name, says, path, takes? }`. `path` is a page of this server. The one with `takes: true` gets the things that are carried. Whoever adds a tool adds a face and one line here. `planned` holds names of rooms that do not exist yet; they cannot be opened.
+- `things` holds the ready-made things of section 30. A size that belongs to a standard or a product has its line in SOURCES.md.
+- A page inside a pane finds `parent.PLAYCED_HOME`: `place(thing)` and `keep(thing)`, for the basket. The same page works alone, without it.
+- The home screen keeps no results and runs nothing. Plugins, the sandbox and the bundler stay in windows of their own: the sandbox runs code of plugins that are being tested.
 
 ## Integrated deltas
 

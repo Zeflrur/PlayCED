@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.23.0"
+VERSION = "0.7.24.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -212,7 +212,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@</h1>
     <div class="hint">How many fit, and where</div>
-    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/playground" target="_blank" title="Try a formula and a rule of your own on an example" style="color:#38bdf8;text-decoration:none;">Playground</a></div>
+    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/home" target="_top" title="All tools beside each other" style="color:#38bdf8;text-decoration:none;">Home</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/playground" target="_blank" title="Try a formula and a rule of your own on an example" style="color:#38bdf8;text-decoration:none;">Playground</a></div>
   </div>
 
   <div class="card">
@@ -453,6 +453,10 @@ HTML_APP = r"""<!DOCTYPE html>
       <button type="button" id="exampleAbout">What to look at</button>
       <button type="button" id="exampleBack">Back to my settings</button>
       <button type="button" id="exampleKeep" title="Go on from here with the settings of the example">Keep these</button>
+    </div>
+    <div id="tookBar" role="status" hidden style="display:flex; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid #1e4e6b; border-radius:8px; background:#0c2436; font-size:13px;">
+      <span id="tookSays" style="flex:1 1 260px;"></span>
+      <button type="button" id="tookUndo" title="Put the settings back that were there before">Undo</button>
     </div>
     <div id="viewportGrid"></div>
 </div>
@@ -1887,6 +1891,30 @@ function leaveExample(back) { const mine = beforeExample; if (back && busyWork()
   if (back && mine) { takeSettings(mine); ["polygon", "unitCorners"].forEach(k => setSetting(k, mine[k])); }      // a drawing waits for its owner even while a ready-made shape is chosen
   drawExample();
 }
+// --- Things from other screens (contract 30): a unit, a container or a whole question, dropped here, sent here or in the address.
+// Only the settings change; nothing starts by itself.
+let beforeThing = null;
+function takeThing(raw) {
+  const K = window.FDIP.kernel, t = PLAYCED_THINGS.read(K, raw); if (!t) { ask("This cannot be used here: it is not a unit, a container or a question from PlayCED, or its formula is code.", []); return false; }
+  if (busyWork()) { ask("Stop the sweep first, then bring it again.", []); return false; }
+  const mine = Object.assign(readSettings(), { params: jsonCopy(forceParams()) }), want = Object.assign(PLAYCED_THINGS.into(K, mine, t), { params: mine.params, forces: mine.forces });
+  if (exampleNow) { exampleNow = beforeExample = null; drawExample(); }
+  if (!takeSettings(want)) return false; ["polygon", "unitCorners"].forEach(k => setSetting(k, want[k]));
+  beforeThing = mine; byId("tookSays").replaceChildren(Object.assign(document.createElement("strong"), { textContent: "In place: " }), (t.name ? t.name + ": " : "") + PLAYCED_THINGS.words(K, t, unitPref()) + "."); byId("tookBar").hidden = false; byId("statusBanner").textContent = "Press Start Sweep to run it."; return true;
+}
+byId("tookUndo").addEventListener("click", () => { if (!beforeThing || busyWork()) return; const mine = beforeThing; beforeThing = null; byId("tookBar").hidden = true; takeSettings(mine); ["polygon", "unitCorners"].forEach(k => setSetting(k, mine[k])); byId("statusBanner").textContent = "As it was before."; });
+byId("toggleRunBtn").addEventListener("click", () => { byId("tookBar").hidden = true; beforeThing = null; });
+function takeFromAddress() {                          // #take=...: from a tool that found no placer open
+  const hit = /^#take=(.+)$/.exec(location.hash); if (!hit) return; history.replaceState(history.state, "", location.pathname + location.search);
+  try { takeThing(decodeURIComponent(hit[1])); } catch (e) { takeThing(""); }
+}
+function startThings() {
+  PLAYCED_THINGS.accept(document.body, takeThing, files => { const f = files[0]; if (/\.(json|zip)$/i.test(f.name)) openRunFile(f); else ask("Drop a saved run here (.json or .zip). A picture goes in \"Draw your own\".", []); }, on => { byId("main").style.boxShadow = on ? "inset 0 0 0 3px #38bdf8" : ""; });
+  PLAYCED_THINGS.listen(takeThing);
+  byId("askedFor").title = "Drag this into another PlayCED window or into the basket on the home screen";
+  PLAYCED_THINGS.offer(byId("askedFor"), () => { const s = readSettings(); return s.shape === "custom" && s.polygon.length < 3 || s.unit === "custom" && s.unitCorners.length < 3 ? null : PLAYCED_THINGS.pack(window.FDIP.kernel, "question", s, ""); });
+  window.addEventListener("hashchange", takeFromAddress); takeFromAddress();
+}
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 const roomIn = s => { const K = window.FDIP.kernel, c = K.containerOf(Object.assign({}, s, { bounded: true })); return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free
@@ -2203,6 +2231,8 @@ window.FDIP = {
   showAttempt: (index) => showAttempt(index === null || index === undefined ? null : Number(index)),      // null for the winner; false when the record holds no steps of it
   getShown: () => shownSession(),
   watchShown: (fn) => { shownWatchers.add(fn); const undo = () => shownWatchers.delete(fn); onPluginUnload(undo); return undo; },      // fn(index), null for the winner
+  takeThing: (thing) => takeThing(thing),              // a unit, a container or a question from another screen; false when it cannot be used. Contract 30
+  get things() { return PLAYCED_THINGS; },             // pack(), offer(), send(): give things to other screens
   attemptLayout: (index) => { const r = attemptView(Number(index)); return r ? PLAYCED_DRAW.fromRun(r) : null; },      // for a small picture
   getCheckpoints: () => checkpoints,
   // Rendering helpers shared with plugins (see renderLayout above).
@@ -2551,6 +2581,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_CUT__*/
 /*__FDIP_LIMITS__*/
 /*__FDIP_BOARD__*/
+/*__FDIP_THINGS__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
@@ -3163,6 +3194,7 @@ async function fetchAndLoadPlugins() {
   } catch (e) {
     console.error("Failed to fetch plugins:", e);
   }
+  if (!fetchAndLoadPlugins.done) { fetchAndLoadPlugins.done = true; startThings(); }      // the first time: everything is there now
   return { changed, failed };
 }
 
@@ -3255,16 +3287,19 @@ LIMITS_JS = (read_page_file("core/fdip_limits.js").split("// ==== LIMITS BEGIN =
              + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
 BOARD_JS = read_page_file("core/fdip_board.js").split("// ==== BOARD BEGIN ====", 1)[1]      # the drawing board without a screen
 CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
+THINGS_JS = read_page_file("core/fdip_things.js").split("// ==== THINGS BEGIN ====", 1)[1]      # units, containers and questions carried between screens
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
 SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
                    .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))
-FACES = {"/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
+HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
+             .replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
+FACES = {"/home": (HOME_HTML, " Home"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -3401,7 +3436,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        self.send_header("X-Frame-Options", "SAMEORIGIN")      # no other site may show this one inside itself; the home screen of this very server does
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         self.wfile.write(body)

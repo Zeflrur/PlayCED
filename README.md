@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.23.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.24.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 - 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
 - 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
 - 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
-- 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 
 **What's next**
 
@@ -30,6 +30,8 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **Not yet approved** (waiting for the maintainer)
 
+- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.

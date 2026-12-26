@@ -1,0 +1,16 @@
+{
+  "rooms": [
+    { "id": "placer", "name": "Placer", "says": "The main screen, to place units", "path": "/", "takes": true },
+    { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
+    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
+  ],
+  "planned": ["Block coder", "Studio", "Classroom"],
+  "things": [
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "A4 sheet", "settings": { "length": "mm", "shape": "rectangle", "width": 297, "height": 210 } },
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "Letter sheet", "settings": { "length": "mm", "shape": "rectangle", "width": 279.4, "height": 215.9 } },
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "Round tray, 200 mm", "settings": { "length": "mm", "shape": "circle", "R": 100 } },
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "unit", "name": "US quarter", "settings": { "length": "mm", "unit": "circle", "r0": 12.13 } },
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "unit", "name": "Hexagon, 20 mm wide", "settings": { "length": "mm", "unit": "hexagon", "r0": 11.547005 } },
+    { "kind": "fdip.thing", "schemaVersion": 1, "what": "unit", "name": "Label, 60 by 30 mm", "settings": { "length": "mm", "unit": "rectangle", "unitWidth": 60, "unitHeight": 30, "unitRound": 3 } }
+  ]
+}

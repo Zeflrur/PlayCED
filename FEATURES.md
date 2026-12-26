@@ -4,6 +4,22 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 [known issues](KNOWN_ISSUES.md), history in the [changelog](CHANGELOG.md). Missing pictures are listed in the
 [screenshot backlog](docs/SCREENSHOTS.md).
 
+## The home screen
+**Use it to** have your tools beside each other and carry things between them.
+**Steps:** press "Home Screen" in the Control Center, or "Home" on the main screen. Press the point, then a tool.
+
+![The point, opened into the tools](docs/images/home.png)
+
+- "Tools" opens another tool beside the first. Drag the bar between them to give one more room.
+- "Own window" is for a second screen. Things you carry reach it there too.
+- The dashed circles are planned and not built yet.
+
+![The basket, the calculator and the main screen beside each other](docs/images/home-tools.png)
+
+**Carry things:** drag a unit or a container from the basket onto the placer, which is the main screen, or press "Place". In the calculator, "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
+
+A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
+
 ## Try an example
 **Use it to** see what PlayCED can do before you type anything.
 **Steps:** press "Examples" under Start Sweep and choose one. It puts its settings in place and runs. "Back to my settings" brings yours back.

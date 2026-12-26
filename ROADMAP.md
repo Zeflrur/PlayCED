@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 - 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
 - 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
 - 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
-- 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 
 **What's next**
 
@@ -23,6 +23,8 @@
 
 **Not yet approved** (waiting for the maintainer)
 
+- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
@@ -68,7 +70,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
 | 12 | Showcase examples | K5 | 0.7.21, next | K5.1 and K5.2 done. **Next:** K5.3 to K5.5 |
-| 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
+| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24, next | First step of U.27 done |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
@@ -136,6 +138,7 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
+| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
 
 ## Tier A - Audit follow-ups
 

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     The home screen: one point that opens into the tools. A tool stands in a pane here or in a window of its own, and things
+     are carried from one to the other. The rooms and the ready-made things are data, in faces/home.json (contract 31). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Home</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  html, body { height: 100%; } body { overflow: hidden; display: flex; }
+  /* --- The point, and what it opens into: one circle and the six that fit around it. */
+  #flower { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--bg); --d: min(148px, 27vw, 27vh); }
+  #flower.over { background: #060911e6; }
+  .petal { grid-area: 1 / 1; width: var(--d); height: var(--d); border-radius: 50%; padding: 8px; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.2; font-size: 15px; font-weight: 700; color: var(--ink);
+    background: #12324a; border: 2px solid var(--sky); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15), opacity .3s; }
+  .petal small { font-weight: 400; font-size: 12px; color: #cbd5e1; max-width: 11ch; } .petal:hover, .petal:focus-visible { background: #0c4a6e; }
+  .petal.planned { background: none; border: 2px dashed #475569; color: var(--soft); cursor: default; } .petal.planned small { color: #8494ab; }
+  #seed { z-index: 2; background: var(--sky); border-color: #bae6fd; color: #05202e; box-shadow: 0 0 60px #38bdf855; } #seed small { color: #05202e; }
+  #flower:not(.open) .petal:not(#seed) { transform: scale(.3) !important; opacity: 0; visibility: hidden; }
+  #flower footer { position: absolute; left: 0; right: 0; bottom: 18px; padding: 0 20px; text-align: center; color: var(--soft); font-size: 13px; } #flower footer a { color: var(--sky); } #flower:not(.open) footer { visibility: hidden; }
+  /* --- The tools: a thin edge with the point and the basket, and up to two panes. */
+  #edge { flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b1220; border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
+  #edge button { width: 50px; height: 50px; border-radius: 50%; padding: 0; font-size: 12px; line-height: 1.1; } #dock { background: var(--sky); border-color: #bae6fd; color: #05202e; font-weight: 700; } #bag { position: relative; } #bag b { display: block; font-size: 15px; } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
+  #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
+  #stage { flex: 1; display: flex; min-width: 0; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: #0b1220; border-bottom: 1px solid var(--line); }
+  .pane h2 { font-size: 14px; margin: 0 auto 0 0; } .pane header button { padding: 2px 10px; font-size: 13px; } .pane iframe { flex: 1; width: 100%; border: 0; background: var(--bg); } .busy iframe { pointer-events: none; }
+  #split { flex: none; width: 9px; cursor: col-resize; background: #0b1220; border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
+  /* --- The basket. */
+  #basket { flex: none; width: 250px; overflow: auto; padding: 14px; background: #0f1a2c; border-inline-end: 1px solid var(--line); } #basket h2 { font-size: 15px; margin: 0 0 4px; } #basket h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 600; } #basket p { margin: 0; font-size: 13px; color: var(--soft); }
+  .thing { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 7px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: 13px; line-height: 1.35; } .thing canvas { width: 46px; height: 46px; border-radius: 6px; grid-row: span 2; } .thing small { grid-column: 2 / -1; color: var(--soft); font-size: 12px; }
+  .thing > div { font-weight: 600; } .thing button { padding: 1px 8px; font-size: 12.5px; }
+  #say { position: fixed; z-index: 40; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: #1e293b; border: 1px solid #475569; font-size: 13.5px; max-width: 90vw; } #say:empty { display: none; }
+  @media (max-width: 760px) {
+    body, body.right { flex-direction: column-reverse; } #edge, body.right #edge { width: auto; flex-direction: row; justify-content: space-around; padding: 6px; border: 0; border-top: 1px solid var(--line); } #edge::before { display: none; } #edge #flip { display: none; }
+    #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .petal { font-size: 13.5px; padding: 4px; } .petal small { font-size: 11.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .petal { transition: none; } }
+</style>
+</head>
+<body>
+<nav id="edge" aria-label="Tools and basket" hidden>
+  <button type="button" id="dock" title="Open a tool">Tools</button>
+  <button type="button" id="bag" title="Things you carry between tools. Drop one here to keep it"><b>0</b>Basket</button>
+  <button type="button" id="flip" title="Move this to the other side" aria-label="Move this to the other side">&#8646;</button>
+</nav>
+<aside id="basket" aria-label="Basket" hidden></aside>
+<main id="stage"></main>
+<div id="flower"><button type="button" id="seed" class="petal" aria-expanded="false">@@PRODUCT_NAME@@<small>Open the tools</small></button>
+  <footer>Plugins, the sandbox and the bundler are in the Control Center (<code>fdip_launcher.py</code>), in windows of their own. <a href="#about" id="fdipAboutLink">About</a></footer></div>
+<div id="say" role="status"></div>
+<script>
+window.FDIP = {};
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+/*__FDIP_KERNEL__*/
+/*__FDIP_SHAPES__*/
+/*__FDIP_DRAW__*/
+/*__FDIP_THINGS__*/
+</script>
+<script>
+"use strict";
+{
+const HOME = "@@HOME@@", K = window.FDIP.kernel, T = PLAYCED_THINGS, KEEP = "playced_home_v1", MOST_KEPT = 60, $ = id => document.getElementById(id);
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
+const room = id => HOME.rooms.find(r => r.id === id), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
+
+// What is remembered in this browser: which tools were open, how they stood, and what is in the basket. Without storage it all works, only shorter.
+const kept = { open: [], split: 0.5, right: false, seen: false, basket: [] };
+try {
+  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) kept.open = was.open.filter((id, i, all) => room(id) && all.indexOf(id) === i).slice(0, 2);
+  if (was.split > 0.2 && was.split < 0.8) kept.split = was.split; kept.right = was.right === true; kept.seen = was.seen === true; if (Array.isArray(was.basket)) kept.basket = was.basket.map(t => T.read(K, t)).filter(Boolean).slice(0, MOST_KEPT);
+} catch (e) {}
+const remember = () => { kept.open = panes.map(p => p.room.id); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) {} };
+let quiet = 0; const say = text => { $("say").textContent = text; clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, 4500); };
+
+// --- The point. Six circles of its size fit around it, so there is room for six doors.
+const flower = $("flower"), seed = $("seed"), doors = HOME.rooms.map(r => [r.name, r.says, r]).concat(HOME.planned.map(n => [n, "planned", null])).slice(0, 6);
+doors.forEach(([name, says, r], i) => {
+  const e = make(r ? "button" : "div", name, "petal" + (r ? "" : " planned")), a = (i * 60 - 150) * Math.PI / 180; e.append(make("small", says)); e.style.transform = "translate(calc(var(--d) * " + (1.08 * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (1.08 * Math.sin(a)).toFixed(4) + "))";
+  if (r) { e.dataset.room = r.id; e.addEventListener("click", () => { open(r.id); shut(); }); } flower.insertBefore(e, flower.lastElementChild);
+});
+function bloom(on) { flower.classList.toggle("open", on); seed.setAttribute("aria-expanded", String(on)); seed.querySelector("small").textContent = on ? panes.length ? "Close" : "How many fit, and where" : "Open the tools"; }
+function shut() { bloom(false); flower.hidden = panes.length > 0; }
+seed.addEventListener("click", () => { if (flower.classList.contains("open") && panes.length) return shut(); bloom(!flower.classList.contains("open")); if (!kept.seen) { kept.seen = true; remember(); } });
+$("dock").addEventListener("click", () => { flower.hidden = false; flower.classList.add("over"); requestAnimationFrame(() => { bloom(true); seed.focus(); }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && panes.length && !flower.hidden) shut(); });
+
+// --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
+const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
+function open(id, address) {
+  const had = panes.find(p => p.room.id === id); if (had) { front(had); return had; }
+  if (panes.length > 1) close(panes.slice().sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0]);
+  const r = room(id), p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe") }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
+  p.box.dataset.pane = id; p.box.setAttribute("aria-label", r.name); p.frame.title = r.name; p.frame.src = address || r.path; away.title = "For a second screen. The things you carry reach it there too"; away.addEventListener("click", () => popOut(p)); x.addEventListener("click", () => close(p)); x.setAttribute("aria-label", "Close " + r.name);
+  bar.append(make("h2", r.name), away, x); p.box.append(bar, p.frame); panes.push(p); arrange(p); return p;
+}
+open.count = 0;
+function close(p) { panes.splice(panes.indexOf(p), 1); p.box.remove(); arrange(panes[0]); if (!panes.length) { flower.classList.remove("over"); flower.hidden = false; bloom(true); } }
+// The panes are only added and taken away, never moved: a frame that is moved starts from nothing.
+function arrange(show) {
+  const stage = $("stage"); panes.forEach((p, i) => { if (!p.box.isConnected) stage.appendChild(p.box); p.box.style.order = i * 2; }); split.style.order = 1; if (panes.length === 2) { if (!split.isConnected) stage.appendChild(split); } else split.remove();
+  $("edge").hidden = !panes.length; $("basket").hidden = !panes.length || !basketOpen; size(); front(show); remember();
+}
+function front(p) { panes.forEach(q => q.box.classList.toggle("behind", q !== p)); }
+function size() { panes.forEach((p, i) => { p.box.style.flexGrow = panes.length < 2 ? 1 : i ? 1 - kept.split : kept.split; }); split.setAttribute("aria-valuenow", String(Math.round(kept.split * 100))); }
+const divide = v => { kept.split = Math.max(0.22, Math.min(0.78, v)); size(); };
+split.addEventListener("pointerdown", e => { split.setPointerCapture(e.pointerId); document.body.classList.add("busy"); });
+split.addEventListener("pointermove", e => { if (!split.hasPointerCapture(e.pointerId)) return; const b = $("stage").getBoundingClientRect(); divide((e.clientX - b.left) / b.width); });
+split.addEventListener("lostpointercapture", () => { document.body.classList.remove("busy"); remember(); });
+split.addEventListener("keydown", e => { const d = { ArrowLeft: -0.04, ArrowRight: 0.04 }[e.key]; if (d) { e.preventDefault(); divide(kept.split + d); remember(); } });
+// A tool in a window of its own starts afresh. The placer takes its question along.
+function popOut(p) {
+  let address = p.room.path; if (p.room.takes) try { address += "#take=" + encodeURIComponent(JSON.stringify(T.pack(K, "question", p.frame.contentWindow.FDIP.getSettings(), ""))); } catch (e) {}
+  const w = window.open(address, "_blank", "popup,width=" + Math.min(1200, screen.availWidth) + ",height=" + Math.min(860, screen.availHeight)); if (!w) return say("The browser did not allow a new window."); close(p); say(p.room.name + " is in its own window. Drag it to your other screen.");
+}
+$("flip").addEventListener("click", () => { kept.right = !kept.right; document.body.classList.toggle("right", kept.right); remember(); }); document.body.classList.toggle("right", kept.right);
+
+// --- Carrying things. place() is what every tool in a pane calls; without a pane an open placer in another window gets it.
+async function place(thing) {
+  const t = T.read(K, thing); if (!t) return say("This cannot be used here."); const taker = HOME.rooms.find(r => r.takes); let p = panes.find(q => q.room.takes);
+  if (!p && await T.knock(t)) return say("It is in the placer, in the other window.");
+  p = p || open(taker.id); front(p); for (let i = 0; i < 200; i++) { const f = p.frame.contentWindow, d = p.frame.contentDocument; if (d && d.readyState === "complete" && f.FDIP && f.FDIP.takeThing) { if (f.FDIP.takeThing(t)) say("In the placer: " + (t.name || T.NAMES[t.what]) + "."); return; } await new Promise(next => setTimeout(next, 100)); }
+  say("The placer did not open.");
+}
+window.PLAYCED_HOME = { place, keep };
+
+// --- The basket: things that wait. It holds copies, so taking one out leaves the rest as it is.
+let basketOpen = false;
+function keep(raw) {
+  const t = T.read(K, raw); if (!t) { say("This cannot be kept: it is not a unit, a container or a question."); return false; }
+  if (!t.name) t.name = T.NAMES[t.what].replace(/^./, c => c.toUpperCase()); if (kept.basket.length >= MOST_KEPT) kept.basket.pop(); kept.basket.unshift(t); remember(); fillBasket(); say("Kept in the basket."); return true;
+}
+function card(t, i) {
+  const e = make("div", undefined, "thing"), pic = make("canvas"), go = make("button", "Place"), acts = make("span"); e.dataset.what = t.what; pic.width = pic.height = 92; go.title = "Put it in the placer. You can also drag it there"; go.setAttribute("aria-label", "Place " + t.name); go.addEventListener("click", () => place(t)); acts.append(go);
+  if (i !== undefined) { const x = make("button", "\u00d7"); x.title = "Take it out of the basket"; x.setAttribute("aria-label", "Take " + t.name + " out of the basket"); x.addEventListener("click", () => { kept.basket.splice(i, 1); remember(); fillBasket(); }); acts.append(" ", x); }
+  e.append(pic, make("div", t.name), acts, make("small", T.words(K, t, unit()))); T.offer(e, () => t); draws.push([pic, t]); return e;
+}
+let draws = [];
+function fillBasket() {
+  const box = $("basket"); draws = []; $("bag").querySelector("b").textContent = kept.basket.length; const all = [make("h2", "Basket"), make("p", "Drag a thing onto the placer, or drop one here to keep it.")];
+  kept.basket.forEach((t, i) => all.push(card(t, i))); if (kept.basket.length) all.splice(2, 0, make("h3", "Kept")); all.push(make("h3", "Ready-made")); HOME.things.map(t => T.read(K, t)).filter(Boolean).forEach(t => all.push(card(t))); box.replaceChildren(...all);
+  if (!box.hidden) draws.forEach(([c, t]) => { const p = T.picture(K, t); PLAYCED_DRAW.layout(c, p, { extent: p.outline.extent, fill: 0.44, background: "#090d16", showOutline: !p.alone, unitStrokePx: 1.5, minRadiusPx: 1 }); });
+}
+$("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket").hidden = !basketOpen; $("bag").setAttribute("aria-expanded", String(basketOpen)); fillBasket(); });
+[$("bag"), $("basket")].forEach(e => T.accept(e, keep, null, on => e.classList.toggle("drop", on)));
+
+// The empty house is for the first visit. After that you come back to where you were.
+fillBasket(); if (kept.open.length) { const were = kept.open.slice(); were.forEach(id => open(id)); flower.hidden = true; flower.classList.add("over"); } else if (kept.seen) bloom(true);
+}
+</script>
+</body>
+</html>

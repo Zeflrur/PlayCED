@@ -33,6 +33,7 @@ Sizes in the examples:
 | What | Source | Used in |
 |---|---|---|
 | A quarter is 24.26 mm across | [United States Mint](https://www.usmint.gov/learn/coins-and-medals/circulating-coins/quarter) | `plugins/examples.js`, "Quarters on a round tray" |
+| An A4 sheet is 210 by 297 mm; Letter is 216 by 279 mm, which is 8.5 by 11 inches | ISO 216 and ANSI X3.151, as given by M. Kuhn, "[International standard paper sizes](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html)" | `faces/home.json`, the ready-made things |
 | Room between wind turbines: 5 to 9 rotor widths along the wind, 3 to 5 across; the example uses 7 and 4 | [University of Strathclyde](https://www.esru.strath.ac.uk/EandE/Web_sites/05-06/wind_resource/wind/wind04.html), a teaching page without a reference of its own. Real farms, such as Nysted with 10.3 and 5.8: R. J. A. M. Stevens, "Dependence of optimal wind turbine spacing on wind farm length", *Wind Energy* 19 (2016) 651-663, [arXiv:1707.01808](https://arxiv.org/abs/1707.01808) | `plugins/examples.js`, "A wind farm at sea" |
 
 ## Methods we use

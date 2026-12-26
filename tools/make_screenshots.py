@@ -295,6 +295,31 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     shot(pg, "gap-asked.png")
 
+    pg = fresh("home")
+    pg.click("#seed")
+    pg.wait_for_timeout(400)
+    shot(pg, "home.png")
+
+    pg = fresh("home")
+    if not ONLY or "home-tools.png" in ONLY:
+        pg.set_viewport_size({"width": 1440, "height": 860})
+        for name in ("calculator", "placer"):
+            pg.click("#dock" if pg.is_visible("#dock") else "#seed")
+            pg.click('[data-room="%s"]' % name)
+            pg.wait_for_timeout(1500)
+        pg.click("#bag")
+        placer = pg.frame_locator('[data-pane="placer"] iframe')
+        for name in ("A4 sheet", "Label"):
+            pg.locator(".thing", has_text=name).locator("button").click()
+            pg.wait_for_timeout(600)
+        placer.locator("#solveModeSelect").select_option("fill")
+        placer.locator("#toggleRunBtn").click()
+        placer.locator(".badge-leader").wait_for(timeout=60000)
+        pg.wait_for_timeout(3000)
+        placer.locator("#dismissPromptBtn").click()
+        pg.wait_for_timeout(4500)
+    shot(pg, "home-tools.png")
+
     pg = fresh("playground")
     pg.click("#keep")
     pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")

@@ -68,6 +68,10 @@ class LauncherSweepTest(unittest.TestCase):
                     got.value.wait_for_selector("#go")
                     self.assertTrue(got.value.url.endswith("/calculator"))
                     got.value.close()
+                with page.expect_popup(timeout=30000) as got:
+                    page.click("#launchHomeBtn")
+                got.value.wait_for_selector("#seed")
+                self.assertTrue(got.value.url.endswith("/home"))
                 browser.close()
         finally:
             fdip_launcher.stop_managed_app("host")
