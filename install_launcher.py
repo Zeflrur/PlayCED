@@ -28,8 +28,8 @@ def desktop_entry(python_exe):
     return f"""[Desktop Entry]
 Version=1.0
 Type=Application
-Name=PlayCED Control Center
-Comment=Launch PlayCED Simulator Host, Module Sandbox, Bundler & Headless Solver
+Name=PlayCED
+Comment=How many fit, and where: opens PlayCED in your browser
 Exec=\"{python_exe}\" \"{LAUNCHER_SCRIPT}\"
 Path={BASE_DIR}
 Icon=applications-science

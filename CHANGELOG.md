@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.7.29.0 - 2026-12-26 - PlayCED opens with itself, in one window
+
+### Added
+- **You choose the opening screen** ([picture](FEATURES.md#the-home-screen)): what you had open, all tools, or one tool. It is at the bottom of the home screen.
+- **The sandbox and the Control Center have a door on the home screen,** and both lead back to where you were.
+- **Quit** in the Control Center stops everything that was started.
+
+### Changed
+- **PlayCED opens with itself, in one window.** The icon and `python3 fdip_launcher.py` go straight to the home screen, and its doors are open already: nothing has to be pressed first. Decided by Zeflrur on 2026-12-26. `python3 fdip_launcher.py --control` opens the Control Center first.
+- "Home", "Calculator" and "Playground" on the main screen open beside it in the same window. The main screen stays as it is meanwhile, also while a sweep runs.
+- Starting PlayCED a second time brings back the one that is running.
+- Closing or leaving the page while a sweep runs asks first, because the sweep would be lost.
+
+### Fixed
+- **PlayCED moved to another address when it was started again within a minute (KI-61).** The browser keeps settings, basket and run history for each address, so they seemed to be gone.
+- "Safe Mode" did nothing while the main screen was running already. Now it starts anew without plugins.
+- "Playground" in the calculator's pane put the playground into a pane that still said "Calculator".
+
 ## 0.7.28.0 - 2026-12-26 - A menu on right-click
 
 ### Added

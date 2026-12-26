@@ -4,14 +4,15 @@
 """
 PlayCED - An FDIP Engine: Control Center Launcher (fdip_launcher.py)
 -----------------------------------------------
-Zero-dependency mission control hub for launching the FDIP Simulator Host,
-Safe-Mode Host, Module Sandbox, Release Bundler, and Headless Solver.
+Starts PlayCED and opens its home screen. The Control Center itself (safe mode, sandbox, bundler,
+headless sweeps, stopping) is one press away there, or opens first with --control.
 """
 
 import http.server
 import json
 import os
 import re
+import signal
 import socketserver
 import subprocess
 import sys
@@ -19,11 +20,12 @@ import threading
 import time
 import webbrowser
 import ast
-from urllib.parse import urlparse
+import urllib.request
+from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.28.0"
+VERSION = "0.7.29.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -70,9 +72,22 @@ def resolve_script(key, name):
     return name if os.path.isfile(os.path.join(BASE_DIR, name)) else None
 
 MANAGED_PROCS = {
-    "host": {"proc": None, "url": None, "logs": []},
-    "sandbox": {"proc": None, "url": None, "logs": []},
+    "host": {"proc": None, "url": None, "logs": [], "started_as": None},
+    "sandbox": {"proc": None, "url": None, "logs": [], "started_as": None},
 }
+
+# The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
+WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"),
+        "playground": ("host", "/home#open=playground"), "sandbox": ("sandbox", "/")}
+
+
+def click_is_ours(headers):
+    """A link on some other website must not start anything here. The browser says where a click came from: from the
+    person (none), from this page or from another page of this computer (127.0.0.1 with any port is one site)."""
+    came = headers.get("Sec-Fetch-Site")
+    if came is None:                      # an old browser: then the page before this one has to be ours
+        return (headers.get("Referer") or "").startswith("http://127.0.0.1:")
+    return came in ("none", "same-origin", "same-site")
 
 def _stream_output(key, pipe):
     try:
@@ -88,16 +103,19 @@ def _stream_output(key, pipe):
                 MANAGED_PROCS[key]["url"] = m.group(1)
     except Exception:
         pass
+    finally:
+        pipe.close()
 
-def start_managed_app(key, script_name, extra_env=None, show=True):
+def start_managed_app(key, script_name, extra_env=None, patience=2.5):
     script_name = resolve_script(key, script_name)
     if script_name is None:
         return {"ok": False, "error": "Refused: not a launchable FDIP script."}
     info = MANAGED_PROCS[key]
-    if info["proc"] and info["proc"].poll() is None:
-        if info["url"] and show:
-            webbrowser.open(info["url"])
-        return {"ok": True, "status": "already_running", "url": info["url"]}
+    started_as = [script_name, bool((extra_env or {}).get("FDIP_SAFE_MODE"))]
+    if info["proc"] and info["proc"].poll() is None and info["url"]:
+        if info["started_as"] == started_as:
+            return {"ok": True, "status": "already_running", "url": info["url"]}
+        stop_managed_app(key)             # another build, or safe mode on or off: that takes a new start
 
     target = os.path.join(BASE_DIR, script_name)
     if not os.path.exists(target):
@@ -119,12 +137,12 @@ def start_managed_app(key, script_name, extra_env=None, show=True):
         bufsize=1,
         env=env,
     )
-    info["proc"] = proc
+    info["proc"], info["started_as"] = proc, started_as
     threading.Thread(target=_stream_output, args=(key, proc.stdout), daemon=True).start()
 
     # Wait briefly for local port printout
-    for _ in range(25):
-        if info["url"]:
+    for _ in range(int(patience * 10)):
+        if info["url"] or proc.poll() is not None:
             break
         time.sleep(0.1)
 
@@ -139,6 +157,10 @@ def stop_managed_app(key):
     info = MANAGED_PROCS.get(key)
     if info and info["proc"] and info["proc"].poll() is None:
         info["proc"].terminate()
+        try:
+            info["proc"].wait(timeout=5)      # its address is free only then
+        except subprocess.TimeoutExpired:
+            info["proc"].kill()
         info["proc"] = None
         info["url"] = None
         info["logs"].append("Stopped by Control Center.")
@@ -227,6 +249,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
     </div>
     <div class="row">
       <button id="refreshBtn">Refresh Status</button>
+      <button id="quitBtn" title="Stops everything that was started here. Your settings and runs stay in this browser">Quit @@PRODUCT_NAME@@</button>
     </div>
   </div>
 
@@ -238,10 +261,9 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
       </div>
       <div class="desc">Full multi-viewport adaptive packing workspace with all active plugins, results graphs, and slow-motion replay.</div>
       <div class="row">
-        <button class="success" id="launchHostBtn">Launch Simulator</button>
-        <button id="launchHomeBtn" title="All tools beside each other, and a basket to carry things between them">Home Screen</button>
-        <button id="launchCalcBtn" title="A small screen for quick answers. It uses the engine alone">Calculator</button>
-        <button id="launchSafeBtn" title="Starts host without external plugins">Safe Mode (Core Only)</button>
+        <button class="success" id="launchHostBtn" title="All tools in this window, as you left them">Open @@PRODUCT_NAME@@</button>
+        <button id="launchCalcBtn" title="A small screen for quick answers. It uses the engine alone">Calculator only</button>
+        <button id="launchSafeBtn" title="Starts the main screen without any plugin. The way back when a plugin breaks something">Safe Mode (Core Only)</button>
         <button class="danger" id="stopHostBtn">Stop</button>
       </div>
     </div>
@@ -316,52 +338,16 @@ async function apiPost(endpoint, payload) {
   if (hostLaunchBtn) hostLaunchBtn.parentElement.parentElement.insertBefore(hostSel, hostLaunchBtn.parentElement);
   if (sbLaunchBtn) sbLaunchBtn.parentElement.parentElement.insertBefore(sbSel, sbLaunchBtn.parentElement);
 
-  // Override launch click handlers to pass the chosen script from the dropdown
-  if (hostLaunchBtn) {
-    hostLaunchBtn.onclick = async () => {
-      const targetScript = hostSel.value || "fdip_host.py";
-      setConsole(`Launching ${targetScript}...`, "#86efac");
-      const out = await apiPost("/api/start", { key: "host", script: targetScript, safe: false });
-      if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-      if (typeof focusOrOpenTab === "function") focusOrOpenTab("fdip_host_tab", out.url, out.status === "started");
-      else if (out.status === "already_running" && out.url) window.open(out.url, "_blank");
-      refreshStatus();
-    };
-  }
-
-  [["launchHomeBtn", "home", "home screen"], ["launchCalcBtn", "calculator", "calculator"]].forEach(([id, path, name]) => { document.getElementById(id).onclick = async () => {      // the host serves it; the main screen stays closed
-    const targetScript = hostSel.value || "fdip_host.py";
-    setConsole("Opening the " + name + "...", "#86efac");
-    const out = await apiPost("/api/start", { key: "host", script: targetScript, safe: false, show: false });
-    if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-    focusOrOpenTab("fdip_" + path + "_tab", out.url.replace(/\/$/, "") + "/" + path, out.status === "started");
-    refreshStatus();
-  }; });
-
-  const safeBtn = document.getElementById("launchSafeBtn");
-  if (safeBtn) {
-    safeBtn.onclick = async () => {
-      const targetScript = hostSel.value || "fdip_host.py";
-      setConsole(`Launching ${targetScript} in Safe Mode (Core Only)...`, "#fde68a");
-      const out = await apiPost("/api/start", { key: "host", script: targetScript, safe: true });
-      if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-      if (typeof focusOrOpenTab === "function") focusOrOpenTab("fdip_host_tab", out.url, out.status === "started");
-      else if (out.status === "already_running" && out.url) window.open(out.url, "_blank");
-      refreshStatus();
-    };
-  }
-
-  if (sbLaunchBtn) {
-    sbLaunchBtn.onclick = async () => {
-      const targetScript = sbSel.value || "fdip_sandbox.py";
-      setConsole(`Launching ${targetScript}...`, "#7dd3fc");
-      const out = await apiPost("/api/start", { key: "sandbox", script: targetScript, safe: false });
-      if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-      if (typeof focusOrOpenTab === "function") focusOrOpenTab("fdip_sandbox_tab", out.url, out.status === "started");
-      else if (out.status === "already_running" && out.url) window.open(out.url, "_blank");
-      refreshStatus();
-    };
-  }
+  // Everything opens in this window. The way back is the Control Center's button on the home screen, or the browser's own Back.
+  const launch = (id, key, sel, fallback, safe, path, words) => { document.getElementById(id).onclick = async () => {
+    const script = sel.value || fallback; setConsole(words + "...", safe ? "#fde68a" : "#86efac");
+    const out = await apiPost("/api/start", { key, script, safe }); if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
+    location.href = out.url.replace(/\/$/, "") + path;
+  }; };
+  launch("launchHostBtn", "host", hostSel, "fdip_host.py", false, "/home#open=last", "Opening @@PRODUCT_NAME@@");
+  launch("launchCalcBtn", "host", hostSel, "fdip_host.py", false, "/calculator", "Opening the calculator");
+  launch("launchSafeBtn", "host", hostSel, "fdip_host.py", true, "/", "Opening the main screen without plugins");
+  launch("launchSbBtn", "sandbox", sbSel, "fdip_sandbox.py", false, "/", "Opening the sandbox");
 
   // Keep dropdown options synced with /api/status without overwriting active user selection
   function syncBuildDropdown(selEl, builds, fallback) {
@@ -559,39 +545,14 @@ document.getElementById("runBundleBtn").onclick = async () => {
   refreshStatus();
 };
 
-const openTabs = {};
-
-// Open a service in its own browser tab, or focus the tab we already opened.
-function focusOrOpenTab(name, url, fresh) {
-  if (!url) return;
-  const existing = openTabs[name];
-  if (existing && !existing.closed) {
-    // A freshly started server means the old tab points at a dead one: reload it.
-    // An already-running server keeps its tab untouched so unsaved work isn't lost.
-    try { if (fresh) existing.location.href = url; existing.focus(); return; } catch (e) {}
-  }
-  const tab = window.open(url, "_blank");
-  if (tab) { openTabs[name] = tab; return; }
-  setConsole("Your browser blocked the pop-up. Open this address yourself: " + url, "#fde68a");
-}
-
-function focOrOpenTab(tabName, url) {
-    if (!url) return;
-    const existing = openTabs[tabName];
-    if (existing && !existing.closed) {
-        existing.focus();
-        return;
-    }
-    const win = window.open(url, tabName);
-    if (win) {
-        openTabs[tabName] = win;
-        win.focus();
-    }
-} 
+document.getElementById("quitBtn").onclick = async () => {
+  await apiPost("/api/quit", {}).catch(() => {}); clearInterval(polling);
+  document.body.replaceChildren(Object.assign(document.createElement("p"), { id: "gone", textContent: "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again." }));
+};
 
 document.getElementById("refreshBtn").onclick = refreshStatus;
-refreshStatus();
-setInterval(refreshStatus, 2500);
+refreshStatus(); const polling = setInterval(refreshStatus, 2500);
+const problem = new URLSearchParams(location.search).get("problem"); if (problem) { history.replaceState(null, "", "/"); setTimeout(() => setConsole("ERROR: " + problem, "#fca5a5"), 400); }
 </script>
 </body>
 </html>
@@ -792,6 +753,7 @@ def inject_about(page, app_name):
 class LocalServer(socketserver.ThreadingTCPServer):
     """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"      # after a restart the old address is free again at once. Windows means something else by it
 
 
 class LauncherHandler(http.server.BaseHTTPRequestHandler):
@@ -837,12 +799,33 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/status":
             return self._send_json(get_workspace_status())
+        if path.startswith("/go/") and path[4:] in WAYS:
+            return self._go(path[4:])
         if path == "/core/fdip_kernel.js":
             with open(os.path.join(BASE_DIR, "core", "fdip_kernel.js"), "rb") as f:
                 return self._send_bytes(200, f.read(), "application/javascript; charset=utf-8")
         if path in ("/", "/index.html"):
             return self._send_bytes(200, inject_about(LAUNCHER_HTML, PRODUCT_NAME + " Control Center").encode("utf-8"), "text/html; charset=utf-8")
         self._send_json({"ok": False, "error": "Not found"}, 404)
+
+    def own_url(self):
+        return "http://127.0.0.1:%d" % self.server.server_address[1]
+
+    def _go(self, name):
+        key, where = WAYS[name]
+        with self.changing:
+            info = MANAGED_PROCS[key]
+            if info["url"] and info["proc"] and info["proc"].poll() is None:
+                out = {"ok": True, "url": info["url"]}
+            elif click_is_ours(self.headers):
+                out = start_managed_app(key, "fdip_%s.py" % key, {"FDIP_CONTROL_URL": self.own_url()}, patience=20)
+            else:
+                return self._send_json({"ok": False, "error": "Forbidden"}, 403)
+        self.send_response(302)
+        self.send_header("Location", out["url"] + where if out["ok"] else "/?problem=" + quote(out["error"]))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):
         with self.changing:
@@ -855,10 +838,15 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         try:
             data = self._read_json() if int(self.headers.get("Content-Length", 0) or 0) else {}
             if path == "/api/start":
-                extra = {"FDIP_SAFE_MODE": "1"} if data.get("safe") else None
-                return self._send_json(start_managed_app(data.get("key", "host"), data.get("script", "fdip_host.py"), extra, data.get("show", True) is not False))
+                extra = dict({"FDIP_CONTROL_URL": self.own_url()}, **({"FDIP_SAFE_MODE": "1"} if data.get("safe") else {}))
+                return self._send_json(start_managed_app(data.get("key", "host"), data.get("script", "fdip_host.py"), extra))
             if path == "/api/stop":
                 return self._send_json(stop_managed_app(data.get("key", "host")))
+            if path == "/api/quit":
+                for key in MANAGED_PROCS:
+                    stop_managed_app(key)
+                self._send_json({"ok": True})
+                return threading.Thread(target=self.server.shutdown, daemon=True).start()
             if path == "/api/bundle":
                 return self._send_json(run_bundler_now())
             if path == "/api/headless_sweep":
@@ -868,18 +856,64 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
             self._send_json({"ok": False, "error": str(exc)}, 400)
 
 
+def ask_local(url, payload=None):
+    """JSON from another PlayCED server on this computer, or None."""
+    try:
+        body = None if payload is None else json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=2) as r:
+            data = json.loads(r.read(MAX_BODY_BYTES).decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def running_control(house_url="http://127.0.0.1:8765"):
+    """The Control Center of this folder that is running already, as (address, version), or None. Two at once would give the second
+    one another address, and there the browser knows nothing of your settings and runs."""
+    house = ask_local(house_url + "/api/house")
+    control = (house or {}).get("control")
+    if not house or house.get("app") != PRODUCT_NAME or house.get("base") != BASE_DIR or not re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", str(control)):
+        return None
+    status = ask_local(control + "/api/status")
+    return (control, status.get("version")) if status else None
+
+
 def main():
+    show = (lambda url: None) if os.environ.get("FDIP_NO_BROWSER") else webbrowser.open
+    before = running_control()
+    if before and before[1] == VERSION:
+        print(f"{PRODUCT_NAME} is running already at {before[0]}")
+        return show(before[0] + ("/" if "--control" in sys.argv else "/go/back"))
+    if before:                            # an older version is still running: this one takes its place
+        ask_local(before[0] + "/api/quit", {})
+        time.sleep(0.5)
     with LocalServer(("127.0.0.1", 0), LauncherHandler) as httpd:
-        port = httpd.server_address[1]
-        url = f"http://127.0.0.1:{port}"
-        print(f"{PRODUCT_NAME} Control Center v{VERSION} running at {url}")
-        threading.Timer(0.4, lambda: webbrowser.open(url)).start()
+        url = f"http://127.0.0.1:{httpd.server_address[1]}"
+        print(f"{PRODUCT_NAME} Control Center v{VERSION} running at {url}", flush=True)
+
+        def open_app():
+            """Straight into the app. The Control Center only shows itself when it was asked for, or when something went wrong."""
+            if "--control" in sys.argv:
+                return show(url)
+            with LauncherHandler.changing:
+                out = start_managed_app("host", "fdip_host.py", {"FDIP_CONTROL_URL": url}, patience=20)
+            print(f"{PRODUCT_NAME} opens at {out['url']}/home" if out["ok"] else out["error"], flush=True)
+            show(out["url"] + "/home" if out["ok"] else url + "/?problem=" + quote(out["error"]))
+
+        def stop(*_):
+            raise KeyboardInterrupt
+
+        for name in ("SIGTERM", "SIGHUP"):      # stopped from outside: what was started here stops too
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), stop)
+        threading.Thread(target=open_app, daemon=True).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
             print(f"\nShutting down {PRODUCT_NAME} Control Center.")
-            for k in ("host", "sandbox"):
-                stop_managed_app(k)
+        for k in ("host", "sandbox"):
+            stop_managed_app(k)
 
 if __name__ == "__main__":
     main()

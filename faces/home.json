@@ -5,6 +5,10 @@
     { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
   ],
   "planned": ["Block coder", "Studio", "Classroom"],
+  "workshop": [
+    { "id": "sandbox", "name": "Sandbox", "says": "Try a plugin before you use it", "go": "/go/sandbox" },
+    { "id": "control", "name": "Control Center", "says": "Safe mode, the bundler and stopping PlayCED", "go": "/" }
+  ],
   "things": [
     { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "A4 sheet", "settings": { "length": "mm", "shape": "rectangle", "width": 297, "height": 210 } },
     { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "Letter sheet", "settings": { "length": "mm", "shape": "rectangle", "width": 279.4, "height": 215.9 } },

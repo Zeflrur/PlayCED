@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.28.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.29.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
-- 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -31,7 +31,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 **Not yet approved** (waiting for the maintainer)
 
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
-- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))? And may the sandbox stand beside the other tools, or only take the whole window as it does now?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
@@ -50,13 +50,13 @@ Requires **Python 3.8+**. Nothing to install.
 ```bash
 git clone https://github.com/Zeflrur/PlayCED.git
 cd PlayCED
-python3 fdip_launcher.py        # opens the Control Center in your browser
+python3 fdip_launcher.py        # opens PlayCED in your browser
 ```
 
 or start a component directly:
 
 ```bash
-python3 fdip_host.py            # simulator on http://127.0.0.1:8765  (optional: pass a port)
+python3 fdip_host.py            # the app alone on http://127.0.0.1:8765  (optional: pass a port)
 python3 fdip_sandbox.py         # plugin test bench on a free port
 python3 bundle_fdip.py          # build single-file standalone releases
 python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/SteamOS, Windows, macOS)

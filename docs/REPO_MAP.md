@@ -344,9 +344,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## faces/home.html (164 lines)
+## faces/home.html (182 lines)
 - js bloom(on)
 - js shut()
+- js doorsOpen(focus)
 - js open(id, address)
 - js close(p)
 - js arrange(show)
@@ -357,6 +358,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js keep(raw)
 - js card(t, i)
 - js fillBasket()
+- js startWith(v)
+- js arrive(first)
 
 ## faces/playground.html (205 lines)
 - js load(d)
@@ -374,7 +377,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3681 lines)
+## fdip_host.py (3690 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -573,13 +576,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js onKey(e)
 - js open()
 
-## fdip_launcher.py (887 lines)
+## fdip_launcher.py (921 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - resolve_script(key, name)
+- click_is_ours(headers)
 - _stream_output(key, pipe)
-- start_managed_app(key, script_name, extra_env=None, show=True)
+- start_managed_app(key, script_name, extra_env=None, patience=2.5)
 - stop_managed_app(key)
 - run_bundler_now()
 - get_workspace_status()
@@ -587,7 +591,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - run_headless_sweep(params)
 - inject_about(page, app_name)
 - class LocalServer:
-- class LauncherHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
+- class LauncherHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, own_url, _go, do_POST, _post
+- ask_local(url, payload=None)
+- running_control(house_url='http://127.0.0.1:8765')
 - main()
 - js setConsole(text, color)
 - js apiPost(endpoint, payload)
@@ -595,8 +601,6 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js syncBuildDropdown(selEl, builds, fallback)
 - js engineSweep(p)
 - js refreshStatus()
-- js focusOrOpenTab(name, url, fresh)
-- js focOrOpenTab(tabName, url)
 - js add(parent, tag, css, text)
 - js addLink(parent, label, href)
 - js versionInfo()
@@ -610,7 +614,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (720 lines)
+## fdip_sandbox.py (724 lines)
 - request_is_local(headers)
 - may_promote(name, code)
 - safe_plugin_name(raw)

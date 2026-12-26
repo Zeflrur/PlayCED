@@ -34,11 +34,13 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.28.0"
+VERSION = "0.7.29.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 SAFE_MODE = bool(os.environ.get("FDIP_SAFE_MODE"))
+# The Control Center that started this server, if one did. The home screen asks for it, because only that one can start the sandbox.
+CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 
 # --- Local-only request guard -------------------------------------------------
 # These servers only ever talk to the page they serve on 127.0.0.1. Rejecting any
@@ -213,7 +215,8 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@</h1>
     <div class="hint">How many fit, and where</div>
-    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/home" target="_top" title="All tools beside each other" style="color:#38bdf8;text-decoration:none;">Home</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/playground" target="_blank" title="Try a formula and a rule of your own on an example" style="color:#38bdf8;text-decoration:none;">Playground</a></div>
+    <nav class="hint" aria-label="Other tools"><a href="/home#open=placer,doors" target="_top" title="All tools, beside each other or one by one" style="color:#38bdf8;text-decoration:none;">Home</a> · <a href="/home#open=placer,calculator" target="_top" title="A small screen for quick answers, beside this one. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/home#open=placer,playground" target="_top" title="Try a formula and a rule of your own on an example, beside this screen" style="color:#38bdf8;text-decoration:none;">Playground</a></nav>
+    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
   </div>
 
   <div class="card">
@@ -3132,6 +3135,8 @@ document.getElementById("openLogBtn").addEventListener("click", openHistory);
 document.getElementById("showLastBtn").addEventListener("click", () => { const e = lastKept(); if (e) showKeptRun(e); });
 document.getElementById("useSettingsBtn").addEventListener("click", () => { if (runRecord && runRecord.usable && !busyWork()) takeSettings(runRecord.usable); });
 document.getElementById("pauseBtn").addEventListener("click", pauseSweep);
+// Leaving while a sweep runs would lose it. The browser asks first, in its own words.
+window.addEventListener("beforeunload", e => { if (running) { e.preventDefault(); e.returnValue = ""; } });
 
 // --- Right-click (contract 33). Every entry is a short way to something that also has a button; nothing is only here.
 {
@@ -3141,7 +3146,7 @@ document.getElementById("pauseBtn").addEventListener("click", pauseSweep);
     const drawn = (label, m, start) => free && m && { label, run: () => openBorder(m, start) };
     return [press(byId("toggleRunBtn")) || { label: byId("toggleRunBtn").textContent.trim(), run: () => byId("toggleRunBtn").click() }, press(byId("pauseBtn")), results && { label: "See the results", run: () => openResults() }, results && { label: "Watch it being placed", run: () => openResults("replay") }, "-",
       cvs && cvs._sess && cvs._sess.units.length > 0 && { label: "Save this picture", run: () => cvs.toBlob(b => saveFile("playced-layout.png", b)) }, ...["saveRunBtn", "compareRunBtn", "showLastBtn", "useSettingsBtn", "clearResultsBtn"].map(id => press(byId(id))), "-",
-      drawn("Draw the container", makers[0]), boxed(readSettings()) && drawn("Keep areas free", makers.find(m => m.zones), "zones"), drawn("Draw a unit", unitMaker(), "unit")];
+      drawn("Draw the container", makers[0]), boxed(readSettings()) && drawn("Keep areas free", makers.find(m => m.zones), "zones"), drawn("Draw a unit", unitMaker(), "unit"), "-", { label: "Open another tool", run: () => { window.top.location.href = "/home#open=placer,doors"; } }];
   } });
   add({ id: "settings", where: "#sidebar .row, #sidebar input[type=range]", items: ({ at }) => {
     const K = window.FDIP.kernel, key = sliders[at.id] || Object.keys(CONTROLS).find(k => at.contains(byId(CONTROLS[k]))), d = K.SETTINGS.find(x => x.key === key); if (!d) return [];
@@ -3532,6 +3537,7 @@ def may_write_plugin(name, code, folder):
 class LocalServer(socketserver.ThreadingTCPServer):
     """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"      # after a restart the old address is free again at once. Windows means something else by it
 
 
 class ModularHandler(http.server.BaseHTTPRequestHandler):
@@ -3591,6 +3597,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/disabled":
             return self._send_json({"disabled": read_disabled()})
+
+        if path == "/api/house":
+            return self._send_json({"app": PRODUCT_NAME, "version": VERSION, "base": os.path.dirname(os.path.abspath(__file__)), "control": CONTROL_URL})
 
         if path.startswith("/api/"):
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
@@ -3669,7 +3678,7 @@ def main():
         if SAFE_MODE:
             print("SAFE MODE: plugins are disabled.")
         if not os.environ.get("FDIP_NO_BROWSER"):
-            threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+            threading.Timer(0.6, lambda: webbrowser.open(url + ("/" if SAFE_MODE else "/home"))).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

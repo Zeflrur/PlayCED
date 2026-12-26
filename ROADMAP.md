@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
-- 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -24,7 +24,7 @@
 **Not yet approved** (waiting for the maintainer)
 
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
-- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))? And may the sandbox stand beside the other tools, or only take the whole window as it does now?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
@@ -71,7 +71,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
 | 12 | Showcase examples | K5 | 0.7.21, next | K5.1 and K5.2 done. **Next:** K5.3 to K5.5 |
-| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24, next | First step of U.27 done |
+| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24, next | First two steps of U.27 done |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
@@ -139,7 +139,7 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
-| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
+| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
 
 ## Tier A - Audit follow-ups
 

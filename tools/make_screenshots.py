@@ -36,7 +36,7 @@ def need(module, hint):
 
 
 def start_server(script, *args):
-    env = dict(os.environ, FDIP_NO_BROWSER="1")
+    env = dict(os.environ, FDIP_NO_BROWSER="1", FDIP_CONTROL_URL="http://127.0.0.1:9")      # as if the launcher had started it, so the doors to the workshop show
     proc = subprocess.Popen([sys.executable, "-u", os.path.join(ROOT, script), *args], cwd=ROOT, env=env,
                             stdout=subprocess.PIPE, text=True)
     deadline = time.time() + 15
@@ -318,15 +318,15 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "change-again.png")
 
     pg = fresh("home")
-    pg.click("#seed")
-    pg.wait_for_timeout(400)
+    pg.wait_for_selector("#workshop button")
+    pg.wait_for_timeout(600)
     shot(pg, "home.png")
 
     pg = fresh("home")
     if not ONLY or "home-tools.png" in ONLY:
         pg.set_viewport_size({"width": 1440, "height": 860})
         for name in ("calculator", "placer"):
-            pg.click("#dock" if pg.is_visible("#dock") else "#seed")
+            pg.is_visible("#dock") and pg.click("#dock")
             pg.click('[data-room="%s"]' % name)
             pg.wait_for_timeout(1500)
         pg.click("#bag")
@@ -468,7 +468,7 @@ def main():
 
     host, host_url = start_server("fdip_host.py", "0")
     sandbox, sandbox_url = start_server("fdip_sandbox.py")
-    launcher, launcher_url = start_server("fdip_launcher.py")
+    launcher, launcher_url = start_server("fdip_launcher.py", "--control")
     try:
         with pw.sync_playwright() as p:
             browser = p.chromium.launch()

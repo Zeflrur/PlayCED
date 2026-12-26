@@ -6,12 +6,15 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ## The home screen
 **Use it to** have your tools beside each other and carry things between them.
-**Steps:** press "Home Screen" in the Control Center, or "Home" on the main screen. Press the point, then a tool.
+**Steps:** start PlayCED. It opens with the tools around one point. Press one.
 
-![The point, opened into the tools](docs/images/home.png)
+![The tools around one point, with the workshop below](docs/images/home.png)
 
 - "Tools" opens another tool beside the first. Drag the bar between them to give one more room.
 - "Own window" is for a second screen. Things you carry reach it there too.
+- Everything opens in this one window. "Tools" at the side, or "Home" on any screen, brings you back here, and what is open goes on meanwhile.
+- "PlayCED opens with" chooses the opening screen: what you had open, all tools, or one tool. A right-click on a tool does the same.
+- "Workshop" leads to the sandbox and the Control Center. They take the whole window, and "Home" there brings you back to where you were. They need PlayCED to be started with `fdip_launcher.py`, as the icon does.
 - The dashed circles are planned and not built yet.
 
 ![The basket, the calculator and the main screen beside each other](docs/images/home-tools.png)
@@ -364,7 +367,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ## Calculator
 **Use it to** get a quick answer without the main screen: does this many fit, how many fit, how small can the container be, how large can a unit be.
-**Steps:** press "Calculator" under the title of the main screen or in the Control Center. Pick a question, fill in what you know, press Calculate.
+**Steps:** press "Calculator" on the home screen, or under the title of the main screen. Pick a question, fill in what you know, press Calculate.
 Leave out a value and it offers to work that one out.
 
 ![The calculator with three answers](docs/images/calculator.png)
@@ -421,8 +424,8 @@ The plugins that come with PlayCED:
 <!-- plugins:end -->
 
 ## Control Center
-**Use it to** start the tools, build a single file, install shortcuts and rank many offsets without drawing them.
-**Steps:** run `python3 fdip_launcher.py`.
+**Use it to** start without plugins (Safe Mode), build a single file, rank many offsets without drawing them, and quit PlayCED.
+**Steps:** on the home screen press "Control Center" under the tools. `python3 fdip_launcher.py --control` opens it first.
 
 ![Control Center](docs/images/launcher.png)
 

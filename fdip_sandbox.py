@@ -13,7 +13,9 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.28.0"
+VERSION = "0.7.29.0"
+# The Control Center that started this server, if one did. It knows the way back to the other tools.
+CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -90,7 +92,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <body>
   <div class="topbar">
     <div class="row">
-      <h2>@@PRODUCT_NAME@@ Lite Sandbox</h2>
+      <!--WAY_BACK--><h2>@@PRODUCT_NAME@@ Lite Sandbox</h2>
       <span id="depthBadge" class="badge">Tier 0 (Max Depth: 1)</span>
       <span id="gateBadge" class="badge">Status: Untested</span>
       <a id="fdipAboutLink" href="#about" style="color:#38bdf8;font-size:12px;text-decoration:none;">About</a>
@@ -603,6 +605,7 @@ def host_names(folder):
 class LocalServer(socketserver.ThreadingTCPServer):
     """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
     daemon_threads = True
+    allow_reuse_address = os.name != "nt"      # after a restart the old address is free again at once. Windows means something else by it
 
 
 class SandboxHandler(http.server.BaseHTTPRequestHandler):
@@ -664,7 +667,8 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
 
         if path in ("/", "/index.html"):
-            return self._send_bytes(200, inject_about(HTML_PAGE, PRODUCT_NAME + " Lite Sandbox").encode("utf-8"), "text/html; charset=utf-8")
+            back = f'<a id="wayBack" href="{CONTROL_URL}/go/back" title="Back to where you were in {PRODUCT_NAME}" style="color:#38bdf8;font-size:13px;text-decoration:none;">\u2190 Home</a>' if CONTROL_URL else ""
+            return self._send_bytes(200, inject_about(HTML_PAGE.replace("<!--WAY_BACK-->", back), PRODUCT_NAME + " Lite Sandbox").encode("utf-8"), "text/html; charset=utf-8")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 

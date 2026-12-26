@@ -19,7 +19,7 @@ class MenuPageTest(test_run_history.HistoryPageTest):
 
     def test_the_main_screen_and_its_settings(self):
         page = self.page
-        self.assertEqual(self.menu(".attempt-canvas"), ["Start Sweep", "Draw the container", "Keep areas free", "Draw a unit"])
+        self.assertEqual(self.menu(".attempt-canvas"), ["Start Sweep", "Draw the container", "Keep areas free", "Draw a unit", "Open another tool"])
         page.mouse.click(5, 5)
         self.assertEqual(page.locator("#playcedMenu").count(), 0, "a click beside it closes it and does nothing else")
         self.assertEqual(self.menu("#targetNNum"), [], "a text box keeps the browser's own menu")

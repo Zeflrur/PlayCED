@@ -1354,6 +1354,14 @@ Added in 0.7.24.0, additive. `/home` shows other faces in panes or opens them in
 - A page inside a pane finds `parent.PLAYCED_HOME`: `place(thing)` and `keep(thing)`, for the basket. The same page works alone, without it.
 - The home screen keeps no results and runs nothing. Plugins, the sandbox and the bundler stay in windows of their own: the sandbox runs code of plugins that are being tested.
 
+Added in 0.7.29.0, additive:
+
+- PlayCED opens at `/home`. `/home#open=placer,calculator` opens these rooms, `last` in the list brings back what was open, and `doors` shows the doors on top. A page links to another tool this way with `target="_top"`, so the same link works alone and inside a pane, where nothing is loaded anew. Unknown names are passed over.
+- `workshop` in `faces/home.json` is a list of `{ id, name, says, go }`: pages of the Control Center's own servers. `go` is a path there. They now open in the same window, but still as pages of their own and never inside the home screen, for the reason above.
+- `GET /api/house` of the app answers `{ app, version, base, control }`. `control` is the address of the Control Center that started it, or null.
+- `GET /go/NAME` of the Control Center starts what is needed and answers with a redirect: `home`, `back` (what was open), `placer`, `calculator`, `playground` or `sandbox`. Nothing else can be started, and only by a click of the person or from a page of this computer (`Sec-Fetch-Site`). `POST /api/quit` stops everything that was started.
+- `PLAYCED_HOME.open(id)` opens a room, or the doors for `"doors"`.
+
 ## 32. What a page may do
 
 Added in 0.7.25.0.

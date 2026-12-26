@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
-- 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -39,7 +39,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 **Not yet approved** (waiting for the maintainer)
 
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
-- The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
+- The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))? And may the sandbox stand beside the other tools, or only take the whole window as it does now?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
@@ -1074,6 +1074,8 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |
 
 **What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.
+
+**Decided by Zeflrur on 2026-12-26, built in 0.7.29.0:** PlayCED opens with the home screen, its doors are open without a press, and an opening screen of your own is a choice. Everything stays on one path in one window. The sandbox and the Control Center have their doors there; they take the whole window, so code that nobody has checked never runs beside your work.
 
 ## 21. The roadmap review of 2026-12-25 (proposals, not approved)
 

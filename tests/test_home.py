@@ -58,7 +58,6 @@ class OneFileTest(unittest.TestCase):
                 page = browser.new_page()
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto("http://127.0.0.1:%d/home" % httpd.server_address[1])
-                page.click("#seed")
                 page.click('[data-room="placer"]')
                 placer = page.frame_locator('[data-pane="placer"] iframe')
                 placer.locator("#fdipSidebarToggleHandle").wait_for(state="attached", timeout=20000)
@@ -88,7 +87,6 @@ class HomeTest(test_run_history.HistoryPageTest):
         return self.page.evaluate("keys => { const s = document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.FDIP.getSettings(); return keys.map(k => s[k]); }", list(keys))
 
     def open_placer(self):
-        self.page.click("#seed")
         self.page.click('[data-room="placer"]')
         self.placer.locator("#fdipSidebarToggleHandle").wait_for(state="attached", timeout=30000)
         self.page.wait_for_timeout(500)
@@ -103,13 +101,12 @@ class HomeTest(test_run_history.HistoryPageTest):
         mouse.up()
         self.page.wait_for_timeout(300)
 
-    def test_an_empty_house_that_opens(self):
+    def test_the_doors_are_open(self):
         page = self.page
-        self.assertEqual(page.evaluate("() => [...document.querySelectorAll('button, a')].filter(e => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(e => e.id)"), ["seed"], "one point, and it says what it does")
-        self.assertIn("Open the tools", page.inner_text("#seed"))
-        page.keyboard.press("Tab")
-        page.keyboard.press("Enter")
         page.wait_for_timeout(600)
+        self.assertTrue(page.is_visible('[data-room="placer"]'), "nothing has to be pressed first")
+        self.assertTrue(page.is_disabled("#seed"), "there is nothing to close yet")
+        self.assertIn("start PlayCED with fdip_launcher.py", page.inner_text("#workshop"), "this server was started alone")
         self.assertEqual(page.evaluate("() => [...document.querySelectorAll('.petal')].map(e => e.firstChild.textContent)"), ["PlayCED", "Placer", "Calculator", "Playground", "Block coder", "Studio", "Classroom"])
         self.assertEqual(page.locator("button.planned").count(), 0, "what is only planned cannot be pressed")
         circles = page.evaluate("() => [...document.querySelectorAll('.petal')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; })")
@@ -122,7 +119,54 @@ class HomeTest(test_run_history.HistoryPageTest):
         page.click("#dock")
         page.keyboard.press("Escape")
         self.assertTrue(page.is_hidden("#flower"))
+        page.click("#dock")
+        page.click("#seed")
+        self.assertTrue(page.is_hidden("#flower"))
         self.assertEqual(self.errors, [])
+
+    def test_the_links_of_a_tool_and_the_screen_it_opens_with(self):
+        page = self.page
+        page.goto(self.root + "/")                                        # the main screen on its own
+        page.wait_for_selector("nav a")
+        page.click("nav a:has-text('Calculator')")
+        page.wait_for_selector('[data-pane="calculator"]')
+        self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash")), (["placer", "calculator"], 1, ""), "beside each other, in the same window")
+        page.evaluate("() => { document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.same = true; }")
+        page.frame_locator('[data-pane="calculator"] iframe').locator("header a:has-text('Playground')").click()
+        page.wait_for_selector('[data-pane="playground"]')
+        self.placer.locator("nav a:has-text('Home')").click()
+        page.wait_for_selector("#flower.open")
+        self.assertEqual(self.panes(), ["placer", "playground"])
+        self.assertTrue(page.evaluate("() => document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.same"), "the main screen went on all the while")
+        page.click('[data-room="playground"]', button="right")
+        page.click("#playcedMenu button[aria-label='Open PlayCED with this']")
+        self.assertEqual(page.input_value("#startWith"), "playground")
+        page.goto(self.root + "/home")
+        page.wait_for_selector('[data-pane="playground"]')
+        self.assertEqual(self.panes(), ["playground"])
+        page.click("#dock")
+        page.select_option("#startWith", "tools")
+        page.goto(self.root + "/home")
+        page.wait_for_selector("#flower.open")
+        self.assertEqual(self.panes(), [])
+        page.goto(self.root + "/home#open=nonsense,calculator")
+        page.wait_for_selector('[data-pane="calculator"]')
+        self.assertEqual(self.panes(), ["calculator"])
+        self.assertEqual(self.errors, [])
+
+    def test_leaving_while_a_sweep_runs_asks_first(self):
+        page = self.page
+        page.goto(self.root + "/")
+        page.wait_for_selector(".border-maker")
+        asked = []
+        page.on("dialog", lambda d: (asked.append(d.type), d.accept()))
+        page.evaluate(test_run_history.SET, ["targetNNum", 300])
+        page.click("#toggleRunBtn")
+        page.wait_for_function("running")
+        page.goto(self.root + "/home")
+        page.goto(self.root + "/")
+        page.goto(self.root + "/home")
+        self.assertEqual(asked, ["beforeunload"], "only while something runs")
 
     def test_drag_a_unit_and_a_container_into_the_placer(self):
         page = self.page
