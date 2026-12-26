@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.19.0"
+VERSION = "0.7.20.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -289,7 +289,12 @@ HTML_APP = r"""<!DOCTYPE html>
         <option value="pentagon">Pentagon</option>
         <option value="octagon">Octagon</option>
         <option value="capsule">Capsule (Round Ends)</option>
+        <option value="custom">Your Own Shape</option>
       </select>
+    </div>
+    <div class="row" id="unitDrawRow" hidden>
+      <span id="unitDrawSays" style="font-size:11px;color:#94a3b8;"></span>
+      <button type="button" id="unitDrawBtn" style="padding:4px 10px;">Draw it</button>
     </div>
     <div id="unitSizeRows" hidden>
       <div class="row"><label for="unitWidthNum">Unit Width</label><span><input type="number" id="unitWidthNum" value="40" min="0" step="any" /> <span class="unit-tag"></span></span></div>
@@ -562,6 +567,7 @@ const HARDWARE = {
 };
 
 let customPolygon = [];
+let unitDrawing = [];                         // corners of a unit of your own shape, around its middle
 let keptFree = [];                            // areas that units stay out of, as the setting "zones" holds them
 let sessions = [];
 let checkpoints = [];
@@ -636,13 +642,14 @@ function sizeHint() {
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
   if (byId("borderSays")) { byId("borderSays").textContent = drawn ? sizeSays(wide[0], s) + " by " + sizeSays(wide[1], s) + ", " + drawn.length + " corners" : s.shape === "custom" ? "Nothing drawn yet." : ""; drawBorderMakers(s.shape === "custom", !!drawn); }
   if (byId("zonesRow")) { const m = Array.from(borderMakers.values()).find(x => x.zones); byId("zonesRow").hidden = !m && !s.zones.length || !boxed(s); byId("zonesSay").textContent = s.zones.length ? K.zonesText(s.zones) : "Nothing is kept free"; byId("zonesBtn").textContent = !m ? "Clear them" : s.zones.length ? "Change" : "Keep areas free"; }
+  if (byId("unitDrawRow")) { const m = unitMaker(), has = s.unitCorners.length > 2, size = has && PLAYCED_BOARD.boxOf(s.unitCorners).size; byId("unitDrawRow").hidden = kind !== "custom"; byId("unitDrawSays").textContent = has ? sizeSays(size[0], s) + " by " + sizeSays(size[1], s) + ", " + s.unitCorners.length + " corners" : "Nothing drawn yet."; byId("unitDrawBtn").hidden = !m; byId("unitDrawBtn").textContent = has ? "Change it" : "Draw it"; byId("unitDrawBtn").className = has ? "" : "primary"; }
   refreshAsked();
   if (!box) return;
   const across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
   const span = v && [0, 1].map(i => Math.max(...v.map(p => p[i])) - Math.min(...v.map(p => p[i])));
   const box_ = s.shape === "custom" && !v ? "" : span ? span.map(across).join(" by ") : s.bounded || s.solveMode !== "manual" ? across(2 * s.R) + " across" : "";
-  const unit = K.unitOf(s), what = unit ? K.unitWords(unit, s.length, unitPref()).replace(/^./, t => t.toUpperCase()) : "Units are " + across(2 * s.r0) + " across";
-  box.textContent = s.length === "mm" || unit ? what + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";      // with other shapes the words also say what the number above makes
+  const unit = K.unitOf(s), what = s.unit === "custom" && !unit ? "Your shape is not drawn yet" : unit ? K.unitWords(unit, s.length, unitPref()).replace(/^./, t => t.toUpperCase()) : "Units are " + across(2 * s.r0) + " across";
+  box.textContent = s.length === "mm" || unit || s.unit === "custom" ? what + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";      // with other shapes the words also say what the number above makes
 }
 function fromControl(d) {                    // undefined when its control is not here, null when it holds nothing usable
   const e = byId(CONTROLS[d.key]);
@@ -659,7 +666,7 @@ function fromControl(d) {                    // undefined when its control is no
 function rawSettings() {                     // as they are now, holes included, so that a missing one can be asked for
   const K = window.FDIP.kernel;
   lastSettings = lastSettings || K.cleanSettings({});
-  K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : d.key === "zones" ? JSON.parse(JSON.stringify(keptFree)) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
+  K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : d.key === "unitCorners" ? unitDrawing.map(p => p.slice()) : d.key === "zones" ? JSON.parse(JSON.stringify(keptFree)) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
   if (K.getEngine() === "v1") { lastSettings.solveMode = "manual"; if (lastSettings.mode === "rows") lastSettings.mode = "tangent"; lastSettings.unit = "circle"; }       // the backup engine knows no other
   return lastSettings;
 }
@@ -675,6 +682,7 @@ function setSetting(key, value) {
   const K = window.FDIP.kernel, { d, good } = settingFor(key, value);
   K.putSetting(rawSettings(), key, good.value);
   if (key === "polygon") { customPolygon = good.value; sizeHint(); renderAllViewports(); return; }
+  if (key === "unitCorners") { unitDrawing = good.value; sizeHint(); renderAllViewports(); return; }
   if (key === "zones") { keptFree = good.value; sizeHint(); renderAllViewports(); return; }
   if (key === "length") { if ((value === "mm") !== !!unitShown) { const was = unitPref(); setUnit(value === "mm" ? (was && was !== "none" ? was : "mm") : null); } return; }
   let e = byId(CONTROLS[key]);
@@ -1781,7 +1789,7 @@ async function compareKeptRuns() {
 function takeSettings(settings, entry, then) {
   if (busyWork()) { sayInHistory("Stop the sweep on the main screen first."); return false; }
   const K = window.FDIP.kernel, want = K.cleanSettings(settings), notes = [], title = id => { const c = forceControls.get(id), i = c && pluginInfo.get(c.plugin); return i ? i.title : id; };
-  const skip = d => d.kind === "map" || d.kind === "names" || d.key === "polygon" && want.shape !== "custom";
+  const skip = d => d.kind === "map" || d.kind === "names" || d.key === "polygon" && want.shape !== "custom" || d.key === "unitCorners" && want.unit !== "custom";
   for (let pass = 0; pass < 2; pass++) K.SETTINGS.forEach(d => { if (!skip(d)) try { setSetting(d.key, K.getSetting(want, d.key)); } catch (e) {} });      // twice: some controls limit each other
   K.putSetting(rawSettings(), "params", {}); K.putSetting(rawSettings(), "forces", want.forces);
   const now = readSettings(), left = K.SETTINGS.filter(d => !skip(d) && K.settingMatters(d, want) && K.canonicalJson(K.getSetting(now, d.key)) !== K.canonicalJson(K.getSetting(want, d.key))).map(d => d.label);
@@ -1819,8 +1827,10 @@ function drawBorderMakers(wanted, drawn) {
   const box = byId("borderMakers"), key = [wanted, drawn, ...borderMakers.keys()].join(); if (!box || key === makersShown) return; makersShown = key;
   box.replaceChildren(...Array.from(borderMakers.values()).map(m => { const b = document.createElement("button"); b.type = "button"; b.className = "border-maker" + (wanted && !drawn ? " primary" : ""); b.dataset.maker = m.id; b.textContent = drawn && m.again || m.name; b.style.cssText = "padding:4px 10px;margin-left:6px;"; b.addEventListener("click", () => openBorder(m)); return b; }));
 }
+const unitMaker = () => Array.from(borderMakers.values()).find(m => m.units);
 function openBorder(m, start) {
   const s = readSettings();
+  if (start === "unit") return m.open(Object.freeze({ border: s.unit === "custom" && s.unitCorners.length > 2 ? s.unitCorners.map(p => p.slice()) : null, zones: [], start, settings: s, unit: unitShown, use: useUnit }));
   m.open(Object.freeze({ border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, zones: JSON.parse(JSON.stringify(s.zones)), start: start === "zones" ? "zones" : "border", settings: s, unit: unitShown, use: useBorder }));
 }
 // Corners in the engine's numbers, or null to keep the container there is; and the areas to keep free, measured the same way.
@@ -1831,6 +1841,11 @@ function useBorder(points, zones) {
   if (b) { setSetting("polygon", b.points); setSetting("R", b.R); setSetting("shape", "custom"); }
   setSetting("zones", own); setSetting("bounded", true); closeAsk();
   document.getElementById("statusBanner").textContent = (b ? "Your border is in place." : "Saved: " + window.FDIP.kernel.zonesText(own).replace("none", "nothing is kept free") + ".") + " Start a sweep to fill it.";
+}
+// The corners of a unit of your own shape. It has room for 64, so a finer drawing is made simpler; returns how far a line moved.
+function useUnit(points) {
+  const u = PLAYCED_BOARD.asUnit(points), bad = window.FDIP.kernel.getGeometry("flat_shapes").validateUnit({ id: 0, coords: [0, 0], orientation: null, shape: "drawn", params: { corners: u.points } }); if (bad.length) throw new Error("This shape cannot be used as a unit.");
+  setSetting("unitCorners", u.points); setSetting("unit", "custom"); closeAsk(); document.getElementById("statusBanner").textContent = "Your shape is in place. Start a sweep to place it."; return u.moved;
 }
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
@@ -1859,7 +1874,7 @@ function sweepReady() {
   } else if (miss.key === "overlap.value") {
     ask("Only circles can overlap. Units of other shapes can touch or keep a gap.", [["Let them touch", use("overlap.mode", "none")], ["Use circles", use("unit", "circle")]]);
   } else if (miss.key === "unitCorners") {
-    ask("The shape of your units is not drawn yet.", [["Use circles", use("unit", "circle")]]);
+    ask("The shape of your units is not drawn yet.", (unitMaker() ? [["Draw it", () => openBorder(unitMaker(), "unit")]] : []).concat([["Use circles", use("unit", "circle")]]));
   } else if (miss.key === "unitWidth" || miss.key === "unitHeight") {
     const first = K.SETTINGS.find(d => d.key === miss.key).start;
     ask("The units have no usable " + (miss.key === "unitWidth" ? "width" : "height") + ". It must be more than 0.", [["Use " + say(first), use(miss.key, first)]]);
@@ -2062,7 +2077,8 @@ window.FDIP = {
     onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
   },
   // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), zones (true when it
-  // also draws areas to keep free), open(desk) }. desk: { border, zones, start, settings, unit, use(corners, zones) }. Contract 24
+  // also draws areas to keep free), units (true when it also draws a unit), open(desk) }. desk: { border, zones, start, settings, unit,
+  // use(corners, zones) }. With start "unit" the border is that of one unit. Contract 24
   registerBorderMaker: (m) => {
     if (!m || typeof m.id !== "string" || !m.id || m.apiVersion !== 1 || typeof m.name !== "string" || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk).");
     own("border maker", m.id);
@@ -2296,6 +2312,7 @@ document.getElementById("shapeSelect").addEventListener("change", () => { sizeHi
 ["unitShapeSelect", "unitWidthNum", "unitHeightNum", "unitRoundNum", "turnSelect", "innerRNum"].forEach(id => ["input", "change"].forEach(e => document.getElementById(id).addEventListener(e, () => sizeHint())));
 ["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
 document.getElementById("enforceBoundaryCheck").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
+document.getElementById("unitDrawBtn").addEventListener("click", () => { if (unitMaker()) openBorder(unitMaker(), "unit"); });
 document.getElementById("zonesBtn").addEventListener("click", () => { const m = Array.from(borderMakers.values()).find(x => x.zones); if (m) openBorder(m, "zones"); else setSetting("zones", []); });
 ["input", "change"].forEach(e => document.getElementById("sidebar").addEventListener(e, refreshAsked));
 document.getElementById("viewportCountNum").addEventListener("change", () => { if (!running) buildIdleViewports(); });

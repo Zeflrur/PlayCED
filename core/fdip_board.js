@@ -84,6 +84,13 @@ const PLAYCED_BOARD = (function () {
   const bearing = (a, b) => ({ length: dist(a, b), degrees: ((Math.atan2(b[1] - a[1], b[0] - a[0]) * 360 / TAU) + 360) % 360 });
 
   // Fewer corners, none of them farther than `slack` from the line that was drawn (Ramer, Douglas and Peucker).
+  // The corners of a shape that is to be placed itself: no more than `most` of them, around the middle of its width and height.
+  // Returns { points, R, middle, moved }; moved is how far a line may have moved when there were too many. Throws like settle.
+  function asUnit(corners, most) {
+    const first = settle(corners), size = 2 * first.R, limit = most || 64; if (first.points.length <= limit) return Object.assign(first, { moved: 0 });
+    for (let slack = size * 1e-5; slack < size; slack *= 1.25) { const q = simplify(first.points, slack); if (q.length > 2 && q.length <= limit && !problems(q).length) { const s = settle(q); return Object.assign(s, { middle: [first.middle[0] + s.middle[0], first.middle[1] + s.middle[1]], moved: slack }); } }
+    const e = new Error("FLAT"); e.code = "FLAT"; throw e;
+  }
   function simplify(v, slack, open) {
     if (v.length < 4) return v.map(p => p.slice());
     const thin = (list) => {
@@ -190,6 +197,6 @@ const PLAYCED_BOARD = (function () {
     return [z, flip(z, 0), flip(z, 1), flip(flip(z, 0), 1)].filter(q => !seen.has(key(q)) && seen.add(key(q)));
   }
 
-  return { areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners };
+  return { asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners };
 })();
 // ==== BOARD END ====

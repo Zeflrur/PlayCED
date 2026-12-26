@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "drawing_board", version: "1.2.0",
-      title: "Drawing board", summary: "A place to draw your own border and areas to keep free: click corners, draw by hand, type sizes, or take the shape from a picture.",
-      features: ["Corners that snap to a grid and to straight lines", "Real sizes: type a length, a place or a total width", "Areas that units stay out of: bolt holes, knots, damage", "Finds the edge of a shape in a picture", "Shows how many units would fit while you draw", "Undo, redo, and your last drawing is kept"],
+      name: "drawing_board", version: "1.3.0",
+      title: "Drawing board", summary: "A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture.",
+      features: ["Corners that snap to a grid and to straight lines", "Real sizes: type a length, a place or a total width", "Areas that units stay out of: bolt holes, knots, damage", "Finds the edge of a shape in a picture", "Shows how many units would fit while you draw", "Draws a unit of your own shape and shows how it fits together with others", "Undo, redo, and your last drawing is kept"],
       requires: ["registerBorderMaker", "openPluginModal", "watchCanvas", "fitCanvas", "board", "limits"]
     },
     validate(api) {
@@ -16,34 +16,36 @@
     dryRun() { return { ok: true, preview: "A window with a grid to draw a border on." }; },
 
     mount(api) {
-      const K = api.kernel, B = api.board, KEEP = "playced_drawing_v1";
+      const K = api.kernel, B = api.board, KEEP = "playced_drawing_v1", KEEP_UNIT = "playced_unit_drawing_v1";
       const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
-      const keep = (d) => { try { localStorage.setItem(KEEP, JSON.stringify(d)); } catch (e) {} };
-      const kept = () => {                                 // { points, zones }, or null when there is nothing usable
+      const keep = (d, slot) => { try { localStorage.setItem(slot, JSON.stringify(d)); } catch (e) {} };
+      const kept = (slot) => {                                 // { points, zones }, or null when there is nothing usable
         try {
-          const d = JSON.parse(localStorage.getItem(KEEP)), p = Array.isArray(d) ? d : d && d.points, z = d && Array.isArray(d.zones) ? d.zones : []; if (!Array.isArray(p) || p.length > 1e5 || B.problems(p).length || z.some(q => B.zoneProblems(q).length)) return null;
+          const d = JSON.parse(localStorage.getItem(slot)), p = Array.isArray(d) ? d : d && d.points, z = d && Array.isArray(d.zones) ? d.zones : []; if (!Array.isArray(p) || p.length > 1e5 || B.problems(p).length || z.some(q => B.zoneProblems(q).length)) return null;
           return { points: p.map(q => [q[0], q[1]]), zones: z.map(q => B.moveZone(q, 0, 0)) };
         } catch (e) { return null; }
       };
       const WRONG = { TOO_FEW: () => "A border needs three corners or more.", CROSSING: n => n === 1 ? "Two sides cross or touch. They are red in the drawing." : "Some sides cross or touch. They are red in the drawing.", FLAT: () => "This border has no room inside.", NOT_POINTS: () => "This border cannot be read." };
 
       function open(desk) {
+        const forUnit = desk.start === "unit", noun = forUnit ? "shape" : "border", slot = forUnit ? KEEP_UNIT : KEEP;      // one window for both: a border to fill, or one unit to fill it with
+        const wrong_ = (code, n) => WRONG[code](n).replace(/border/g, noun);
         const settings = desk.settings, u = desk.unit ? K.LENGTH_UNITS[desk.unit] : null, per = u ? u.per : 1, label = u ? ", " + u.label : "";
         const say = v => K.lengthText(v, settings.length, desk.unit), typed = v => String(+(v / per).toFixed(u ? u.digits : 3)), n = v => v.toLocaleString("en-US"), many = (v, one) => n(v) + " " + one + (v === 1 ? "" : "s");
         // The size to begin with is that of the container chosen now.
-        const corners = K.shapeVertices(settings.shape, settings.R, settings.polygon, settings), begin = corners ? B.boxOf(corners).size : [2 * settings.R, 2 * settings.R], usual = begin.map(v => v > 0 ? v : 200);
-        const old = kept();                                // before this drawing takes its place
+        const corners = forUnit ? null : K.shapeVertices(settings.shape, settings.R, settings.polygon, settings), begin = forUnit ? (desk.border ? B.boxOf(desk.border).size : [2 * settings.r0, 2 * settings.r0]) : corners ? B.boxOf(corners).size : [2 * settings.R, 2 * settings.R], usual = begin.map(v => v > 0 ? v : 200);
+        const old = kept(slot);                                // before this drawing takes its place
         // The drawing: a border and areas to keep free, all measured from the lower left of the border. fixed: the container of the
         // main screen is kept as it is, and only the areas are drawn. layer: what the tools work on, -1 for the border.
         const home = corners ? B.boxOf(corners).min : [-settings.R, -settings.R], place = corners && settings.shape !== "custom" ? { corners: corners.map(p => [p[0] - home[0], p[1] - home[1]]) } : corners ? null : settings.shape === "custom" ? null : { circle: settings.R };
-        const wantsZones = desk.start === "zones", zones0 = (desk.zones || []).map(z => B.moveZone(z, -home[0], -home[1]));
+        const wantsZones = desk.start === "zones" && !forUnit, zones0 = (desk.zones || []).map(z => B.moveZone(z, -home[0], -home[1]));
         let now = desk.border ? { points: B.fromCorner(desk.border), closed: true, fixed: false, zones: zones0 } : { points: [], closed: false, fixed: !!place && wantsZones, zones: zones0 }, layer = -1, fresh = false, picked = -1, tool = "corners", at = null, picture = null, ghosts = null, spots = [], view = { x: usual[0] / 2, y: usual[1] / 2, scale: 1 }, stroke = null, told = "";
         const past = B.history(now);
 
         api.openPluginModal('<style>@media (min-width: 900px) { #boardWindow .board-stays { position: sticky; top: 8px; } }</style><div id="boardWindow"></div>', { wide: true });
         const root = document.getElementById("boardWindow"); root.style.cssText = "padding:14px 16px;font-size:13px;line-height:1.5;";
         const head = make("div", undefined, "display:flex;align-items:center;gap:10px;margin-bottom:10px;"), shut = make("button", "Close"); shut.addEventListener("click", () => api.closePluginModal());
-        head.append(make("h2", wantsZones ? "Keep areas free" : "Draw your border", "margin:0 auto 0 0;font-size:16px;"), shut);
+        head.append(make("h2", forUnit ? "Draw your unit" : wantsZones ? "Keep areas free" : "Draw your border", "margin:0 auto 0 0;font-size:16px;"), shut);
         const cols = make("div", undefined, "display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;"), left = make("div", undefined, "flex:2 1 380px;min-width:0;"),
                right = make("div", undefined, "flex:1 1 280px;min-width:0;");
         const bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"), cvs = make("canvas", undefined, "display:block;width:100%;height:clamp(300px,min(64vh,115vw),720px);border-radius:8px;border:1px solid #334155;background:#0b1220;touch-action:none;cursor:crosshair;"), hint = make("div", "", "color:#a3b3c9;min-height:1.6em;margin-top:6px;");
@@ -56,7 +58,7 @@
         const picBox = () => { const w = picture.width, h = w * picture.image.height / picture.image.width; return { x: picture.x - w / 2, y: picture.y - h / 2, w, h }; };
         function fitView() {
           const all = now.points.concat(outline(), ...now.zones.map(ends)); if (picture) { const p = picBox(); all.push([p.x, p.y], [p.x + p.w, p.y + p.h]); } if (all.length < 2) all.push([0, 0], usual);
-          const b = B.boxOf(all), s = box(); view = { x: b.middle[0], y: b.middle[1], scale: Math.min((s.w - 90) / Math.max(b.size[0], 1e-6), (s.h - 70) / Math.max(b.size[1], 1e-6)) }; paint();
+          const b = B.boxOf(all), s = box(); view = { x: b.middle[0], y: b.middle[1], scale: (forUnit ? 0.55 : 1) * Math.min((s.w - 90) / Math.max(b.size[0], 1e-6), (s.h - 70) / Math.max(b.size[1], 1e-6)) }; paint();      // round a unit there is room for its neighbours
         }
         function zoom(f, p) { const q = p || [view.x, view.y], next = Math.max(1e-4, Math.min(1e5, view.scale * f)), k = view.scale / next; view = { x: q[0] + (view.x - q[0]) * k, y: q[1] + (view.y - q[1]) * k, scale: next }; paint(); }
 
@@ -65,7 +67,7 @@
         const zone = () => layer >= 0 ? now.zones[layer] : null, round = () => { const z = zone(); return z && !z.corners ? z : null; };
         const pts = () => fresh ? [] : zone() ? zone().corners || [] : now.points, done = () => fresh ? false : zone() ? !zone().open : now.closed;      // the corners the tools work on
         const whole = () => now.points.length > 1 ? B.boxOf(now.points) : now.fixed ? B.boxOf(outline()) : { min: [0, 0], size: usual, middle: usual.map(v => v / 2) };
-        function commit() { past.push(now); if (now.closed && !B.problems(now.points).length && now.zones.every(z => !z.open)) keep({ points: now.points, zones: now.zones }); look(); }
+        function commit() { past.push(now); if (now.closed && !B.problems(now.points).length && now.zones.every(z => !z.open)) keep({ points: now.points, zones: now.zones }, slot); look(); }
         function set(points, closed, pick) {               // new corners for what is being drawn
           const shut = closed && points.length > 2; if (fresh && points.length) { layer = now.zones.length; fresh = false; now = Object.assign({}, now, { zones: now.zones.concat([{ corners: [], open: true }]) }); }
           if (layer >= 0) { const z = { corners: points }; if (!shut) z.open = true; now = Object.assign({}, now, { zones: points.length ? now.zones.map((q, i) => i === layer ? z : q) : now.zones.filter((q, i) => i !== layer) }); if (!points.length) { layer = -1; fresh = true; } }
@@ -94,13 +96,14 @@
         const number = (row, id, text, act, title) => { const l = make("label", text), e = make("input", undefined, "width:84px;"); e.type = "number"; e.step = "any"; e.id = id; l.htmlFor = id; if (title) l.title = e.title = title; if (act) e.addEventListener("change", () => { const v = parseFloat(e.value); if (Number.isFinite(v)) act(v * per); else look(); }); row.append(l, e); return e; };
         const tick = (row, id, text, on, act) => { const l = make("label"), e = make("input"); e.type = "checkbox"; e.id = id; e.checked = on; e.addEventListener("change", act); l.append(e, " " + text); row.appendChild(l); return e; };
 
-        const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), use = make("button", "Use this border", "background:#22c55e;color:#052e16;border:none;padding:8px 14px;font-weight:700;"), answerText = make("div", undefined, "margin-bottom:8px;"); answer.id = "boardAnswer"; answerText.setAttribute("role", "status"); use.id = "boardUse";
-        use.addEventListener("click", () => { if (now.fixed) desk.use(null, now.zones.map(z => B.moveZone(z, home[0], home[1]))); else desk.use(now.points, now.zones.map(z => B.moveZone(z, 0, 0))); api.closePluginModal(); }); answer.append(answerText, use); right.appendChild(answer);
+        const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), use = make("button", "Use this " + noun, "background:#22c55e;color:#052e16;border:none;padding:8px 14px;font-weight:700;"), answerText = make("div", undefined, "margin-bottom:8px;"); answer.id = "boardAnswer"; answerText.setAttribute("role", "status"); use.id = "boardUse";
+        use.addEventListener("click", () => { if (forUnit) desk.use(now.points); else if (now.fixed) desk.use(null, now.zones.map(z => B.moveZone(z, home[0], home[1]))); else desk.use(now.points, now.zones.map(z => B.moveZone(z, 0, 0))); api.closePluginModal(); }); answer.append(answerText, use); right.appendChild(answer);
 
         // What the tools work on: the border, or one of the areas.
         const what = group("What you draw"), list = make("div", undefined, "max-height:170px;overflow:auto;"), addRow = line(what); list.id = "boardList"; what.insertBefore(list, addRow);
         tools.round = button(addRow, "boardTool-round", "+ Round area", () => { choose("round"); }, "Units stay out of it: a bolt hole, a knot, a stain"); const addDrawn = button(addRow, "boardAddDrawn", "+ Drawn area", () => { choose("corners"); layer = -1; fresh = true; picked = -1; look(); }, "The same, in any shape"), other = button(addRow, "boardOther", "Draw another border", () => { layer = -1; fresh = false; picked = -1; now = Object.assign({}, now, { fixed: false }); tool = "corners"; told = ""; commit(); }, "In place of the container of the main screen");
 
+        if (forUnit) what.remove();
         const starts = group("Start from"), startRow = line(starts);
         if (old && !desk.border && !wantsZones) button(startRow, "boardLast", "Your last drawing", () => { layer = -1; fresh = false; picked = -1; now = { points: old.points, closed: true, fixed: false, zones: old.zones }; commit(); fitView(); });
         B.STARTS.forEach(s => button(startRow, "boardStart-" + s.id, s.name, () => {
@@ -131,7 +134,7 @@
 
         const help = group("Help lines"), h1 = line(help), h2 = line(help), h3 = line(help), h4 = line(help);
         const snapOn = tick(h1, "boardSnap", "Snap to the grid", true, () => paint()), gridEvery = number(h2, "boardGrid", "Grid every" + label, null, "Empty: it follows the zoom"); gridEvery.placeholder = "auto"; gridEvery.addEventListener("input", () => paint());
-        const straight = tick(h3, "boardStraight", "Snap to level, upright and slanted lines", true, () => paint()), showUnits = tick(h4, "boardUnits", "Show how units would fill it in rows", true, () => look());
+        const straight = tick(h3, "boardStraight", "Snap to level, upright and slanted lines", true, () => paint()), showUnits = tick(h4, "boardUnits", forUnit ? "Show how they fit together" : "Show how units would fill it in rows", true, () => look());
 
         const pics = group("From a picture", true), fileRow = line(pics), file = make("input", undefined, "max-width:100%;"), picRow = line(pics), fade = make("input", undefined, "width:120px;"), fadeLabel = make("label", "Visible"), toneRow = line(pics), tone = make("input", undefined, "width:120px;"), toneLabel = make("label", "Colours that count as the same");
         file.type = "file"; file.accept = "image/png, image/jpeg, image/webp"; file.id = "boardFile"; file.setAttribute("aria-label", "Picture to trace"); fileRow.appendChild(file); pics.insertBefore(make("div", "It stays on this device.", "color:#a3b3c9;"), fileRow);
@@ -152,7 +155,7 @@
           lastFind = p; let slack = 1.3, q = B.simplify(s.points, slack); while (q.length > 400) { slack *= 1.5; q = B.simplify(s.points, slack); }
           if (q.length < 3 || s.dots < 12) { told = "There is no shape there, only a dot. Click on another part, or let more colours count."; look(); return; }
           const onBoard = list => list.map(v => [+(b.x + v[0] / k).toFixed(6), +(b.y + b.h - v[1] / k).toFixed(6)]), forArea = fresh || layer >= 0; if (round()) { fresh = true; layer = -1; }
-          openings = forArea ? [] : s.holes.map(h => ({ corners: onBoard(B.simplify(h.points, slack)) })).filter(z => !B.zoneProblems(z).length);
+          openings = forArea || forUnit ? [] : s.holes.map(h => ({ corners: onBoard(B.simplify(h.points, slack)) })).filter(z => !B.zoneProblems(z).length);
           told = s.atEdge ? "This shape runs to the edge of the picture. If that is the background, click on the shape itself." : "Found. If it took in too much or too little, move the slider for colours."; set(onBoard(q), true, -1);
         }
 
@@ -230,7 +233,7 @@
         // --- What it says and shows
         let later = null, bad = [];
         function look(quick) {
-          const v = pts(), b = v.length > 1 ? B.boxOf(v) : null, i = picked, idle = layer < 0 && !fresh && now.fixed, z = round(), open_ = !done() && !z && !idle, name = fresh || layer >= 0 ? "area" : "border"; bad = done() && v.length || v.length > 2 ? B.problems(v) : [];
+          const v = pts(), b = v.length > 1 ? B.boxOf(v) : null, i = picked, idle = layer < 0 && !fresh && now.fixed, z = round(), open_ = !done() && !z && !idle, name = fresh || layer >= 0 ? "area" : noun; bad = done() && v.length || v.length > 2 ? B.problems(v) : [];
           showList(); corner.style.display = z || idle ? "none" : ""; sizes.style.display = z || idle ? "none" : ""; area.style.display = zone() && !zone().open ? "" : "none"; roundRow_.style.display = z ? "flex" : "none"; if (idle) starts.style.display = "none"; else starts.style.display = "";
           other.style.display = now.fixed ? "" : "none"; addDrawn.style.outline = fresh ? "2px solid #38bdf8" : ""; holesRow.style.display = openings.length ? "flex" : "none"; holesGo.textContent = "Keep the " + many(openings.length, "opening") + " in it free";
           Object.keys(tools).forEach(k => { tools[k].setAttribute("aria-pressed", String(tool === k)); tools[k].style.outline = tool === k ? "2px solid #38bdf8" : ""; });
@@ -251,10 +254,24 @@
           const sizeOf = v => { const b = B.boxOf(v); return say(b.size[0]) + " by " + say(b.size[1]); }, active = document.activeElement && document.activeElement.id;
           list.replaceChildren(row(-1, "The border", now.fixed ? K.describeContainer(settings, settings.R, desk.unit) : now.points.length > 1 ? sizeOf(now.points) + (now.closed ? "" : ", not closed yet") : "nothing yet", "boardLayer-border"), ...now.zones.map((z, i) => row(i, "Area " + (i + 1), z.corners ? (z.open ? "not closed yet" : sizeOf(z.corners)) : "round, " + say(2 * z.r) + " across", "boardLayer-" + i))); if (/^boardLayer-/.test(active || "")) { const e = document.getElementById(active); if (e) e.focus({ preventScroll: true }); }
         }
+        // One unit: its size, how well it fits together with others like it, and how many the container would hold.
+        function judgeUnit(v) {
+          const u = B.asUnit(v), b = B.boxOf(u.points), g = K.getGeometry("flat_shapes"), one = { shape: "drawn", params: { corners: u.points } }, a = Math.abs(B.areaOf(u.points)), out = [make("strong", "Is this your unit?"), make("div", say(b.size[0]) + " by " + say(b.size[1]) + ", " + many(u.points.length, "corner") + ", " + (settings.length === "mm" ? K.areaText(a, "mm", desk.unit) : n(+a.toFixed(1))) + (settings.length === "mm" ? "." : " in area."))];
+          if (u.moved) out.push(make("div", "A unit has room for 64 corners, so this one is made simpler. No line moves more than " + say(u.moved) + "."));
+          if (grab) return out;                            // while a corner is dragged the size is enough
+          const s = Object.assign({}, settings, { unit: "custom", unitCorners: u.points, solveMode: "fill", bounded: true, overlap: { mode: settings.overlap.mode, value: Math.min(0, settings.overlap.value) } }), req = K.requestFrom(s), need = req.config.tolerance, p = g.pattern(one.shape, one.params, need, settings.turn === "same"), see = api.limits.previews(req.container, 0, need, req.config.legacy.unit);
+          out.push(make("div", "Side by side they cover " + (100 * p.cover).toFixed(1) + "%" + (need ? " with your gap of " + say(need) : "") + (p.units.length > 1 ? ", every second one upside down" : "") + "." + (see ? " " + (see.rows ? "Your container would hold " + many(see.rows.length, "unit") + " in rows; more" : "More") + " than " + n(see.limit) + " can never fit." : ""), "color:#a3b3c9;"));
+          if (showUnits.checked) {                         // the pattern, turned so that the drawn unit stands as it is drawn
+            const t = -p.units[0].turn, c = Math.cos(t), z = Math.sin(t), spin = q => [q[0] * c - q[1] * z, q[0] * z + q[1] * c], A = spin(p.a), D = spin(p.b), o = p.units[0].at; ghosts = [];
+            for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) p.units.forEach((w, k) => { if (!i && !j && !k) return; const at = spin([w.at[0] - o[0], w.at[1] - o[1]]), x = at[0] + i * A[0] + j * D[0], y = at[1] + i * A[1] + j * D[1]; if (Math.hypot(x, y) < 2.2 * Math.max(...b.size) + need) ghosts.push(K.flatUnit(Object.assign({ id: 0, coords: [x + u.middle[0], y + u.middle[1]], orientation: [w.turn + t] }, one), "flat_shapes")); });
+          }
+          return out;
+        }
         function judge() {
           const v = now.points, wrong = now.fixed ? [] : now.closed || v.length > 2 ? B.problems(v) : [{ code: "TOO_FEW" }], zoneBad = now.zones.map((z, i) => ({ i, open: z.open, bad: B.zoneProblems(z) })).find(q => q.open || q.bad.length), good = !wrong.length && !zoneBad; ghosts = null; let html = [];
           const reds = !!(wrong.length && wrong[0].code !== "TOO_FEW" || v.length > 2 && wrong.length || zoneBad && zoneBad.bad.length && !zoneBad.open);
-          if (wrong.length) html = [make("strong", v.length > 2 || now.closed ? "This border cannot be used yet" : "Your border"), make("div", WRONG[wrong[0].code]((wrong[0].sides || []).length))];
+          if (wrong.length) html = [make("strong", v.length > 2 || now.closed ? "This " + noun + " cannot be used yet" : "Your " + noun), make("div", wrong_(wrong[0].code, (wrong[0].sides || []).length))];
+          else if (forUnit) html = judgeUnit(v);
           else if (zoneBad) html = [make("strong", "Area " + (zoneBad.i + 1) + " is not finished"), make("div", zoneBad.open ? "Close it by clicking its first corner, or remove it." : WRONG[zoneBad.bad[0].code]((zoneBad.bad[0].sides || []).length).replace("A border", "An area").replace("This border", "This area"))];
           else {
             const s = now.fixed ? null : B.settle(v), b = now.fixed ? B.boxOf(outline()) : B.boxOf(v), shift = s ? s.middle : home.map(x => -x), own = now.zones.map(z => B.moveZone(z, -shift[0], -shift[1]));
@@ -263,7 +280,7 @@
             html = [make("strong", now.fixed ? (own.length ? "Are these the areas to keep free?" : "Nothing is kept free yet") : "Is this your border?"), make("div", container + ", " + areaSays(full) + (settings.length === "mm" ? "" : " in area") + ".")]; if (own.length) html.push(make("div", many(own.length, "area") + " kept free, " + areaSays(full - room) + " of it."));
             if (see) { const c = see.rows && see.rows.length; html.push(make("div", c === 0 && see.limit === 0 ? "Not even one unit fits. " + (sort ? unitSays.replace(/^./, t => t.toUpperCase()) + " are too large." : "Units are " + say(2 * settings.r0) + " across.") : (see.rows ? "In rows it would hold " + (sort ? n(c) + " " + unitSays : many(c, "unit") + " of " + say(2 * settings.r0) + " across") + ". " : "") + "More than " + n(see.limit) + " can never fit.", "color:#a3b3c9;")); if (see.rows && showUnits.checked) ghosts = see.rows.map(p => sort ? K.flatUnit(Object.assign({ id: 0, coords: [p[0] + shift[0], p[1] + shift[1]], orientation: p[2] ? [p[2]] : null }, sort), "flat_shapes") : { x: p[0] + shift[0], y: p[1] + shift[1], r: settings.r0 }); }
           }
-          answerText.replaceChildren(...html); use.textContent = now.fixed ? "Use these areas" : "Use this border"; answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : reds ? "background:#450a0a66;border:1px solid #991b1b;" : "background:#1e293b;border:1px solid #475569;"; use.disabled = !good; use.style.opacity = good ? "1" : "0.45"; paint();
+          answerText.replaceChildren(...html); use.textContent = now.fixed ? "Use these areas" : "Use this " + noun; answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : reds ? "background:#450a0a66;border:1px solid #991b1b;" : "background:#1e293b;border:1px solid #475569;"; use.disabled = !good; use.style.opacity = good ? "1" : "0.45"; paint();
         }
         function paint() {
           if (!cvs.isConnected) return; const fit = api.fitCanvas(cvs), ctx = cvs.getContext("2d"), w = fit.w, h = fit.h, v = pts(), shut_ = done(), g = grid(), big = nice(70 / view.scale); ctx.setTransform(fit.dpr, 0, 0, fit.dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.lineJoin = "round";
@@ -274,7 +291,7 @@
           ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
           const text = (t, x, y, color, align) => { ctx.textAlign = align || "center"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(9,13,22,0.85)"; ctx.strokeText(t, x, y); ctx.fillStyle = color; ctx.fillText(t, x, y); };
           ctx.font = "11px system-ui, sans-serif"; for (let k = Math.ceil(lo[0] / big); k * big <= hi[0]; k++) if (X(k * big) > 24) text(typed(k * big), X(k * big), h - 5, "#a3b3c9"); for (let k = Math.ceil(lo[1] / big); k * big <= hi[1]; k++) if (Y(k * big) < h - 18) text(typed(k * big), 4, Y(k * big) + 4, "#a3b3c9", "left");
-          if (ghosts) { ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.strokeStyle = "rgba(34,197,94,0.45)"; ctx.lineWidth = 1; ghosts.forEach(u => { const k = view.scale; api.unitPath(ctx, { x: X(u.x), y: -Y(u.y), r: u.r * k, form: u.form && { corners: u.form.corners.map(c => [c[0] * k, c[1] * k]), round: u.form.round * k } }); ctx.fill(); if (u.r * k > 3) ctx.stroke(); }); }
+          if (ghosts) { ctx.fillStyle = "rgba(34,197,94,0.16)"; ctx.strokeStyle = "rgba(34,197,94,0.45)"; ctx.lineWidth = 1; ghosts.filter(Boolean).forEach(u => { const k = view.scale; api.unitPath(ctx, { x: X(u.x), y: -Y(u.y), r: u.r * k, form: u.form && { corners: u.form.corners.map(c => [c[0] * k, c[1] * k]), round: u.form.round * k } }); ctx.fill(); if (u.r * k > 3) ctx.stroke(); }); }
           const path = (list, close) => { ctx.beginPath(); list.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); if (close) ctx.closePath(); };
           // The border under the areas; what the tools work on gets its corners on top.
           if (now.fixed || now.points.length) { if (now.fixed && place.circle) { ctx.beginPath(); ctx.arc(X(place.circle), Y(place.circle), place.circle * view.scale, 0, 2 * Math.PI); } else path(now.fixed ? place.corners : now.points, now.fixed || now.closed); if (now.fixed || now.closed) { ctx.fillStyle = "rgba(56,189,248,0.10)"; ctx.fill("evenodd"); } ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.stroke(); }
@@ -297,7 +314,7 @@
         if (wantsZones) { if (now.zones.length) tool = "corners"; else tool = "round"; }
         api.watchCanvas(cvs, paint); fitView(); look(); cvs.focus({ preventScroll: true });
       }
-      api.registerBorderMaker({ id: "drawing-board", apiVersion: 1, name: "Draw your own", again: "Change it", zones: true, open });
+      api.registerBorderMaker({ id: "drawing-board", apiVersion: 1, name: "Draw your own", again: "Change it", zones: true, units: true, open });
     }
   };
 

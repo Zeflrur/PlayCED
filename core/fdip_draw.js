@@ -142,6 +142,10 @@ const PLAYCED_DRAW = (function () {
   function unitPath(ctx, u, least) {
     ctx.beginPath(); const f = u.form; if (!f || f.corners.length < 2 || least && u.r < least) { ctx.arc(u.x, -u.y, Math.max(u.r, least || 0), 0, TAU); return; }
     const v = f.corners, n = v.length, at = (p) => [u.x + p[0], -(u.y + p[1])];
+    if (f.bulge) {                                     // a line of its own with arcs in it, as cut files have it
+      v.forEach((p, i) => { const q = v[(i + 1) % n], b = f.bulge[i], A = at(p), Z = at(q); if (!i) ctx.moveTo(A[0], A[1]); if (!b) { ctx.lineTo(Z[0], Z[1]); return; }
+        const dx = Z[0] - A[0], dy = Z[1] - A[1], c = Math.hypot(dx, dy); if (!c) return; const h = c * (1 - b * b) / (4 * b), x = (A[0] + Z[0]) / 2 + h * dy / c, y = (A[1] + Z[1]) / 2 - h * dx / c; ctx.arc(x, y, c * (1 + b * b) / (4 * Math.abs(b)), Math.atan2(A[1] - y, A[0] - x), Math.atan2(Z[1] - y, Z[0] - x), b > 0); }); ctx.closePath(); return;
+    }
     if (!(f.round > 0)) { v.forEach((p, i) => { const q = at(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); return; }
     // Round corners: an arc round each corner, from the direction of one side to that of the next. A line has two ends.
     v.forEach((p, i) => { const a = v[(i + n - 1) % n], b = v[(i + 1) % n], q = at(p), out = (s, e) => Math.atan2(e[0] - s[0], e[1] - s[1]); ctx.arc(q[0], q[1], f.round, out(a, p), out(p, b), true); }); ctx.closePath();

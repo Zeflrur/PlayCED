@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.19.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.20.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,15 +18,15 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 - 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
-- 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 
 **What's next**
 
-- Units you draw yourself, and cut files for every shape (queue row 11).
+- A first showcase: nesting parts on a real sheet, from the drawing to the cut file (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -97,9 +97,8 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **Units you draw yourself**, and cut files for every shape.
-2. **Showcases:** laser nesting, turbine arrays, 3D slices and more.
-3. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
+1. **Showcases:** first nesting real parts on a real sheet, from the drawing to the cut file; then turbine arrays, 3D slices and more.
+2. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
 ## Documentation
 

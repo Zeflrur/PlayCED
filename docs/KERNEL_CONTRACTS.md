@@ -1243,6 +1243,7 @@ Added in 0.7.14.0, additive. `PLAYCED_CUT` (on the main screen `FDIP.cut`) reads
 - Two circles must be `kerf + between` apart when they are parts, and `between`, but more than nothing, when they are holes. Holes keep the same strip to the border. One micrometre is forgiven.
 - Codes: `NOT_CIRCLES`, `NO_SCALE`, `NO_CHOICE`, `NO_KERF`, `BAD_BORDER`, `BORDER_TOO_FINE`, `EMPTY`, `OVERLAP`, `NO_ROOM_FOR_CUT`, `HOLES_TOO_CLOSE`, `OUTSIDE`, `HOLES_AT_EDGE`, `HOLE_SMALLER_THAN_CUT`. The note `CUT_OVER_EDGE` does not refuse.
 - `write(plan, "svg" | "dxf", "mm" | "in", words?)` gives the text of a file, or throws. It writes, reads its own text back and measures it against the plan (`proof`). SVG has its size in the unit and one step in the drawing is one unit. DXF is release 12 (`AC1009`): `CIRCLE` and closed `POLYLINE` on the layers `FILLERS`, `UNITS` and `BORDER`. It has no field for the unit; a comment at the top names it.
+- Since 0.7.20.0 units of other shapes (section 26) are cut too. Such a cut has `corners`, and `bulge` for the line from each corner to the next: 0 is straight, otherwise the tangent of a quarter of the arc's angle, positive to the left, as in DXF. No arc is longer than a quarter turn. `movedOutline(outline, d)` gives a line that is everywhere `d` from an outline `{ corners, round }`, or null when a part is too narrow; the code is then `SHAPE_TOO_FINE` or `HOLE_SMALLER_THAN_CUT`. `plan.other` is true when a unit is no circle.
 - The setting `fullGap` sets `config.fillerTolerance` to the whole gap and `legacy.fullGap` to true, for a gap only. A stage reads it as `ctx.fillerTolerance`.
 
 ## 23. Yardsticks (`core/fdip_limits.js`)
@@ -1265,6 +1266,8 @@ Added in 0.7.17.0, additive. `PLAYCED_BOARD` (on the main screen `FDIP.board`) i
 - `shapeAt(picture, x, y, tolerance)` finds the edge of the shape at a dot of a picture. `simplify(corners, slack)` keeps every corner it was given within `slack` of the result.
 
 A plugin adds a way to make a border with `FDIP.registerBorderMaker({ id, apiVersion: 1, name, again, open(desk) })`. `again` is its name when there is a border to change. `desk` has `border` (corners or null), `settings`, `unit` (`mm`, `cm`, `in` or null) and `use(corners)`, which checks the border again and throws when it is not sound. Since 0.7.18.0 it also has `zones` and `start` (`border` or `zones`), and `use(corners, zones)` takes areas in the same coordinates; `use(null, zones)` keeps the container there is. A maker with `zones: true` opens from "Keep areas free" too.
+
+Since 0.7.20.0 a maker with `units: true` can also draw a unit. It is then opened with `start: "unit"`: `border` holds the corners of the unit there is, or null, `zones` is empty, and `use(corners)` puts the drawing in place as the settings `unit: "custom"` and `unitCorners`. `asUnit(corners, most?)` in `PLAYCED_BOARD` gives `{ points, R, middle, moved }` with at most 64 corners; `moved` is how far a line may have moved.
 
 `LIMITS.previews(container, r, tolerance)` returns `{ rows, limit }` for a container with nothing in it: what plain rows give, and the proven limit. `rows` is null when there would be too many to try.
 

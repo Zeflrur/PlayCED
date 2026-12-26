@@ -32,7 +32,7 @@ KIT = r'''
 @unittest.skipUnless(has_node(), "Node.js not installed")
 class ShapesTest(unittest.TestCase):
     def node(self, body):
-        return run_node_script(module("fdip_shapes.js", "SHAPES") + module("fdip_limits.js", "LIMITS") + KIT + "(async () => {" + body + "})().catch(e => { console.error(e); process.exit(1); });")
+        return run_node_script(module("fdip_shapes.js", "SHAPES") + module("fdip_limits.js", "LIMITS") + module("fdip_cut.js", "CUT") + module("fdip_board.js", "BOARD") + KIT + "(async () => {" + body + "})().catch(e => { console.error(e); process.exit(1); });")
 
     def test_distances_and_areas(self):
         self.node(r'''
@@ -116,6 +116,39 @@ class ShapesTest(unittest.TestCase):
           }
         ''')
 
+    def test_cut_files(self):
+        self.node(r'''
+          const C = PLAYCED_CUT, record = units => ({ geometry: { id: "flat_shapes" }, config: { length: "mm" }, container: null, finalUnits: units.map((u, i) => Object.assign(u, { id: i })), unitMeta: units.map((u, i) => ({ id: i, role: "free" })) }), box = (x, y, w = 10, h = 10) => ({ coords: [x, y], orientation: null, shape: "box", params: { w, h } });
+          let apart = 0, over = 0;                           // the cut module measures by itself; here both have to agree
+          for (let k = 0; k < 6000; k++) { const a = unit(0, 0), b = unit(rnd() * 50 - 25, rnd() * 50 - 25), want = g.clearance(a, b), p = C.plan(record([a, b]), { keep: "lines" }), hit = p.problems.some(q => q.code === "OVERLAP"); if (want > 0.0005) { apart++; assert(!hit); near(p.figures.leastGap, want, 1e-7); } else if (want < -0.0015) { over++; assert(hit, JSON.stringify([a, b])); } }
+          assert(apart > 4000 && over > 500);
+          for (const [list, ok] of [[[box(0, 0), box(0, 0)], false], [[box(0, 0), box(5, 0)], false], [[box(0, 0), box(10, 0)], true], [[box(0, 0), box(0, 0, 4, 4)], false], [[box(0, 0, 20, 4), box(0, 0, 4, 20)], false], [[box(0, 0), box(9.9995, 0)], true], [[box(0, 0), box(9.997, 0)], false]]) assert.strictEqual(C.plan(record(list), { keep: "lines" }).ok, ok, JSON.stringify(list.map(u => [u.coords, u.params])));
+          // A moved line is everywhere just as far from the shape as asked, inside or outside, with arcs where they belong, and both files hold it.
+          let moved = 0, refused = 0;
+          for (let k = 0; k < 3000; k++) {
+            const u = unit(0, 0), o = g.outline(u), d = [0.1, 0.5, 2, -0.1, -0.5, -2][k % 6]; if (o.corners.length < 2) continue; const m = C.movedOutline(o, d); if (!m) { refused++; continue; } moved++; const dots = [];
+            m.corners.forEach((p, i) => { const q = m.corners[(i + 1) % m.corners.length], b = m.bulge[i], dx = q[0] - p[0], dy = q[1] - p[1], c = Math.hypot(dx, dy); for (let t = 0; t < 1; t += 0.1) { if (!b) { dots.push([p[0] + dx * t, p[1] + dy * t]); continue; } const h = c * (1 - b * b) / (4 * b), x = (p[0] + q[0]) / 2 - h * dy / c, y = (p[1] + q[1]) / 2 + h * dx / c, R = c * (1 + b * b) / (4 * Math.abs(b)), w = Math.atan2(p[1] - y, p[0] - x) + 4 * Math.atan(b) * t; dots.push([x + R * Math.cos(w), y + R * Math.sin(w)]); } });
+            for (const p of dots) near(signed(p, o.corners) - o.round, d, 1e-6, JSON.stringify(u));
+            const p = C.plan(record([u]), { keep: d > 0 ? "units" : "sheet", kerf: 2 * Math.abs(d) }); if (p.ok) for (const kind of ["svg", "dxf"]) assert(C.write(p, kind, k % 2 ? "mm" : "in").length > 100);
+          }
+          assert(moved > 2000 && refused < 200); assert.strictEqual(C.movedOutline({ corners: [[0, 0], [30, 0], [30, 20], [16, 20], [16, 5], [14, 5], [14, 20], [0, 20]], round: 0 }, 1.5), null, "a slot of 2 has no room for two lines 1.5 from its sides");
+          const caps = C.plan(record([{ coords: [20, 12], orientation: null, shape: "box", params: { w: 40, h: 24, round: 12 } }]), { keep: "units", kerf: 0.3 }); near(caps.figures.cutLength, 32 + Math.PI * 24.3, 1e-9); near(caps.figures.kept, 16 * 24 + Math.PI * 144, 1e-9);
+          const svg = C.write(caps, "svg", "mm"), dxf = C.write(caps, "dxf", "mm"); assert((svg.match(/A12\.15 12\.15 0 0 0/g) || []).length === 4 && svg.includes("Cut out the shapes.")); assert.strictEqual(C.readDxf(dxf, "mm").lines[0].bulge.filter(b => Math.abs(b - Math.SQRT2 + 1) < 1e-8).length, 4, "four quarter turns");
+          assert(C.proof(svg.replace("A12.15 12.15", "A12.16 12.16"), caps, "mm")); assert(C.proof(dxf.replace("0.414213562", "0.42"), caps, "mm"), "a changed arc is noticed");
+          assert.strictEqual(C.plan(record([box(0, 0, 10, 0.2)]), { keep: "sheet", kerf: 0.3 }).problems.some(p => p.code === "HOLE_SMALLER_THAN_CUT"), true); assert.strictEqual(C.plan(record([{ coords: [0, 0], orientation: null, shape: "star", params: {} }]), { keep: "lines" }).problems[0].code, "NOT_CIRCLES");
+          // A whole run with room for the cut can be cut, and one without cannot.
+          const s = { unit: "custom", unitCorners: ELL, mode: "rows", solveMode: "fill", length: "mm", shape: "rectangle", width: 300, height: 220, zones: [{ at: [40, 10], r: 20 }] }, tightRun = await run(s), roomy = await run(Object.assign({}, s, { overlap: { mode: "units", value: -0.4 }, margin: 0.4, fullGap: true }));
+          assert(C.plan(tightRun, { keep: "units", kerf: 0.3 }).problems.some(p => p.code === "NO_ROOM_FOR_CUT")); assert(C.plan(tightRun, { keep: "lines", fillers: true }).ok, JSON.stringify(C.plan(tightRun, { keep: "lines", fillers: true }).problems));
+          for (const keep of ["units", "sheet"]) { const p = C.plan(roomy, { keep, kerf: 0.3, fillers: true, zones: true, border: true }); assert(p.ok, keep + JSON.stringify(p.problems)); assert(p.figures.leastGap > 0.399 && p.figures.leastRoom > 0.399); for (const kind of ["svg", "dxf"]) C.write(p, kind, "mm"); }
+        ''')
+
+    def test_a_drawing_becomes_a_unit(self):
+        self.node(r'''
+          const B = PLAYCED_BOARD, wavy = Array.from({ length: 200 }, (_, i) => { const t = i / 200 * TAU, R = 20 + 4 * Math.cos(3 * t); return [50 + R * Math.cos(t), 30 + R * Math.sin(t)]; }), u = B.asUnit(wavy);
+          assert(u.points.length <= 64 && u.moved > 0 && u.moved < 0.2); assert.strictEqual(g.validateUnit({ id: 0, coords: [0, 0], orientation: null, shape: "drawn", params: { corners: u.points } }).length, 0);
+          for (const p of wavy) assert(toEdge([p[0] - u.middle[0], p[1] - u.middle[1]], u.points) <= u.moved + 1e-6); const few = B.asUnit([[0, 0], [10, 0], [10, 4], [0, 4]]); assert.deepStrictEqual([few.moved, few.points.length, few.middle], [0, 4, [5, 2]]); assert.throws(() => B.asUnit([[0, 0], [10, 10], [10, 0], [0, 10]]));
+        ''')
+
     def test_the_same_question_gives_the_same_answer(self):
         self.node(r'''
           const [a, b] = [await run({ unit: "hexagon", mode: "rows", solveMode: "fill" }), await run({ unit: "hexagon", mode: "rows", solveMode: "fill" })]; assert.strictEqual(a.hashes.result, b.hashes.result, "the same settings, the same result");
@@ -179,6 +212,45 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         self.assertIn("Unit shape", text)
         self.assertIn("capsules of 50 mm by 20 mm", text)
         self.assertNotIn("shape_", text)
+        self.assertEqual(self.errors, [])
+
+    def test_draw_a_unit_place_it_and_cut_it(self):
+        page = self.page
+        self.set(unitSelect="mm", unitShapeSelect="custom", shapeSelect="rectangle")
+        self.assertIn("not drawn yet", page.inner_text("#sizeHint"))
+        page.click("#toggleRunBtn")
+        self.assertIn("not drawn yet", page.inner_text("#askText"))
+        page.get_by_role("button", name="Draw it").last.click()
+        page.wait_for_selector("#boardCanvas")
+        self.assertEqual(page.locator("#boardList").count(), 0, "one unit has no areas to keep free")
+        page.click("#boardStart-l")
+        for box, value in (("#boardWide", 50), ("#boardHigh", 36)):
+            page.fill(box, str(value))
+            page.press(box, "Tab")
+        page.wait_for_function("() => /cover 100/.test(document.getElementById('boardAnswer').innerText)")
+        text = page.inner_text("#boardAnswer")
+        self.assertIn("50 mm by 36 mm, 6 corners, 1,350 mm\u00b2", text)
+        self.assertIn("every second one upside down", text)
+        page.click("#boardUse")
+        self.assertIn("50 mm by 36 mm, 6 corners", page.inner_text("#unitDrawRow"))
+        page.evaluate("() => FDIP.setSettings({ 'overlap.mode': 'units', 'overlap.value': -0.4, margin: 1, stepDown: false })")
+        self.go(solveModeSelect="fill", placementMode="rows", maxAttemptsNum=1)
+        self.assertGreater(page.evaluate("FDIP.kernel.summarizeRun(FDIP.blueprint.get()).units.placed"), 30)
+        page.evaluate("() => openResults()")
+        page.click("#openCutFile")
+        page.fill("#cutKerf", "0.3")
+        page.wait_for_function("() => /This can be cut/.test(document.getElementById('cutAnswer').innerText)")
+        self.assertIn("shapes", page.inner_text("#cutFacts"))
+        self.assertIn("Drawn units of 50 mm by 36 mm", page.inner_text("#cutWindow"))
+        for kind in ("svg", "dxf"):
+            with page.expect_download() as got:
+                page.click("#cutSave" + kind)
+            self.assertGreater(os.path.getsize(got.value.path()), 2000)
+        page.evaluate("() => FDIP.closePluginModal()")
+        page.click("#unitDrawBtn")
+        page.wait_for_selector("#boardCanvas")
+        self.assertIn("Is this your unit?", page.inner_text("#boardAnswer"), "it opens with the shape there is")
+        page.evaluate("() => FDIP.closePluginModal()")
         self.assertEqual(self.errors, [])
 
     def test_overlap_is_asked_about_and_yardsticks_offer_rows(self):

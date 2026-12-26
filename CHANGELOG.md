@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.7.20.0 - 2026-12-25 - Your own units
+
+### Added
+- **Draw your own unit** (roadmap 3.1, [features](FEATURES.md#draw-your-own-unit)) The drawing window also draws the thing you want to place: click its corners, draw it by hand, type its size, round its corners or take it from a picture. While you draw, it shows how the shape fits together with others like it and how many your container would hold.
+- A drawing with more than 64 corners is made simpler, and the window says by how much.
+- **Cut files for every shape** ([features](FEATURES.md#make-a-cut-file)) Squares, capsules, hexagons and shapes you drew go into SVG and DXF too. The line for the tool runs round an outer corner in a true arc and keeps the same distance everywhere; a slot too narrow for the cut is refused. Gaps are measured by code that shares nothing with the engine, and every file is read back and measured, arcs included.
+- For developers: a border maker with `units: true` can draw units ([contract 24](docs/KERNEL_CONTRACTS.md#24-drawn-borders-corefdip_boardjs)), and cut plans may hold lines with arcs ([contract 22](docs/KERNEL_CONTRACTS.md#22-cut-files-corefdip_cutjs)).
+
+### Changed
+- Tests: room for the pictures in `docs/images` is 3 MB now, up from 2.5 MB.
+
 ## 0.7.19.0 - 2026-12-25 - Units of other shapes
 
 ### Added

@@ -167,6 +167,20 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "unit-shapes.png")
 
     pg = fresh()
+    if not ONLY or "drawing-unit.png" in ONLY:
+        pg.evaluate("() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true })); }")
+        pg.select_option("#unitShapeSelect", "custom")
+        pg.click("#unitDrawBtn")
+        pg.wait_for_selector("#boardCanvas")
+        pg.click("#boardStart-l")
+        for box, size in (("#boardWide", "50"), ("#boardHigh", "36"), ("#boardRound", "4")):
+            pg.fill(box, size)
+            pg.press(box, "Tab")
+        pg.click("#boardRoundGo")
+        pg.wait_for_timeout(1500)
+    shot(pg, "drawing-unit.png")
+
+    pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
     pg.click("button:has-text('View Test Results')")

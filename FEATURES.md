@@ -73,6 +73,17 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 - These units never overlap. They can touch or keep a gap.
 - "How good is it?" shows a limit by area only: no table of best layouts exists for them here.
 
+## Draw your own unit
+**Use it to** place parts of any shape, such as brackets, letters or leaves.
+**Steps:** choose "Your Own Shape" under "Unit Shape" and press "Draw it". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
+
+![A rounded bracket in the drawing window, with its neighbours around it](docs/images/drawing-unit.png)
+
+- The green neighbours show how the shape fits together with others like it. The text says how much they cover side by side, and how many your container would hold.
+- A unit can have 64 corners. A finer drawing is made simpler, and the window says how far a line may have moved.
+- "Fit" and the size search keep its proportions. To change its size, type another width or height in the window.
+- The calculator has the ready-made shapes only.
+
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
 **Steps:** choose "In Rows, No Formula" under "Placement Mode" and start a sweep. "Fill" gives the most.
@@ -166,14 +177,14 @@ Most browsers write the video as WebM, which plays in browsers and in players su
 
 ## Make a cut file
 **Use it to** cut a layout from real material with a laser cutter or CNC machine.
-**Steps:** open the results and press "Cut file for a laser or CNC". Say whether you keep the circles or the sheet, and how wide your cut is (the kerf). Save SVG or DXF.
+**Steps:** open the results and press "Cut file for a laser or CNC". Say whether you keep the units or the sheet, and how wide your cut is (the kerf). Save SVG or DXF.
 
 ![The cut file window, with the gaps that are too tight marked](docs/images/cut-file.png)
 
-The window says whether the layout can be cut, and why not if it cannot. Circles that touch leave no room for the tool, so the first answer is often no. "Place them again with room for the cut" runs
+The window says whether the layout can be cut, and why not if it cannot. Units that touch leave no room for the tool, so the first answer is often no. "Place them again with room for the cut" runs
 the sweep once more with that gap and margin and comes back here. Gaps are measured by code of its own, and every file is read back and measured before you get it.
 
-- **The circles:** the lines move outward by half a cut, so each piece keeps its size. **The sheet:** holes shrink by half a cut and the border grows by it, and the border is cut last.
+- **The units:** the lines move outward by half a cut, so each piece keeps its size. Round an outer corner the line is a true arc. **The sheet:** holes shrink by half a cut and the border grows by it, and the border is cut last.
 - Tick "My cutting program moves the lines" if your program makes room for the kerf itself. The gaps are still checked.
 - Fillers, holes and border are on layers of their own, in their own colours.
 - A run in plain numbers asks how large 1 is.
@@ -311,8 +322,8 @@ The plugins that come with PlayCED:
 | Plugin | What it does |
 |---|---|
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
-| **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out the circles, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Drawing board** (`drawing_board.js`) | A place to draw your own border and areas to keep free: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Undo, redo, and your last drawing is kept. |
+| **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
+| **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |

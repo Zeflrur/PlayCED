@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "cut_files", version: "1.1.0",
+      name: "cut_files", version: "1.2.0",
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
-      features: ["Cut out the circles, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
+      features: ["Cut out units of any shape, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
       requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut"]
     },
     validate(api) {
@@ -15,7 +15,7 @@
     },
     dryRun(mock) {
       const w = mock.getLeader();
-      return w && w.units && w.units.length ? { ok: true, preview: "A cut file of " + w.units.length + " circles." } : { ok: false, reason: "There is no layout to cut." };
+      return w && w.units && w.units.length ? { ok: true, preview: "A cut file of " + w.units.length + " units." } : { ok: false, reason: "There is no layout to cut." };
     },
 
     mount(api) {
@@ -33,21 +33,23 @@
       const far = v => unitNow() === "in" ? (v / 304.8).toFixed(1) + " ft" : (v / 1000).toFixed(2) + " m";
 
       // Every reason to refuse, in plain words. What the person can do about it stands beside it as a button where there is one.
+      let one = "circle";                                  // what the units of the run on screen are called here
       const WHY = {
-        NOT_CIRCLES: () => "Cut files are for flat circles, and this run has something else.",
+        NOT_CIRCLES: () => "Cut files are for flat units, and this run has something else.",
+        SHAPE_TOO_FINE: p => many(p.count, one) + (p.count === 1 ? " has" : " have") + " a slot or a corner too narrow for this cut.",
         NO_SCALE: () => "Say how large one unit of this run is.",
         NO_CHOICE: () => "Choose what you want to keep.",
         NO_KERF: () => "Type the width of your cut. It is the strip your tool burns or mills away; cut a test piece to measure it.",
         BAD_BORDER: () => "The border of this run cannot be cut: its lines cross each other, or it holds something that is not known here.",
         BORDER_TOO_FINE: () => "The border has corners too sharp or edges too short to move by half a cut.",
         EMPTY: () => "There is nothing to cut. If the run holds only small fillers, tick them.",
-        OVERLAP: p => many(p.count, "pair") + " of circles overlap" + (p.count === 1 ? "s" : "") + ", so they cannot be cut apart.",
+        OVERLAP: p => many(p.count, "pair") + " of " + one + "s overlap" + (p.count === 1 ? "s" : "") + ", so they cannot be cut apart.",
         NO_ROOM_FOR_CUT: p => many(p.count, "gap") + (p.count === 1 ? " is" : " are") + " too narrow. The narrowest is " + len(p.least) + "; the cut needs " + len(p.need) + ".",
         HOLES_TOO_CLOSE: p => many(p.count, "strip") + " between holes " + (p.count === 1 ? "is" : "are") + " too thin. The thinnest is " + len(p.least) + (mine.between ? "; you asked for " + len(p.need) : ", so it would break") + ".",
-        IN_KEPT_FREE: p => many(p.count, "circle") + (p.count === 1 ? " lies" : " lie") + " partly in an area kept free.",
-        OUTSIDE: p => many(p.count, "circle") + (p.count === 1 ? " crosses" : " cross") + " the border.",
+        IN_KEPT_FREE: p => many(p.count, one) + (p.count === 1 ? " lies" : " lie") + " partly in an area kept free.",
+        OUTSIDE: p => many(p.count, one) + (p.count === 1 ? " crosses" : " cross") + " the border.",
         HOLES_AT_EDGE: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " too close to the border or to an area kept free. The thinnest strip there is " + len(p.least) + ".",
-        HOLE_SMALLER_THAN_CUT: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " smaller than the cut itself.",
+        HOLE_SMALLER_THAN_CUT: p => many(p.count, "hole") + (p.count === 1 ? " is" : " are") + " too narrow for the cut itself.",
         CHECK_FAILED: () => "This run does not pass its own check, so nothing is written from it.",
         CUT_OVER_EDGE: p => many(p.count, "cut") + (p.count === 1 ? " runs" : " run") + " over the edge of the sheet or into an area kept free. That is fine when there is material or room; an edge margin avoids it."
       };
@@ -55,8 +57,8 @@
 
       function open(record) {
         api.openPluginModal('<div id="cutWindow"></div>', { wide: true });
-        const root = document.getElementById("cutWindow"), real = record.config.length === "mm", small = record.unitMeta.filter(m => m.role === "filler").length;
-        root.style.cssText = "padding:14px 16px;";
+        const root = document.getElementById("cutWindow"), real = record.config.length === "mm", other = record.config.legacy && record.config.legacy.unit, small = record.unitMeta.filter(m => m.role === "filler").length;
+        root.style.cssText = "padding:14px 16px;"; one = other ? "shape" : "circle";
         const head = make("div", undefined, "display:flex;align-items:center;gap:10px;margin-bottom:12px;"), back = make("button", "\u2190 All results"), shut = make("button", "Close");
         back.addEventListener("click", () => api.openResults()); shut.addEventListener("click", () => api.closePluginModal());
         head.append(back, make("h2", "Cut file", "margin:0 auto;font-size:16px;"), shut);
@@ -78,7 +80,7 @@
         const shown = v => v === null ? null : +(v / per()).toFixed(5);
 
         const what = group("What do you want to keep?");
-        [["units", "The circles", "They are cut out of the sheet."], ["sheet", "The sheet", "The circles become holes in it."], ["lines", "Neither, only the lines", "For a pen, an engraving or your own setup. No line is moved."]].forEach(([v, name, text]) => {
+        [["units", "The " + one + "s", "They are cut out of the sheet."], ["sheet", "The sheet", "The " + one + "s become holes in it."], ["lines", "Neither, only the lines", "For a pen, an engraving or your own setup. No line is moved."]].forEach(([v, name, text]) => {
           const l = make("label", undefined, "display:block;margin:3px 0;"), r = make("input"); r.type = "radio"; r.name = "cutKeep"; r.value = v; r.checked = mine.keep === v; r.addEventListener("change", () => { mine.keep = v; change(); });
           l.append(r, " ", make("strong", name), " " + text); what.appendChild(l);
         });
@@ -115,9 +117,10 @@
         function draw() {
           if (!plan) return;
           const scale = real ? 1 : mine.scale || 1, c = outer, v = corners && corners.map(p => [p[0] * scale, p[1] * scale]);
-          const lines = plan.cuts.length ? plan.cuts : record.finalUnits.map(u => ({ x: u.coords[0] * scale, y: u.coords[1] * scale, r: u.params.r * scale })), reach = lines.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6), R = c ? c.params.R * scale : reach;
+          const flat = u => { const f = K.flatUnit(u, record.geometry.id) || { x: 0, y: 0, r: 0 }; return { x: f.x * scale, y: f.y * scale, r: f.r * scale, form: f.form && { corners: f.form.corners.map(q => q.map(k => k * scale)), round: f.form.round * scale } }; };
+          const lines = plan.cuts.length ? plan.cuts.map(u => u.corners ? { x: u.x, y: u.y, r: u.r, small: u.small, form: { corners: u.corners.map(q => [q[0] - u.x, q[1] - u.y]), round: 0, bulge: u.bulge } } : u) : record.finalUnits.map(flat), reach = lines.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6), R = c ? c.params.R * scale : reach;
           const holes = mine.keep === "sheet", zones = (c && c.holes || []).map(h => h.kind === "disk" ? { at: h.params.center.map(q => q * scale), r: h.params.R * scale } : { corners: h.params.vertices.map(q => q.map(k => k * scale)) }), extent = Math.max(reach, v ? 0 : R);
-          api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, zones, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
+          api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, form: u.form, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, zones, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
             fill: 0.47, background: "#090d16", extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
             palette: { gen0Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen0Stroke: "#f87171", gen1Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen1Stroke: "#60a5fa" },
             overlay: (ctx, px) => { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
@@ -134,11 +137,11 @@
           if (edge) { edge.disabled = mine.keep === "sheet"; edge.checked = mine.keep === "sheet" || mine.border; }
           plan = api.cut.plan(record, { keep: mine.keep, kerf: mine.kerf, between: mine.between, moved: mine.moved, fillers: mine.fillers && small > 0, border: mine.border, zones: !!mine.zones, scale: mine.scale });
           const list = (sound ? [] : [{ code: "CHECK_FAILED" }]).concat(plan.problems), good = !list.length, f = plan.figures, missing = list.some(p => ["NO_KERF", "NO_SCALE", "NO_CHOICE"].includes(p.code));
-          span.textContent = f ? "Circles " + len(f.across) + " across" + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
+          span.textContent = f ? (other ? K.unitWords(other, real ? "mm" : "none", unitNow()).replace(/^./, t => t.toUpperCase()) : "Circles " + len(f.across) + " across") + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
           answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:#1e293b;border:1px solid #475569;" : "background:#450a0a66;border:1px solid #991b1b;";
           answer.replaceChildren(make("strong", good ? "\u2713 This can be cut" : missing ? "One thing first" : "This cannot be cut yet"));
           list.forEach(p => answer.appendChild(make("div", (WHY[p.code] || (() => p.code))(p))));
-          if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one circle" : mine.keep === "lines" ? "no circles overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
+          if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one " + one : mine.keep === "lines" ? "no " + one + "s overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
           plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:#fbbf24;")));
           const asksRoom = sound && (plan.problems.some(p => ROOM.includes(p.code)) || good && plan.notes.length);
           if (asksRoom && mine.keep === "sheet" && !mine.between) answer.appendChild(make("div", "Type how much to leave between the holes, then they can be placed again with that room."));
@@ -147,10 +150,10 @@
           const rows = [];
           if (f && good) {
             const share = f.sheet ? " (" + (f.left / f.sheet * 100).toFixed(1) + "% of the sheet)" : "";
-            rows.push(["In the file", (f.units ? many(f.units, "circle") : "") + (f.units && f.fillers ? " and " : "") + (f.fillers ? many(f.fillers, "small filler") : "")]);
+            rows.push(["In the file", (f.units ? many(f.units, one) : "") + (f.units && f.fillers ? " and " : "") + (f.fillers ? many(f.fillers, "small filler") : "")]);
             rows.push(["Length of the cut", far(f.cutLength)]);
             if (f.sheet) { rows.push(["Sheet", area(f.sheet, f.sheet) + (f.closed > 1e-6 * f.sheet ? ", of which " + area(f.closed, f.sheet) + " kept free" : "")]); rows.push([mine.keep === "units" ? "Left over" : "Cut away", area(f.left, f.sheet) + share]); }
-            if (mine.price !== null && f.sheet && f.units) rows.push(mine.keep === "units" ? ["Cost", "Each circle " + (mine.price / f.units).toFixed(2) + ". What is left over is worth " + (mine.price * f.left / f.sheet).toFixed(2) + " if you can use it."] : ["Cost", "The finished sheet " + mine.price.toFixed(2) + ", of which " + (mine.price * f.left / f.sheet).toFixed(2) + " is cut away."]);
+            if (mine.price !== null && f.sheet && f.units) rows.push(mine.keep === "units" ? ["Cost", "Each " + one + " " + (mine.price / f.units).toFixed(2) + ". What is left over is worth " + (mine.price * f.left / f.sheet).toFixed(2) + " if you can use it."] : ["Cost", "The finished sheet " + mine.price.toFixed(2) + ", of which " + (mine.price * f.left / f.sheet).toFixed(2) + " is cut away."]);
           }
           facts.replaceChildren(...rows.map(([k, v]) => { const d = make("div"); d.append(make("b", k + ": "), v); return d; }));
           draw();

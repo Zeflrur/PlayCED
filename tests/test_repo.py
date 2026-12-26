@@ -330,7 +330,7 @@ class TestDocs(unittest.TestCase):
         sizes = {n: os.path.getsize(os.path.join(folder, n)) for n in os.listdir(folder)}
         for name, size in sizes.items():
             self.assertLess(size, 600 * 1024, f"{name} is {size // 1024} KB; keep README images light")
-        self.assertLess(sum(sizes.values()), 2500 * 1024, "docs/images is getting heavy")
+        self.assertLess(sum(sizes.values()), 3000 * 1024, "docs/images is getting heavy")
 
     def test_local_markdown_links_resolve(self):
         import re

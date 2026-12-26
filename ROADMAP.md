@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 - 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
-- 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
 
 **What's next**
 
-- Units you draw yourself, and cut files for every shape (queue row 11).
+- A first showcase: nesting parts on a real sheet, from the drawing to the cut file (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -66,8 +66,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 8 | Results window, and the picture views as parts (rest of F.4) | U.4, F.4 | 0.7.9 | Done |
 | 9 | Run files, reload, compare | U.5, U.14 | 0.6.5 to 0.7.11 | Done |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
-| 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | next | **Next** |
-| 12 | Showcase examples | K5 | next | Planned |
+| 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
+| 12 | Showcase examples | K5 | next | **Next** |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
@@ -119,7 +119,7 @@ Face = which parts go where
 | U.4 | Results window: finished layout left, replay right, wide views, exports cue; works without a sweep | L | Absorbs the rest of 1.3 (speed per generation, skip fillers). Done in 0.7.9.0 |
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Done in 0.7.12.0 to 0.7.16.0. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
-| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. No-go zones (3.8) are done in 0.7.18.0, and units of other shapes (3.1) in 0.7.19.0. Left: units you draw yourself |
+| U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. No-go zones (3.8) are done in 0.7.18.0, and units of other shapes (3.1) in 0.7.19.0 and 0.7.20.0. Done |
 | U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
@@ -422,7 +422,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| 3.1 | `interior_shapes.js`: hexagons, squares, capsules, ellipses via SAT / Minkowski clearance | L | Done in 0.7.19.0 as `core/fdip_shapes.js`, a `registerGeometry` provider (K1.2), except ellipses; K5.1 is the first example |
+| 3.1 | `interior_shapes.js`: hexagons, squares, capsules, ellipses via SAT / Minkowski clearance | L | Done in 0.7.19.0 and 0.7.20.0 as `core/fdip_shapes.js`, a `registerGeometry` provider (K1.2), with shapes you draw. Ellipses can be drawn, but have no size fields of their own; K5.1 is the first example |
 | 3.2 | **Forces & contact model** (`external_forces.js`) ✦ as Adjust-stage plugins (K1.1) and K2.3 constraint terms: forces *propose* movement, one contact solver *enforces* the signed-tolerance rule, so clumping becomes the "inward gravity" force and every force is overlap-safe. Includes directional gravity, attraction/repulsion points, boundary push, anchor bias, force presets ("settle like sand", "pack toward a corner") | M-L | Design note in IDEAS.md section 1. Clumping pulls only inward today; other directions belong here. The gap fill already runs after the last force, or after every one (0.6.6.0) |
 | 3.3 | **Soft contact option** ✦: units may compress with a stiffness setting instead of a hard stop (canopies, foam, cells); off by default | M | After 3.2 |
 | 3.4 | **Shake / anneal** ✦: small seeded jostle with cooling to escape jammed layouts; reproducible | M | After 3.2 |
