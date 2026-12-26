@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 - 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
-- 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 

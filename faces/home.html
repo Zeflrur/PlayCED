@@ -57,6 +57,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_SHAPES__*/
 /*__FDIP_DRAW__*/
 /*__FDIP_THINGS__*/
+/*__FDIP_MENU__*/
 </script>
 <script>
 "use strict";
@@ -144,6 +145,15 @@ function fillBasket() {
 }
 $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket").hidden = !basketOpen; $("bag").setAttribute("aria-expanded", String(basketOpen)); fillBasket(); });
 [$("bag"), $("basket")].forEach(e => T.accept(e, keep, null, on => e.classList.toggle("drop", on)));
+
+// --- Right-click (contract 33): the same things that have a button.
+{
+  const { add, press } = PLAYCED_MENU, alone = r => { const w = window.open(r.path, "_blank", "popup,width=" + Math.min(1200, screen.availWidth) + ",height=" + Math.min(860, screen.availHeight)); if (!w) say("The browser did not allow a new window."); };
+  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); return [{ label: "Open", run: () => at.click() }, { label: "Open in its own window", note: "For a second screen", run: () => { alone(r); if (panes.length) shut(); } }]; } });
+  add({ id: "pane", where: ".pane header", items: ({ at }) => { const p = panes.find(q => q.box.contains(at)), other = panes.find(q => q !== p); return p ? [{ label: "Own window", run: () => popOut(p) }, other && !narrow() && { label: "Swap sides", run: () => { panes.reverse(); arrange(p); } }, other && { label: "Close the other one", run: () => close(other) }, { label: "Close", run: () => close(p) }] : []; } });
+  add({ id: "thing", where: ".thing", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b, b.textContent === "\u00d7" ? "Take it out of the basket" : "Put it in the placer")) });
+  add({ id: "edge", where: "#edge", items: () => [press($("dock"), "Open a tool"), press($("bag"), basketOpen ? "Close the basket" : "Open the basket"), press($("flip"), "Move this to the other side")] });
+}
 
 // The empty house is for the first visit. After that you come back to where you were.
 fillBasket(); if (kept.open.length) { const were = kept.open.slice(); were.forEach(id => open(id)); flower.hidden = true; flower.classList.add("over"); } else if (kept.seen) bloom(true);

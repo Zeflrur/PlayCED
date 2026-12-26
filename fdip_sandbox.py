@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.27.0"
+VERSION = "0.7.28.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -225,6 +225,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     },
     getSettings: () => Object.assign(api.kernel.cleanSettings({}), _settings),
     setSettings: (changes) => { Object.assign(_settings, changes); return api.getSettings(); },
+    addMenu: (menu) => { if (!menu || !menu.id || typeof menu.where !== "string" || typeof menu.items !== "function") throw new Error("A menu needs id, where and items()."); claim("menu", menu.id); return () => {}; },
     getFace: () => [],
     showPart: () => {},
     getPlugins: async () => [],

@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "drawing_board", version: "1.5.0",
+      name: "drawing_board", version: "1.6.0",
       title: "Drawing board", summary: "A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, turn, mirror and stretch, or take the shape from a picture.",
-      features: ["Corners that snap to a grid and to straight lines", "Real sizes: type a length, a place or a total width", "Turn, mirror, stretch, copy and paste a whole shape", "One window for the container, the areas and the unit, in millimetres, centimetres or inches", "Areas that units stay out of: bolt holes, knots, damage", "Finds the edge of a shape in a picture", "Shows how many units would fit while you draw", "Draws a unit of your own shape and shows how it fits together with others", "Undo, redo, and your last drawing is kept"],
+      features: ["Corners that snap to a grid and to straight lines", "Real sizes: type a length, a place or a total width", "Turn, mirror, stretch, copy and paste a whole shape", "One window for the container, the areas and the unit, in millimetres, centimetres or inches", "Areas that units stay out of: bolt holes, knots, damage", "Finds the edge of a shape in a picture", "Shows how many units would fit while you draw", "Draws a unit of your own shape and shows how it fits together with others", "A menu on right-click", "Undo, redo, and your last drawing is kept"],
       requires: ["registerBorderMaker", "openPluginModal", "watchCanvas", "fitCanvas", "getSettings", "setSettings", "board", "limits"]
     },
     validate(api) {
@@ -29,7 +29,7 @@
 
       // One visit to the window can hold a border with its areas and a unit. kinds: each drawing and how to use it. fill: another unit
       // chosen here. Nothing reaches the main screen before "Use", and closing leaves everything as it was.
-      let visit = null, going = false, clip = null;          // clip: the shape that was copied
+      let visit = null, going = false, clip = null, onMenu = null;          // clip: the shape that was copied
       function open(desk) {
         if (!going) visit = { kinds: new Map(), fill: {} }; going = false;
         const forUnit = desk.start === "unit", kind = forUnit ? "unit" : "border", mate = visit.kinds.get(forUnit ? "border" : "unit"), back = visit.kinds.get(kind), noun = forUnit ? "shape" : "border", slot = forUnit ? KEEP_UNIT : KEEP;      // one window for both: a border to fill, or one unit to fill it with
@@ -322,6 +322,18 @@
           else if (key === "enter" && !done() && pts().length > 2) { e.preventDefault(); set(pts(), true, -1); }
         });
 
+        // --- Right-click. What lies under the pointer is chosen first, so the entries speak of what you see.
+        onMenu = e => {
+          now = past.now(); grab = null; stroke = null; down.clear(); const p = e.clientX > 0 || e.clientY > 0 ? from(e) : null, reach = 13 / view.scale; told = "";
+          if (p) { const i = tool === "whole" ? -1 : B.nearest(pts(), p, reach), hit = i < 0 ? zoneAt(p) : -1; picked = i; if (i < 0 && hit >= 0 && hit !== layer) pickLayer(hit); else if (i < 0 && hit < 0 && layer >= 0 && !now.fixed && now.closed && !(round() ? false : B.nearestSide(pts(), p, reach))) pickLayer(-1); look(); }
+          const z = shape(), near = p && picked < 0 && z && z.corners ? B.nearestSide(z.corners, p, reach) : null, level = near && z.corners.length > 2 ? B.bearing(z.corners[near.side], z.corners[(near.side + 1) % z.corners.length]).degrees % 180 : 0, areaNow = layer >= 0;
+          return [picked >= 0 && { label: "Remove this corner", keys: "Delete", run: remove }, near && { label: "Add a corner here", run: () => { tool = "corners"; click(p, -1, reach); } }, near && { label: "Lay this side level", off: Math.min(level, 180 - level) < 1e-6, run: () => turnBy(level > 90 ? 180 - level : -level) }, "-",
+            ...(z && z.corners ? [{ label: "Turn a quarter to the left", run: () => turnBy(90) }, { label: "Turn a quarter to the right", run: () => turnBy(-90) }, { label: "Mirror left to right", run: () => flip(0) }, { label: "Mirror top to bottom", run: () => flip(1) }, tool !== "whole" && { label: "Move, turn and stretch by hand", run: () => choose("whole") }] : []), "-",
+            z && { label: "Copy", keys: "Ctrl + C", run: copy }, clip && { label: "Paste", keys: "Ctrl + V", run: paste }, areaNow && z && { label: "One more like it", run: () => document.getElementById("boardZoneCopy").click() }, areaNow && { label: "Remove this area", keys: "Delete", run: () => setZones(now.zones.filter((_, i) => i !== layer), -1) }, "-",
+            p && !forUnit && !areaNow && (now.fixed || now.closed) && { label: "Keep a round area free here", run: () => { if (tool === "round") tool = "corners"; setZones(now.zones.concat([{ at: B.snap(p, { step: snapStep() }).at, r: +Math.max(snapStep() || 1e-6, Math.min(...whole().size) / 20).toFixed(6) }]), now.zones.length); } }, "-",
+            { label: "Undo", keys: "Ctrl + Z", off: !past.canUndo(), run: () => step(true) }, { label: "Redo", keys: "Ctrl + Y", off: !past.canRedo(), run: () => step(false) }, { label: "Show all", run: fitView }];
+        };
+
         // --- What it says and shows
         let later = null, bad = [];
         function look(quick) {
@@ -419,6 +431,7 @@
         }
         api.watchCanvas(cvs, paint); fitView(); look(); cvs.focus({ preventScroll: true });
       }
+      if (api.addMenu) api.addMenu({ id: "drawing", where: "#boardCanvas", items: ({ event }) => onMenu ? onMenu(event) : [] });
       api.registerBorderMaker({ id: "drawing-board", apiVersion: 1, name: "Draw your own", again: "Change it", zones: true, units: true, open });
     }
   };

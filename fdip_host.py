@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.27.0"
+VERSION = "0.7.28.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1754,10 +1754,11 @@ async function openHistory() {
   fresh.forEach(e => { const mine = history_.find(x => x.id === e.id); if (mine) Object.assign(mine, marksOf(e, mine)); else if (!seen.has(e.id)) history_.push(e); });
   history_.sort((a, b) => b.at - a.at); drawHistory();
 }
+const historyButton = (text, title, fn, label) => { const b = el("button", text, "padding:3px 9px; font-size:12px;"); b.type = "button"; b.title = title || ""; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
 function drawHistory() {
   if (!document.getElementById("logModal").classList.contains("open")) return;
   const list = document.getElementById("historyList"), all = kept(), gone = history_.filter(e => e.gone), rows = [];
-  const button = (text, title, fn, label) => { const b = el("button", text, "padding:3px 9px; font-size:12px;"); b.type = "button"; b.title = title || ""; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
+  const button = historyButton;
   all.slice(0, historyShown).forEach((e, i) => {
     const pic = el(e.pic ? "img" : "div"), row = el("div", undefined, "display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; padding:8px 4px; border-top:1px solid var(--border);"), words = el("div", undefined, "flex:1 1 200px; min-width:0;"), acts = el("div", undefined, "display:flex; gap:6px; margin-left:auto;"), when = runTime(e);
     const tick = el("input"), star = button(e.star ? "\u2605" : "\u2606", e.star ? "Has a star, so Clear leaves it" : "Give it a star, so Clear leaves it", async () => { await changeRun(e, { star: !e.star }); drawHistory(); }, "Star for the run of " + when);
@@ -2249,6 +2250,8 @@ window.FDIP = {
     borderMakers.set(m.id, m); sizeHint();
     onPluginUnload(() => { if (borderMakers.get(m.id) === m) { borderMakers.delete(m.id); sizeHint(); } });
   },
+  // Entries for the menu of a right-click: { id, where: a CSS selector, items({ target, at, event }) -> [{ label, run, note?, keys?, off?, on? } | "-"] }. Contract 33
+  addMenu: (menu) => { own("menu", menu && menu.id); const undo = PLAYCED_MENU.add(menu); onPluginUnload(undo); return undo; },
   // Which parts are where. showPart(place, id, false) takes one out of one place; the choice is kept in this browser.
   getFace: () => Object.keys(PLACES).map(p => ({ place: p, name: PLACES[p][0], size: PLACES[p][1], parts: Array.from(parts.values()).filter(x => x.places.includes(p)).map(x => ({ id: x.id, name: x.name, shown: !(face[p] || []).includes(x.id) })) })),
   showPart: (place, id, on) => {
@@ -2626,6 +2629,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_LIMITS__*/
 /*__FDIP_BOARD__*/
 /*__FDIP_THINGS__*/
+/*__FDIP_MENU__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
@@ -3128,6 +3132,28 @@ document.getElementById("openLogBtn").addEventListener("click", openHistory);
 document.getElementById("showLastBtn").addEventListener("click", () => { const e = lastKept(); if (e) showKeptRun(e); });
 document.getElementById("useSettingsBtn").addEventListener("click", () => { if (runRecord && runRecord.usable && !busyWork()) takeSettings(runRecord.usable); });
 document.getElementById("pauseBtn").addEventListener("click", pauseSweep);
+
+// --- Right-click (contract 33). Every entry is a short way to something that also has a button; nothing is only here.
+{
+  const { add, press } = PLAYCED_MENU, sliders = { outerRSlider: "R", innerRSlider: "r0", targetNSlider: "targetN", overlapSlider: "overlap.value" };
+  add({ id: "main screen", where: "#main", items: ({ target }) => {
+    if (target.closest("button")) return []; const card = target.closest(".attempt-card"), cvs = card && card.querySelector("canvas"), done = !!runRecord && !running, results = done && !!document.querySelector('#promptActions [data-opens="results"]'), makers = Array.from(borderMakers.values()), free = !busyWork();
+    const drawn = (label, m, start) => free && m && { label, run: () => openBorder(m, start) };
+    return [press(byId("toggleRunBtn")) || { label: byId("toggleRunBtn").textContent.trim(), run: () => byId("toggleRunBtn").click() }, press(byId("pauseBtn")), results && { label: "See the results", run: () => openResults() }, results && { label: "Watch it being placed", run: () => openResults("replay") }, "-",
+      cvs && cvs._sess && cvs._sess.units.length > 0 && { label: "Save this picture", run: () => cvs.toBlob(b => saveFile("playced-layout.png", b)) }, ...["saveRunBtn", "compareRunBtn", "showLastBtn", "useSettingsBtn", "clearResultsBtn"].map(id => press(byId(id))), "-",
+      drawn("Draw the container", makers[0]), boxed(readSettings()) && drawn("Keep areas free", makers.find(m => m.zones), "zones"), drawn("Draw a unit", unitMaker(), "unit")];
+  } });
+  add({ id: "settings", where: "#sidebar .row, #sidebar input[type=range]", items: ({ at }) => {
+    const K = window.FDIP.kernel, key = sliders[at.id] || Object.keys(CONTROLS).find(k => at.contains(byId(CONTROLS[k]))), d = K.SETTINGS.find(x => x.key === key); if (!d) return [];
+    const now = readSettings(), usual = openingSettings && K.getSetting(openingSettings, key), choice = (d.choices || []).find(c => c.value === usual), says = d.kind === "switch" ? (usual ? "on" : "off") : choice ? choice.label : isLengthControl(d) && typeof usual === "number" ? sizeSays(usual) : d.kind === "formula" ? (K.FORMULAS.find(f => f.r === usual || f.t === usual) || { label: "" }).label : String(usual), name = K.settingLabel(d, now);
+    return [{ title: name + (d.help ? ": " + d.help : "") }, usual !== undefined && usual !== null && { label: "Usual value" + (says ? " (" + says + ")" : ""), off: busyWork() || JSON.stringify(K.getSetting(now, key)) === JSON.stringify(usual), run: () => setSetting(key, usual) },
+      !busyWork() && setAxes().list.some(a => a.key === key) && { label: "Try several values", note: "Plans a sweep set that changes this", run: () => window.FDIP.openSweepSet(key) }];
+  } });
+  add({ id: "run history", where: "#historyList [data-run]", items: ({ at }) => {
+    const e = history_.find(x => x.id === at.dataset.run); if (!e) return []; const all = Array.from(at.querySelectorAll("button")).concat(...runDetails(e, historyButton).querySelectorAll("button"));
+    return all.filter(b => !b.hasAttribute("aria-expanded")).map(b => ({ label: b.hasAttribute("aria-pressed") ? (e.star ? "Take the star away" : "Give it a star") : b.textContent, note: b.title, run: () => b.click() }));
+  } });
+}
 document.getElementById("clearNotesBtn").addEventListener("click", () => { techNotes = []; renderTechNotes(); });
 document.getElementById("historyCompare").addEventListener("click", compareKeptRuns);
 document.getElementById("historyKeep").addEventListener("change", e => keepHistory(e.target.checked));
@@ -3343,17 +3369,18 @@ LIMITS_JS = (read_page_file("core/fdip_limits.js").split("// ==== LIMITS BEGIN =
 BOARD_JS = read_page_file("core/fdip_board.js").split("// ==== BOARD BEGIN ====", 1)[1]      # the drawing board without a screen
 CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
 THINGS_JS = read_page_file("core/fdip_things.js").split("// ==== THINGS BEGIN ====", 1)[1]      # units, containers and questions carried between screens
+MENU_JS = read_page_file("core/fdip_menu.js").split("// ==== MENU BEGIN ====", 1)[1]      # the menu of a right-click
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
 SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+HTML_APP = HTML_APP.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
                    .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))
 HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
-             .replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
+             .replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
 FACES = {"/home": (HOME_HTML, " Home"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
 
 

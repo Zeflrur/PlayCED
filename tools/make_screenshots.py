@@ -164,6 +164,14 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     pg = fresh()
     pg.click(".border-maker")
+    pg.click("#boardStart-l")
+    pg.wait_for_timeout(300)
+    pg.click("#boardCanvas", button="right", position={"x": 260, "y": 330})
+    pg.keyboard.press("ArrowDown")
+    shot(pg, "right-click.png")
+
+    pg = fresh()
+    pg.click(".border-maker")
     pg.click("#boardWindow summary")
     pg.set_input_files("#boardFile", {"name": "scrap.png", "mimeType": "image/png", "buffer": scrap_of_leather(Image)})
     pg.wait_for_timeout(500)

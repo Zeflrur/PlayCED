@@ -265,6 +265,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js shapeSticks(bp, s, c)
 - js leastCircle(n, r, space)
 
+## core/fdip_menu.js (72 lines)
+- js add(menu)
+- js browsersOwn(target, event)
+- js entries(target, event)
+- js close(quiet)
+- js open(list, x, y)
+- js ask(target, event)
+
 ## core/fdip_shapes.js (639 lines)
 - js piece(v)
 - js gap(A, B, enough)
@@ -319,7 +327,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js send(thing)
 - js listen(take)
 
-## faces/calculator.html (246 lines)
+## faces/calculator.html (250 lines)
 - js control(d)
 - js write(key, v)
 - js read()
@@ -336,7 +344,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## faces/home.html (154 lines)
+## faces/home.html (164 lines)
 - js bloom(on)
 - js shut()
 - js open(id, address)
@@ -366,7 +374,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3654 lines)
+## fdip_host.py (3681 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -602,7 +610,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (719 lines)
+## fdip_sandbox.py (720 lines)
 - request_is_local(headers)
 - may_promote(name, code)
 - safe_plugin_name(raw)
@@ -639,7 +647,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/cut_files.js (195 lines)
 - (no functions)
 
-## plugins/drawing_board.js (431 lines)
+## plugins/drawing_board.js (444 lines)
 - (no functions)
 
 ## plugins/examples.js (88 lines)
@@ -654,7 +662,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/screen_parts.js (44 lines)
 - (no functions)
 
-## plugins/step2a_results.js (144 lines)
+## plugins/step2a_results.js (145 lines)
 - (no functions)
 
 ## plugins/step2b_graph.js (179 lines)
@@ -766,7 +774,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (539 lines)
+## tools/make_screenshots.py (547 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

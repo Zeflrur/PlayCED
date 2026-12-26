@@ -126,6 +126,17 @@ At the top you choose what you draw: the container, the areas to keep free or th
 - These units never overlap. They can touch or keep a gap.
 - "How good is it?" shows a limit by area only: no table of best layouts exists for them here.
 
+## Right-click
+**Use it to** reach what you can do with the thing under the pointer.
+**Steps:** right-click a picture, a setting, a drawing, a kept run, or a tool on the home screen. On a touch screen press and hold. With the keyboard, press the menu key or Shift + F10.
+
+![The menu in the drawing window](docs/images/right-click.png)
+
+- Everything in a menu also has a button somewhere. A menu is the short way.
+- On a setting it says what the setting does, puts its usual value back, or plans a sweep set that tries several values.
+- Text boxes, links and marked text keep the browser's own menu, for copying and pasting. Shift + right-click brings it anywhere.
+- Safari on an iPhone or iPad does not tell a page about a long press, so the menu does not open there.
+
 ## Draw your own unit
 **Use it to** place parts of any shape, such as brackets, letters or leaves.
 **Steps:** choose "Drawn shape" under "Unit shape" and press "Draw it". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
@@ -394,7 +405,7 @@ The plugins that come with PlayCED:
 | **Change and run again** (`change_and_rerun.js`) | Change the gap, the margin or the number of units from the results, and compare. Smallest gap between units, room along the edge, number of units, small fillers; Says what the change brought; One press goes back. |
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, turn, mirror and stretch, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Turn, mirror, stretch, copy and paste a whole shape; One window for the container, the areas and the unit, in millimetres, centimetres or inches; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
+| **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, turn, mirror and stretch, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Turn, mirror, stretch, copy and paste a whole shape; One window for the container, the areas and the unit, in millimetres, centimetres or inches; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; A menu on right-click; Undo, redo, and your last drawing is kept. |
 | **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
 | **Graph of all attempts** (`step2b_graph.js`) | Shows every attempt as a point you can look at. Point at an attempt to see its layout and numbers; Click it to see it large, and go back to the winner; Choose what each axis shows; Lines for what is possible; The same as a table. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |

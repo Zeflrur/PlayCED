@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.28.0 - 2026-12-26 - A menu on right-click
+
+### Added
+- **A menu on right-click** ([picture](FEATURES.md#right-click)). It offers what belongs to the spot: save the picture, remove a corner, turn a shape, put a setting back, run a kept run again. A long press on a touch screen and the menu key do the same. Asked for by Zeflrur.
+- For plugins: `FDIP.addMenu({ id, where, items })` adds entries ([contract 33](docs/KERNEL_CONTRACTS.md#33-the-menu-of-a-right-click)). The engine is untouched; the menu is one small file, `core/fdip_menu.js`.
+
 ## 0.7.27.0 - 2026-12-26 - Turn, mirror and stretch in the drawing window
 
 ### Added

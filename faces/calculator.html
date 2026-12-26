@@ -60,6 +60,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_DRAW__*/
 /*__FDIP_LIMITS__*/
 /*__FDIP_THINGS__*/
+/*__FDIP_MENU__*/
 // Parts offer themselves here, exactly as they do on the main screen (contract 19).
 const shownParts = [];
 window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS;
@@ -223,6 +224,9 @@ function show(t) {
     li.append(text, acts); return li;
   }));
 }
+// Right-click: the same things that have a button here (contract 33).
+PLAYCED_MENU.add({ id: "answer", where: "#picture", items: () => [{ label: "Save this picture", run: () => $("picture").toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "playced-layout.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }) }, open && { label: "Save run", run: () => save(open) }, "-", ...($("carry").hidden ? [] : [{ title: "To the main screen" }].concat(Array.from($("carried").children).map(b => PLAYCED_MENU.press(b))))] });
+PLAYCED_MENU.add({ id: "calculations", where: "#rows li", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b)) });
 async function save(t) {
   const bp = t.bp || (await K.runPipeline(Object.assign(K.requestFrom(t.settings), { background: true })).result).blueprint, a = make("a");
   a.href = URL.createObjectURL(new Blob([K.exportBlueprint(bp)], { type: "application/json" })); a.download = "playced-run-" + t.no + ".json"; a.click();

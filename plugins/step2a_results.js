@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.3.0",
+      name: "step2a_results", version: "2.4.0",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "Shows any other attempt, with a way back to the winner", "The proven smallest circle for round containers", "Works before the first sweep too"],
       requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
@@ -123,6 +123,7 @@
         save.addEventListener("click", () => cvs.toBlob(b => api.saveFile("playced-layout.png", b)));
         note.appendChild(make("div")).appendChild(save);
         box.append(cvs, note); api.watchCanvas(cvs, draw); draw();
+        if (api.addMenu) return api.addMenu({ id: "finished layout", where: "#resultPicture", items: () => { const wide = document.querySelector('#resultsWindow [data-wide="finished"]'), home = document.getElementById("backToWinner"); return [{ label: "Save this picture", run: () => save.click() }, wide && { label: wide.textContent, run: () => wide.click() }, home && home.getClientRects().length > 0 && { label: home.textContent, run: () => home.click() }]; } });
       } });
 
       // --- The formula. The backup engine keeps no record for the summary, so its few numbers are shown here.

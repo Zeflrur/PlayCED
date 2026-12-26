@@ -1364,6 +1364,15 @@ Added in 0.7.25.0.
 
 `summarizeRun(bp)` has `asked: { gap, overlap, attempts }`, what the run was asked for. `closestPair(bp)` returns `{ gap, ids }`, the two full-size units that stand closest, measured on the layout and below 0 when they overlap, or `null`.
 
+## 33. The menu of a right-click
+
+Added in 0.7.28.0, additive. `core/fdip_menu.js` (`PLAYCED_MENU`) shows it on every screen. `FDIP.addMenu(menu)` adds entries from a plugin and returns an undo; unloading the plugin takes them out.
+
+- A menu is `{ id, where, items({ target, at, event }) }`. `where` is a CSS selector and `at` the element that fits it, starting from the one that was clicked. `items` returns a list of `{ label, run, note?, keys?, off?, on? }`, `{ title }` for a line of text, `"-"` for a division, and anything empty, which is left out. It is asked anew each time.
+- The spot nearest to the click speaks first. What lies around it follows below a line. An error in one menu leaves the others.
+- An entry is a short way to something that also has a button or a key on the screen. Nothing is only in a menu (Tier F, rule 5).
+- The browser's own menu stays in text boxes, on links and on marked text, and wherever nobody has an entry. Shift + right-click always brings it.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.
