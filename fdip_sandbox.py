@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.18.1"
+VERSION = "0.7.19.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -211,6 +211,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
     addNote: () => {},
+    unitPath: (ctx, u) => { ctx.beginPath(); ctx.arc(u.x, -u.y, u.r, 0, 2 * Math.PI); },
     saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
     getContainerOutline: () => ({ shape: "circle", R: 150, bounded: true, vertices: null, extent: 150, area: Math.PI * 150 * 150 }),
     fitCanvas: (cvs) => ({ w: cvs.width, h: cvs.height, dpr: 1 }),
@@ -285,6 +286,8 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         settingValue: (d, raw) => { const v = d.kind === "number" || d.kind === "whole" ? parseFloat(raw) : raw, ok = v !== undefined && v === v; return { value: ok ? v : d.start, ok }; },
         cleanSettings: (s) => { const out = Object.assign({}, s); api.kernel.SETTINGS.forEach(d => { out[d.key] = api.kernel.settingValue(d, out[d.key]).value; }); return out; },
         checkSettings: () => [], settingMatters: () => true, unitSizeSteps: function* () { return { best: 16 }; }, LENGTH_UNITS: { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 } }, lengthText: (v) => String(v), areaText: (v) => String(v), settingIsLength: () => false, fineness: () => 1, zonesOf: () => [], zonesText: (z) => z && z.length ? z.length + " areas kept free" : "none", rowArrangement: () => ({ places: [], holes: [], tags: ["rows"] }), layoutTolerance: () => ({ pair: 0, filler: 0 }), rectangleOf: () => null, rowsText: () => null, containerWords: () => ({ shape: "circle", length: null }), describeSettings: () => "55 units, unit radius 16", describeContainer: () => "circle", changedSettings: () => [], positionsTable: () => "", formulaText: () => "", shapeVertices: () => null, overlapLength: () => 0,
+        containerOf: () => null, unitOf: () => null, unitSettings: () => null, withUnitSize: (s, r) => Object.assign({}, s, { r0: r }), unitWords: () => "circles", settingLabel: (d) => d.label,
+        flatUnit: (u) => ({ x: u.coords[0], y: u.coords[1], r: u.params.r }),
         requestFrom: (s) => ({ solverMode: "manual", stack: "legacy", container: null, config: Object.assign({}, s), stageParams: {} }),
         makeRng: () => () => 0.5,
         makeDefaultCircleGeometry: () => _geoms.get("default_circle_geometry"),

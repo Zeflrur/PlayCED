@@ -165,13 +165,11 @@ Also U.15 (shape studio): build the window first, then put tracing, zones and sy
 - **Done in 0.7.17.0:** the drawing window (corners, sizes, by hand, from a picture), "Is this your border?", and the small picture beside Start Sweep.
 - **Done in 0.7.18.0:** no-go zones (3.8) in the same window, in every goal, the layout check, the limits and the cut files.
 - A design is `{ corners, zones }`. The Studio (U.15) adds roles to it, not a second model.
-- Custom **unit** shapes are a separate, large engine feature: placement only handles circles. It needs polygon
-  collision, rotation and a new placer (see ROADMAP, K5 laser nesting). Do not show a custom unit symbol that the
-  engine will silently replace with a circle.
+- **Done in 0.7.19.0:** units of other shapes (3.1): a geometry with turning, a placer that lays them against each other, patterns that repeat, clumping, limits by area, and every screen.
+- **Left:** units you draw yourself, with the drawing window, and cut files for every shape. The engine already places drawn units (`shape: "drawn"`).
+- Never show a unit symbol that the engine will silently replace with a circle.
 
 A shape sent from the studio to the placer keeps its scale, units, role and no-go zones, also when it is opened again.
-
-Also: and custom unit shapes (3.1), which may take several sessions.
 
 ## 12. Showcase examples (K5)
 

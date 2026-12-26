@@ -741,8 +741,9 @@ window.FDIP.kernel = (function () {
   // Fallback accept/reject tests for geometries that do not supply isSeparated / isContained.
   // A distance that is not a number is never accepted, whatever form the geometry's own test takes (contract 3.2).
   // Infinity is a number here: it states that two units never touch.
-  function undefinedDistance(g, a, b) { return !alwaysDefined.has(g) && Number.isNaN(Number(g.clearance(a, b))); }
-  function undefinedContainment(g, u, c) { return !!c && !alwaysDefined.has(g) && Number.isNaN(Number(g.containerClearance(u, c))); }
+  // A geometry can say of itself, with alwaysNumber: true, that every distance it gives is a number.
+  function undefinedDistance(g, a, b) { return !alwaysDefined.has(g) && g.alwaysNumber !== true && Number.isNaN(Number(g.clearance(a, b))); }
+  function undefinedContainment(g, u, c) { return !!c && !alwaysDefined.has(g) && g.alwaysNumber !== true && Number.isNaN(Number(g.containerClearance(u, c))); }
   function separated(g, a, b, tol) {
     if (g.isSeparated) return g.isSeparated(a, b, tol) && !undefinedDistance(g, a, b);
     const eps = g.epsilon ? g.epsilon.pair : 0;
@@ -1047,7 +1048,7 @@ window.FDIP.kernel = (function () {
     const scope = o.scope || "step";
     if (stage === "adjust" && scope !== "step" && scope !== "settle") throw new KernelError("BAD_STAGE", "adjust scope must be 'step' or 'settle'");
     // Re-registering an id replaces it, so a hot reload never duplicates a stage.
-    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, params: o.params || null, allows: o.allows || null, trusted: !!builtin, optIn: !!builtin });
+    stageRegistry[stage].set(o.id, { id: o.id, stage, order: o.order === undefined ? 100 : o.order, scope, handler, apiVersion: KERNEL_API, meta: o.meta || {}, params: o.params || null, allows: o.allows || null, trusted: !!builtin, optIn: !!builtin || o.optIn === true });      // optIn: only runs when a request names it
     return o.id;
   }
   function registerStage(stage, handler, opts) { return registerStageImpl(stage, handler, opts, false); }
@@ -1142,7 +1143,7 @@ window.FDIP.kernel = (function () {
   function computeEta(g, units, container) {
     return measureEta(g, units, container).eta;
   }
-  function hashUnits(units) { return hash64(JSON.stringify(units.map(u => [u.id, u.coords, u.shape, u.params]))); }
+  function hashUnits(units) { return hash64(JSON.stringify(units.map(u => u.orientation ? [u.id, u.coords, u.shape, u.params, u.orientation] : [u.id, u.coords, u.shape, u.params]))); }
 
   // ------------------------------------------------------------------------------------------
   // The attempt runner: Seed, then per step Propose -> Adjust(step) -> Validate -> commit, then Adjust(settle) at
@@ -1676,14 +1677,16 @@ window.FDIP.kernel = (function () {
   // Forces such as clumping squeeze the first fillers together, so the gaps are filled once more after the last force.
   // legacy.fillAfter "each" fills after every force instead. The list is saved in the Blueprint, so older runs keep their order.
   function legacyStack(L) {
-    const fill = L.stepDown ? ["legacy_interstitial"] : [];
+    // stages: other handlers for the same jobs, for units that are not circles (contract 26).
+    const own = Object.assign({ seed: "legacy_seed", propose: "legacy_propose", snap: "legacy_circle_snap", fill: "legacy_interstitial" }, isPlain(L.stages) ? L.stages : {});
+    const fill = L.stepDown ? [own.fill] : [];
     // settlePlugins: true runs every installed force, a list of ids runs only those.
     const wanted = (e) => !Array.isArray(L.settlePlugins) || L.settlePlugins.indexOf(e.id) >= 0;
-    const forces = L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && e.scope === "settle" && wanted(e)).sort(byOrder).map(e => e.id) : [];
+    const forces = L.settlePlugins ? Array.from(stageRegistry.adjust.values()).filter(e => !e.trusted && !e.optIn && e.scope === "settle" && wanted(e)).sort(byOrder).map(e => e.id) : [];
     const last = forces.length - 1;
-    const settle = fill.concat(...forces.map((id, i) => L.fillAfter === "each" || i === last ? [id].concat(fill) : [id]));
-    return { seed: ["legacy_seed"], propose: ["legacy_propose"],
-      adjust: (L.mode === "tangent" ? ["legacy_circle_snap"] : []).concat(settle),
+    const settle = (isPlain(L.stages) && last >= 0 ? [] : fill).concat(...forces.map((id, i) => L.fillAfter === "each" || i === last ? [id].concat(fill) : [id]));
+    return { seed: [own.seed], propose: [own.propose],
+      adjust: (L.mode === "tangent" ? [own.snap] : []).concat(settle),
       validate: ["legacy_breach"], finalize: [] };
   }
   registerStageImpl("seed", legacySeed, { id: "legacy_seed" }, true);
@@ -2666,7 +2669,7 @@ window.FDIP.kernel = (function () {
       if (cfg[k] !== undefined && isPlainJson(cfg[k])) recipeObj.config[k] = jsonClone(cfg[k]);
     if (isPlain(cfg.legacy) && isPlainJson(cfg.legacy)) recipeObj.config.legacy = jsonClone(cfg.legacy);
     if (isNum(cfg.fillerTolerance)) recipeObj.config.fillerTolerance = cfg.fillerTolerance;
-    else if (constraintStack.some(e => e.id === "legacy_interstitial")) recipeObj.config.fillerTolerance = zeroFix((isNum(cfg.tolerance) ? cfg.tolerance : 0) * 0.15);
+    else if (constraintStack.some(e => e.id === "legacy_interstitial" || isPlain(legacyCfg.stages) && e.id === legacyCfg.stages.fill)) recipeObj.config.fillerTolerance = zeroFix((isNum(cfg.tolerance) ? cfg.tolerance : 0) * 0.15);
     if (isPlain(cfg.executor)) recipeObj.config.executor = jsonClone(cfg.executor);
     if (cfg.length === "mm") recipeObj.config.length = "mm";      // every length in this record is in millimetres
 
@@ -2962,8 +2965,9 @@ window.FDIP.kernel = (function () {
   }
   // From the middle of the container to the outer edge of the farthest unit. (metrics.core.rEff is another number: the
   // radius around the middle of the units, as in 0.3.1.) null when a unit is not round.
-  function reachOf(units) {
+  function reachOf(units, g) {
     let far = 0;
+    if (g && typeof g.farthest === "function") { try { for (const u of units) far = Math.max(far, g.farthest(u)); } catch (e) { return null; } return units.length && isNum(far) ? far : null; }
     for (const u of units) { if (!u.params || !isNum(u.params.r)) return null; far = Math.max(far, Math.hypot(...u.coords) + u.params.r); }
     return units.length && isNum(far) ? far : null;
   }
@@ -2977,6 +2981,7 @@ window.FDIP.kernel = (function () {
   // How the winner's rows lie, in words, or null when a formula placed the units.
   function rowsText(bp) {
     if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows") return null;
+    if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return "A pattern that repeats" + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : ""); }
     const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
@@ -3001,9 +3006,10 @@ window.FDIP.kernel = (function () {
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), span: box.params && box.params.preset === "custom" && Array.isArray(box.params.vertices) && box.params.vertices.length > 2 ? [0, 1].map(k => Math.max(...box.params.vertices.map(p => p[k])) - Math.min(...box.params.vertices.map(p => p[k]))) : null, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         zones: Array.isArray(box.holes) ? box.holes.length : 0, change: start !== null && final !== null ? num(final - start) : null } : null,
+      unit: isPlain(bp.config.legacy) && isPlain(bp.config.legacy.unit) ? jsonClone(bp.config.legacy.unit) : null,      // null for circles
       rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
-      reach: reachOf(bp.finalUnits), overlapAllowed: layoutTolerance(bp).pair < 0 };
+      reach: reachOf(bp.finalUnits, g), overlapAllowed: layoutTolerance(bp).pair < 0 };
   }
   // The same check in small pieces, so a page can show progress and stop it. Returns { answer, folded }.
   function* verifyBlueprintSteps(bp, opts) {
@@ -3314,7 +3320,7 @@ window.FDIP.kernel = (function () {
 
     const metrics = Array.of(), pair = (list, key, x, y) => { if (isNum(x) || isNum(y)) list.push({ key, a: isNum(x) ? x : null, b: isNum(y) ? y : null, delta: isNum(x) && isNum(y) ? zeroFix(y - x) : null }); };
     for (const k of new Set(Object.keys(a.metrics.core).concat(Object.keys(b.metrics.core)))) pair(metrics, k, a.metrics.core[k], b.metrics.core[k]);
-    pair(metrics, "fullSizeUnits", ua.full.size, ub.full.size); pair(metrics, "fillers", ua.fillers.length, ub.fillers.length); pair(metrics, "attempts", a.attempts.length, b.attempts.length); pair(metrics, "reach", reachOf(a.finalUnits), reachOf(b.finalUnits));
+    pair(metrics, "fullSizeUnits", ua.full.size, ub.full.size); pair(metrics, "fillers", ua.fillers.length, ub.fillers.length); pair(metrics, "attempts", a.attempts.length, b.attempts.length); pair(metrics, "reach", reachOf(a.finalUnits, geometries.get(a.geometry.id)), reachOf(b.finalUnits, geometries.get(b.geometry.id)));
     const fit = Array.of(), sum = (bp) => (isPlain(bp.effectiveFit) && isPlain(bp.effectiveFit.summary) ? bp.effectiveFit.summary : {});
     for (const k of ["count", "meanDisplacement", "maxDisplacement", "fractionMoved"]) pair(fit, k, sum(a)[k], sum(b)[k]);
 
@@ -3646,7 +3652,14 @@ window.FDIP.kernel = (function () {
     { key: "solveMode", label: "Goal", kind: "choice", start: "manual", main: true, choices: [pick("manual", "Place this many units"), pick("fill", "Fill the container"), pick("fit", "Find the smallest container")] },
     { key: "length", label: "Real sizes", kind: "choice", start: "none", choices: [pick("none", "Plain numbers"), pick("mm", "Millimetres")] },
     { key: "targetN", label: "Units", kind: "whole", min: 1, start: 55, main: true, ask: true, unusedIn: ["fill"], help: "How many full-size units to place." },
-    { key: "r0", label: "Unit radius", kind: "number", length: true, above: 0, start: 16, main: true, ask: true },
+    { key: "r0", label: "Unit radius", kind: "number", length: true, above: 0, start: 16, main: true, ask: true, when: { key: "unit", notIn: ["rectangle", "capsule", "custom"] }, help: "Half of its side for a square, from the middle to a corner for the other shapes." },
+    { key: "unit", label: "Unit shape", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("rectangle", "Rectangle"), pick("hexagon", "Hexagon"), pick("triangle", "Triangle"), pick("pentagon", "Pentagon"), pick("octagon", "Octagon"), pick("capsule", "Capsule (round ends)"), pick("custom", "Drawn shape", "unitCorners")] },
+    { key: "unitWidth", label: "Unit width", kind: "number", above: 0, start: 40, length: true, main: true, ask: true, when: { key: "unit", in: ["rectangle", "capsule"] } },
+    { key: "unitHeight", label: "Unit height", kind: "number", above: 0, start: 24, length: true, main: true, ask: true, when: { key: "unit", in: ["rectangle", "capsule"] } },
+    { key: "unitRound", label: "Corners rounded by", kind: "number", min: 0, start: 0, length: true, when: { key: "unit", in: ["square", "rectangle"] } },
+    { key: "unitCorners", label: "Drawn unit", kind: "points", start: [], when: { key: "unit", is: "custom" } },
+    { key: "turn", label: "How units stand", kind: "choice", start: "free", choices: [pick("free", "Turned as it fits best"), pick("same", "All the same way"), pick("outward", "Away from the middle")], when: { key: "unit", not: "circle" }, help: "In rows, 'as it fits best' may stand every second unit upside down." },
+    { key: "turnBy", label: "Turned by (degrees)", kind: "number", start: 0, when: { key: "unit", not: "circle" } },
     { key: "R", label: "Container radius", kind: "number", length: true, above: 0, start: 160, main: true, ask: true, unusedIn: ["fit"], when: { key: "shape", not: "rectangle" }, help: "From the middle to the edge of a circle or square, or to a corner of a hexagon." },
     { key: "shape", label: "Container", kind: "choice", start: "circle", main: true, choices: [pick("circle", "Circle"), pick("square", "Square"), pick("hexagon", "Hexagon"), pick("rectangle", "Rectangle"), pick("custom", "Drawn border", "polygon")] },
     { key: "width", label: "Width", kind: "number", length: true, above: 0, start: 320, main: true, ask: true, when: { key: "shape", is: "rectangle" }, help: "For the smallest container only the proportion of width and height counts." },
@@ -3709,13 +3722,17 @@ window.FDIP.kernel = (function () {
     const out = {};
     SETTINGS.forEach(d => putSetting(out, d.key, settingValue(d, getSetting(raw, d.key)).value));
     if (out.shape === "rectangle") out.R = Math.max(out.width, out.height) / 2;      // like a square: half the (longer) side
+    if (out.unit === "rectangle" || out.unit === "capsule") out.r0 = Math.max(out.unitWidth, out.unitHeight) / 2;      // the same for units that bring their own size
+    if (out.unit === "custom" && out.unitCorners.length > 2) out.r0 = out.unitCorners.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) || out.r0;
     return out;
   }
   // What a screen has to ask about before a run: [{ key, label, message }]. An empty list means it can start.
   function checkSettings(raw) {
+    const bareUnit = getSetting(raw, "unit") === "custom" && !(Array.isArray(getSetting(raw, "unitCorners")) && getSetting(raw, "unitCorners").length > 2);
+    const over = unitOf(cleanSettings(raw)) && overlapLength(cleanSettings(raw)) > 0;
     const boxed = getSetting(raw, "bounded") !== false || getSetting(raw, "solveMode") !== "manual", drawn = getSetting(raw, "polygon"), bare = boxed && getSetting(raw, "shape") === "custom" && !(Array.isArray(drawn) && drawn.length > 2);
-    return (bare ? [{ key: "polygon", label: "Drawn shape", message: "Nothing is drawn yet." }] : []).concat(SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && settingMatters(d, raw) && !settingValue(d, getSetting(raw, d.key)).ok)
-      .map(d => ({ key: d.key, label: d.label, message: d.label + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") })));
+    return (bare ? [{ key: "polygon", label: "Drawn shape", message: "Nothing is drawn yet." }] : []).concat(bareUnit ? [{ key: "unitCorners", label: "Drawn unit", message: "The unit is not drawn yet." }] : [], over ? [{ key: "overlap.value", label: "Overlap", message: "Only circles can overlap." }] : [], SETTINGS.filter(d => (d.ask || (d.kind === "formula" && getSetting(raw, d.key) !== undefined)) && settingMatters(d, raw) && !settingValue(d, getSetting(raw, d.key)).ok)
+      .map(d => ({ key: d.key, label: settingLabel(d, raw), message: settingLabel(d, raw) + (d.kind === "formula" ? " is empty." : d.min ? " must be " + d.min + " or more." : " must be more than " + d.above + ".") })));
   }
   // Corners of a container, or null for a circle or an unfinished drawing. sides: { width, height } of a rectangle; R scales them.
   function shapeVertices(shape, R, polygon, sides) {
@@ -3733,12 +3750,58 @@ window.FDIP.kernel = (function () {
     const o = s.overlap, r0 = s.r0;
     return o.mode === "none" ? 0 : o.mode === "ratio" ? Math.max(-2, Math.min(1, o.value)) * r0 : Math.max(-2 * r0, Math.min(r0, o.value));
   }
-  // The request for `runPipeline` (or `run`) that these settings ask for.
-  function requestFrom(settings) {
-    const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s);
-    const container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon, s)) : null;
+  // What is placed when it is not a circle: { shape, params } for the geometry "flat_shapes" (contract 26), or null for a circle.
+  const SIDES = { triangle: 3, pentagon: 5, hexagon: 6, octagon: 8 };
+  function unitOf(settings) {
+    const s = settings, r = s.r0, w = s.unitWidth, h = s.unitHeight, round = (most) => { const v = Math.min(s.unitRound || 0, most); return v > 0 ? { round: v } : {}; };
+    if (s.unit === "square") return { shape: "box", params: Object.assign({ w: 2 * r, h: 2 * r }, round(r)) };
+    if (s.unit === "rectangle") return { shape: "box", params: Object.assign({ w, h }, round(Math.min(w, h) / 2)) };
+    if (s.unit === "capsule") return { shape: "box", params: { w, h, round: Math.min(w, h) / 2 } };
+    if (s.unit === "custom") return Array.isArray(s.unitCorners) && s.unitCorners.length > 2 ? { shape: "drawn", params: { corners: s.unitCorners.map(p => [p[0], p[1]]) } } : null;
+    return ownKey(SIDES, s.unit) ? { shape: "ngon", params: { n: SIDES[s.unit], r } } : null;
+  }
+  // The same settings with units of another size: r is half the longer side, or from the middle to the farthest corner.
+  function withUnitSize(settings, r) {
+    const s = Object.assign({}, settings), k = r / s.r0, sized = (v) => +(v * k).toPrecision(12); s.r0 = r; if (s.unitRound) s.unitRound = sized(s.unitRound);
+    if (s.unit === "rectangle" || s.unit === "capsule") { s.unitWidth = sized(s.unitWidth); s.unitHeight = sized(s.unitHeight); }
+    if (s.unit === "custom") s.unitCorners = s.unitCorners.map(p => p.map(sized));
+    return s;
+  }
+  // Units in words: "hexagons with sides of 16".
+  function unitWords(unit, length, shown) {
+    const p = unit.params, say = (v) => lengthText(v, length, shown), names = { 3: "triangles", 5: "pentagons", 6: "hexagons", 8: "octagons" };
+    if (unit.shape === "disk") return "circles of radius " + say(p.r);
+    if (unit.shape === "ngon") return (names[p.n] || "shapes with " + p.n + " sides") + (names[p.n] ? " with sides of " : ", each ") + say(2 * p.r * Math.sin(Math.PI / p.n));
+    if (unit.shape === "box") { const least = Math.min(p.w, p.h), full = p.round >= least / 2 - 1e-9 * least; return full && p.w !== p.h ? "capsules of " + say(p.w) + " by " + say(p.h) : (p.w === p.h ? "squares with sides of " + say(p.w) : "rectangles of " + say(p.w) + " by " + say(p.h)) + (p.round ? ", corners rounded by " + say(p.round) : ""); }
+    if (unit.shape === "drawn") return "drawn units of " + [0, 1].map(k => say(Math.max(...p.corners.map(q => q[k])) - Math.min(...p.corners.map(q => q[k])))).join(" by ");
+    return "units";
+  }
+  // The settings that a unit shape comes from: what `unitOf` gives, the other way round. null for one that settings cannot say.
+  function unitSettings(spec, r0) {
+    const p = spec && spec.params, turn = { turn: spec && ["free", "same", "outward"].includes(spec.how) ? spec.how : "free", turnBy: spec && isNum(spec.by) ? +(spec.by * 180 / Math.PI).toFixed(9) : 0 }; if (!isPlain(p)) return null;
+    if (spec.shape === "ngon") { const kind = Object.keys(SIDES).find(k => SIDES[k] === p.n); return kind ? Object.assign({ unit: kind, r0: p.r }, turn) : null; }
+    if (spec.shape === "box") { const full = isNum(p.round) && p.round >= Math.min(p.w, p.h) / 2 * (1 - 1e-9); return Object.assign(p.w === p.h ? { unit: "square", r0: p.w / 2, unitRound: p.round || 0 } : { unit: full ? "capsule" : "rectangle", unitWidth: p.w, unitHeight: p.h, unitRound: full ? 0 : p.round || 0 }, turn); }
+    if (spec.shape === "drawn" && Array.isArray(p.corners)) return Object.assign({ unit: "custom", unitCorners: p.corners.map(q => [q[0], q[1]]), r0 }, turn);
+    return null;
+  }
+  // A unit as a picture needs it: { x, y, r }, and for a shape that is no circle also form: { corners, round }, around x, y and
+  // already turned. r reaches its outermost point. null for what is not flat, or makes no sense.
+  function flatUnit(u, geometryId) {
+    if (!u || !Array.isArray(u.coords) || u.coords.length !== 2 || !u.coords.every(isNum) || !isPlain(u.params)) return null;
+    const [x, y] = u.coords; if (u.shape === "disk") return isNum(u.params.r) && u.params.r > 0 ? { x, y, r: u.params.r } : null;
+    const g = geometryId && geometries.has(geometryId) ? getGeometry(geometryId) : null; if (!g || typeof g.outline !== "function" || g.validateUnit(u).length) return null;
+    const o = g.outline(u), corners = o.corners.map(p => [p[0] - x, p[1] - y]); return { x, y, r: corners.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) + o.round, form: { corners, round: o.round } };
+  }
+  // The container these settings ask for, or null.
+  function containerOf(settings) {
+    const s = cleanSettings(settings), container = s.bounded ? containerFor(s.shape, s.R, shapeVertices(s.shape, s.R, s.polygon, s)) : null;
     if (container && s.margin) container.inset = s.margin;
     if (container && s.zones.length) container.holes = holesFrom(s.zones, s.margin);      // the margin counts around them too
+    return container;
+  }
+  // The request for `runPipeline` (or `run`) that these settings ask for.
+  function requestFrom(settings) {
+    const s = cleanSettings(settings), r0 = s.r0, over = overlapLength(s), container = containerOf(s);
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
@@ -3747,14 +3810,30 @@ window.FDIP.kernel = (function () {
     if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
     if (s.mode === "rows" && s.solveMode === "fit") config.fitTolerance = 0.002;                     // rows are quick, so the search can be finer
     if (s.offset) { config.offsetStart = s.offset; if (s.solveMode === "fit") config.offset = s.offset; }
-    return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
+    const unit = unitOf(s); if (!unit) return { solverMode: s.solveMode, stack: "legacy", container, config, stageParams: s.params };
+    // Units of another shape: the same run, with the geometry that knows them and the stages that place them.
+    const g = getGeometry("flat_shapes"), gap = Math.max(0, -over), one = g.canonicalize({ id: null, coords: [0, 0], orientation: null, shape: unit.shape, params: unit.params });
+    config.tolerance = zeroFix(gap); if (config.fillerTolerance < 0) config.fillerTolerance = 0;      // these units never overlap
+    config.unitDefaults = { shape: one.shape, params: one.params };
+    Object.assign(config.legacy, { rStep: 2 * Math.sqrt(g.measure(one) / Math.PI) + gap,             // a circle of the same area would be this wide
+      stages: { seed: "shape_seed", propose: "shape_propose", snap: "shape_snap", fill: "shape_fill" }, unit: { shape: one.shape, params: one.params, how: s.turn, by: zeroFix(s.turnBy * Math.PI / 180) } });
+    if (s.mode === "rows") config.legacy.pattern = g.pattern(one.shape, one.params, gap, s.turn === "same");      // saved with the run, so nobody has to find it again
+    return { solverMode: s.solveMode, geometry: "flat_shapes", stack: "legacy", container, config, stageParams: s.params };
   }
 
   // Does this setting matter with these ones? A screen may hide it when it does not.
   function settingMatters(d, raw) {
     if ((d.unusedIn || []).includes(getSetting(raw, "solveMode"))) return false;
     const v = d.when ? getSetting(raw, d.when.key) : undefined;
+    if (d.when && d.when.in) return d.when.in.includes(v);
+    if (d.when && d.when.notIn) return !d.when.notIn.includes(v);
+    if (d.when && d.when.key === "unit" && v === undefined) return false;                          // settings from before there were other shapes
     return !d.when || (Object.prototype.hasOwnProperty.call(d.when, "is") ? v === d.when.is : v !== d.when.not);
+  }
+  // What a setting is called with these ones: the size of a unit is a radius only for a circle.
+  function settingLabel(d, raw) {
+    if (d.key !== "r0") return d.label; const u = getSetting(raw, "unit");
+    return u === "square" ? "Half its side" : ["rectangle", "capsule"].includes(u) ? "Half its longer side" : u && u !== "circle" ? "Middle to corner" : d.label;
   }
   // Settings in words, so every screen says them the same way. leave: keys that are not part of the question.
   const short = (v) => String(+(+v).toPrecision(6)), formulaOf = (s) => FORMULAS.find(f => f.r === s.rExpr && f.t === s.tExpr), choiceOf = (key, v) => { const d = SETTINGS.find(x => x.key === key), c = d.choices.find(x => x.value === v); return c ? c.label : String(v); };
@@ -3777,7 +3856,10 @@ window.FDIP.kernel = (function () {
   function describeSettings(settings, leave, shown) {
     const s = cleanSettings(settings), skip = leave || [], bits = [], f = formulaOf(s), over = describeOverlap(s, shown);
     if (s.solveMode !== "fill" && !skip.includes("targetN")) bits.push(short(s.targetN) + (s.targetN === 1 ? " unit" : " units"));
-    if (!skip.includes("r0")) bits.push("unit radius " + lengthText(s.r0, s.length, shown));
+    const unit = unitOf(s);
+    if (unit) { if (!skip.includes("r0") || !skip.includes("unit")) bits.push((skip.includes("r0") ? unitWords(unit, s.length, shown).replace(/ (of|with|each) .*$/, "") : unitWords(unit, s.length, shown)) + (s.turn === "outward" ? ", facing outward" : "") + (s.turnBy && s.turn !== "free" ? ", turned by " + short(s.turnBy) + "\u00b0" : "")); }
+    else if (s.unit === "custom") bits.push("units that are not drawn yet");
+    else if (!skip.includes("r0")) bits.push("unit radius " + lengthText(s.r0, s.length, shown));
     bits.push(!s.bounded && s.solveMode === "manual" ? "no container" : describeContainer(s, s.solveMode === "fit" || skip.includes("R") ? undefined : s.R, shown));
     if (s.zones.length && (s.bounded || s.solveMode !== "manual")) bits.push(zonesText(s.zones));
     if (s.margin && (s.bounded || s.solveMode !== "manual")) bits.push("edge margin " + lengthText(s.margin, s.length, shown));
@@ -3790,22 +3872,25 @@ window.FDIP.kernel = (function () {
   function positionsTable(bp, shown) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
     const meta = new Map(bp.unitMeta.map(m => [m.id, m])), dim = bp.finalUnits.length ? bp.finalUnits[0].coords.length : 2, flat = dim === 2, u_ = unitFor(bp.config.length, shown), per = u_ ? u_.per : 1, tag = u_ ? "_" + u_.label : "", cell = (v) => isNum(v) ? String(v) : "", len = (v) => cell(v / per);
-    const lines = [["unit", "kind", "n"].concat(flat ? ["x" + tag, "y" + tag] : bp.finalUnits.length ? bp.finalUnits[0].coords.map((_, i) => "x" + (i + 1) + tag) : [], ["radius" + tag], flat ? ["distance_from_middle" + tag, "angle_degrees"] : []).join(",")];
+    const shapes = bp.finalUnits.some(u => !isNum(u.params.r) || u.shape !== "disk" && u.shape !== "sphere"), turned = (u) => cell(zeroFix(+((((Array.isArray(u.orientation) && isNum(u.orientation[0]) ? u.orientation[0] : 0) * 180 / Math.PI) % 360 + 360) % 360).toFixed(9)) % 360), far = (u) => { const f = flat ? flatUnit(u, bp.geometry.id) : null; return f ? f.r : u.params.r; };      // a shape also has a way it stands; its radius reaches the farthest corner
+    const lines = [["unit", "kind", "n"].concat(flat ? ["x" + tag, "y" + tag] : bp.finalUnits.length ? bp.finalUnits[0].coords.map((_, i) => "x" + (i + 1) + tag) : [], ["radius" + tag], flat ? ["distance_from_middle" + tag, "angle_degrees"] : [], shapes ? ["shape", "turned_degrees"] : []).join(",")];
     bp.finalUnits.forEach((u, i) => {
       const m = meta.get(u.id) || {}, small = m.role === "filler", [x, y] = u.coords;
-      lines.push([String(i + 1), small ? "small filler" : "full size", small ? "" : cell(m.n)].concat(u.coords.map(len), [len(u.params.r)], flat ? [len(Math.hypot(x, y)), cell((Math.atan2(y, x) * 180 / Math.PI + 360) % 360)] : []).join(","));
+      lines.push([String(i + 1), small ? "small filler" : "full size", small ? "" : cell(m.n)].concat(u.coords.map(len), [len(far(u))], flat ? [len(Math.hypot(x, y)), cell((Math.atan2(y, x) * 180 / Math.PI + 360) % 360)] : [], shapes ? [String(u.shape), turned(u)] : []).join(","));
     });
     return lines.join("\r\n") + "\r\n";
   }
   // The formula of a run in plain text, with what its names stand for, so someone can use it elsewhere.
   function formulaText(bp) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
+    const kind = isPlain(bp.config.legacy) && isPlain(bp.config.legacy.unit) ? bp.config.legacy.unit : null, of = kind ? "The units are " + unitWords(kind, bp.config.length) + "." : "";
+    if (kind && rowsText(bp)) { const p = bp.config.legacy.pattern, at = (v) => "(" + v.map(x => lengthText(x, bp.config.length)).join(", ") + ")"; return ["A layout from PlayCED, without a formula", "", of, rowsText(bp) + "." + (isPlain(p) ? " It repeats every " + at(p.a) + " and every " + at(p.b) + " (x, y), before it was turned to fit." : ""), "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n"); }
     if (rowsText(bp)) return ["A layout from PlayCED, without a formula", "", rowsText(bp) + ". Two units in a row are " + lengthText(2 * bp.config.unitDefaults.params.r + bp.config.tolerance, bp.config.length) + " apart, from middle to middle.", "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n");
     const term = (name) => String((bp.seedExpression.terms.find(t => t.name === name) || {}).source || ""), r = term("r"), t = term("theta"), l = isPlain(bp.config.legacy) ? bp.config.legacy : {}, sum = summarizeRun(bp), known = FORMULAS.find(f => f.r === r && f.t === t), size = sum && sum.container && sum.container.final.size;
-    const say = (v) => lengthText(v, bp.config.length), units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? say(l.rStep) + ", the distance between two touching units" : ""], ["r0", isNum(l.r0) ? say(l.r0) + ", the unit radius" : ""],
+    const say = (v) => lengthText(v, bp.config.length), units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? say(l.rStep) + ", " + (kind ? "how wide a circle as large as a unit would be" : "the distance between two touching units") : ""], ["r0", isNum(l.r0) ? say(l.r0) + (kind ? ", from the middle of a unit to its " + (kind.shape === "box" ? "farther side" : "farthest corner") : ", the unit radius") : ""],
       ["R", isNum(size) || isNum(l.R) ? say(isNum(size) ? size : l.R) + ", the size of the container" : ""], ["offset", sum && isNum(sum.offset) ? short(sum.offset) + " in the attempt that won" : ""], ["tau", "6.28319, a full turn"], ["phi", "1.61803, the golden ratio"], ["pi", "3.14159, half a turn"]];
-    return ["A formula from PlayCED" + (known ? ": " + formulaName(known) : ""), "", "r(n) = " + r, "theta(n) = " + t, "",
-      "r is the distance from the middle, theta the angle. In them:"].concat(names.filter(([name, say]) => say && new RegExp("(^|[^A-Za-z0-9_])(" + name + (/^(tau|phi|pi)$/.test(name) ? "|" + name.toUpperCase() : "") + ")($|[^A-Za-z0-9_])").test(r + " " + t)).map(([name, say]) => "  " + name + ": " + say),
+    return ["A formula from PlayCED" + (known ? ": " + formulaName(known) : ""), "", "r(n) = " + r, "theta(n) = " + t, ""].concat(of ? [of, ""] : [], [
+      "r is the distance from the middle, theta the angle. In them:"], names.filter(([name, say]) => say && new RegExp("(^|[^A-Za-z0-9_])(" + name + (/^(tau|phi|pi)$/.test(name) ? "|" + name.toUpperCase() : "") + ")($|[^A-Za-z0-9_])").test(r + " " + t)).map(([name, say]) => "  " + name + ": " + say),
       sum ? ["", "What it gave: " + units(sum.units.placed, "unit") + (sum.units.fillers ? " and " + units(sum.units.fillers, "small filler") : "") + (size ? ", in a " + describeContainer(containerWords(sum), size) : "") + (sum.material.share === null ? "" : ", " + (sum.material.share * 100).toFixed(2) + "% covered") + ".",
         "The app also snaps units together, fills gaps and settles them, so the formula alone gives a looser picture."] : [], ["", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""]).join("\r\n");
   }
@@ -3820,7 +3905,7 @@ window.FDIP.kernel = (function () {
       if (d.key === "polygon" && a.shape !== "custom" && b.shape !== "custom") continue;
       if (d.kind === "formula" && fa && fb) { if (!out.some(x => x.key === "formula")) out.push({ key: "formula", label: "Formula", from: formulaName(fa), to: formulaName(fb) }); continue; }
       if (/^overlap\./.test(d.key)) { const x = describeOverlap(a, shown), y = describeOverlap(b, shown); if (x !== y && !out.some(o => o.key === "overlap")) out.push({ key: "overlap", label: "Overlap or gap", from: x, to: y }); continue; }
-      out.push({ key: d.key, label: d.label, from: say(d, a), to: say(d, b) + (d.kind === "zones" && a.zones.length === b.zones.length ? ", but others" : "") });
+      out.push({ key: d.key, label: settingLabel(d, b), from: say(d, a), to: say(d, b) + (d.kind === "zones" && a.zones.length === b.zones.length ? ", but others" : "") });
     }
     const pa = a.params, pb = b.params, text = (v) => v === undefined ? "" : typeof v === "boolean" ? (v ? "yes" : "no") : isNum(v) ? short(v) : typeof v === "string" ? v : canonicalJson(v);
     for (const id of new Set(Object.keys(pa).concat(Object.keys(pb)))) for (const k of new Set(Object.keys(pa[id] || {}).concat(Object.keys(pb[id] || {})))) {
@@ -3835,9 +3920,10 @@ window.FDIP.kernel = (function () {
   // screen can show it and stop; the last value is { best }, 0 when no size was found.
   function* unitSizeSteps(settings) {
     const s = cleanSettings(settings), n = s.targetN;
-    const requestAt = (r) => requestFrom(Object.assign({}, s, { solveMode: "manual", bounded: true, r0: r, maxSteps: Math.min(s.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
+    const unit = unitOf(s), geo = unit ? "flat_shapes" : "default_circle_geometry", big = unit ? getGeometry(geo).measure({ coords: [0, 0], orientation: null, shape: unit.shape, params: unit.params }) / (s.r0 * s.r0) : Math.PI;      // the area of a unit of size 1
+    const requestAt = (r) => requestFrom(Object.assign({}, withUnitSize(s, r), { solveMode: "manual", bounded: true, maxSteps: Math.min(s.maxSteps, 4 * n + 50), stepDown: false, forces: [] }));
     const cut = (r) => Math.floor(r * grain) / grain;     // test the size that will be used, not one that is rounded afterwards
-    const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * Math.PI));
+    const c = requestAt(1).container, top = Math.sqrt(getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c) / (n * big));
     if (!(top > 0)) return { best: 0 };                   // the areas kept free leave no room at all
     const grain = Math.pow(10, Math.max(3, 2 - Math.floor(Math.log10(top))));      // three decimals, or three digits for tiny ones
     let best = 0;
@@ -3845,7 +3931,7 @@ window.FDIP.kernel = (function () {
       const req = requestAt(r);
       for (let k = 0; k < s.attempts; k++) {
         yield { trying: r, best };
-        if (runAttemptSync({ solverMode: "manual", stack: "legacy", config: req.config }, { label: "size " + r, container: req.container, countLimit: n, overrides: { index: k + 1, offset: s.offset + k * s.jitter } }, k + 1).count < n) return false;
+        if (runAttemptSync({ solverMode: "manual", geometry: req.geometry, stack: "legacy", config: req.config }, { label: "size " + r, container: req.container, countLimit: n, overrides: { index: k + 1, offset: s.offset + k * s.jitter } }, k + 1).count < n) return false;
       }
       return true;
     }
@@ -3870,7 +3956,7 @@ window.FDIP.kernel = (function () {
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
     computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
-    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, zonesOf, zonesText, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
+    FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, settingLabel, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, unitOf, unitSettings, withUnitSize, unitWords, flatUnit, containerOf, zonesOf, zonesText, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
   };
   return kernelApi;

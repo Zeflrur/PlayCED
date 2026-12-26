@@ -43,7 +43,7 @@ const PLAYCED_DRAW = (function () {
   }
 
   // Draw a layout: container outline, optional reference rings, units. Returns the scale used.
-  // layout: { units: [{ x, y, r, gen }], outline: { R, vertices, bounded, extent, zones: [{ at, r } or { corners }] } }   opts: see the keys read below (all optional).
+  // layout: { units: [{ x, y, r, gen, form }], outline: { R, vertices, bounded, extent, zones: [{ at, r } or { corners }] } }   opts: see the keys read below (all optional).
   function layout(cvs, layout, opts) {
     opts = opts || {};
     const fit = fitCanvas(cvs);
@@ -106,7 +106,7 @@ const PLAYCED_DRAW = (function () {
       const u = units[i];
       const placed = i < count, active = i === opts.activeIndex;
       if (!placed && opts.showGhosts === false) continue;
-      ctx.beginPath(); ctx.arc(u.x, -u.y, Math.max(u.r, minR), 0, TAU);
+      unitPath(ctx, u, minR);
       if (active) {
         ctx.fillStyle = pal.activeFill; ctx.fill();
         ctx.strokeStyle = pal.activeStroke; ctx.lineWidth = 2.4 / scale; ctx.stroke();
@@ -133,6 +133,18 @@ const PLAYCED_DRAW = (function () {
     ctx.restore();
     if (opts.ruler) drawRuler(ctx, scale, opts.ruler, w, h);
     return { scale: scale, w: w, h: h, cx: w / 2, cy: h / 2 };
+  }
+
+  // How far a unit reaches from 0, 0.
+  const reachOf = (u) => u.form ? u.form.corners.reduce((m, p) => Math.max(m, Math.hypot(u.x + p[0], u.y + p[1])), 0) + u.form.round : Math.hypot(u.x, u.y) + u.r;
+
+  // The outline of one unit: a circle, or a shape with corners { corners, round } around its middle, y up.
+  function unitPath(ctx, u, least) {
+    ctx.beginPath(); const f = u.form; if (!f || f.corners.length < 2 || least && u.r < least) { ctx.arc(u.x, -u.y, Math.max(u.r, least || 0), 0, TAU); return; }
+    const v = f.corners, n = v.length, at = (p) => [u.x + p[0], -(u.y + p[1])];
+    if (!(f.round > 0)) { v.forEach((p, i) => { const q = at(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); return; }
+    // Round corners: an arc round each corner, from the direction of one side to that of the next. A line has two ends.
+    v.forEach((p, i) => { const a = v[(i + n - 1) % n], b = v[(i + 1) % n], q = at(p), out = (s, e) => Math.atan2(e[0] - s[0], e[1] - s[1]); ctx.arc(q[0], q[1], f.round, out(a, p), out(p, b), true); }); ctx.closePath();
   }
 
   // Areas that units stay out of: a red edge and slanted lines, so they read as closed without their colour too.
@@ -164,14 +176,13 @@ const PLAYCED_DRAW = (function () {
   // The winner of a saved or finished run as a layout to draw, or null when it is not flat circles.
   function fromRun(bp) {
     const c = bp.winner && bp.winner.container !== undefined ? bp.winner.container : bp.container, role = new Map(bp.unitMeta.map(m => [m.id, m.role]));
-    if (bp.geometry.id !== "default_circle_geometry" || !bp.finalUnits.every(u => u.coords.length === 2 && u.params.r > 0)) return null;
-    const units = bp.finalUnits.map(u => ({ x: u.coords[0], y: u.coords[1], r: u.params.r, gen: role.get(u.id) === "filler" ? 1 : 0 }));
-    const reach = units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6);
+    const units = bp.finalUnits.map(u => { const p = window.FDIP.kernel.flatUnit(u, bp.geometry.id); return p && Object.assign(p, { gen: role.get(u.id) === "filler" ? 1 : 0 }); }); if (!units.every(Boolean)) return null;
+    const reach = units.reduce((m, u) => Math.max(m, reachOf(u)), 1e-6);
     if (!c) return { units, outline: { R: reach, vertices: null, bounded: false, extent: reach } };
     const v = c.kind === "polygon" ? c.params.vertices : null;
     return { units, outline: { R: c.params.R, vertices: v, zones: zonesIn(c), bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
   }
 
-  return { fitCanvas, watchCanvas, layout, drawZones, zonesIn, fromRun };
+  return { fitCanvas, watchCanvas, layout, unitPath, reachOf, drawZones, zonesIn, fromRun };
 })();
 // ==== DRAW END ====

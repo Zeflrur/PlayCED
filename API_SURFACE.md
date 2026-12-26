@@ -16,6 +16,7 @@
 | FDIP.getCheckpoints | Yes | Yes |
 | FDIP.getContainerOutline | Yes | Yes |
 | FDIP.renderLayout | Yes | Yes |
+| FDIP.unitPath | Yes | Yes |
 | FDIP.fitCanvas | Yes | Yes |
 | FDIP.watchCanvas | Yes | Yes |
 | FDIP.layoutPrefs | Yes | Yes |
@@ -138,6 +139,7 @@
 | FDIP.kernel.cleanSettings | Yes | Yes |
 | FDIP.kernel.checkSettings | Yes | Yes |
 | FDIP.kernel.settingMatters | Yes | Yes |
+| FDIP.kernel.settingLabel | Yes | Yes |
 | FDIP.kernel.LENGTH_UNITS | Yes | Yes |
 | FDIP.kernel.lengthText | Yes | Yes |
 | FDIP.kernel.areaText | Yes | Yes |
@@ -150,6 +152,12 @@
 | FDIP.kernel.containerWords | Yes | Yes |
 | FDIP.kernel.describeSettings | Yes | Yes |
 | FDIP.kernel.describeContainer | Yes | Yes |
+| FDIP.kernel.unitOf | Yes | Yes |
+| FDIP.kernel.unitSettings | Yes | Yes |
+| FDIP.kernel.withUnitSize | Yes | Yes |
+| FDIP.kernel.unitWords | Yes | Yes |
+| FDIP.kernel.flatUnit | Yes | Yes |
+| FDIP.kernel.containerOf | Yes | Yes |
 | FDIP.kernel.zonesOf | Yes | Yes |
 | FDIP.kernel.zonesText | Yes | Yes |
 | FDIP.kernel.changedSettings | Yes | Yes |

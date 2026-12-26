@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.7.19.0 - 2026-12-25 - Units of other shapes
+
+### Added
+- **Units of other shapes** (roadmap 3.1, [features](FEATURES.md#units-of-other-shapes)) Squares, rectangles, hexagons, triangles, pentagons, octagons and capsules, with square or rounded corners, beside today's circles. Choose one under "Unit Shape".
+- They work with every goal, container, margin, gap and area kept free, and with run history, compare, sweep sets, saved runs, the calculator and the drawing window.
+- **How they stand:** turned as it fits best, all the same way, or away from the middle, turned by any angle.
+- **In rows** PlayCED finds the pattern that repeats with the least room between units, where every second one may stand upside down. Triangles, squares, rectangles and hexagons cover everything; pentagons, octagons and capsules reach the densities known from the books.
+- Small fillers are small copies of the same shape, in that same pattern.
+- **How good is it?** compares them with rows and with a limit by area, which is proven but not as sharp as the one for circles.
+- The graph shows how much the best repeating pattern of the chosen shape covers. The table of positions says how every unit is turned.
+- For developers: the geometry `flat_shapes` in `core/fdip_shapes.js`, a module that stands beside the circle and uses only what the kernel offers to everyone, and [contract 26](docs/KERNEL_CONTRACTS.md#26-units-of-other-shapes).
+
+### Changed
+- "Clumping" pulls shapes straight together as far as they can go. Its own overlap or gap is for circles; with other shapes you are asked to set the gap before placing.
+
+### Notes
+- Circles are placed as before: every layout with circles is the same, to the last digit.
+- Other shapes never overlap. When an overlap is set, you are asked first.
+- Not yet: shapes you draw yourself, and cut files for them. Both come next.
+
 ## 0.7.18.1 - 2026-12-25 - Docs, tests
 
 ### Added

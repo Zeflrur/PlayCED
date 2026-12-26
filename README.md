@@ -6,9 +6,9 @@
 
 Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and watch the layouts compete on packing efficiency. Then replay how the winner was built.
 
-**What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
+**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.18.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.19.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,15 +18,15 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 - 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 - 0.7.15.0: placement in rows, which often holds the most and shows what a formula is worth ([picture](FEATURES.md#place-in-rows)).
-- 0.7.14.0: cut files for laser cutters and CNC machines, checked before they are written ([picture](FEATURES.md#make-a-cut-file)).
 
 **What's next**
 
-- Units of your own shape, such as squares, hexagons and capsules (queue row 11).
+- Units you draw yourself, and cut files for every shape (queue row 11).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -97,7 +97,7 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **Units of any shape:** squares, hexagons and shapes you draw, beside today's circles.
+1. **Units you draw yourself**, and cut files for every shape.
 2. **Showcases:** laser nesting, turbine arrays, 3D slices and more.
 3. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
@@ -119,7 +119,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 ## Known issues
 
-Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Most noticeable today: there is no proper space to trace a shape, and Fit is not optimal for a few circles. A stopped sweep keeps its settings, not its half-finished layout.
+Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Most noticeable today: Fit is not optimal for a few circles. A stopped sweep keeps its settings, not its half-finished layout.
 
 ## Safety and your source
 

@@ -33,7 +33,7 @@
 })(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
 ```
 
-Host API highlights: `getLeader`, `getSessions`, `getConfig`, `getSettings` / `setSettings`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container shape, resizing and high-DPI screens).
+Host API highlights: `getLeader`, `getSessions`, `getConfig`, `getSettings` / `setSettings`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `unitPath`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container and unit shape, resizing and high-DPI screens). A unit that is not a circle has `form: { corners, round }`; its `r` reaches the farthest corner.
 
 ## Say what it does
 `title`, `summary` and `features` in `meta` are what people see: in "History & Health", when the plugin is installed, and when the pointer rests on its button.

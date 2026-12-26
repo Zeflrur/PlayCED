@@ -54,6 +54,7 @@
 window.FDIP = {};
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_KERNEL__*/
+/*__FDIP_SHAPES__*/
 /*__FDIP_DRAW__*/
 /*__FDIP_LIMITS__*/
 // Parts offer themselves here, exactly as they do on the main screen (contract 19).
@@ -122,7 +123,7 @@ function fill(raw, g) {
 function lacking(raw) { return K.checkSettings(raw).filter(x => !(goal() === SIZE && x.key === "r0")); }
 function refresh() {
   const raw = read();
-  controls.forEach(({ d, row, lack }) => { row.hidden = !K.settingMatters(d, raw) || (goal() === SIZE && ["r0", "bounded"].includes(d.key)); lack.hidden = true; });
+  controls.forEach(({ d, row, lack }) => { row.hidden = !K.settingMatters(d, raw) || (goal() === SIZE && ["r0", "bounded"].includes(d.key)); lack.hidden = true; if (d.key === "r0") row.querySelector("label").textContent = K.settingLabel(d, raw) + (unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : ""); });
   formulaRow.hidden = raw.mode === "rows";
   const f = K.FORMULAS.findIndex(x => x.r === raw.rExpr && x.t === raw.tExpr); formulaPick.value = f < 0 ? "" : String(f);
   $("ways").replaceChildren();
@@ -155,7 +156,7 @@ async function calculate() {
       const it = K.unitSizeSteps(raw); let r;
       for (r = it.next(); !r.done; r = it.next()) { say("Trying " + K.lengthText(r.value.trying, raw.length, unit) + (r.value.best ? ", best so far " + K.lengthText(r.value.best, raw.length, unit) : "")); await pause(); if (mine.stop) return say("Stopped."); }
       if (!r.value.best) return say("No size was found that fits " + raw.targetN + " units with this formula.");
-      raw.r0 = r.value.best;
+      Object.assign(raw, K.withUnitSize(K.cleanSettings(raw), r.value.best));
     }
     const settings = K.cleanSettings(raw); settings.forces = [];
     const run = mine.handle = K.runPipeline(Object.assign(K.requestFrom(settings), { background: true }));
@@ -177,6 +178,7 @@ function headline(t) {
   if (!u.placed) return "Not even one unit fits";
   if (t.goal === "fit") return "A " + K.describeContainer(t.settings, size, unit) + " holds " + units(u.placed);
   if (t.goal === "fill") return units(u.placed) + (u.placed === 1 ? " fits" : " fit");
+  if (t.goal === SIZE && K.unitOf(t.settings)) return units(u.placed) + " fit: " + K.unitWords(K.unitOf(t.settings), t.settings.length, unit);
   if (t.goal === SIZE) return "A unit radius of " + (t.settings.length === "mm" ? K.lengthText(t.settings.r0, "mm", unit) : num(t.settings.r0)) + " fits " + units(u.placed);
   return u.missing ? num(u.placed) + " of " + units(u.asked) + " fit" : "All " + units(u.placed) + " fit";
 }

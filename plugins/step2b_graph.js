@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "2.1.0",
+      name: "step2b_graph", version: "2.2.0",
       title: "Efficiency graph", summary: "Draws the efficiency of every attempt.",
       features: ["Marks the winner and the median", "Shows how dense the best endless patterns are"],
       requires: ["getSessions", "getLeader", "registerPart", "fitCanvas", "watchCanvas"]
@@ -29,6 +29,11 @@
     mount(api) {
       // The densest patterns on an endless plane, with their sources in core/fdip_limits.js. A border only makes it harder.
       const IDEAL_2D = ((Math.PI) / Math.sqrt(12)) * 100, FILLED_2D = 95.03;
+      // The line for the units of a run: for other shapes it is the best pattern the engine finds, for full-size units only.
+      function lineFor(record) {
+        const unit = record && record.config.legacy && record.config.legacy.unit; if (!unit) return { at: IDEAL_2D, says: "Equal circles without end: 90.69%", key: "Equal circles on an endless plane", circles: true };
+        try { const at = api.kernel.getGeometry(record.geometry.id).pattern(unit.shape, unit.params, 0, false).cover * 100; return { at, says: "Best repeating pattern: " + at.toFixed(2) + "%", key: "Best repeating pattern of this shape, full-size units" }; } catch (e) { return null; }
+      }
 
       // Sawtooth-acknowledged median efficiency curve as a function of unit count N
       function medianOf(values) {
@@ -36,7 +41,7 @@
         return v.length % 2 ? v.at(m) : (v.at(m - 1) + v.at(m)) / 2;
       }
 
-      function renderChartCanvas(cvs) {
+      function renderChartCanvas(cvs, line) {
         const ctx = cvs.getContext("2d");
         const sessions = (api.getSessions() || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0));
         const leader = api.getLeader();
@@ -49,7 +54,7 @@
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
 
-        const etas = sessions.map(s => (s.eta || 0) * 100), filled = sessions.some(s => (s.units || []).some(u => u.gen));
+        const etas = sessions.map(s => (s.eta || 0) * 100), filled = line && line.circles && sessions.some(s => (s.units || []).some(u => u.gen));
         const medians = sessions.map(() => medianOf(etas));
         const minY = Math.max(0, Math.floor((Math.min(...etas, ...medians) - 8) / 5) * 5);
         const maxY = 100;
@@ -78,18 +83,20 @@
         }
 
         // 1. FDIP Ideal Top Envelope (Dashed Amber)
-        const yIdeal = yForPct(IDEAL_2D);
-        ctx.save();
-        ctx.setLineDash(new Array(6, 4));
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(padL, yIdeal);
-        ctx.lineTo(W - padR, yIdeal);
-        ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillText("Equal circles without end: 90.69%", padL + 6, yIdeal + (filled ? 13 : -5));
+        if (line) {
+          const yIdeal = yForPct(line.at);
+          ctx.save();
+          ctx.setLineDash(new Array(6, 4));
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(padL, yIdeal);
+          ctx.lineTo(W - padR, yIdeal);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillText(line.says, padL + 6, yIdeal + (filled ? 13 : -5));
+        }
         // With small fillers of this size the densest endless pattern covers more, so a layout may pass the line above.
         if (filled) {
           const y = yForPct(FILLED_2D);
@@ -153,10 +160,10 @@
         });
       }
 
-      api.registerPart({ id: "efficiency-graph", apiVersion: 1, name: "Efficiency graph", places: ["results.graph"], mount(box) {
-        const cvs = document.createElement("canvas"), key = document.createElement("div"), draw = () => renderChartCanvas(cvs), one = (color, text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "color:" + color + ";margin-right:12px;"; return e; };
+      api.registerPart({ id: "efficiency-graph", apiVersion: 1, name: "Efficiency graph", places: ["results.graph"], mount(box, part) {
+        const line = lineFor(part && part.record), cvs = document.createElement("canvas"), key = document.createElement("div"), draw = () => renderChartCanvas(cvs, line), one = (color, text) => { const e = document.createElement("span"); e.textContent = text; e.style.cssText = "color:" + color + ";margin-right:12px;"; return e; };
         cvs.id = "graphCanvas"; cvs.style.cssText = "width:100%;aspect-ratio:360/190;display:block;border-radius:6px;"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "Efficiency of every attempt");
-        key.style.cssText = "font-size:12px;margin-top:6px;"; key.append(one("#f59e0b", "-- Equal circles on an endless plane"), one("#38bdf8", "-- Median of attempts"), one("#22c55e", "\u25cf Winner"));
+        key.style.cssText = "font-size:12px;margin-top:6px;"; if (line) key.append(one("#f59e0b", "-- " + line.key)); key.append(one("#38bdf8", "-- Median of attempts"), one("#22c55e", "\u25cf Winner"));
         box.append(cvs, key); api.watchCanvas(cvs, draw); draw();
       } });
     }

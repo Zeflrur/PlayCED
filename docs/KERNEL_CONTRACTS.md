@@ -1281,6 +1281,20 @@ Added in 0.7.18.0, additive. The setting `zones` lists areas that no unit may en
 - `PLAYCED_CUT.plan` measures the strip beside each area on its own: `IN_KEPT_FREE` for a circle that lies partly in one. `zones: true` adds them on the layer `KEEP_FREE_ONLY_FOR_REFERENCE`. `figures.closed` is their share of the sheet.
 - `yardsticks` and `previews` stay proven: the limit is the smaller one of Oler's for the whole container and the free area divided by the area of a unit. The table of best known layouts is for empty circles, so `known` is null.
 
+## 26. Units of other shapes
+
+Added in 0.7.19.0, additive. `core/fdip_shapes.js` registers the geometry `flat_shapes` and four stages through the same functions a plugin uses. Without it, circles work as before. Requests with circles do not mention it.
+
+- **Units.** `{ coords: [x, y], orientation: [angle] | null, shape, params }`, angle in radians, counter-clockwise. Shapes: `disk { r }`; `ngon { n, r }`, `r` from the middle to a corner, standing on a flat side; `box { w, h, round? }`, a capsule when `round` is half the shorter side; `drawn { corners }`, at most 64 corners, no crossing sides, turned around 0, 0.
+- **Distances.** A shape is one or more convex pieces with a common rounding. `clearance` is exact when units are apart. When two convex units overlap it is the shortest way out, negative; for bent ones it is the deepest pair of pieces. `isSeparated` and `isContained` decide, with the same epsilons as for circles.
+- **More than contract 3 asks for:** `alwaysNumber: true` (a distance is defined for every pair, so nobody has to ask), `farthest(unit)`, `outline(unit)` gives `{ corners, round }` in place, `pattern(shape, params, need, sameWay)` gives `{ a, b, units: [{ at, turn }], cover }`, `arrange({ container, shape, params, need, how, by, pattern, want, offset, maxUnits, quick })` gives `{ places: [{ x, y, turn }], tags, cover }`, and `pullIn(...)` moves units straight towards a point.
+- **Stages** `shape_seed`, `shape_propose`, `shape_snap`, `shape_fill` run only when a request names them in `config.legacy.stages`. They read `config.legacy.unit`: `{ shape, params, how: "free" | "same" | "outward", by }`, and for rows `config.legacy.pattern`, which is saved so that nobody has to search for it again. `registerStage` takes `optIn: true` for such a stage.
+- **Settings:** `unit`, `unitWidth`, `unitHeight`, `unitRound`, `unitCorners`, `turn`, `turnBy` (degrees). A setting may have `when: { key, in: [...] }` or `notIn`. For a rectangle or a capsule `r0` is half the longer side, worked out from the two sizes. `settingLabel(definition, settings)` is what a screen calls a setting.
+- **Helpers:** `unitOf(settings)` (null for circles), `unitSettings(unit, r0)` back again, `withUnitSize(settings, r)`, `unitWords(unit, length, shown)`, `containerOf(settings)`, and `flatUnit(unit, geometryId)`, which gives any screen `{ x, y, r, form? }`; `form` is `{ corners, round }` around `x, y`. `FDIP.unitPath(ctx, unit)` draws it.
+- An overlap is refused by `checkSettings` (`overlap.value`), because these units never overlap. A gap is `config.tolerance`, as with circles.
+- `positionsTable` adds the columns `shape` and `turned_degrees` when a run has other shapes; `radius` then reaches the farthest corner. `summarizeRun(record).unit` is null for circles.
+- `yardsticks` and `previews(container, r, tolerance, unit)` use the free area divided by the area of a unit as the limit, and `arrange` for the rows. `known` is null.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

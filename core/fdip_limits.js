@@ -73,9 +73,23 @@ const PLAYCED_LIMITS = function (K, DATA) {
   const knownCount = (R, r, space) => { const ratio = (R - r + space / 2) / (space / 2); if (!best.length || !(R - r >= -EPS) || ratio > best[best.length - 1]) return null; let n = 0; while (n < best.length && best[n] <= ratio + 1e-9) n++; return n; };
   const knownSize = (n, r, space, margin) => n >= 1 && n <= best.length ? best[n - 1] * space / 2 - space / 2 + r + margin : null;
 
+  // For units that are no circles only the area is a limit: all of them together cannot cover more than the free area. The engine
+  // forgives an overlap of a hundred-thousandth, so each unit counts a hair smaller. No table of best layouts covers them.
+  const shapesOf = (id) => { try { const g = K.getGeometry(id); return g && typeof g.arrange === "function" && typeof g.outline === "function" ? g : null; } catch (e) { return null; } };
+  function byShape(g, unit, c) {
+    const o = g.outline(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), each = g.measure(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), least = each - 2e-5 * (aroundOf(o.corners) + TAU * o.round);
+    try { const a = K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); return a >= 0 && least > 0 ? Math.floor(a / least + 1e-9) : a < 0 ? 0 : Infinity; } catch (e) { return Infinity; }
+  }
+  const inPattern = (g, u, c, need, more) => g.arrange(Object.assign({ container: c, shape: u.shape, params: u.params, need, how: u.how === "same" ? "same" : "free", by: u.by || 0 }, more)).places;
+
   // What a container could hold before anything is in it: { rows: [[x, y]], limit }. rows is what plain rows give, a look ahead
   // and no promise about a formula; null when there would be too many to try. limit is proven. Null for a container it cannot judge.
-  function previews(c, r, tolerance) {
+  // unit: { shape, params, how, by } when they are no circles; rows then hold [x, y, turn].
+  function previews(c, r, tolerance, unit) {
+    if (unit) {
+      const g = shapesOf("flat_shapes"); if (!g || !c) return null; const limit = byShape(g, unit, c); if (!isNum(limit)) return null;
+      return { limit, rows: limit > 2e4 ? null : inPattern(g, unit, c, Math.max(0, tolerance || 0), { quick: true, maxUnits: 20000 }).map(p => [p.x, p.y, p.turn]) };
+    }
     const at = boxOf(c, 1), tol = tolerance || 0, space = 2 * r + tol; if (!at || !(r > 0) || !(space > 0)) return null;
     const round = at.box.circle !== undefined, limit = Math.min(mostIn(round ? { circle: at.box.circle - at.margin } : at.box, round ? r - 1e-6 : r + at.margin - 1e-6, space - 2e-5), byArea(c, r, space)), work = limit * ((round ? 1 : at.box.corners.length) + (c.holes || []).reduce((n, h) => n + (h.params.vertices ? h.params.vertices.length : 1), 0));
     return { limit, rows: work > 1e6 ? null : K.rowArrangement({ container: c, r0: r, tolerance: tol, quick: work > 2e4 }).places };
@@ -84,7 +98,7 @@ const PLAYCED_LIMITS = function (K, DATA) {
   // How a run stands: { asks: "count" | "size", mine, rows, known, limit, source, size } or null when there is nothing to compare.
   // Counts are of full-size units; more is better. Sizes are the run's own container size (R); smaller is better.
   function yardsticks(bp) {
-    const s = K.summarizeRun(bp), c = bp.winner && bp.winner.container !== undefined ? bp.winner.container : bp.container; if (!s || !c || bp.geometry.id !== "default_circle_geometry") return null;
+    const s = K.summarizeRun(bp), c = bp.winner && bp.winner.container !== undefined ? bp.winner.container : bp.container; if (s && c && s.unit) return shapeSticks(bp, s, c); if (!s || !c || bp.geometry.id !== "default_circle_geometry") return null;
     const role = new Map(bp.unitMeta.map(m => [m.id, m.role])), radii = bp.finalUnits.filter(u => role.get(u.id) !== "filler").map(u => u.params.r), r = radii.length ? Math.max(...radii) : bp.config.unitDefaults.params.r;
     if (!isNum(r) || radii.some(x => Math.abs(x - r) > 1e-9 * r)) return null;
     const allowed = K.layoutTolerance(bp).pair, space = 2 * r + allowed; if (!(space > 0)) return null;
@@ -100,6 +114,17 @@ const PLAYCED_LIMITS = function (K, DATA) {
     const rows = fits(f => K.rowArrangement({ container: scale(f), r0: r, tolerance: tol, want: n }).places.length >= n);
     const limit = fits(f => { const b = boxOf(c, f); return byArea(scale(f), r, fair) >= n && mostIn(round ? { circle: b.box.circle - at.margin } : b.box, round ? r - 1e-6 : r + at.margin - 1e-6, fair) >= n; });
     return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: round && !zoned(c) ? knownSize(n, r, 2 * r + tol, at.margin) : null, limit: limit === null ? null : Math.min(R, limit * R), table };
+  }
+  function shapeSticks(bp, s, c) {
+    const g = shapesOf(bp.geometry.id), u = s.unit, role = new Map(bp.unitMeta.map(m => [m.id, m.role])); if (!g || typeof u.shape !== "string" || !u.params) return null;
+    try {
+      const unit = { shape: u.shape, params: u.params }, each = g.measure(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), full = bp.finalUnits.filter(x => role.get(x.id) !== "filler"); if (full.some(x => Math.abs(g.measure(x) - each) > 1e-6 * each)) return null;
+      const need = Math.max(0, bp.config.tolerance || 0), kept = bp.config.legacy.pattern, more = Object.assign({ maxUnits: 20000 }, kept ? { pattern: kept } : {}), free = u.how !== "outward", table = {};      // turned away from the middle is a wish that no pattern can meet
+      if (bp.config.solveMode.id !== "fit") return { asks: "count", mine: s.units.placed, asked: bp.config.solveMode.id === "fill" ? null : s.units.asked, rows: free ? inPattern(g, u, c, need, more).length : null, known: null, limit: byShape(g, unit, c), table };
+      const n = s.units.asked, R = c.params.R, scale = (f) => K.getGeometry("default_circle_geometry").containers[c.kind].scale(c, f), fits = (test) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { lo = hi; hi *= 1.2; if (i > 40) return null; } for (let i = 0; i < 40 && hi - lo > 1e-4 * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return hi; };
+      const rows = free ? fits(f => inPattern(g, u, scale(f), need, Object.assign({ want: n, quick: true }, more)).length >= n) : null, limit = fits(f => byShape(g, unit, scale(f)) >= n);
+      return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: null, limit: limit === null ? null : Math.min(R, limit * R), table };
+    } catch (e) { return null; }
   }
   // The least radius of a circle around N circles of radius r whose centres are `space` apart. Proven for every N.
   function leastCircle(n, r, space) {

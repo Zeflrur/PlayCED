@@ -61,6 +61,18 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 - With "Fit" the container shrinks or grows around them; the areas stay where they are and keep their size.
 - A shape found in a picture can bring its openings along: press "Keep the openings in it free".
 
+## Units of other shapes
+**Use it to** place squares, rectangles, hexagons, triangles, pentagons, octagons or capsules instead of circles.
+**Steps:** choose one under "Unit Shape" and give its size. Everything else works as with circles.
+
+![Pentagons in rows, every second one upside down](docs/images/unit-shapes.png)
+
+- "How Units Stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
+- "In Rows, No Formula" finds the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them.
+- The formulas work too: each unit goes to the nearest free place where it touches others, if possible two at once, turned to lie against them.
+- These units never overlap. They can touch or keep a gap.
+- "How good is it?" shows a limit by area only: no table of best layouts exists for them here.
+
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
 **Steps:** choose "In Rows, No Formula" under "Placement Mode" and start a sweep. "Fill" gives the most.

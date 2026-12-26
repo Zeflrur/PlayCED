@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.18.1"
+VERSION = "0.7.19.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -279,10 +279,33 @@ HTML_APP = r"""<!DOCTYPE html>
     <input type="range" id="outerRSlider" min="40" max="400" step="1" value="160" />
 
     <div class="row" style="margin-top:5px;">
-      <label>Inner Unit Radius (r0)</label>
+      <label for="unitShapeSelect">Unit Shape</label>
+      <select id="unitShapeSelect">
+        <option value="circle">Circle</option>
+        <option value="square">Square</option>
+        <option value="rectangle">Rectangle</option>
+        <option value="hexagon">Hexagon</option>
+        <option value="triangle">Triangle</option>
+        <option value="pentagon">Pentagon</option>
+        <option value="octagon">Octagon</option>
+        <option value="capsule">Capsule (Round Ends)</option>
+      </select>
+    </div>
+    <div id="unitSizeRows" hidden>
+      <div class="row"><label for="unitWidthNum">Unit Width</label><span><input type="number" id="unitWidthNum" value="40" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="unitHeightNum">Unit Height</label><span><input type="number" id="unitHeightNum" value="24" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+    </div>
+    <div class="row" id="innerRRow">
+      <label for="innerRNum" id="innerRLabel">Inner Unit Radius (r0)</label>
       <span><input type="number" id="innerRNum" value="16" step="0.5" /> <span class="unit-tag"></span></span>
     </div>
     <input type="range" id="innerRSlider" min="3" max="80" step="0.5" value="16" />
+    <div class="row" id="unitRoundRow" hidden><label for="unitRoundNum">Corners Rounded By</label><span><input type="number" id="unitRoundNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+    <div id="turnRows" hidden>
+      <div class="row"><label for="turnSelect">How Units Stand</label>
+        <select id="turnSelect"><option value="free">Turned as It Fits Best</option><option value="same">All the Same Way</option><option value="outward">Away From the Middle</option></select></div>
+      <div class="row" id="turnByRow"><label for="turnByNum">Turned By (Degrees)</label><input type="number" id="turnByNum" value="0" step="any" /></div>
+    </div>
 
     <div class="row" style="margin-top:5px;">
       <label for="marginNum" title="Room to keep free between the units and the edge of the container">Edge Margin</label>
@@ -553,7 +576,7 @@ const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // --- Settings (contract 20). Everything a run depends on is one plain object, and the engine's table says what may be in it.
 // The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
 const byId = id => document.getElementById(id);
-const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", width: "widthNum", height: "heightNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
+const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", width: "widthNum", height: "heightNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", unit: "unitShapeSelect", unitWidth: "unitWidthNum", unitHeight: "unitHeightNum", unitRound: "unitRoundNum", turn: "turnSelect", turnBy: "turnByNum", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
   mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", fullGap: "fullGapCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
 let lastSettings = null;
 // The engine's numbers are millimetres when real sizes are on. The controls show them in the person's own unit; a control keeps
@@ -591,12 +614,13 @@ function refreshAsked() { if (!askedSoon) askedSoon = requestAnimationFrame(() =
 function drawAsked() {
   const cvs = byId("askedPicture"), words = byId("askedWords"); if (!cvs || !words) return;
   const K = window.FDIP.kernel, s = readSettings(), missing = boxed(s) && s.shape === "custom" && s.polygon.length < 3;
-  const c = !boxed(s) || missing ? null : K.requestFrom(Object.assign({}, s, { bounded: true })).container, v = c && c.params.vertices, g = K.getGeometry("default_circle_geometry"), at = { coords: [0, 0], params: { r: s.r0 } };
+  const c = !boxed(s) || missing ? null : K.containerOf(Object.assign({}, s, { bounded: true })), v = c && c.params.vertices, unit = K.unitOf(s), geo = unit ? "flat_shapes" : "default_circle_geometry", g = K.getGeometry(geo), at = Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit || { shape: "disk", params: { r: s.r0 } });
+  if (unit && s.turnBy && s.turn !== "free") at.orientation = [s.turnBy * Math.PI / 180];
   let spot = null;                             // the middle, or else the place nearest to it where one unit fits
   if (!c || g.isContained(at, c)) spot = [0, 0];
   else for (let i = 0, b = g.containers[c.kind].bounds(c); i < 1600; i++) { const q = [0, 1].map(k => b.min[k] + (b.max[k] - b.min[k]) * ((k ? Math.floor(i / 40) : i % 40) + 0.5) / 40); at.coords = q; if ((!spot || Math.hypot(...q) < Math.hypot(...spot)) && g.isContained(at, c)) spot = q; }
   const R = v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c ? s.R : 3 * s.r0;
-  PLAYCED_DRAW.layout(cvs, { units: [{ x: (spot || [0, 0])[0], y: (spot || [0, 0])[1], r: s.r0, gen: 0 }], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
+  PLAYCED_DRAW.layout(cvs, { units: [Object.assign(K.flatUnit(Object.assign({}, at, { coords: spot || [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, { gen: 0 })], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
   words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
   words.style.color = missing || !spot && s.solveMode !== "fit" ? "#fbbf24" : "";
 }
@@ -604,6 +628,9 @@ function drawAsked() {
 function sizeHint() {
   const sheet = !!byId("shapeSelect") && byId("shapeSelect").value === "rectangle", box = byId("sizeHint");
   if (byId("sheetRows")) byId("sheetRows").hidden = !sheet;
+  const kind = (byId("unitShapeSelect") || {}).value || "circle", sized = ["rectangle", "capsule", "custom"].includes(kind), hide = (id, off) => { if (byId(id)) byId(id).hidden = off; };
+  hide("unitSizeRows", !["rectangle", "capsule"].includes(kind)); hide("innerRRow", sized); hide("innerRSlider", sized); hide("unitRoundRow", !["square", "rectangle"].includes(kind)); hide("turnRows", kind === "circle"); hide("turnByRow", (byId("turnSelect") || {}).value === "free");
+  if (byId("innerRLabel")) byId("innerRLabel").textContent = kind === "circle" ? "Inner Unit Radius (r0)" : kind === "square" ? "Half Its Side (r0)" : "Middle to Corner (r0)";
   const rows = !!byId("placementMode") && byId("placementMode").value === "rows"; if (byId("rowsHint")) { byId("rowsHint").hidden = !rows; byId("formulaRows").hidden = rows; }
   const K = window.FDIP.kernel, s = readSettings(), drawn = s.shape === "custom" ? K.shapeVertices("custom", s.R, s.polygon) : null, wide = drawn && PLAYCED_BOARD.boxOf(drawn).size;
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
@@ -614,7 +641,8 @@ function sizeHint() {
   const across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
   const span = v && [0, 1].map(i => Math.max(...v.map(p => p[i])) - Math.min(...v.map(p => p[i])));
   const box_ = s.shape === "custom" && !v ? "" : span ? span.map(across).join(" by ") : s.bounded || s.solveMode !== "manual" ? across(2 * s.R) + " across" : "";
-  box.textContent = s.length === "mm" ? "Units are " + across(2 * s.r0) + " across" + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";
+  const unit = K.unitOf(s), what = unit ? K.unitWords(unit, s.length, unitPref()).replace(/^./, t => t.toUpperCase()) : "Units are " + across(2 * s.r0) + " across";
+  box.textContent = s.length === "mm" || unit ? what + (box_ ? "; the container is " + box_ + (s.solveMode === "fit" ? " to start with" : "") : "") + "." + (/\d/.test(s.rExpr) && !K.FORMULAS.some(f => f.r === s.rExpr) && unitPref() !== "mm" ? " Numbers inside your own formula count in millimetres." : "") : "";      // with other shapes the words also say what the number above makes
 }
 function fromControl(d) {                    // undefined when its control is not here, null when it holds nothing usable
   const e = byId(CONTROLS[d.key]);
@@ -632,7 +660,7 @@ function rawSettings() {                     // as they are now, holes included,
   const K = window.FDIP.kernel;
   lastSettings = lastSettings || K.cleanSettings({});
   K.SETTINGS.forEach(d => { const v = d.key === "polygon" ? customPolygon.map(p => p.slice()) : d.key === "zones" ? JSON.parse(JSON.stringify(keptFree)) : CONTROLS[d.key] ? fromControl(d) : undefined; if (v !== undefined) K.putSetting(lastSettings, d.key, v); });
-  if (K.getEngine() === "v1") { lastSettings.solveMode = "manual"; if (lastSettings.mode === "rows") lastSettings.mode = "tangent"; }       // the backup engine knows no other
+  if (K.getEngine() === "v1") { lastSettings.solveMode = "manual"; if (lastSettings.mode === "rows") lastSettings.mode = "tangent"; lastSettings.unit = "circle"; }       // the backup engine knows no other
   return lastSettings;
 }
 const readSettings = () => window.FDIP.kernel.cleanSettings(rawSettings());
@@ -968,7 +996,7 @@ function runFinished(bp, entry) {
 }
 // Settings in the words of the sidebar. Several paths can hold one setting; it is shown once.
 const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container\.holes/, "Areas kept free"], [/^container/, null], [/^config\.length$/, "Real sizes"],
-  [/^config\.count$|^config\.targetN$/, "Target units"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
+  [/^config\.count$|^config\.targetN$/, "Target units"], [/^config\.legacy\.unit\.(how|by)$/, "How units stand"], [/^config\.legacy\.(unit|pattern|stages)\b|^config\.unitDefaults\.(shape|params\.(?!r$))|^geometry\./, "Unit shape"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
   [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
   [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
@@ -1005,6 +1033,7 @@ function showComparison(before, now) {
   if (was !== is) { settings.set("Container shape", ["Container shape", was, is]); if (/^rectangle of/.test(was) || /^rectangle of/.test(is)) settings.delete("Container radius"); }
   else if (d.recipe.some(x => /^container\.params\.vertices/.test(x.path)) && !settings.has("Container radius")) settings.set("Drawn border", ["Drawn border", "", "different"]);
   if (settings.has("Areas kept free")) { const [a, b] = [before.bp, now.bp].map(r => K.zonesOf(r.container) || []); settings.set("Areas kept free", ["Areas kept free", K.zonesText(a), K.zonesText(b) + (a.length === b.length && a.length ? ", but others" : "")]); }
+  if (settings.has("Unit shape") || before.bp.config.legacy.unit || now.bp.config.legacy.unit) { const [a, b] = [before.bp, now.bp].map(r => { const u = (r.config.legacy || {}).unit; return u ? K.unitWords(u, real, unitPref()) : "circles"; }); settings.delete("Unit shape"); if (a !== b) { settings.set("Unit shape", ["Unit shape", a, b]); if (before.bp.config.legacy.unit && now.bp.config.legacy.unit) settings.delete("Unit radius"); } }
   const code = d.recipe.some(x => /codeHash$/.test(x.path) && !(/^config\.solveMode\./.test(x.path) && before.bp.config.solveMode.id !== now.bp.config.solveMode.id)), head = [before.name, now.name];
   let say;
   if (d.same.recipe && d.same.result) say = "The two runs are identical.";
@@ -1024,7 +1053,7 @@ function showComparison(before, now) {
     const key = el("div", undefined, "display:flex; gap:16px; flex-wrap:wrap; font-size:12px;");
     key.append(el("span", "Filled blue: " + now.name), el("span", "Dashed orange: " + before.name), el("span", "Full-size units only", "color:var(--muted);"));
     body.append(cvs, key);
-    const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => ({ x: x.coords[0], y: x.coords[1], r: x.params.r, n: (role.get(x.id) || {}).n })); };
+    const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => Object.assign(K.flatUnit(x, bp.geometry.id), { n: (role.get(x.id) || {}).n })); };
     const A = full(before.bp), B = full(now.bp), corners = b => b.shape === "circle" ? null : window.FDIP.kernel.shapeVertices(b.shape, b.R, b.polygon, b), outline = b => ({ R: b.R, vertices: corners(b), zones: b.zones, bounded: b.bounded });
     const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...corners(b).map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
     const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: "#090d16", palette: { gen0Fill: "rgba(56,189,248,0.35)", gen0Stroke: "#38bdf8" },
@@ -1033,7 +1062,7 @@ function showComparison(before, now) {
         const o = outline(boxA); ctx.beginPath();
         if (o.vertices) { o.vertices.forEach((p, i) => i ? ctx.lineTo(p[0], -p[1]) : ctx.moveTo(p[0], -p[1])); ctx.closePath(); } else if (o.bounded) ctx.arc(0, 0, o.R, 0, TAU);
         ctx.stroke();
-        A.forEach(x => { ctx.beginPath(); ctx.arc(x.x, -x.y, x.r, 0, TAU); ctx.stroke(); });
+        A.forEach(x => { PLAYCED_DRAW.unitPath(ctx, x); ctx.stroke(); });
         ctx.setLineDash([]);
       } });
     requestAnimationFrame(draw);
@@ -1083,8 +1112,7 @@ async function compareWithFile(file) {
 // What this page can draw: flat circles in a disk, a polygon or no container. Null when it cannot.
 function drawableRun(bp) {
   const num = v => typeof v === "number" && isFinite(v), c = bp.winner ? bp.winner.container : bp.container, p = c && c.params;
-  if (bp.geometry.id !== "default_circle_geometry" || !bp.finalUnits.length) return null;
-  if (!bp.finalUnits.every(u => u.coords.length === 2 && num(u.params.r) && u.params.r > 0)) return null;
+  if (!bp.finalUnits.length || !bp.finalUnits.every(u => window.FDIP.kernel.flatUnit(u, bp.geometry.id))) return null;
   if (!c) return { shape: "circle", R: bp.config.legacy && num(bp.config.legacy.R) && bp.config.legacy.R > 0 ? bp.config.legacy.R : 160, polygon: [], bounded: false };
   const zones = window.FDIP.kernel.zonesOf(c); if (!num(p.R) || p.R <= 0 || !zones) return null;
   const margin = num(c.inset) && c.inset > 0 ? c.inset : 0;
@@ -1097,9 +1125,9 @@ function drawableRun(bp) {
 function showOpenedRun(bp, done, fileName, fromHistory) {
   const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
   const why = a.firstMismatch || {}, unreadable = why.reason === "BAD_UNIT" || why.reason === "BAD_CONTAINER";
-  if (!box || unreadable) throw new FileProblem(unreadable ? "This run holds units or a container that make no sense, so it cannot be drawn." : "This is a saved run, but the main screen can only draw flat circles, and this one uses " + bp.geometry.id + " or has no units.");
+  if (!box || unreadable) throw new FileProblem(unreadable ? "This run holds units or a container that make no sense, so it cannot be drawn." : "This is a saved run, but the main screen can only draw flat shapes, and this one uses " + bp.geometry.id + " or has no units.");
   clearResults();
-  const legacy = bp.config.legacy || {}, tol = bp.config.tolerance, first = bp.finalUnits[0].params.r, r0 = legacy.r0 > 0 ? legacy.r0 : first;
+  const legacy = bp.config.legacy || {}, tol = bp.config.tolerance, first = K.flatUnit(bp.finalUnits[0], bp.geometry.id).r, r0 = legacy.r0 > 0 ? legacy.r0 : first;
   // Plugins show formulas as HTML. A space after "<" means the same in a formula and can never start a tag.
   const plain = t => typeof t === "string" ? t.replace(/<(?=[a-z\/!?])/gi, "< ") : "";
   // Rows use no formula, so one that is code is not taken along from a file: it would run as soon as someone leaves the rows.
@@ -1107,17 +1135,17 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, zones: box.zones || [], length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
-    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
   const make = (id, att, units, metas) => {
     const byId = new Map(metas.map(m => [m.id, m]));
-    const own = units.map(u => { const m = byId.get(u.id) || {}, o = { x: u.coords[0], y: u.coords[1], r: u.params.r, gen: Number(m.gen) || 0, step: Number(m.n) || 0 };
+    const own = units.map(u => { const m = byId.get(u.id) || {}, o = Object.assign(K.flatUnit(u, bp.geometry.id) || { x: u.coords[0], y: u.coords[1], r: 0 }, { gen: Number(m.gen) || 0, step: Number(m.n) || 0 });
       if (m.formula && isFinite(m.formula.rad) && isFinite(m.formula.ang)) { o.rad = Number(m.formula.rad); o.ang = Number(m.formula.ang); } return o; });
     const eta = att && att.metrics ? Number(att.metrics.eta) || 0 : 0;
     return { id, offset: att ? Number((att.spec.overrides || {}).offset) || 0 : 0, r0, done: true, settled: true, status: "testing", outcome: "Opened from a file", rExpr, thetaExpr,
-      stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta, rEff: own.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0),
+      stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta, rEff: own.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0),
       units: own, _runner: { units: () => units, metas: () => metas }, _static: true };
   };
   sessions = [make(winner === null ? 1 : winner, bp.attempts.find(x => x.index === winner), bp.finalUnits, bp.unitMeta)];
@@ -1194,7 +1222,7 @@ const browserStore = (dbName) => ({                // IndexedDB, or memory when 
 const setStore = browserStore("playced_sweep_sets");
 let sweepSet = null, setWork = null, setPicked = [], setSort = null;      // the set, { stop, handle } while it runs, ticked runs, { by, down }
 
-const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: Object.assign({}, window.FDIP.kernel.requestFrom(readSettings()).config.legacy) } }).stageParams;
+const forceParams = () => window.FDIP.kernel.createAttemptRunner({ stack: "legacy", container: null, config: { legacy: window.FDIP.kernel.requestFrom(Object.assign(readSettings(), { unit: "circle" })).config.legacy } }).stageParams;      // the same forces work on every shape
 
 // Every set has its own name in the store, so two windows never write into each other's. Only the window that holds the
 // lock may run a set, or put another one in its place.
@@ -1237,13 +1265,15 @@ function setAxes() {
   const list = [
     pick("formula", "Formula", formulas.concat({ label: "In rows", value: "rows" }), (s, v) => { if (v === "rows") { s.mode = "rows"; return; } s.rExpr = v[0]; s.tExpr = v[1]; if (s.mode === "rows") s.mode = "tangent"; }),
     range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
-    range("r0", "Unit radius", now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { s.r0 = v; }, { min: 0.001, length: now.length }),
+    pick("unit", "Unit shape", choices("unit").filter(o => o.value !== "custom" || now.unitCorners.length >= 3), (s, v) => { s.unit = v; }),
+    ...(now.unit === "circle" ? [] : [pick("turn", "How units stand", choices("turn"), (s, v) => { s.turn = v; })]),
+    range("r0", now.unit === "circle" ? "Unit radius" : "Unit size: " + window.FDIP.kernel.settingLabel({ key: "r0" }, now).toLowerCase(), now.r0, now.r0 * 0.75, now.r0 * 1.25, (s, v) => { const K = window.FDIP.kernel; Object.assign(s, K.withUnitSize(K.cleanSettings(s), v)); }, { min: 0.001, length: now.length }),
     ...(now.shape === "rectangle" ? [range("width", "Sheet width", now.width, now.width * 0.75, now.width * 1.25, (s, v) => { s.width = v; }, { min: 0.001, length: now.length }), range("height", "Sheet height", now.height, now.height * 0.75, now.height * 1.25, (s, v) => { s.height = v; }, { min: 0.001, length: now.length })] : []),
     ...(now.shape === "rectangle" ? [] : [range("R", "Container size", now.R, now.R * 0.75, now.R * 1.25, (s, v) => { if (s.shape === "custom") s.polygon = s.polygon.map(p => [p[0] * v / s.R, p[1] * v / s.R]); s.R = v; }, { min: 0.001, length: now.length })]),
     range("margin", "Edge margin", now.margin, now.margin, now.margin ? now.margin * 2 : now.r0 / 2, (s, v) => { s.margin = v; }, { min: 0, length: now.length }),
     range("offset", "First offset", 0, 0, 1, (s, v) => { s.offset = v; }),
     range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
-    range("overlap", "Overlap (+) or gap (-), as a part of the unit radius", now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, 0.2, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: 1 }),
+    range("overlap", (now.unit === "circle" ? "Overlap (+) or gap (-)" : "Gap (-)") + ", as a part of the unit " + (now.unit === "circle" ? "radius" : "size"), now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, now.unit === "circle" ? 0.2 : 0, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: now.unit === "circle" ? 1 : 0 }),
     pick("shape", "Container shape", choices("shape").filter(o => o.value !== "custom" || now.polygon.length >= 3), (s, v) => { s.shape = v; }),
     pick("mode", "Placement", choices("mode"), (s, v) => { s.mode = v; }),
     pick("fill", "Gap filling", [{ label: "None", value: "none" }, { label: "Before and after the forces", value: "end" }, { label: "After every force", value: "each" }], (s, v) => { s.stepDown = v !== "none"; s.fillEach = v === "each"; })
@@ -1590,7 +1620,7 @@ async function changeRun(e, change) {
 // What a stored entry can tell this window: everything about another window's run, only the marks people gave one of its own.
 const marksOf = (now, e) => e.win === WINDOW_ID ? { star: now.star, name: now.name, gone: now.gone } : now;
 const smallPicture = bp => { try { const pic = PLAYCED_DRAW.fromRun(bp), c = document.createElement("canvas"); if (!pic) return null; c.width = c.height = 96; PLAYCED_DRAW.layout(c, pic, { fill: 0.48, background: "#090d16" }); return c.toDataURL("image/webp", 0.8); } catch (e) { return null; } };
-const paramsOf = bp => { const out = {}; (bp.constraintStack || []).forEach(s => { if (s.paramsDeclared && s.params) out[s.id] = jsonCopy(s.params); }); return out; };
+const paramsOf = bp => { const out = {}, own = Object.values((bp.config.legacy || {}).stages || {}); (bp.constraintStack || []).forEach(s => { if (!own.includes(s.id) && s.paramsDeclared && s.params) out[s.id] = jsonCopy(s.params); }); return out; };
 const packText = async text => typeof CompressionStream === "function" ? new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob() : new Blob([text]);
 async function unpackText(blob) {
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
@@ -1804,7 +1834,7 @@ function useBorder(points, zones) {
 }
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
-const roomIn = s => { const K = window.FDIP.kernel, c = K.requestFrom(Object.assign({}, s, { bounded: true })).container; return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free
+const roomIn = s => { const K = window.FDIP.kernel, c = K.containerOf(Object.assign({}, s, { bounded: true })); return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free
 function sweepReady() {
   const K = window.FDIP.kernel, now = rawSettings(), lack = K.checkSettings(now), miss = lack[0] || ((now.bounded || now.solveMode !== "manual") && now.shape === "custom" && PLAYCED_BOARD.problems(now.polygon).length ? { key: "polygon" } : boxed(now) && now.zones.length && !(roomIn(now) > 0) ? { key: "zones" } : null), mode = now.solveMode, n = Math.floor(now.targetN);
   if (!miss) return true;
@@ -1825,7 +1855,14 @@ function sweepReady() {
   } else if (miss.key === "r0") {
     const choices = [["Use size " + say(DEFAULT_UNIT_R), use("r0", DEFAULT_UNIT_R)]];
     if (canSolve && have("targetN") && mode !== "fit") choices.unshift(["Find a size that fits " + n + " units", () => solveUnitSize(n, start)]);
-    ask("The units have no usable size, so nothing can be placed yet. The Inner Unit Radius must be more than 0.", choices);
+    ask("The units have no usable size, so nothing can be placed yet. " + ((byId("innerRLabel") || {}).textContent || "The unit radius") + " must be more than 0.", choices);
+  } else if (miss.key === "overlap.value") {
+    ask("Only circles can overlap. Units of other shapes can touch or keep a gap.", [["Let them touch", use("overlap.mode", "none")], ["Use circles", use("unit", "circle")]]);
+  } else if (miss.key === "unitCorners") {
+    ask("The shape of your units is not drawn yet.", [["Use circles", use("unit", "circle")]]);
+  } else if (miss.key === "unitWidth" || miss.key === "unitHeight") {
+    const first = K.SETTINGS.find(d => d.key === miss.key).start;
+    ask("The units have no usable " + (miss.key === "unitWidth" ? "width" : "height") + ". It must be more than 0.", [["Use " + say(first), use(miss.key, first)]]);
   } else if (miss.key === "width" || miss.key === "height") {
     const first = K.SETTINGS.find(d => d.key === miss.key).start;
     ask("The sheet has no usable " + miss.key + ". It must be more than 0.", [["Use " + say(first), use(miss.key, first)]]);
@@ -1857,10 +1894,10 @@ async function solveUnitSize(n, done) {
   locked.forEach(e => { e.disabled = false; });
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   sizeSearch = null;
-  const use = () => { setSetting("r0", best); done(); };
+  const use = () => { const s = K.withUnitSize(K.cleanSettings(now), best); ["r0", "unitWidth", "unitHeight", "unitRound", "unitCorners"].forEach(k => { if (K.canonicalJson(s[k]) !== K.canonicalJson(now[k])) setSetting(k, s[k]); }); done(); };
   if (mine.stop) {
     status.textContent = "Size search stopped.";
-    if (best) ask("The search was stopped. A unit radius of " + sizeSays(best, now) + " fits " + n + " units; a larger one may exist.", [["Use " + sizeSays(best, now), use]]);
+    if (best) ask("The search was stopped. " + (now.unit === "circle" ? "A unit radius of " : "The size ") + sizeSays(best, now) + " fits " + n + " units; a larger one may exist.", [["Use " + sizeSays(best, now), use]]);
     return;
   }
   if (!best) {
@@ -1876,7 +1913,7 @@ function askAboutRun(out) {
   const spacing = (best && best.notes || []).find(n => n.code === "SPACING_NOT_APPLIED"), wanted = spacing && spacing.data;
   const K = window.FDIP.kernel, own = runRecord && runRecord.settings;
   // Small fillers can still find room where no unit does.
-  if (best && own && own.bounded && !lost && !(out.blueprint ? (K.summarizeRun(out.blueprint) || { units: { placed: best.count } }).units.placed : best.count)) ask("Not even one unit fits: the unit radius is " + sizeSays(own.r0, own) + " and the container is a " + K.describeContainer(own, own.R, unitPref()) + (own.zones.length ? ", with " + K.zonesText(own.zones) : "") + (own.margin ? ", with an edge margin of " + sizeSays(own.margin, own) : "") + ". Use smaller units or a larger container.",
+  if (best && own && own.bounded && !lost && !(out.blueprint ? (K.summarizeRun(out.blueprint) || { units: { placed: best.count } }).units.placed : best.count)) ask("Not even one unit fits: the units are " + (K.unitOf(own) ? K.unitWords(K.unitOf(own), own.length, unitPref()) : "circles of radius " + sizeSays(own.r0, own)) + " and the container is a " + K.describeContainer(own, own.R, unitPref()) + (own.zones.length ? ", with " + K.zonesText(own.zones) : "") + (own.margin ? ", with an edge margin of " + sizeSays(own.margin, own) : "") + ". Use smaller units or a larger container.",
     (K.getEngine() === "v2" && own.solveMode !== "fit" ? [["Find the smallest container for " + own.targetN + " units", () => { setSetting("solveMode", "fit"); document.getElementById("toggleRunBtn").click(); }]] : [])
       .concat(own.zones.length ? [["Change the areas", () => document.getElementById("zonesBtn").click()], ["Keep nothing free", () => { setSetting("zones", []); document.getElementById("toggleRunBtn").click(); }]] : []));
   else if (wanted && typeof wanted.value === "number") ask((wanted.value < 0 ? "The gap" : "The overlap") + " set in Tolerance & Clumping could not be made after placing, so the units keep their old spacing. A gap or overlap set before placing always holds, but the number of units that fit can change.",
@@ -2061,6 +2098,7 @@ window.FDIP = {
   getContainerOutline: () => getContainerOutline(),
   renderLayout: (cvs, layout, opts) => renderLayout(cvs, layout, opts),
   fitCanvas: (cvs) => fitCanvasToCss(cvs),
+  unitPath: (ctx, unit, least) => PLAYCED_DRAW.unitPath(ctx, unit, least),      // the outline of one unit, whatever its shape
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
   layoutPrefs: { showRTheo: false },   // shared view preferences (e.g. the optional ring for the smallest possible circle)
   // The settings of the run on screen, or of the controls when there is none (older names; see getSettings).
@@ -2174,6 +2212,7 @@ window.FDIP = {
   theoreticalRadiusFor: (units) => FDIP.fullSizeCircle(units).limit,
   // The full-size units on their own: how many, the smallest circle around them as they lie now, and that limit.
   fullSizeCircle: (units) => {
+    if ((units || []).some(u => u.form)) return { count: 0, limit: 0, x: 0, y: 0, radius: 0 };      // the limit is known for circles only
     const big = (units || []).reduce((m, u) => Math.max(m, u.r), 0);
     const full = (units || []).filter(u => u.r >= big * 0.999).sort((p, q) => p.x - q.x);
     if (!full.length) return { count: 0, limit: 0, x: 0, y: 0, radius: 0 };
@@ -2254,6 +2293,7 @@ document.getElementById("formulaPreset").addEventListener("change", (e) => {
 });
 
 document.getElementById("shapeSelect").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
+["unitShapeSelect", "unitWidthNum", "unitHeightNum", "unitRoundNum", "turnSelect", "innerRNum"].forEach(id => ["input", "change"].forEach(e => document.getElementById(id).addEventListener(e, () => sizeHint())));
 ["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
 document.getElementById("enforceBoundaryCheck").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
 document.getElementById("zonesBtn").addEventListener("click", () => { const m = Array.from(borderMakers.values()).find(x => x.zones); if (m) openBorder(m, "zones"); else setSetting("zones", []); });
@@ -2277,7 +2317,7 @@ let zoneBox = { of: null, box: null };       // the container with its areas, ma
 function containsCircle(x, y, unitR) {
   const now = shown(), { bounded, shape, R, zones } = now;
   if (!bounded) return true;
-  if (zones.length) { const K = window.FDIP.kernel; if (zoneBox.of !== now) zoneBox = { of: now, box: K.requestFrom(Object.assign({}, now, { margin: 0 })).container }; return K.getGeometry("default_circle_geometry").isContained({ coords: [x, y], params: { r: unitR } }, zoneBox.box); }
+  if (zones.length) { const K = window.FDIP.kernel; if (zoneBox.of !== now) zoneBox = { of: now, box: K.containerOf(Object.assign({}, now, { margin: 0 })) }; return K.getGeometry("default_circle_geometry").isContained({ coords: [x, y], params: { r: unitR } }, zoneBox.box); }
   if (shape === "circle") return Math.hypot(x, y) + unitR <= R + 1e-6;
   if (shape === "square") return Math.abs(x) <= (R - unitR) + 1e-6 && Math.abs(y) <= (R - unitR) + 1e-6;
   const verts = getContainerVertices(shape, R);
@@ -2389,6 +2429,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 }
 
 /*__FDIP_KERNEL__*/
+/*__FDIP_SHAPES__*/
 
 /*__FDIP_DRAW__*/
 /*__FDIP_CUT__*/
@@ -2407,13 +2448,9 @@ function syncKernelUnitsMirror(sess) {
   for (let i = 0; i < kUnits.length; i++) {
     const u = kUnits[i];
     const m = kMetas[i] || {};
-    const item = {
-      x: u.coords[0],
-      y: u.coords[1],
-      r: u.params.r,
-      gen: m.gen || 0,
-      step: m.n != null ? m.n : 0
-    };
+    const old = sess.units && sess.units[i], same = old && old.of === u && old.x === u.coords[0] && old.y === u.coords[1];      // a unit that did not move looks as it did
+    const item = same ? { x: old.x, y: old.y, r: old.r } : window.FDIP.kernel.flatUnit(u, g.id); if (same && old.form) item.form = old.form;
+    item.gen = m.gen || 0; item.step = m.n != null ? m.n : 0; Object.defineProperty(item, "of", { value: u });
     if (item.gen === 0 && item.step > 0 && m.formula) {
       item.rad = m.formula.rad;
       item.ang = m.formula.ang;
@@ -2432,7 +2469,7 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
   const K = window.FDIP.kernel, s = shown(), req = K.requestFrom(s);
   const cfg = Object.assign(req.config, { solveMode: req.solverMode, container: req.container, legacy: Object.assign(req.config.legacy, { offset: offsetVal }) });
   const runner = K.createAttemptRunner({
-    geometry: "default_circle_geometry",
+    geometry: req.geometry || "default_circle_geometry",
     container: req.container,
     config: cfg,
     stack: "legacy",
@@ -2496,13 +2533,13 @@ function recordSweep() {
   ran.forEach(s => {
     s._runner.finish();
     syncKernelUnitsMirror(s);
-    s.rEff = s.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
+    s.rEff = s.units.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0);
     s.settled = true;
   });
   updateLeaderPromotion();
   const cfg = ran[0]._runner.config, entry = nowRun;
   nowRun = null;                             // from here on it is a finished sweep, also when someone clears the screen before it is stored
-  window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, stack: "legacy", config: cfg, container: ran[0]._runner.container,
+  window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, geometry: ran[0]._runner.geometry.id, stack: "legacy", config: cfg, container: ran[0]._runner.container,
     ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
     .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint, entry); }).catch(e => { historyEnd(entry, "failed", "It could not be recorded"); console.error("Blueprint not written:", e); });
 }
@@ -2673,7 +2710,7 @@ function finishSweep(headline) {
   recordChanged();
   if (sumPlaces().length) { document.getElementById("promptSummaryText").textContent = "Attempt #" + (winner ? winner.id : 1) + " won."; return; }
   // Without a summary part, or with the backup engine: written last, from the units themselves, so it matches the picture.
-  const reach = winner ? winner.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0) : 0;
+  const reach = winner ? winner.units.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0) : 0;
   document.getElementById("promptSummaryText").textContent = "Leader: Attempt #" + (winner ? winner.id : 1) +
     " | Efficiency: " + (winner ? (winner.eta * 100).toFixed(2) : "0.00") + "% | Farthest unit edge: " + reach.toFixed(1);
 }
@@ -2708,12 +2745,12 @@ function runFitSweep() {
       rExpr: s.rExpr, thetaExpr: s.tExpr, stepK: win.placed + win.skipped + 1,
       eta: win.eta, rEff: win.rEff != null ? win.rEff : s.r0,
       units: win.units.map((u, i) => {
-        const m = win.unitMeta[i], o = { x: u.coords[0], y: u.coords[1], r: u.params.r, gen: m.gen || 0, step: m.n != null ? m.n : 0 };
+        const m = win.unitMeta[i], o = Object.assign(window.FDIP.kernel.flatUnit(u, res.blueprint.geometry.id), { gen: m.gen || 0, step: m.n != null ? m.n : 0 });
         if (m.formula) { o.rad = m.formula.rad; o.ang = m.formula.ang; }
         return o;
       }),
       _runner: { units: () => win.units, metas: () => win.unitMeta }, _static: true, settled: true };
-    sess.rEff = sess.units.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 0);
+    sess.rEff = sess.units.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0);
     sessions = [sess]; leaderSessionId = null;
     checkpoints.unshift({ attempt: sess.id, offset: sess.offset, placed: sess.units.length, r_eff: +sess.rEff.toFixed(2), efficiency_pct: +(sess.eta * 100).toFixed(2), outcome: "Fit R=" + c.params.R.toFixed(2) });
     document.getElementById("metricsBanner").textContent = "Smallest R: " + (s.length === "mm" ? sizeSays(c.params.R, s) : c.params.R.toFixed(2)) + " | Sizes tried: " + res.attempts.length +
@@ -2849,8 +2886,10 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
   historyBegin();
   const btn = document.getElementById("toggleRunBtn");
   btn.textContent = "Stop Sweep"; btn.classList.add("running");
-  if (window.FDIP.kernel.getEngine() === "v2" && runRecord.settings.solveMode === "fit") runFitSweep();
-  else stepSweep();
+  const now = runRecord, begin = () => { if (!running || runRecord !== now) return; if (window.FDIP.kernel.getEngine() === "v2" && now.settings.solveMode === "fit") runFitSweep(); else stepSweep(); };
+  if (now.settings.unit === "circle" || now.settings.mode !== "rows") return begin();
+  document.getElementById("statusBanner").textContent = "Working out how these units fit together...";      // up to a few seconds for some shapes, so the words come first
+  timerId = setTimeout(begin, 40);
 });
 
 function showModeHint() {
@@ -3040,6 +3079,7 @@ function updateEngineBadge() {
   const baseTitle = document.title.replace(/( \[KERNEL v2\])+$/, "");
   const solveSel = document.getElementById("solveModeSelect");
   if (solveSel) { solveSel.disabled = !isV2; if (!isV2) solveSel.value = "manual"; }
+  const unitSel = document.getElementById("unitShapeSelect"); if (unitSel) { unitSel.disabled = !isV2; if (!isV2) unitSel.value = "circle"; }
   document.title = isV2 ? baseTitle + " [KERNEL v2]" : baseTitle;
   const h1 = document.querySelector("#sidebar h1");
   if (h1) {
@@ -3101,8 +3141,9 @@ CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
-HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
+HTML_APP = HTML_APP.replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
                    .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))

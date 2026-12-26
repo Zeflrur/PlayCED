@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.6.0",
+      name: "tolerance_and_clumping", version: "1.7.0",
       title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
       features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -279,6 +279,15 @@
           try {
           if (!view.candidate && view.count >= 2 && (state.clumpStrength > 0 || Math.abs(state.tolerance) >= 1e-6)) {
             const ids = view.recent(view.count).reverse();
+            // Units that are not circles know themselves how far they can be pulled. The extra overlap or gap is for circles only.
+            if (view.geometry && typeof view.geometry.pullIn === "function") {
+              if (Math.abs(state.tolerance) >= 1e-6 && ctx.log) ctx.log("SPACING_NOT_APPLIED", { mode: state.mode, value: state.tolerance });
+              if (!(state.clumpStrength > 0)) return { schemaVersion: 1, ops };
+              const units = ids.map(id => view.unit(id)), mid = [0, 1].map(k => units.reduce((m, u) => m + u.coords[k], 0) / units.length), r0 = (view.config.legacy || {}).r0 || 10;
+              view.geometry.pullIn({ units, small: ids.map(id => (view.meta(id) || {}).role === "filler"), to: state.pinSeed ? units[0].coords : mid, passes: Math.round(state.clumpStrength * 35), step: r0 * (0.2 + 0.8 * state.clumpStrength), pinned: state.pinSeed, need: ctx.tolerance, needSmall: ctx.fillerTolerance, container: view.container })
+                .forEach((p, i) => { if (p[0] !== units[i].coords[0] || p[1] !== units[i].coords[1]) ops.push({ op: "update", id: ids[i], set: { coords: p } }); });
+              return { schemaVersion: 1, ops };
+            }
             const sim = ids.map(id => { const u = view.unit(id); return { id, x: u.coords.at(0), y: u.coords.at(1), r: u.params.r, gen: (view.meta(id) || {}).gen || 0 }; });
             const sess = { units: sim };
             // Check the attempt's own container, which in Fit differs from the one on screen.

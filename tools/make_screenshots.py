@@ -158,6 +158,15 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "keep-free.png")
 
     pg = fresh()
+    if not ONLY or "unit-shapes.png" in ONLY:
+        pg.evaluate("""() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true }));
+          FDIP.setSettings({ unit: 'pentagon', r0: 24, R: 150, mode: 'rows', solveMode: 'fill', attempts: 6, stepDown: false });
+          document.getElementById('unitShapeSelect').scrollIntoView({ block: 'center' }); document.getElementById('toggleRunBtn').click(); }""")
+        pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+        pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
+    shot(pg, "unit-shapes.png")
+
+    pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
     pg.click("button:has-text('View Test Results')")
