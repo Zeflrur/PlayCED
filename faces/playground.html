@@ -33,7 +33,7 @@
 <header>
   <h1>@@PRODUCT_NAME@@ Playground</h1>
   <p>Write a formula and a rule. It works out your example and shows what matters.</p>
-  <a href="/home#open=playground,doors" target="_top">Home</a><a href="/home#open=playground,calculator" target="_top">Calculator</a><a href="/home#open=playground,placer" target="_top">Main screen</a><a href="#about" id="fdipAboutLink">About</a>
+  <a id="wayHome" href="/home#open=playground" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
   <form id="ask" novalidate>

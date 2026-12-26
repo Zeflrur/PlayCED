@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.30.0"
+VERSION = "0.7.31.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -187,6 +187,8 @@ def get_workspace_status():
         running = p is not None and p.poll() is None
         status[k] = {
             "running": running,
+            "script": MANAGED_PROCS[k]["started_as"][0] if running else None,
+            "safe": bool(running and MANAGED_PROCS[k]["started_as"][1]),
             "url": MANAGED_PROCS[k]["url"] if running else None,
             "logs": MANAGED_PROCS[k]["logs"][-12:],
         }
@@ -316,15 +318,18 @@ async function apiPost(endpoint, payload) {
   if (hostLaunchBtn) hostLaunchBtn.parentElement.parentElement.insertBefore(hostSel, hostLaunchBtn.parentElement);
   if (sbLaunchBtn) sbLaunchBtn.parentElement.parentElement.insertBefore(sbSel, sbLaunchBtn.parentElement);
 
-  // Everything opens in this window. The way back is the Control Center's button on the home screen, or the browser's own Back.
+  // Everything opens in this window. Inside the home screen this page only says what it wants, and the home screen does it.
+  const inside = window.parent !== window, tell = m => window.parent.postMessage(m, "*"), SAYS = { launchHostBtn: { playced: "again" }, launchCalcBtn: { playced: "open", room: "calculator" }, launchSafeBtn: { playced: "again" }, launchSbBtn: { playced: "open", room: "sandbox" } };
+  if (inside) { document.getElementById("stopHostBtn").hidden = true; document.getElementById("launchHostBtn").hidden = true; }      // it is open already, and Quit stops all of it
   const launch = (id, key, sel, fallback, safe, path, words) => { document.getElementById(id).onclick = async () => {
+    if (inside && id === "launchCalcBtn") return tell(SAYS[id]);
     const script = sel.value || fallback; setConsole(words + "...", safe ? "#fde68a" : "#86efac");
     const out = await apiPost("/api/start", { key, script, safe }); if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
-    location.href = out.url.replace(/\/$/, "") + path;
+    if (inside) return tell(Object.assign({ at: out.url }, SAYS[id])); location.href = out.url.replace(/\/$/, "") + path;
   }; };
   launch("launchHostBtn", "host", hostSel, "fdip_host.py", false, "/home#open=last", "Opening @@PRODUCT_NAME@@");
-  launch("launchCalcBtn", "host", hostSel, "fdip_host.py", false, "/calculator", "Opening the calculator");
-  launch("launchSafeBtn", "host", hostSel, "fdip_host.py", true, "/", "Opening the main screen without plugins");
+  launch("launchCalcBtn", "host", hostSel, "fdip_host.py", false, "/home#open=calculator", "Opening the calculator");
+  launch("launchSafeBtn", "host", hostSel, "fdip_host.py", true, "/home#open=placer", "Opening the main screen without plugins");
   launch("launchSbBtn", "sandbox", sbSel, "fdip_sandbox.py", false, "/", "Opening the sandbox");
 
   // Keep dropdown options synced with /api/status without overwriting active user selection
@@ -347,6 +352,10 @@ async function apiPost(endpoint, payload) {
         const st = await clone.json();
         syncBuildDropdown(hostSel, st.host_builds, "fdip_host.py");
         syncBuildDropdown(sbSel, st.sandbox_builds, "fdip_sandbox.py");
+        if (inside) {      // the main screen is open already: what can be changed is how it runs
+          const b = document.getElementById("launchHostBtn"), now = st.procs.host, other = !!now.script && hostSel.value !== now.script;
+          b.hidden = !now.safe && !other; b.textContent = other ? "Use this build" : "Leave Safe Mode"; document.getElementById("launchSafeBtn").hidden = now.safe;
+        }
       } catch (e) {}
     }
     return res;
@@ -521,7 +530,7 @@ document.getElementById("runBundleBtn").onclick = async () => {
 };
 
 document.getElementById("quitBtn").onclick = async () => {
-  await apiPost("/api/quit", {}).catch(() => {}); clearInterval(polling);
+  await apiPost("/api/quit", {}).catch(() => {}); clearInterval(polling); if (window.parent !== window) return window.parent.postMessage({ playced: "stopped" }, "*");
   document.body.replaceChildren(Object.assign(document.createElement("p"), { id: "gone", textContent: "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again." }));
 };
 
@@ -749,10 +758,12 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        home = MANAGED_PROCS["host"]["url"] if ctype.startswith("text/html") else None
+        if not home:
+            self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself, but the home screen of the app that was started here
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; "
-                         "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+                         "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors " + (home or "'none'"))
         self.end_headers()
         self.wfile.write(body)
 
@@ -803,8 +814,10 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
                 out = {"ok": True, "url": info["url"]}
             elif click_is_ours(self.headers):
                 out = start_managed_app(key, "fdip_%s.py" % key, {"FDIP_CONTROL_URL": self.own_url()}, patience=20)
-            else:
-                return self._send_json({"ok": False, "error": "Forbidden"}, 403)
+            else:                             # a click from elsewhere starts nothing; the Control Center shows how to do it by hand
+                out = {"ok": False, "error": "It is not running. Start it here."}
+        if key == "sandbox" and out["ok"]:    # under another name than the app: the browser then keeps the two apart and gives each a process
+            out["url"] = out["url"].replace("//127.0.0.1:", "//localhost:")
         self.send_response(302)
         self.send_header("Location", out["url"] + where if out["ok"] else "/?problem=" + quote(out["error"]))
         self.send_header("Cache-Control", "no-store")

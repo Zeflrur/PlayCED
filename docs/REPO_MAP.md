@@ -344,15 +344,18 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## faces/home.html (182 lines)
+## faces/home.html (204 lines)
 - js bloom(on)
 - js shut()
 - js doorsOpen(focus)
-- js open(id, address)
+- js open(id, at)
+- js fill(p, at)
+- js renew(p)
 - js close(p)
 - js arrange(show)
 - js front(p)
 - js size()
+- js ownWindow(r, more)
 - js popOut(p)
 - js place(thing)
 - js keep(raw)
@@ -377,7 +380,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3688 lines)
+## fdip_host.py (3693 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -576,7 +579,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js onKey(e)
 - js open()
 
-## fdip_launcher.py (905 lines)
+## fdip_launcher.py (918 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -615,7 +618,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (695 lines)
+## fdip_sandbox.py (770 lines)
 - request_is_local(headers)
 - may_promote(name, code)
 - safe_plugin_name(raw)
@@ -624,7 +627,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - inject_about(page, app_name)
 - host_names(folder)
 - class LocalServer:
-- class SandboxHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
+- home_url()
+- class SandboxHandler: _send_bytes, _send_json, _read_json, log_message, _send_stage, do_GET, do_POST, _post
 - main()
 - js buildMockHostAPI(stageEl, onRuntimeErr)
 - js lines()
@@ -632,6 +636,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js gate(text, kind)
 - js changed()
 - js load(code, name)
+- js stageRunner()
+- js freshStage()
+- js emptyStage()
 - js say(text, kind)
 - js whatWentWrong(err, code)
 - js failed(err, code, name)
@@ -792,7 +799,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (547 lines)
+## tools/make_screenshots.py (548 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

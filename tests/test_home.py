@@ -127,15 +127,21 @@ class HomeTest(test_run_history.HistoryPageTest):
     def test_the_links_of_a_tool_and_the_screen_it_opens_with(self):
         page = self.page
         page.goto(self.root + "/")                                        # the main screen on its own
-        page.wait_for_selector("nav a")
-        page.click("nav a:has-text('Calculator')")
-        page.wait_for_selector('[data-pane="calculator"]')
-        self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash")), (["placer", "calculator"], 1, ""), "beside each other, in the same window")
+        page.click("#wayHome")                                            # standing alone it has one way: into the house
+        self.placer.locator("#toggleRunBtn").wait_for()
+        self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash"), page.inner_text("#dock")), (["placer"], 1, "", "Home"))
+        page.click("#dock")
+        self.assertEqual((page.inner_text("#flower h1"), page.inner_text("#seed").split()), ("PlayCED Home", ["Back", "to", "Placer"]), "the home screen cannot be taken for a tool that closes")
+        page.click('[data-room="calculator"]')
+        page.click("#dock")
+        self.assertEqual(page.inner_text("#seed").split(), ["Back", "to", "Placer", "and", "Calculator"])
         page.evaluate("() => { document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.same = true; }")
-        page.frame_locator('[data-pane="calculator"] iframe').locator("header a:has-text('Playground')").click()
-        page.wait_for_selector('[data-pane="playground"]')
-        self.placer.locator("nav a:has-text('Home')").click()
-        page.wait_for_selector("#flower.open")
+        page.click('[data-room="playground"]')
+        page.frame_locator('[data-pane="playground"] iframe').locator("h1").wait_for()
+        for name in self.panes():
+            inside = page.frame_locator('[data-pane="%s"] iframe' % name).locator("a:visible")
+            self.assertEqual([t for t in inside.all_inner_texts() if t in ("Home", "Calculator", "Playground", "Main screen", "Sandbox")], [], name + ": the ways to other tools are at the side, not in the tool")
+        page.click("#dock")
         self.assertEqual(self.panes(), ["placer", "playground"])
         self.assertTrue(page.evaluate("() => document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.same"), "the main screen went on all the while")
         page.click('[data-room="playground"]', button="right")

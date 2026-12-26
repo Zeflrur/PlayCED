@@ -8,12 +8,13 @@ import re
 import socketserver
 import threading
 import webbrowser
+import urllib.request
 from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.30.0"
+VERSION = "0.7.31.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -37,8 +38,17 @@ def request_is_local(headers):
 
 
 # The browser lets a page of this server talk to this server only (see the same list in fdip_host.py).
+# The empty page that code under test is put into. It belongs to no address at all (sandbox), and may load nothing and talk to nobody.
+STAGE_RULES = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; "
+               "font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors http://localhost:* http://127.0.0.1:*")
+STAGE_PAGE = """<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Test</title><div id="stage"></div><script>
+addEventListener("message", function boot(e) { if (e.source !== parent || !e.data || !e.data.boot) return; removeEventListener("message", boot);
+  const s = document.createElement("style"); s.textContent = e.data.boot.css; document.head.append(s); new Function(e.data.boot.script)(); });
+parent.postMessage({ stage: true, hello: true }, "*");
+</script></html>
+"""
 PAGE_RULES = "; ".join(("default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
-                        "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "frame-src 'self' blob: data:", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"))
+                        "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "frame-src 'self' blob: data: http://stage.localhost:*", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"))
 
 
 def may_promote(name, code):
@@ -72,6 +82,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <title>@@PRODUCT_FULL@@: Sandbox</title>
 <style>
 /*__FDIP_FACE_CSS__*/
+/* ==== THIS PAGE ==== */
   body { min-height: 100vh; display: flex; flex-direction: column; }
   header, main { max-width: 1500px; width: 100%; } header .row { margin-left: auto; }
   main { flex: 1; min-height: 0; margin: 0 auto; padding: 14px 20px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr); gap: 14px; }
@@ -81,7 +92,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
   #codeArea, #sbLineGutter { margin: 0; padding: 10px; border: 0; border-radius: 0; font: 12.5px/1.5 ui-monospace, monospace; white-space: pre; } #codeArea { flex: 1; resize: none; overflow: auto; outline: none; background: none; }
   #sbLineGutter { flex: none; min-width: 44px; text-align: right; color: var(--soft); background: var(--deep); overflow: hidden; user-select: none; }
   #reportBox { min-height: 90px; max-height: 38vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 13px/1.5 ui-monospace, monospace; }
-  #mountStage { flex: 1; min-height: 120px; overflow: auto; background: var(--bg); border: 1px dashed var(--edge); border-radius: 8px; padding: 12px; } #mountStage:empty::before { content: "What the plugin adds to the screen shows up here, and you can press it."; color: var(--soft); font-size: 13px; }
+  #mountStage { flex: 1; min-height: 160px; width: 100%; background: var(--bg); border: 1px dashed var(--edge); border-radius: 8px; }
+  #risk { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; max-width: 1500px; width: calc(100% - 40px); margin: 12px auto 0; padding: 10px 14px; border: 1px solid #92600a; border-radius: 10px; background: #2b1d05; font-size: 13.5px; } #risk p { margin: 0; flex: 1 1 340px; } #risk[hidden] { display: none; }
   .badge { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); } .badge.good { background: var(--good); color: #86efac; } .badge.bad { background: var(--wrong); color: #fca5a5; }
   dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; } dialog::backdrop { background: #020617cc; } dialog pre { max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; }
   dialog ul { list-style: none; margin: 12px 0 0; padding: 0; } dialog li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -99,6 +111,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <button type="button" id="testsBtn">Earlier tests</button>
     </div>
   </header>
+  <div id="risk" role="note" hidden><p><strong>This room runs code that nobody has checked.</strong> While you test it, the browser keeps it away from your runs, your files and the internet. Once you add it to @@PRODUCT_NAME@@ it can reach your runs and settings, so add only what you trust.</p><button type="button" id="riskSeen">I understand</button></div>
   <main>
     <section class="card" id="editorCard" aria-labelledby="step1">
       <div class="row"><h2 id="step1">1. The plugin</h2><small id="metaReadout" class="away"></small></div>
@@ -115,7 +128,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <button type="button" id="forceSbOverrideBtn" hidden title="For an upgrade of this sandbox that the test refuses. You can take it out again under Sandbox upgrades">Add to this sandbox anyway</button>
       </div>
     </section>
-    <section class="card" aria-labelledby="step3"><h2 id="step3">3. How it looks</h2><div id="mountStage"></div></section>
+    <section class="card" aria-labelledby="step3"><h2 id="step3">3. How it looks</h2><iframe id="mountStage" title="The plugin under test" sandbox="allow-scripts"></iframe></section>
   </main>
   <dialog id="panel" aria-labelledby="panelTitle"><div class="row"><h2 id="panelTitle"></h2><button type="button" class="away" id="panelClose">Close</button></div><div id="panelBody"></div></dialog>
 <script>
@@ -313,7 +326,7 @@ window.SANDBOX = {
   // Names this plugin wants that an installed one has already. The app would refuse to start it, so say it here.
   hostNames: [],
   taken: (name, api) => {
-    const hit = (api._claims || []).map(c => ({ c, by: window.SANDBOX.hostNames.find(h => h.kind === c.kind && h.id === c.id && h.plugin !== name) })).find(x => x.by);
+    const hit = ((api && api._claims) || []).map(c => ({ c, by: window.SANDBOX.hostNames.find(h => h.kind === c.kind && h.id === c.id && h.plugin !== name) })).find(x => x.by);
     return hit ? "The " + hit.c.kind + " \"" + hit.c.id + "\" belongs to the installed plugin " + hit.by.plugin + ". Give yours another name, or save it as " + hit.by.plugin + " if it is a new version of that plugin." : "";
   },
   // What the plugin says about itself, or what is missing.
@@ -344,56 +357,95 @@ editor.addEventListener("input", changed); editor.addEventListener("scroll", lin
 editor.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); test(); } });
 function load(code, name) { editor.value = code; $("customPluginNameInput").value = name || ""; $("undoClearBtn").hidden = true; changed(); editor.focus(); editor.setSelectionRange(0, 0); editor.scrollTop = 0; lines(); }
 let cleared = null;
-$("clearEditorCodeBtn").addEventListener("click", () => { if (!editor.value.trim()) return; cleared = [editor.value, $("customPluginNameInput").value]; load("", ""); $("undoClearBtn").hidden = false; $("mountStage").replaceChildren(); say("The editor is empty."); });
+$("clearEditorCodeBtn").addEventListener("click", () => { if (!editor.value.trim()) return; cleared = [editor.value, $("customPluginNameInput").value]; load("", ""); $("undoClearBtn").hidden = false; emptyStage(); say("The editor is empty."); });
 $("undoClearBtn").addEventListener("click", () => { if (cleared) load(...cleared); });
+
+// --- The sealed frame. Code under test runs in a page of its own that belongs to nobody: it cannot read this page, ask our server for
+// anything (it once could have saved itself that way), or reach the internet. It only sends back what happened.
+function stageRunner() {                               // runs in there. It gets one job, and says how it went
+  const stage = document.getElementById("stage"), tell = m => parent.postMessage(Object.assign({ stage: true }, m), "*"); let over = false;
+  const where = err => { const at = /<anonymous>:(\d+):(\d+)|Function:(\d+):(\d+)/.exec(err && err.stack || ""); return at ? Math.max(1, Number(at[1] || at[3]) - 2) : 0; };
+  const fail = (err, name) => { over = true; tell({ ok: false, name, message: String(err && err.message ? err.message : err).slice(0, 2000), line: where(err) }); };
+  // Some plugins keep a choice in the browser. In here it lasts as long as the test.
+  const store = new Map(), kept = { getItem: k => store.has(String(k)) ? store.get(String(k)) : null, setItem: (k, v) => { store.set(String(k), String(v)); }, removeItem: k => { store.delete(String(k)); }, clear: () => store.clear(), key: i => Array.from(store.keys())[i] ?? null, get length() { return store.size; } };
+  for (const n of ["localStorage", "sessionStorage"]) Object.defineProperty(window, n, { value: kept, configurable: true });
+  for (const n of ["RTCPeerConnection", "webkitRTCPeerConnection"]) try { delete window[n]; } catch (e) {}
+  window.addEventListener("error", ev => { ev.preventDefault(); fail(ev.error || ev.message || "An error without words"); });
+  window.addEventListener("message", function job(ev) {
+    if (ev.source !== parent || !ev.data || typeof ev.data.code !== "string") return; window.removeEventListener("message", job); const { code, name, upgrade, hostNames } = ev.data; window.SANDBOX.hostNames = hostNames;
+    if (upgrade) {
+      const box = document.createElement("div"), mirror = Object.assign({}, window.SANDBOX, { DEPTH: 1, MAX_DEPTH: 1, MOCK_SESSIONS, buildMockHostAPI, getEditor: () => document.createElement("textarea"), getEditorWrap: () => box, getReportBox: () => box, addSandboxToolbarButton: (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; stage.append(b, " "); return b; }, onTestRun: [], hostNames: [], taken: () => "" }); window.SANDBOX = mirror;
+      try { new Function("SANDBOX", code)(mirror); } catch (e) { return fail(e, name); } if (!over) tell({ ok: true, name, version: "upgrade", words: "" }); return;
+    }
+    // A plugin for the app. It gets the stand-in both as FDIP and as the page's own, because plugins may ask for either.
+    const api = buildMockHostAPI(stage, e => fail(e, name)); window.FDIP = api; let called = name;
+    try {
+      new Function("FDIP", code)(api); const mod = api._captured, meta = mod && mod.meta || {}, version = String(meta.version || "no version"); called = String(meta.name || name); let words = "";
+      if (mod) {
+        const d = window.SANDBOX.describe(mod); if (d.problem) return fail(new Error(d.problem), called); words = d.text + "\n\n";
+        if (typeof mod.validate === "function") { const v = mod.validate(api); if (!v.ok) return fail(new Error("The app does not offer: " + v.missing.join(", ")), called); }
+        if (typeof mod.dryRun === "function") { const v = mod.dryRun(api); if (!v.ok) return fail(new Error("Its own trial run said no: " + v.reason), called); }
+        if (typeof mod.mount === "function") mod.mount(api);
+      }
+      const taken = window.SANDBOX.taken(called, api); if (taken) return fail(new Error(taken), called); if (!over) tell({ ok: true, name: called, version, words });
+    } catch (e) { fail(e, called); }
+  });
+  tell({ ready: true });
+}
+const LOOK = document.querySelector("style").textContent.split("/* ==== THIS PAGE ==== */")[0];
+const STAGE_RULES = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+// The same page twice: handed to the browser as text, or built inside /stage. That one has an address of its own (stage.localhost), so the
+// browser gives it a process of its own, and a loop that never ends there leaves this page alive to stop it.
+const stagePage = () => "<!DOCTYPE html><meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + STAGE_RULES + "\"><style>" + LOOK + " body { padding: 12px; }</style><div id='stage'></div><scr" + "ipt>const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2, MOCK_UNITS = " + JSON.stringify(MOCK_UNITS) + ", MOCK_SESSIONS = " + JSON.stringify(MOCK_SESSIONS) + "; window.SANDBOX = { DEPTH: 1, MAX_DEPTH: 1, hostNames: [], describe: " + String(window.SANDBOX.describe) + ", taken: " + String(window.SANDBOX.taken) + " };\n" + String(buildMockHostAPI) + "\n(" + String(stageRunner) + ")();</scr" + "ipt>";
+const stageBoot = () => { const t = stagePage(), at = t.indexOf("<scr" + "ipt>") + 8; return { css: LOOK + " body { padding: 12px; }", script: t.slice(at, t.lastIndexOf("</scr" + "ipt>")) }; };
+let stageEnd = () => {};
+function freshStage() { stageEnd(); const old = $("mountStage"), f = make("iframe"); f.id = "mountStage"; f.title = old.title; f.setAttribute("sandbox", "allow-scripts"); old.replaceWith(f); return f; }      // a new one each time: nothing of the last test is left
+function emptyStage() { freshStage().srcdoc = "<!DOCTYPE html><style>" + LOOK + " body { padding: 12px; color: var(--soft); font-size: 13px; }</style>What the plugin adds to the screen shows up here, and you can press it."; }
 
 // --- The test
 function say(text, kind) { report.textContent = text; report.style.color = kind === "good" ? "#86efac" : kind === "bad" ? "#fca5a5" : ""; }
 function whatWentWrong(err, code) {
-  const at = /<anonymous>:(\d+):(\d+)|Function:(\d+):(\d+)/.exec(err && err.stack || ""), line = at ? Math.max(1, Number(at[1] || at[3]) - 2) : 0, text = line && code.split("\n")[line - 1];
-  return (err && err.message ? err.message : String(err)) + (text ? "\nLine " + line + ": " + text.trim().slice(0, 300) : "");
+  const line = err && err.line || 0, text = line && code.split("\n")[line - 1]; return (err && err.message ? err.message : String(err)) + (text ? "\nLine " + line + ": " + text.trim().slice(0, 300) : "");
 }
 function failed(err, code, name) {
   passed = null; $("pushFdipHostBtn").disabled = true; $("promoteSandboxBtn").hidden = true; $("forceSbOverrideBtn").hidden = !forSandbox(code); say("Not ready: " + whatWentWrong(err, code), "bad"); gate("Not ready", "bad"); note(name || nameOf(code).slug, "-", false);
 }
 // Where the browser stopped reading. It tells a page only when the code comes as a file, so it gets one. Code that cannot be read never runs.
-let reading = false;
 function lineOf(code) {
-  reading = true; return new Promise(done => {
-    const s = document.createElement("script"), url = URL.createObjectURL(new Blob(["(function () {\n" + code + "\n})"], { type: "text/javascript" })), end = n => { window.removeEventListener("error", hear, true); s.remove(); URL.revokeObjectURL(url); reading = false; done(n); };
+  return new Promise(done => {
+    const s = document.createElement("script"), url = URL.createObjectURL(new Blob(["(function () {\n" + code + "\n})"], { type: "text/javascript" })), end = n => { window.removeEventListener("error", hear, true); s.remove(); URL.revokeObjectURL(url); done(n); };
     const hear = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); end(ev.lineno - 1); }; window.addEventListener("error", hear, true); s.onload = () => end(0); s.src = url; document.head.append(s);
   });
 }
 function note(name, version, ok) { window.SANDBOX.onTestRun.forEach(fn => { try { fn({ name, version, ok }); } catch (e) { console.error(e); } }); }
 function test() {
-  const code = editor.value.trim(), stage = $("mountStage"); changed(); stage.replaceChildren(); let broke = false; if (!code) return say("Paste a plugin and press \"Test it\".");
+  const code = editor.value.trim(); changed(); emptyStage(); if (!code) return say("Paste a plugin and press \"Test it\".");
   try { new Function("FDIP", "SANDBOX", code); } catch (e) {      // the browser's own reader decides, nothing else
     failed(new SyntaxError("The browser cannot read this code. " + e.message), code); const said = report.textContent;
     return lineOf(code).then(n => { const text = code.split("\n")[n - 1]; if (text !== undefined && report.textContent === said) say(said + "\nLine " + n + ": " + text.trim().slice(0, 300), "bad"); });
   }
-  if (forSandbox(code)) {
-    const box = document.createElement("div"), mirror = Object.assign({}, window.SANDBOX.createReadOnlyMirror(), { getEditor: () => document.createElement("textarea"), getEditorWrap: () => box, getReportBox: () => box, addSandboxToolbarButton: () => document.createElement("button"), onTestRun: [], hostNames: [], taken: () => "", describe: window.SANDBOX.describe });
-    const real = window.SANDBOX; window.SANDBOX = mirror; try { new Function("SANDBOX", code)(mirror); } catch (e) { return failed(e, code); } finally { window.SANDBOX = real; }      // the test must not touch this page, whichever name the code asks for
-    const name = nameOf(code).slug; passed = { target: "sandbox", name, code }; $("pushFdipHostBtn").hidden = true; $("promoteSandboxBtn").hidden = false;
-    say("PASS: " + name + "\nThis is an upgrade for the sandbox itself. \"Add to this sandbox\" saves it as sandbox_plugins/" + name + ".js.", "good"); gate("Passed", "good"); return note(name, "upgrade", true);
-  }
-  // A plugin for the app. It gets the stand-in both as FDIP and as the page's own, because plugins may ask for either.
-  const api = window.SANDBOX.createReadOnlyMirror().buildMockHostAPI(stage, e => { broke = true; failed(e, code); }); window.FDIP = api;
-  try {
-    new Function("FDIP", code)(api); const mod = api._captured, meta = mod && mod.meta || {}, name = meta.name || nameOf(code).slug, version = meta.version || "no version"; let words = "";
-    if (mod) {
-      const d = window.SANDBOX.describe(mod); if (d.problem) return failed(new Error(d.problem), code, name); words = d.text + "\n\n";
-      if (typeof mod.validate === "function") { const v = mod.validate(api); if (!v.ok) return failed(new Error("The app does not offer: " + v.missing.join(", ")), code, name); }
-      if (typeof mod.dryRun === "function") { const v = mod.dryRun(api); if (!v.ok) return failed(new Error("Its own trial run said no: " + v.reason), code, name); }
-      if (typeof mod.mount === "function") mod.mount(api);
-    }
-    const taken = window.SANDBOX.taken(name, api); if (taken) return failed(new Error(taken), code, name);
-    if (broke) return;                                 // something it added has failed already
-    passed = { target: "host", name, code }; $("pushFdipHostBtn").disabled = false; say("PASS: " + name + " " + version + "\n" + words + "\"Add to @@PRODUCT_NAME@@\" saves it as plugins/" + nameOf(code).slug + ".js.", "good"); gate("Passed", "good"); note(name, version, true);
-  } catch (e) { failed(e, code); }
+  const upgrade = forSandbox(code), first = nameOf(code).slug, frame = freshStage(); let answered = false; gate("Testing"); say("Testing...");
+  const slow = setTimeout(() => { stageEnd(); emptyStage(); failed(new Error("The plugin did not come to an end within 8 seconds, so it was stopped. Look for a loop that never stops."), code); }, 8000);
+  const hear = ev => {
+    if (ev.source !== frame.contentWindow || !ev.data || ev.data.stage !== true) return; const m = ev.data;
+    if (m.hello) { clearTimeout(alone); frame.contentWindow.postMessage({ boot: stageBoot() }, "*"); return; }
+    if (m.ready) { frame.contentWindow.postMessage({ code, name: first, upgrade, hostNames: window.SANDBOX.hostNames }, "*"); return; }
+    clearTimeout(slow); if (editor.value.trim() !== code) return;                      // the text has changed meanwhile
+    const name = String(m.name || first).slice(0, 80); if (!m.ok) { answered = true; return failed({ message: String(m.message), line: Number(m.line) || 0 }, code, name); }
+    if (answered) return; answered = true; const file = nameOf(code).slug;
+    if (upgrade) { passed = { target: "sandbox", name: file, code }; $("pushFdipHostBtn").hidden = true; $("promoteSandboxBtn").hidden = false; say("PASS: " + file + "\nThis is an upgrade for the sandbox itself. \"Add to this sandbox\" saves it as sandbox_plugins/" + file + ".js. From then on it runs in this page and may do what this page may.", "good"); }
+    else { passed = { target: "host", name, code }; $("pushFdipHostBtn").disabled = false; say("PASS: " + name + " " + String(m.version).slice(0, 40) + "\n" + String(m.words).slice(0, 4000) + "\"Add to @@PRODUCT_NAME@@\" saves it as plugins/" + file + ".js.", "good"); }
+    gate("Passed", "good"); note(name, String(m.version).slice(0, 40), true);
+  };
+  window.addEventListener("message", hear); stageEnd = () => { clearTimeout(slow); clearTimeout(alone); window.removeEventListener("message", hear); stageEnd = () => {}; };
+  const alone = setTimeout(() => { frame.removeAttribute("src"); frame.srcdoc = stagePage(); }, 1500); frame.src = "http://stage.localhost:" + location.port + "/stage";      // a browser that does not know this address gets the page as text
 }
 $("testBtn").addEventListener("click", test);
-window.addEventListener("error", ev => { if (!reading && editor.value.trim()) failed(ev.error || ev.message || "An error without words", editor.value.trim()); });
+
+// --- In the house: the home screen asks now and then whether this page still answers. An upgrade that never ends shows itself that way.
+window.addEventListener("message", e => { if (e.source === window.parent && window.parent !== window && e.data && e.data.playced === "ping") window.parent.postMessage({ playced: "pong" }, e.origin); });
+{ const seen = () => { try { return localStorage.getItem("playced_sandbox_risk_v1") === "seen"; } catch (e) { return false; } }; $("risk").hidden = seen(); $("riskSeen").addEventListener("click", () => { $("risk").hidden = true; try { localStorage.setItem("playced_sandbox_risk_v1", "seen"); } catch (e) {} }); }
+{ const way = $("wayBack"); if (way && (window.parent !== window || location.hash === "#own")) way.hidden = true; }      // beside the other tools, and in a window of its own, "Close" is the way
 
 // --- Saving
 async function post(address, name, code) { const res = await fetch(address, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, code }) }); return res.json(); }
@@ -440,7 +492,7 @@ async function loadSandboxPlugins() {
   const list = (await (await fetch("/api/sandbox_plugins")).json()).filter(p => p && p.code && !/^\s*\/\/ (Deleted|removed)/.test(p.code)); upgrades = list; $("sbCount").textContent = list.length;
   list.forEach(p => { try { new Function("SANDBOX", p.code)(window.SANDBOX); } catch (e) { console.error("Sandbox plugin error:", p.name, e); say("The upgrade " + p.name + " does not start: " + e.message + "\nTake it out under Sandbox upgrades.", "bad"); } });
 }
-changed();
+changed(); emptyStage();
 loadSandboxPlugins();
 </script>
 </body>
@@ -579,18 +631,31 @@ class LocalServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = os.name != "nt"      # after a restart the old address is free again at once. Windows means something else by it
 
 
+def home_url():
+    """Where the app runs now, as the Control Center knows it. Only that page may show this one beside its other tools."""
+    if not CONTROL_URL:
+        return None
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(CONTROL_URL + "/api/status", timeout=2) as r:
+            url = str(json.loads(r.read(MAX_BODY_BYTES).decode("utf-8"))["procs"]["host"]["url"]).rstrip("/")
+        return url if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", url) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 class SandboxHandler(http.server.BaseHTTPRequestHandler):
     timeout = 30                          # seconds without a word before a connection is closed
     changing = threading.Lock()           # requests that change something go one at a time
 
-    def _send_bytes(self, status, body, ctype):
+    def _send_bytes(self, status, body, ctype, inside=None):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
+        if not inside:
+            self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself, but the home screen
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", PAGE_RULES)
+        self.send_header("Content-Security-Policy", PAGE_RULES.replace("frame-ancestors 'none'", "frame-ancestors " + inside) if inside else PAGE_RULES)
         self.end_headers()
         self.wfile.write(body)
 
@@ -615,7 +680,17 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def _send_stage(self):
+        body = STAGE_PAGE.encode("utf-8")
+        self.send_response(200)
+        for name, value in (("Content-Type", "text/html; charset=utf-8"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", STAGE_RULES)):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
+        if (self.headers.get("Host") or "").rsplit(":", 1)[0] == "stage.localhost" and urlparse(self.path).path == "/stage":
+            return self._send_stage()         # the only thing this name is good for
         if not request_is_local(self.headers):
             return self._send_json({"ok": False, "error": "Forbidden"}, 403)
         path = urlparse(self.path).path
@@ -639,7 +714,7 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             back = f'<a id="wayBack" href="{CONTROL_URL}/go/back" title="Back to where you were in {PRODUCT_NAME}">\u2190 Home</a>' if CONTROL_URL else ""
-            return self._send_bytes(200, inject_about(HTML_PAGE.replace("<!--WAY_BACK-->", back), PRODUCT_NAME + " Sandbox").encode("utf-8"), "text/html; charset=utf-8")
+            return self._send_bytes(200, inject_about(HTML_PAGE.replace("<!--WAY_BACK-->", back), PRODUCT_NAME + " Sandbox").encode("utf-8"), "text/html; charset=utf-8", home_url())
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 

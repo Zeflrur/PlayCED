@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.30.0"
+VERSION = "0.7.31.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -212,7 +212,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@</h1>
     <div class="hint">How many fit, and where</div>
-    <nav class="hint" aria-label="Other tools"><a href="/home#open=placer,doors" target="_top" title="All tools, beside each other or one by one" style="color:var(--sky);text-decoration:none;">Home</a> · <a href="/home#open=placer,calculator" target="_top" title="A small screen for quick answers, beside this one. It uses the engine alone" style="color:var(--sky);text-decoration:none;">Calculator</a> · <a href="/home#open=placer,playground" target="_top" title="Try a formula and a rule of your own on an example, beside this screen" style="color:var(--sky);text-decoration:none;">Playground</a></nav>
+    <div class="hint"><a style="color:var(--sky);text-decoration:none;" id="wayHome" href="/home#open=placer" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script></div>
     <div class="hint"><a id="fdipAboutLink" href="#about" style="color:var(--sky);text-decoration:none;">About</a></div>
   </div>
 
@@ -3515,6 +3515,11 @@ PAGE_RULES = "; ".join(("default-src 'self'", "script-src 'self' 'unsafe-inline'
                         "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "frame-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"))
 
 
+# The home screen may also show the Control Center that started this server, and the sandbox, which lives under the name localhost: another
+# address than this one, so the browser keeps the two apart.
+HOME_RULES = PAGE_RULES.replace("frame-src 'self'", "frame-src 'self' " + CONTROL_URL + " http://localhost:*") if CONTROL_URL else PAGE_RULES
+
+
 # The parts that belong to PlayCED, with the SHA-256 of each (written by tools/make_repo_map.py).
 SHIPPED_PLUGINS = json.loads(read_page_file("data/shipped_plugins.json", False) or "{}")
 
@@ -3549,7 +3554,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "SAMEORIGIN")      # no other site may show this one inside itself; the home screen of this very server does
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", PAGE_RULES)
+        self.send_header("Content-Security-Policy", HOME_RULES if urlparse(self.path).path == "/home" else PAGE_RULES)
         self.end_headers()
         self.wfile.write(body)
 

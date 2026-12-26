@@ -10,11 +10,11 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![The tools around one point, with the workshop below](docs/images/home.png)
 
-- "Tools" opens another tool beside the first. Drag the bar between them to give one more room.
+- "Home" at the side shows all tools again, and one more press opens another beside the first. What is open goes on meanwhile. Drag the bar between two tools to give one more room.
 - "Own window" is for a second screen. Things you carry reach it there too.
-- Everything opens in this one window. "Tools" at the side, or "Home" on any screen, brings you back here, and what is open goes on meanwhile.
+- Everything opens in this one window. "Close" at the top of a tool closes that tool. On the home screen, the point in the middle leads back to what is open.
 - "PlayCED opens with" chooses the opening screen: what you had open, all tools, or one tool. A right-click on a tool does the same.
-- "Workshop" leads to the sandbox and the Control Center. They take the whole window, and "Home" there brings you back to where you were. They need PlayCED to be started with `fdip_launcher.py`, as the icon does.
+- "Workshop" has the sandbox and the Control Center. They open and close like the others. The sandbox runs code that nobody has checked, so it says so and is kept apart from your work. Both need PlayCED to be started with `fdip_launcher.py`, as the icon does.
 - The dashed circles are planned and not built yet.
 
 ![The basket, the calculator and the main screen beside each other](docs/images/home-tools.png)
@@ -393,7 +393,7 @@ numbers only, and nothing in it can run as code. The report is about your exampl
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
-**Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. To test one first, press "Sandbox" on the home screen, paste it or start from a template, and press "Test it". "Add to PlayCED" saves it when it passes.
+**Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. To test one first, press "Sandbox" on the home screen, paste it or start from a template, and press "Test it". "Add to PlayCED" saves it when it passes. While it is tested, a plugin has no files, no network and nothing the browser keeps, and it is stopped after 8 seconds. Once added it can reach your runs and settings, so add only what you trust.
 "Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told. No plugin can take the place of another by accident: if a name is taken, the newcomer does not start and "History & Health" says whose it is.
 
 ![Module list](docs/images/history.png)

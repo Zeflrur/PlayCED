@@ -523,6 +523,7 @@ def main():
             # 5. Sandbox validating a plugin
             pg = browser.new_page(viewport=VIEWPORT)
             pg.goto(sandbox_url)
+            pg.click("#riskSeen")
             pg.wait_for_timeout(1200)
             with open(os.path.join(ROOT, "plugins", "step3_series.js"), encoding="utf-8") as f:
                 pg.fill("#codeArea", f.read())

@@ -70,32 +70,51 @@ class LauncherSweepTest(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(args=["--site-per-process"])       # as Chrome does on a computer: each address in a process of its own
                 page, errors = browser.new_page(), []
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 control = "http://127.0.0.1:%d/" % server.server_address[1]
+                panes = lambda: page.eval_on_selector_all(".pane", "all => all.map(p => p.dataset.pane)")
                 page.goto(control)
                 for _ in range(2):                                             # the second time the host is running already
                     page.click("#launchCalcBtn")
-                    page.wait_for_selector("#go", timeout=30000)
-                    self.assertTrue(page.url.endswith("/calculator"))
+                    page.frame_locator('[data-pane="calculator"] iframe').locator("#go").wait_for(timeout=30000)
+                    page.click('[aria-label="Close Calculator"]')
                     page.goto(control)
                 page.click("#launchHostBtn")
                 page.click('[data-room="placer"]')
                 page.frame_locator('[data-pane="placer"] iframe').locator("#toggleRunBtn").wait_for(timeout=30000)
                 page.click("#dock")
-                page.click("#workshop button:has-text('Sandbox')")
-                page.wait_for_selector("#wayBack", timeout=30000)
-                page.click("#wayBack")
-                page.wait_for_selector('[data-pane="placer"]', timeout=30000)
-                self.assertTrue(page.is_hidden("#flower"), "back where you were")
+                page.click("#workshop button:has-text('Sandbox')")             # it closes and opens like every other tool
+                sandbox = page.frame_locator('[data-pane="sandbox"] iframe')
+                sandbox.locator("#riskSeen").click(timeout=30000)              # it says what it is, once
+                self.assertTrue(sandbox.locator("#wayBack").is_hidden(), "the way back is Close, as everywhere")
+                self.assertEqual(panes(), ["placer", "sandbox"])
+                frame = next(f for f in page.frames if f.url.startswith("http://localhost:") and f.parent_frame == page.main_frame)
+                self.assertTrue(frame.evaluate("() => { try { return !parent.document; } catch (e) { return e.name === 'SecurityError'; } }"), "the sandbox cannot look into the house")
+                sandbox.locator("#codeArea").fill("while (true) {}")
+                sandbox.locator("#testBtn").click()
+                sandbox.locator("#reportBox:has-text('did not come to an end')").wait_for(timeout=30000)
+                page.wait_for_timeout(2500)
+                self.assertEqual(page.locator(".stuck").count(), 0, "a plugin that never ends stops alone; the sandbox goes on")
+                frame.evaluate("() => { setTimeout(() => { const end = Date.now() + 14000; while (Date.now() < end); }, 0); }")
+                page.wait_for_selector(".stuck", timeout=30000)
+                self.assertTrue(page.evaluate("() => document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.FDIP.getSettings() !== null"), "the work beside it goes on")
+                page.click(".stuckgo")
+                sandbox.locator("#templateBtn").wait_for(timeout=30000)
+                self.assertTrue(sandbox.locator("#risk").is_hidden(), "said once is enough")
+                self.assertEqual(page.locator(".stuck").count(), 0)
+                page.click('[aria-label="Close Sandbox"]')
+                self.assertEqual(panes(), ["placer"])
                 page.click("#dock")
                 page.click("#workshop button:has-text('Control Center')")
-                page.click("#launchSafeBtn")                                   # a new start, because plugins were on
-                page.wait_for_function("window.FDIP_SAFE_MODE === true", timeout=30000)
-                page.goto(control + "go/home")
-                page.wait_for_selector("#flower", state="attached")
-                self.assertEqual(len(page.context.pages), 1)
+                center = page.frame_locator('[data-pane="control"] iframe')
+                center.locator("#launchSafeBtn").click(timeout=30000)          # a new start, because plugins were on
+                page.wait_for_function("() => { const f = document.querySelector('[data-pane=\"placer\"] iframe'); return f && f.contentWindow.FDIP_SAFE_MODE === true; }", timeout=30000)
+                page.click("#dock")
+                page.click("#workshop button:has-text('Control Center')")
+                center.locator("button:has-text('Leave Safe Mode')").click(timeout=30000)
+                page.wait_for_function("() => { const f = document.querySelector('[data-pane=\"placer\"] iframe'); return f && f.contentWindow.FDIP && f.contentWindow.FDIP_SAFE_MODE !== true; }", timeout=30000)
                 self.assertEqual(errors, [])
                 browser.close()
         finally:
@@ -122,13 +141,15 @@ class OneWindowTest(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         go = "http://127.0.0.1:%d/go/sandbox" % server.server_address[1]
         try:
-            for headers in ({"Sec-Fetch-Site": "cross-site"}, {}, {"Referer": "https://example.com/"}, {"Host": "example.com", "Sec-Fetch-Site": "none"}):
-                self.assertEqual(self.ask(go, **headers)[0], 403, headers)
+            for headers in ({"Sec-Fetch-Site": "cross-site"}, {}, {"Referer": "https://example.com/"}):
+                status, where = self.ask(go, **headers)
+                self.assertEqual((status, where.split("=")[0]), (302, "/?problem"), headers)
+            self.assertEqual(self.ask(go, **{"Host": "example.com", "Sec-Fetch-Site": "none"})[0], 403)
             self.assertIsNone(fdip_launcher.MANAGED_PROCS["sandbox"]["proc"])
             self.assertEqual(self.ask(go.replace("sandbox", "etc"), **{"Sec-Fetch-Site": "none"})[0], 404)
             status, where = self.ask(go, **{"Sec-Fetch-Site": "same-site"})
             self.assertEqual(status, 302)
-            self.assertRegex(where, r"^http://127\.0\.0\.1:\d+/$")
+            self.assertRegex(where, r"^http://localhost:\d+/$", "under another name than the app, so the browser keeps the two apart")
             self.assertEqual(self.ask(go, **{"Sec-Fetch-Site": "cross-site"}), (302, where), "it runs already, so a link to it starts nothing")
         finally:
             fdip_launcher.stop_managed_app("sandbox")

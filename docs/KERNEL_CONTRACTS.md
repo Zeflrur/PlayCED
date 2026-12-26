@@ -1362,12 +1362,20 @@ Added in 0.7.29.0, additive:
 - `GET /go/NAME` of the Control Center starts what is needed and answers with a redirect: `home`, `back` (what was open), `placer`, `calculator`, `playground` or `sandbox`. Nothing else can be started, and only by a click of the person or from a page of this computer (`Sec-Fetch-Site`). `POST /api/quit` stops everything that was started.
 - `PLAYCED_HOME.open(id)` opens a room, or the doors for `"doors"`.
 
+Changed in 0.7.31.0, decided by Zeflrur on 2026-12-26: the pages in `workshop` open in panes too. What was said above about their own windows no longer holds. In its place:
+
+- `/go/sandbox` leads to `http://localhost:PORT/`. The app is `127.0.0.1`, so to the browser they are two sites: neither can look into the other, and on a computer each has a process of its own. The pane has the `sandbox` attribute without a right to lead the window elsewhere.
+- Only the home screen of the app that is running may show the Control Center and the sandbox inside itself (`frame-ancestors`). Only `/home` may show other addresses, and only these (`HOME_RULES`).
+- Messages between them: the home sends `{ playced: "ping" }` to the sandbox, which answers `"pong"`; seven seconds of silence after a first answer means that it hangs. The Control Center may send `"open"` with a `room`, `"again"` with the new address `at`, and `"stopped"`. The home listens to nothing else and checks who speaks.
+- Rooms of the workshop are not remembered as "what I had open" and cannot be the opening screen.
+
 ## 32. What a page may do
 
 Added in 0.7.25.0.
 
 - Every page is sent with a Content-Security-Policy that lets it talk to its own server and to nothing else (`PAGE_RULES`). The browser enforces it. Code in the page can still open another address in the whole tab, which is visible; real isolation of plugins is Tier K4. `window.fdipBlocked` lists what was stopped, and "About" says how much that was. A part or plugin that needs an outside address does not work, on purpose.
 - `data/shipped_plugins.json` holds the built-in plugins with their SHA-256 (`tools/make_repo_map.py` writes it). The host and the sandbox refuse to write another text under one of these names, with status 403. `/api/plugins` adds `shipped` and `changed`, and `FDIP.getPlugins()` passes them on. Starting a server with `FDIP_DEV=1` switches both off, for whoever works on a built-in part from the page.
+- Since 0.7.31.0 the sandbox runs the code under test in `/stage`, a page for the host name `stage.localhost` only, inside a frame with `sandbox="allow-scripts"`. It has no origin, so no storage and no way to any server (`connect-src 'none'`). The page around it sends the code and gets a verdict; after 8 seconds without one it takes the frame away. This is for testing only; plugins in the app run as before.
 - Windows over the page have one set of manners in the host (`WINDOWS`): Back and Esc close the top one, Tab stays inside, focus returns. A plugin that uses `openPluginModal` gets them without doing anything.
 
 `summarizeRun(bp)` has `asked: { gap, overlap, attempts }`, what the run was asked for. `closestPair(bp)` returns `{ gap, ids }`, the two full-size units that stand closest, measured on the layout and below 0 when they overlap, or `null`.

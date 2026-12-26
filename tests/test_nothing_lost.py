@@ -74,7 +74,7 @@ class ServerTest(unittest.TestCase):
         for handler in (fdip_host.ModularHandler, fdip_sandbox.SandboxHandler):
             rules = self.ask(handler, "/")[2]["Content-Security-Policy"]
             self.assertIn("connect-src 'self' data: blob:;", rules)
-            self.assertNotRegex(rules, r"https?:|\*")
+            self.assertNotRegex(rules.replace("http://stage.localhost:*", ""), r"https?:|\*")      # that name always means this computer: the sandbox tests code there
 
 
 class NothingLostTest(test_run_history.HistoryPageTest):

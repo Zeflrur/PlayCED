@@ -464,7 +464,7 @@ class TestSandboxBrowser(unittest.TestCase):
             pg.wait_for_timeout(700)
             pg.fill("#codeArea", code)
             pg.click("#testBtn")
-            pg.wait_for_timeout(400)
+            pg.wait_for_selector(".badge.good, .badge.bad")
             report = pg.inner_text("#reportBox")
             if "PASS" not in report:
                 failures.append(f"{name}: {report[:160]}")

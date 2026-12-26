@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.7.31.0 - 2026-12-26 - The sandbox at home
+
+### Changed
+- **The sandbox and the Control Center open and close like every other tool** ([picture](FEATURES.md#the-home-screen)): in this window, with "Own window" and "Close" at the top. Decided by Zeflrur on 2026-12-26. The sandbox says once that it runs code nobody has checked. If it stops answering, the home screen says so and can start it anew.
+- **"Tools" at the side is now "Home",** and the home screen has its name on it. When tools are open, the point in its middle says "Back" and where that leads. "Close" is only on what it closes.
+- **One place for the ways:** the links "Home", "Calculator", "Playground" and "Main screen" inside the tools are gone. A page that stands alone has one link, "Home".
+- Leaving Safe Mode is a button in the Control Center.
+
+### Fixed
+- **A plugin that was only being tested could install itself,** and could reach what the sandbox page reaches. It now runs in a page of its own without files, network or storage. If you tested a plugin you do not trust with an earlier version, look through `plugins/`.
+- A plugin that never comes to an end froze the sandbox. It is stopped after 8 seconds, and the sandbox says why.
+
 ## 0.7.30.0 - 2026-12-26 - One look for every screen, and a new sandbox
 
 ### Changed

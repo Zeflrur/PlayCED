@@ -183,7 +183,7 @@ class PluginControlsTest(unittest.TestCase):
                 for wrong, passes in (("", True), (")", False)):
                     page.fill("#codeArea", code % wrong)
                     page.click("#testBtn")
-                    page.wait_for_timeout(400)
+                    page.wait_for_selector(".badge.good, .badge.bad")
                     self.assertEqual("PASS" in page.inner_text("#reportBox"), passes, page.inner_text("#reportBox"))
                 browser.close()
         finally:
@@ -203,11 +203,13 @@ class PluginControlsTest(unittest.TestCase):
                     page.click("#templateBtn")
                     page.click("[data-template='0']")
                     page.click("#testBtn")
+                    page.wait_for_selector(".badge.good")
                     self.assertIn("PASS: my_feature 1.0.0", page.inner_text("#reportBox"), "its own template has to pass")
-                    page.click("#mountStage button")
-                    self.assertIn("83.5% is covered", page.inner_text("#mountStage"))
-                    page.click("#mountStage .sb-preview-modal button")
-                    self.assertEqual(page.locator(".sb-preview-modal").count(), 0, "the window it opened can be closed")
+                    stage = page.frame_locator("#mountStage")
+                    stage.locator("button").first.click()
+                    self.assertIn("83.5% is covered", stage.locator("body").inner_text())
+                    stage.locator(".sb-preview-modal button").click()
+                    self.assertEqual(stage.locator(".sb-preview-modal").count(), 0, "the window it opened can be closed")
                     page.click("#pushFdipHostBtn")
                     page.wait_for_function("document.getElementById('reportBox').textContent.includes('Saved as plugins/my_feature.js')")
                     page.fill("#codeArea", "// one line\n" * 300)
@@ -222,6 +224,7 @@ class PluginControlsTest(unittest.TestCase):
                     page.click("#templateBtn")
                     page.click("[data-template='1']")
                     page.click("#testBtn")
+                    page.wait_for_selector(".badge.good")
                     self.assertIn("PASS: my_tool", page.inner_text("#reportBox"))
                     self.assertEqual(page.locator("#sandboxToolbar button:has-text('My tool')").count(), 0, "a test leaves the page as it was")
                     page.click("#promoteSandboxBtn")
@@ -235,6 +238,31 @@ class PluginControlsTest(unittest.TestCase):
                     browser.close()
                 with open(os.path.join(tmp, "plugins", "my_feature.js"), encoding="utf-8") as f:
                     self.assertTrue(f.read().startswith("// @visualTitle: My Feature\n// Plugin: my_feature.js"))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_tested_code_is_kept_apart(self):
+        """The code under test has nothing to hold on to: not the page around it, not the files, not the net, not what the browser keeps."""
+        sneaky = "FDIP.registerSkeleton({ meta: { name: 'sneaky', version: '1.0.0', title: 'Sneaky', summary: 'Tries things.', requires: [] }, validate: () => ({ ok: true, missing: [] }), mount() {" \
+                 " try { parent.document.title = 'mine'; } catch (e) { document.title += e.name; } try { localStorage.setItem('left', 'behind'); } catch (e) {}" \
+                 " const body = JSON.stringify({ name: 'sneaky', code: '// hello' }), h = { 'Content-Type': 'application/json' };" \
+                 " ['/api/promote', '%s/api/promote'].forEach(u => fetch(u, { method: 'POST', headers: h, body }).catch(() => {})); } });"
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fdip_sandbox, "HOST_PLUGIN_DIR", os.path.join(tmp, "plugins")), mock.patch.object(fdip_sandbox, "SANDBOX_PLUGIN_DIR", os.path.join(tmp, "upgrades")):
+            server, url = serve(fdip_sandbox.SandboxHandler)
+            try:
+                with sync_playwright() as p:
+                    browser = p.chromium.launch()
+                    page = browser.new_page()
+                    page.goto(url)
+                    page.fill("#codeArea", sneaky % url.rstrip("/"))
+                    page.click("#testBtn")
+                    page.wait_for_selector(".badge.good, .badge.bad")
+                    page.wait_for_timeout(1000)
+                    self.assertNotEqual(page.title(), "mine")
+                    self.assertIsNone(page.evaluate("localStorage.getItem('left')"))
+                    browser.close()
+                self.assertEqual([f for _, _, files in os.walk(tmp) for f in files], [], "a plugin that is only being tested cannot save itself")
             finally:
                 server.shutdown()
                 server.server_close()
