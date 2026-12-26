@@ -379,6 +379,18 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.mouse.up()
     shot(pg, "report.webp")
 
+    pg = fresh()
+    pg.evaluate("PLAYCED_PALETTE.open()")
+    pg.select_option("#ownFrom", "light")
+    pg.fill("#ownName", "Sand")
+    for name, value in (("bg", "#f3ead7"), ("card", "#fffaf0"), ("deep", "#e9dcc3"), ("paper", "#fffaf0"), ("chosen", "#ead2ae"), ("button", "#efe2c8"), ("sky", "#7a3e12"), ("best", "#2f6f73"), ("unit", "#c96f2b")):
+        pg.click("[data-color=%s]" % name)
+        pg.fill("#ownHex", value)
+        pg.keyboard.press("Tab")
+    pg.wait_for_timeout(1500)
+    save_picture(Image, pg.screenshot(), "colors.webp", true_colors=True)
+    pg.close()
+
     pg = fresh("citations")
     shot(pg, "citations.webp")
 

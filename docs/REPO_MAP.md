@@ -300,10 +300,12 @@ How good is a finished layout?
 - js shapeSticks(bp, s, c)
 - js leastCircle(n, r, space)
 
-## core/fdip_look.js (54 lines)
+## core/fdip_look.js (64 lines)
 Which look a page wears: dark, light, high contrast or that of the computer, colors that stay apart for every eye, and the size of the text.
 
-- **Used by:** core/fdip_about.js, core/fdip_draw.js, core/fdip_news.js, core/fdip_report.js, faces/calculator.html, faces/home.html, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/make_screenshots.py
+- **Uses:** core/fdip_palette.js
+- **Used by:** core/fdip_about.js, core/fdip_draw.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, faces/calculator.html, faces/home.html, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/make_screenshots.py
+- js ownLook(v)
 - js clean(v)
 - js wear()
 - js set(change)
@@ -332,6 +334,25 @@ The menu of a right-click, a long press or the menu key.
 - js latest()
 - js greet(own)
 - js plugins(list)
+
+## core/fdip_palette.js (99 lines)
+"Your own colors": every color of PlayCED by its name, what it touches, whether it can be read and told apart, and a look to save, to wear and to pass on.
+
+- **Uses:** core/fdip_look.js
+- **Used by:** core/fdip_look.js, fdip_host.py, tools/make_screenshots.py
+- js hardToRead(colors)
+- js lab(color, m)
+- js hardToTell(colors)
+- js hsl(c)
+- js hex([h, s, l])
+- js mend(colors, name)
+- js colorsOf(from, safe)
+- js begin(from)
+- js open()
+- js change(value)
+- js drawChosen()
+- js drawTips()
+- js draw(quick)
 
 ## core/fdip_report.js (203 lines)
 "Report a problem", on every page of PlayCED: what happened, the steps that lead to it, a picture to mark, and which parts of the code work together there.
@@ -507,10 +528,10 @@ The playground: a formula, a rule and an example go in, a report comes out.
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3684 lines)
+## fdip_host.py (3685 lines)
 The app: a server on this computer alone, the main screen (its page is HTML_APP below), and the smaller screens from faces/.
 
-- **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_board.js, core/fdip_cut.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_limits.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_things.js, faces/calculator.html, faces/citations.html, faces/home.html, faces/playground.html, plugins/run_summary.js, plugins/yardsticks.js
+- **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_board.js, core/fdip_cut.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_limits.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_things.js, faces/calculator.html, faces/citations.html, faces/home.html, faces/playground.html, plugins/run_summary.js, plugins/yardsticks.js
 - **Used by:** bundle_fdip.py, core/fdip_report.js, fdip_launcher.py, fdip_sandbox.py, plugins/change_and_rerun.js, plugins/core_ui_layout.js, plugins/cut_files.js, plugins/drawing_board.js, plugins/examples.js, plugins/hot_reload_plugins.js, plugins/run_summary.js, plugins/screen_parts.js, plugins/step2a_results.js, plugins/step2b_graph.js, plugins/step2c_replay.js, plugins/step3_series.js, plugins/studio_tools.js, plugins/tolerance_and_clumping.js, plugins/version_history.js, plugins/yardsticks.js, tools/bump_version.py, tools/card_table.py, tools/golden_harness.py, tools/make_release.py, tools/make_repo_map.py, tools/make_screenshots.py
 - read_kernel_js(path)
 - request_is_local(headers)
@@ -1039,10 +1060,10 @@ Write docs/REPO_MAP.md: what each file is for, which files it uses and which use
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (636 lines)
+## tools/make_screenshots.py (648 lines)
 Regenerates the README images in docs/images/ from the real running apps.
 
-- **Uses:** core/fdip_look.js, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/card_table.py
+- **Uses:** core/fdip_look.js, core/fdip_palette.js, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/card_table.py
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

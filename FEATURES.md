@@ -35,6 +35,17 @@ A thing changes only what it is: a unit leaves your container alone. Nothing sta
 
 One choice counts for every screen and stays in this browser. Pictures you save look as they do on the screen.
 
+## Your own colors
+**Use it to** give PlayCED the colors you want, and to pass them on.
+**Steps:** press "Look" on the home screen, then "Make your own colors". Choose a color in the list, then its shade. "Save and wear" keeps it under its name.
+
+![The list of colors, what the chosen one touches, and whether it can be read](docs/images/colors.webp)
+
+- **What it touches:** the example shows a part, a module and the whole system. The color you choose blinks there. "Show it on this page" does the same on the page behind.
+- **Can it be read?** Each color is held against those it meets. "Mend it" finds the nearest shade that can be read.
+- **Can it be told apart?** Three rows show what is drawn as most eyes see it, and as eyes do that see red and green alike.
+- **To pass it on:** "Save as a file", and "Open a file" on the other side. Nothing else is in the file.
+
 ## What's new
 **Use it to** see what an update brought.
 **Steps:** nothing to do: at the first start and after an update the newest lies open on the home screen. "Make it small" turns it into the small circle between two doors, which shows everything when you press it. It is also under "System & Settings".

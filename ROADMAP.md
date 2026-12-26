@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 - 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 - 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 - 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
-- 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 
 **What's next**
 
@@ -71,7 +71,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
 | 12 | Showcase examples | K5 | 0.7.21, next | K5.1 and K5.2 done. **Next:** K5.3 to K5.5 |
-| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.7.34 | U.8 and the first steps of U.27 done. Left: a try on a real Deck |
+| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.7.39 | U.8, your own colors and the first steps of U.27 done. Left: a try on a real Deck |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, next | U.9 done. **Next:** 3.16 and 4.1 |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.7.36, next | 4.5 done, 4.12 and 5.2 begun. The rest needs decisions |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |

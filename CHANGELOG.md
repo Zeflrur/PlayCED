@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.7.39.0 - 2026-12-26 - Your own colors
+
+### Added
+- **Your own colors** ([picture](FEATURES.md#your-own-colors)), in "Look": every color of PlayCED by its name, in layers from the grounds to what is drawn. An example shows what it touches on a part, on a module and on the whole system, and "Show it on this page" lets it blink wherever it is used.
+- **Tips while you choose:** what is hard to read and by how much, with "Mend it" for the nearest shade that can be read, and what eyes see that see red and green alike.
+- A look is saved in this browser under its name, or as a file to pass on. It is worn by every screen, the sandbox and the Control Center too.
+
 ## 0.7.38.0 - 2026-12-26 - Show what went wrong
 
 ### Added

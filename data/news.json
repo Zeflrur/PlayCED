@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.7.39.0",
+   "date": "2026-12-26",
+   "title": "Your own colors",
+   "text": [
+    "Press \"Look\", then \"Make your own colors\". An example shows what each color touches.",
+    "PlayCED tells you what is hard to read or to tell apart, and can mend it.",
+    "Save the look, or pass it on as a file."
+   ],
+   "picture": "colors",
+   "more": "your-own-colors"
+  },
+  {
    "version": "0.7.38.0",
    "date": "2026-12-26",
    "title": "Show what went wrong",

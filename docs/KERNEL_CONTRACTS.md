@@ -1449,6 +1449,14 @@ Added in 0.7.38.0, additive. `PLAYCED_REPORT` (`core/fdip_report.js`) is on ever
 - **`PLAYCED_REPORT.paths(id)`** returns `{ used, leads }`, lists of `{ name, file }`: the functions whose code names this `id`, or a table at the top of the file that does, and what those call through the name of another file (`PLAYCED_BOARD.x`, `K.x`, `FDIP.x`, `api.x`). An empty name is code that runs when the page starts. It reads the scripts of the page and `loadedPlugins`; `// file: NAME`, which the server writes before each shared file, says where a piece comes from.
 - It is a hint of what may be involved. It finds names, not causes.
 
+## 39. A look of your own
+
+Added in 0.7.39.0, additive to section 34.
+
+- A look is `{ kind: "playced.look", schemaVersion: 1, name, from: "dark" | "light" | "contrast", colors: { name: "#rrggbb" or "#rrggbbaa" } }`. The names are those of `faces/face.css`; one that is left out stays as in `from`. Everything else in such a file is dropped when it is read, so a look can change colors and nothing more.
+- The choice in `playced_look_v1` becomes `{ look: "own", mine: LOOK, safe, text }`. It travels to the sandbox and the Control Center in the same message as before. `PLAYCED_LOOK.look` still gives `dark`, `light` or `contrast`: the look it came from. Saved looks are a list in `playced_own_looks_v1` (`PLAYCED_LOOK.own`: `list`, `read`, `save`, `drop`).
+- `PLAYCED_PALETTE` (`core/fdip_palette.js`): `LAYERS` says what each color is and touches; whoever adds a name to `face.css` adds it there, and a test compares the two. `hardToRead(colors)`, `hardToTell(colors)` and `mend(colors, name)` do the sums of `tests/test_look.py` in the page.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

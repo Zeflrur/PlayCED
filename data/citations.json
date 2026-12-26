@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.7.38.0",
+ "version": "0.7.39.0",
  "released": "2026-12-26",
- "releases": 82,
+ "releases": 83,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.7.38.0",
-     "releases": 51
+     "to": "0.7.39.0",
+     "releases": 52
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -58,6 +58,7 @@
    "group": "Numbers and proofs",
    "list": [
     "Baez, J. (2014, October 15). Packing regular octagons. *Visual Insight*. [math.ucr.edu/home/baez](https://math.ucr.edu/home/baez/visual_insight/20141015%20-%20Packing%20Regular%20Octagons.html)",
+    "Birch, J. (2012). Worldwide prevalence of red-green color deficiency. *Journal of the Optical Society of America A, 29*, 313–320. [pubmed.ncbi.nlm.nih.gov](https://pubmed.ncbi.nlm.nih.gov/22472762/)",
     "Bédaride, N., & Fernique, T. (2020). *Density of binary disc packings: The 9 compact packings*. [arXiv:2002.07168](https://arxiv.org/abs/2002.07168)",
     "Chang, H.-C., & Wang, L.-C. (2010). *A simple proof of Thue’s theorem on circle packing*. [arXiv:1009.4322](https://arxiv.org/abs/1009.4322)",
     "Ekanayake, D., & LaFountain, D. (2024). Tight partitions for packing circles in a circle. *Italian Journal of Pure and Applied Mathematics, 51*, 115–136. [ijpam.uniud.it](https://ijpam.uniud.it/online_issue/202451/10%20Ekanayake-LaFountain.pdf)",

@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """One look for all screens: every color has a name in faces/face.css. Each list of colors can be read, and one of them by eyes that see red and green alike."""
+import json
 import os
 import re
 import threading
@@ -9,7 +10,7 @@ import unittest
 import fdip_host
 import fdip_launcher
 import fdip_sandbox
-from tests._kernel_test_util import ROOT
+from tests._kernel_test_util import ROOT, has_node, run_node_script
 
 
 
@@ -70,7 +71,7 @@ class LookTest(unittest.TestCase):
         for look, c in looks().items():
             page = rgb(c["bg"]); on = lambda name: rgb(c[name], rgb(c["card"], page))
             pairs = [(t, g, 4.5) for t in ("ink", "pale", "soft", "sky", "warn") for g in grounds] + [("ink", g, 4.5) for g in ("button", "chosen", "info", "good-ground", "wrong-ground", "warn-ground")] + [("soft", g, 4.5) for g in ("good-ground", "wrong-ground", "info")]
-            pairs += [("on-sky", "sky", 4.5), ("on-leaf", "leaf", 4.5), ("on-warn", "warn", 4.5), ("on-wrong", "wrong-edge", 4.5), ("sky", "chosen", 3)] + [(k + "-ink", g, 4.5) for k in ("good", "wrong", "warn") for g in ("card", "deep", k + "-ground") + ((k,) if k != "warn" else ())]
+            pairs += [("on-sky", "sky", 4.5), ("on-leaf", "leaf", 4.5), ("on-warn", "warn", 4.5), ("on-wrong", "wrong-edge", 4.5), ("sky", "chosen", 3), ("on-sun", "sun", 4.5), ("ink", "sun-soft", 4.5), ("sun-ink", "sun", 3)] + [(k + "-ink", g, 4.5) for k in ("good", "wrong", "warn") for g in ("card", "deep", k + "-ground") + ((k,) if k != "warn" else ())]
             pairs += [(d, "paper", 3) for d in ("unit-edge", "filler-edge", "best", "keep", "mark", "formula", "rows", "grid")] + [("sky", g, 3) for g in grounds] + ([("edge", g, 3) for g in grounds] if look != "dark" and look != "dark, safe" else [])
             bad += ["%s: %s on %s is %.2f" % (look, t, g, contrast(on(t), on(g))) for t, g, least in pairs if contrast(on(t), on(g)) < least - 0.005]
         self.assertEqual(bad, [])
@@ -106,6 +107,25 @@ class LookTest(unittest.TestCase):
         own = set(self.colors) | {"d", "mid", "panel", "border", "text", "muted", "accent", "green", "purple", "red", "amber", "name"}      # the main screen's older names, and measures of the home screen and the playground
         for path in [("plugins", f) for f in os.listdir(os.path.join(ROOT, "plugins")) if f.endswith(".js")] + [("faces", f) for f in os.listdir(os.path.join(ROOT, "faces")) if f.endswith((".html", ".css"))] + [("fdip_host.py",), ("fdip_sandbox.py",), ("fdip_launcher.py",)]:
             self.assertEqual(set(re.findall(r"var\(--([a-z-]+)", text(*path))) - own, set(), path)
+
+
+@unittest.skipUnless(has_node(), "Node.js not installed")
+class PaletteTest(unittest.TestCase):
+    def test_it_knows_every_color_and_counts_as_this_test_does(self):
+        """Two hands wrote the same sums: the page's in JavaScript and this file's in Python."""
+        names, some = sorted(looks()["dark"]), [(a, b) for look in ("dark", "light", "contrast, safe") for a, b in ((looks()[look][x][:7], looks()[look][y][:7]) for x, y in (("unit", "keep"), ("ink", "bg"), ("best", "rows"), ("sky", "chosen")))]
+        module = text("core", "fdip_palette.js").split("// ==== PALETTE BEGIN ====", 1)[1]
+        out = json.loads(run_node_script("const PLAYCED_LOOK = {};\n" + module + """
+          const P = PLAYCED_PALETTE, looks = PAYLOAD.looks; assert.deepStrictEqual(P.NAMES.slice().sort(), PAYLOAD.names); assert.strictEqual(new Set(P.NAMES).size, P.NAMES.length);
+          Object.entries(looks).forEach(([name, c]) => { assert.deepStrictEqual(P.hardToRead(c), [], name); if (/safe/.test(name)) assert.deepStrictEqual(P.hardToTell(c), [], name); });
+          // A color that cannot be read is found, and mending changes no more than its brightness.
+          const c = Object.assign({}, looks.dark, { soft: "#40506a" }), bad = P.hardToRead(c); assert(bad.length >= 4 && bad.every(p => p.a === "soft")); const better = P.mend(c, "soft"); assert.deepStrictEqual(P.hardToRead(Object.assign({}, c, { soft: better })), []);
+          const none = Object.assign({}, looks.dark, { bg: "#000000", card: "#ffffff", deep: "#000000" }); assert.strictEqual(P.mend(none, "ink"), null, "no color can be read on black and on white");
+          console.log(JSON.stringify({ pairs: P.pairs, sums: PAYLOAD.some.map(([a, b]) => [P.contrast(a, b), P.apart(a, b, 0), P.apart(a, b, 1), P.apart(a, b, 2)]) }));""", {"names": names, "looks": looks(), "some": some}))
+        for (a, b), got in zip(some, out["sums"]):
+            for mine, theirs in zip([contrast(rgb(a), rgb(b))] + [apart(a, b, eye) for eye in ("usual", "protan", "deutan")], got):
+                self.assertAlmostEqual(mine, theirs, places=6)
+        self.assertGreater(len(out["pairs"]), 50)
 
 
 class LookPageTest(unittest.TestCase):
@@ -163,6 +183,59 @@ class LookPageTest(unittest.TestCase):
         page.wait_for_selector("#playcedLook", state="detached")
         page.reload()
         self.assertEqual(page.evaluate("[document.documentElement.dataset.look, document.documentElement.hasAttribute('data-safe'), PLAYCED_LOOK.choice.text]"), ["light", True, 1.3], "kept, and there before anything is drawn")
+        self.assertEqual(self.errors, [])
+
+    def test_a_look_of_your_own(self):
+        """Change colors, be told when they cannot be read, have them mended, save, wear, pass on, and come back."""
+        page = self.page
+        page.goto(self.root + "/home#open=calculator")
+        page.locator("[data-pane=calculator] iframe").wait_for()
+        page.click("#dock")
+        page.click("#lookGo")
+        page.click("#ownColorsGo")
+        page.select_option("#ownFrom", "light")
+        page.fill("#ownName", "Sand")
+        for name, value in (("bg", "#f3ead7"), ("soft", "#c0b090")):
+            page.click("[data-color=%s]" % name)
+            page.fill("#ownHex", value)
+            page.keyboard.press("Tab")
+        self.assertIn("hard to read", page.inner_text("#ownTips"))
+        self.assertEqual(page.locator("[data-color=soft] b").inner_text(), "!")
+        shown = page.evaluate("getComputedStyle(document.querySelector('#ownShow [style*=\"--soft\"]')).color")
+        self.assertEqual(shown, "rgb(192, 176, 144)", "the example wears it at once")
+        page.wait_for_timeout(1000)
+        self.assertEqual(page.evaluate("document.getElementById('ownShow').style.getPropertyValue('--soft')"), "#c0b090", "also after the blinking")
+        self.assertEqual(page.evaluate("document.documentElement.dataset.look"), "dark", "the page does not, before it is saved")
+        page.click("#ownTips button:text-is('Mend it')")
+        self.assertIn("Everything in this look can be read", page.inner_text("#ownTips"))
+        with page.expect_download() as saved:
+            page.click("#ownFile")
+        look = saved.value.path().read_text(encoding="utf-8")
+        look = json.loads(look)
+        self.assertEqual((look["kind"], look["name"], look["from"], look["colors"]["bg"], saved.value.suggested_filename), ("playced.look", "Sand", "light", "#f3ead7", "playced-look-sand.json"))
+        page.click("#ownSave")
+        ground = "getComputedStyle(document.body).backgroundColor"
+        inside = "document.querySelector('[data-pane=calculator] iframe').contentWindow.getComputedStyle(document.querySelector('[data-pane=calculator] iframe').contentDocument.body).backgroundColor"
+        self.assertEqual((page.evaluate(ground), page.evaluate(inside)), ("rgb(243, 234, 215)",) * 2, "every pane wears it")
+        page.reload()
+        self.assertEqual(page.evaluate("[PLAYCED_LOOK.look, PLAYCED_LOOK.color('bg'), PLAYCED_LOOK.choice.mine.name]"), ["light", "#f3ead7", "Sand"])
+        page.evaluate("PLAYCED_LOOK.open()")
+        self.assertEqual(page.locator("#playcedLook button[aria-pressed=true]").first.inner_text().strip(), "Sand", "it stands beside the others")
+        page.click("#playcedLook button:has-text('Light') >> nth=0")
+        self.assertEqual(page.evaluate("PLAYCED_LOOK.color('bg')"), "#eef2f7", "nothing of it stays behind")
+        # From a file, also one that somebody tampered with.
+        page.click("#ownColorsGo")
+        page.set_input_files("#ownOpenFile", files=[{"name": "x.json", "mimeType": "application/json", "buffer": b'{"name": "x"}'}])
+        page.wait_for_function("document.getElementById('ownSays').textContent.includes('no look of PlayCED')")
+        page.set_input_files("#ownOpenFile", files=[{"name": "y.json", "mimeType": "application/json", "buffer": json.dumps({"name": "Odd", "from": "nowhere", "colors": {"bg": "#101820", "ink": "red;background:url(//example.com)", "__proto__": "#000000", "not-a-name": "#123456"}}).encode()}])
+        page.wait_for_function("document.getElementById('ownName').value === 'Odd'")
+        page.click("#ownSave")
+        mine = page.evaluate("PLAYCED_LOOK.choice.mine")
+        self.assertEqual((mine["from"], mine["colors"]["bg"], mine["colors"]["ink"], "not-a-name" in mine["colors"]), ("dark", "#101820", "#f1f5f9", False))
+        page.keyboard.press("Escape")
+        page.evaluate("PLAYCED_PALETTE.open()")
+        page.click("#ownDelete")
+        self.assertEqual(page.evaluate("[PLAYCED_LOOK.choice.look, PLAYCED_LOOK.own.list().map(l => l.name)]"), ["dark", ["Sand"]])
         self.assertEqual(self.errors, [])
 
     def test_a_larger_pane_still_knows_where_the_mouse_is(self):

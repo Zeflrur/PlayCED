@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.38.0"
+VERSION = "0.7.39.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -3452,6 +3452,7 @@ FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citatio
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
+PALETTE_JS = page_code(read_page_file("core/fdip_palette.js"), "PALETTE")      # "Your own colors"
 REPORT_JS = page_code(read_page_file("core/fdip_report.js"), "REPORT")      # "Report a problem"
 ABOUT_JS = page_code(read_page_file("core/fdip_about.js"), "ABOUT")
 WEAR_JS = page_code(read_page_file("core/fdip_look.js"), "LOOK")      # which look the page wears; it runs before anything is drawn
@@ -3484,7 +3485,7 @@ def inject_about(page, app_name, news=False, file="fdip_host.py"):
         extra_globals += "window.FDIP_MANIFEST = " + json.dumps(manifest_obj).replace("</", "<\\/") + ";"
     if branding_obj is not None:
         extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
-    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n"
+    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + PALETTE_JS + "</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n"
     if news:
         block = "<script>window.FDIP_ABOUT = " + cfg + "; window.FDIP_NEWS = " + json.dumps(NEWS).replace("</", "<\\/") + ";</script>\n<script>" + NEWS_JS + "</script>\n" + block
     page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
