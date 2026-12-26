@@ -93,10 +93,17 @@ class PluginControlsTest(unittest.TestCase):
                 page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
                 row = page.locator("#pluginModalBody div:has(> div > b:text-is('Screen parts'))")
                 self.assertIn("Lets you choose which parts of the screen are shown where.", row.inner_text())
+                self.assertIn("built in", row.inner_text())
+                self.assertEqual(row.locator("button:text-is('Remove')").count(), 0, "a built-in part can be switched off, not removed")
+                # Anybody else's can be removed, but one click never does it.
                 sent = []
                 page.on("request", lambda r: sent.append(r.url) if "install_plugin" in r.url else None)
-                row.locator("button:text-is('Remove')").click()                # one click never deletes
-                row.locator("button:text-is('Really remove?')").wait_for()
+                page.evaluate("() => { const own = FDIP.getPlugins; FDIP.getPlugins = async () => (await own()).concat([{ name: 'zz_mine', title: 'Mine', summary: '', version: '', features: [], on: true, running: true, error: null, shipped: false }]); FDIP.closePluginModal(); }")
+                page.wait_for_timeout(200)
+                page.eval_on_selector("button[data-fdip-label='History & Health']", "b => b.click()")
+                mine = page.locator("#pluginModalBody div:has(> div > b:text-is('Mine'))")
+                mine.locator("button:text-is('Remove')").click()
+                mine.locator("button:text-is('Really remove?')").wait_for()
                 self.assertEqual((sent, button.count()), ([], 1))
                 row.locator("button:has-text('Switch off')").click()
                 row.locator("button:has-text('Switch on')").wait_for()

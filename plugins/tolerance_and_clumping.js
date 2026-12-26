@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.7.0",
-      title: "Spacing and clumping", summary: "Pulls units inward after placement and sets an extra overlap or gap.",
-      features: ["Clumping strength", "Extra overlap or gap", "Keeps the first unit in place if you want"],
+      name: "tolerance_and_clumping", version: "1.8.0",
+      title: "Spacing and clumping", summary: "Pulls units inward after they were placed.",
+      features: ["Clumping strength", "Keeps the first unit in place if you want", "Shows and changes the gap or overlap of the run"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
@@ -24,7 +24,7 @@
     mount(api) {
       const state = {
         mode: "ratio",       // "ratio" (-1.0 to +1.0 of r0) or "units" (-r0 to +r0)
-        tolerance: 0.0,      // > 0 interlocking overlap, 0 tangent, < 0 clearance gap
+        tolerance: 0.0,      // an extra overlap (> 0) or gap (< 0) made after placing. Only runs from before 0.7.25.0 have one; now the run's own gap is set, which always holds
         clumpStrength: 0.65, // 0.0 (raw) to 1.0 (maximum inward compaction)
         pinSeed: true        // keep unit 0 (the formula's seed) fixed while the rest compacts around it
       };
@@ -32,7 +32,7 @@
       // Two centres stay at least this far apart, whatever the overlap; in proportion for small units.
       const least = r0 => 0.5 * (api.kernel && api.kernel.fineness ? api.kernel.fineness(r0) : 1);
       // The setting in words, in the unit on screen when it is a real length.
-      const sayTolerance = v => { const unit = state.mode === "units" && api.getUnit ? api.getUnit() : null; return unit ? (v < 0 ? "-" : "") + api.kernel.lengthText(Math.abs(v), "mm", unit) : v.toFixed(2); };
+      const sayTolerance = (v, mode) => { const unit = (mode || state.mode) === "units" && api.getUnit ? api.getUnit() : null; return unit ? (v < 0 ? "-" : "") + api.kernel.lengthText(Math.abs(v), "mm", unit) : v.toFixed(2); };
 
       function getEffectiveSpacing(r0) {
         let overlapUnits = 0;
@@ -323,33 +323,37 @@
       api.addToolbarButton("Tolerance & Clumping", () => {
         const cfg = api.getConfig();
         const r0 = cfg.r0 || 10;
-        const maxBound = state.mode === "ratio" ? 1.0 : r0;
-        const minBound = state.mode === "ratio" ? -1.0 : -r0;
+        // The gap or overlap is one setting of the run, the same one as under "Placement" in the sidebar. This window shows and changes that one.
+        const now = () => { const o = api.getSettings ? api.getSettings().overlap : { mode: "none", value: 0 }; return { mode: o.mode === "units" ? "units" : "ratio", value: o.mode === "none" ? 0 : o.value }; };
+        const put = (mode, value) => { const v = +value.toFixed(6); try { api.setSettings({ "overlap.mode": v ? mode : "none", "overlap.value": v }); } catch (e) { /* the screen says why */ } };
+        const own = now(), maxBound = own.mode === "ratio" ? 1.0 : r0, minBound = -maxBound;
 
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Signed Tolerance &amp; Clumping Controls</h3>
+            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Tolerance &amp; Clumping</h3>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
-            <label>Tolerance Unit Mode:
+            <label>Overlap (+) or gap (-) as
               <select id="tcModeSel">
-                <option value="ratio" ${state.mode === "ratio" ? "selected" : ""}>Portion of Inner Unit (-1.0 to +1.0)</option>
-                <option value="units" ${state.mode === "units" ? "selected" : ""}>Absolute Units (-r0 to +r0)</option>
+                <option value="ratio" ${own.mode === "ratio" ? "selected" : ""}>Part of the unit radius</option>
+                <option value="units" ${own.mode === "units" ? "selected" : ""}>Fixed length</option>
               </select>
             </label>
-            <label>Signed Tolerance (+ Overlap / 0 Tangent / - Clearance Gap): <b id="tcTolVal">${sayTolerance(state.tolerance)}</b>
-              <input id="tcTolRange" type="range" min="${minBound}" max="${maxBound}" step="${state.mode === "ratio" ? 0.05 : +(maxBound / 40).toPrecision(1)}" value="${state.tolerance}" style="width:100%;" />
+            <label>Overlap (+) or gap (-): <b id="tcTolVal">${sayTolerance(own.value, own.mode)}</b>
+              <input id="tcTolRange" type="range" min="${minBound}" max="${maxBound}" step="${own.mode === "ratio" ? 0.05 : +(maxBound / 40).toPrecision(1)}" value="${own.value}" style="width:100%;" />
             </label>
-            <label>Inward Clumping / Compaction Strength: <b id="tcClumpVal">${Math.round(state.clumpStrength * 100)}%</b>
+            <div style="color:#94a3b8;">The same setting as under "Placement" in the sidebar. Units are placed with it, so it always holds.</div>
+            <div id="tcOld" ${Math.abs(state.tolerance) < 1e-6 ? "hidden" : ""} style="color:#fbbf24;">The settings you brought back also move the units after placing, for an extra ${state.tolerance > 0 ? "overlap" : "gap"} of ${sayTolerance(Math.abs(state.tolerance))}${state.mode === "ratio" ? " of the unit radius" : ""}. That does not always work. <button id="tcOldOff">Leave it out</button></div>
+            <label>Clumping strength: <b id="tcClumpVal">${Math.round(state.clumpStrength * 100)}%</b>
               <input id="tcClumpRange" type="range" min="0" max="1" step="0.05" value="${state.clumpStrength}" style="width:100%;" />
             </label>
             <label style="display:flex;gap:8px;align-items:center;">
               <input id="tcPinSeed" type="checkbox" ${state.pinSeed ? "checked" : ""} />
-              Pin seed anchor (keep the first unit fixed while the rest compacts around it)
+              Keep the first unit in place while the others move toward it
             </label>
             <div style="color:#94a3b8;font-size:11px;">
-              Applies automatically at the end of every sweep to pack units snugly without altering your formula's growth curve.
+              Clumping pulls the units inward at the end of every attempt. It does not change your formula.
             </div>
           </div>
         `);
@@ -363,18 +367,18 @@
           if (!modeSel) return;
 
           modeSel.onchange = () => {
-            state.mode = modeSel.value;
-            const lim = state.mode === "ratio" ? 1.0 : (api.getConfig().r0 || 10);
-            tolRange.min = -lim;
-            tolRange.max = lim; tolRange.step = state.mode === "ratio" ? 0.05 : +(lim / 40).toPrecision(1);
-            state.tolerance = Math.max(-lim, Math.min(lim, state.tolerance));
-            tolRange.value = state.tolerance;
-            tolVal.textContent = sayTolerance(state.tolerance);
+            // The same gap, said another way.
+            const mode = modeSel.value, size = api.getConfig().r0 || 10, was = now().value, v = mode === now().mode ? was : mode === "units" ? was * size : was / size, lim = mode === "ratio" ? 1.0 : size;
+            tolRange.min = -lim; tolRange.max = lim; tolRange.step = mode === "ratio" ? 0.05 : +(lim / 40).toPrecision(1);
+            tolRange.value = Math.max(-lim, Math.min(lim, v)); put(mode, parseFloat(tolRange.value));
+            tolVal.textContent = sayTolerance(parseFloat(tolRange.value), mode);
           };
           tolRange.oninput = () => {
-            state.tolerance = parseFloat(tolRange.value);
-            tolVal.textContent = sayTolerance(state.tolerance);
+            put(modeSel.value, parseFloat(tolRange.value));
+            tolVal.textContent = sayTolerance(parseFloat(tolRange.value), modeSel.value);
           };
+          const oldOff = document.getElementById("tcOldOff");
+          if (oldOff) oldOff.onclick = () => { state.tolerance = 0; document.getElementById("tcOld").hidden = true; };
           const pinBox = document.getElementById("tcPinSeed");
           if (pinBox) pinBox.onchange = () => { state.pinSeed = pinBox.checked; };
           clumpRange.oninput = () => {
@@ -383,8 +387,8 @@
           };
         }, 20);
       }, { group: "sidebar",
-        state: () => (state.clumpStrength ? "Clumping " + Math.round(state.clumpStrength * 100) + "%" : "No clumping") + ", " +
-          (Math.abs(state.tolerance) < 1e-6 ? "no gap or overlap" : (state.tolerance > 0 ? "overlap " : "gap ") + sayTolerance(Math.abs(state.tolerance)) + (state.mode === "ratio" ? " of the unit radius" : "")) });
+        state: () => (state.clumpStrength ? "Clumping " + Math.round(state.clumpStrength * 100) + "%" : "No clumping") +
+          (Math.abs(state.tolerance) < 1e-6 ? "" : ", and an extra " + (state.tolerance > 0 ? "overlap " : "gap ") + sayTolerance(Math.abs(state.tolerance)) + (state.mode === "ratio" ? " of the unit radius" : "") + " after placing") });
     }
   };
 

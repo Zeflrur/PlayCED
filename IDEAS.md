@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 - 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 - 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
 - 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
-- 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
 
 **What's next**
 
@@ -38,6 +38,8 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Not yet approved** (waiting for the maintainer)
 
+- Stop: should it keep the attempts that are done? On 2026-12-16 it was decided that a stopped sweep leaves no record ([KI-57](KNOWN_ISSUES.md#ki-57-stop-throws-away-the-attempts-that-were-finished)).
+- The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - The playground: is this the direction, and what should it answer next?
@@ -1073,3 +1075,25 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |
 
 **What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.
+
+## 21. The roadmap review of 2026-12-25 (proposals, not approved)
+
+Claude Sonnet 5.6 read the whole plan and tested 0.7.21.0. Its main point: PlayCED is careful about being correct and almost silent about being usable. Its promise for every screen: *you can tell what it did, whether it is right, and how close you are to it going wrong.* Each number below is from that review.
+
+**Built already, in 0.7.22.0 to 0.7.25.0:** rows tried beside the formula, one set of words, Start always in sight, the layout read back, nothing lost by a reload or by closing, and the browser rule.
+
+| Proposal | What it is | Size | Remark |
+|---|---|---|---|
+| ✦ First-use test | Five people who never saw PlayCED each do three jobs without help. No job ends in a wrong answer that the person believed. A row in the release gate | S | Needs Zeflrur to find five people |
+| ✦ Tight-fit warning | "If your discs are 0.1 mm bigger than you said, you lose 5." It speaks up by itself, only near an edge. On a sheet of 300 by 200 mm, discs of 25.3 mm instead of 25 cost 13 of 104 | S to M | Extends U.23 |
+| ✦ Why not one more? | "105 or more with discs of 24.47 mm or less." Rounded down, then run once more before it is shown | S | Extends U.23 |
+| ✦ Separate checker | One small file that shares no code with the engine and checks a saved run: count, inside, gap, areas kept free. It proves that a layout is valid, not that it is the best | S to M | The cut files are measured by separate code already |
+| ✦ Test coupon | A small file with squares of known size. You cut and measure them, and PlayCED works out the width of your cut and remembers it under a name | S | Belongs to the cut file window |
+| ✦ Paper templates | The layout in true size on ordinary pages, with a ruler and marks to join them | S to M | For everyone without a laser |
+| ✦ Which sheet should I buy? | The same part on each sheet a shop sells, with the cost of one part | S | A sweep set with prices |
+
+**A smaller 1.0.** The review would release today's 2D tool, once it can be trusted, as 1.0, and move the plugin hub, the bridge, the block builder and three dimensions behind it. The hub needs two reviewers besides the author, and nobody is named yet. The price: community and classroom come later. This is Zeflrur's decision.
+
+**A one-page manual for every screen,** also from the review. Worth keeping as rules: one thing has one name; one color has one meaning; what you asked for is the brightest thing in the picture; never a tick beside a false statement; say "best found", not "best", unless a limit is met; do not offer what will not work; no fake waiting.
+
+**Other tools on the same engine:** spread things out as far as possible, a cut list for boards, a check of cut files from other programs, a quote. Each ends with the same three blocks: what you asked, what you got, how close to the edge. Covering an area with circles that may overlap needs new math, and must never be used for smoke detectors, sprinklers or exit lights.

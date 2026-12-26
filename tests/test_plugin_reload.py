@@ -186,13 +186,14 @@ class TestPluginReload(PageCase):
 
     def test_the_sidebar_card_says_how_clumping_stands(self):
         pg = self.page()
-        self.assertIn("Clumping 65%, no gap or overlap", pg.inner_text("#sidebarPluginCards"))
+        self.assertIn("Clumping 65%", pg.inner_text("#sidebarPluginCards"))
         pg.click("#sidebarPluginCards button")
         pg.wait_for_selector("#tcTolRange")
         pg.wait_for_timeout(60)
         pg.evaluate("() => { for (const [id, v] of [['tcTolRange', -0.3], ['tcClumpRange', 0]]) { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } }")
         pg.click("#pluginModalBody button:has-text('Close')")
-        self.assertIn("No clumping, gap 0.30 of the unit radius", pg.inner_text("#sidebarPluginCards"))
+        self.assertIn("No clumping", pg.inner_text("#sidebarPluginCards"))
+        self.assertEqual(pg.evaluate("() => [FDIP.getSettings().overlap, document.getElementById('strictOverlap').checked, document.getElementById('overlapNum').value]"), [{"mode": "ratio", "value": -0.3}, False, "-0.3"], "one gap, said in both places")
 
     def test_what_a_plugin_adds_later_is_taken_out_too(self):
         pg = self.page({"zz_late": "setTimeout(() => { FDIP.addToolbarButton('Late one', () => {}); const t = setInterval(() => {}, 1000); FDIP.onCleanup(() => clearInterval(t)); }, 50);"})

@@ -175,8 +175,12 @@ class PageTest(test_sweep_sets.SweepSetPageTest):
         self.fields(**fields)
         page.evaluate("() => FDIP.closePluginModal()")
 
+    def old_run(self, extra):
+        """The settings of a run from before 0.7.25.0, when this window made a gap of its own after placing."""
+        self.page.evaluate("v => { const c = forceControls.get('tc_clump_settle'); c.setParams(Object.assign(c.params(), { tolerance: v })); }", extra)
+
     def test_overlap_from_the_clumping_plugin_is_judged_by_what_it_was_set_to(self):
-        self.clumping(tcTolRange=0.2)
+        self.old_run(0.2)
         for shape in ("circle", "square"):
             self.sweep(innerRNum=20, targetNNum=30, maxAttemptsNum=1, shapeSelect=shape)
             got = self.page.evaluate("""() => { const K = FDIP.kernel, b = FDIP.blueprint.get(), e = b.constraintStack.find(e => e.id === 'tc_clump_settle'), at = b.finalUnits.filter(u => u.params.r === 20).map(u => u.coords);
@@ -188,7 +192,7 @@ class PageTest(test_sweep_sets.SweepSetPageTest):
 
     def test_a_gap_that_could_not_be_made_is_said_and_can_be_had_another_way(self):
         page = self.page
-        self.clumping(tcTolRange=-0.5)
+        self.old_run(-0.5)
         self.sweep(innerRNum=20, targetNNum=30, maxAttemptsNum=1)
         page.wait_for_selector("#askBar", state="visible")
         self.assertIn("could not be made", page.inner_text("#askText"))

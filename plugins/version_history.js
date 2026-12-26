@@ -82,10 +82,10 @@
       return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid #334155;font-size:13px;">
         <div style="min-width:0;"><b>${esc(m.title || m.name)}</b> &nbsp;${state}
           <div>${m.summary ? esc(m.summary) : "This plugin does not say what it does."}</div>
-          <div style="color:#94a3b8;font-size:12px;">${esc(m.name)}${m.version ? " " + esc(m.version) : ""}</div>${more}</div>
+          <div style="color:#94a3b8;font-size:12px;">${esc(m.name)}${m.version ? " " + esc(m.version) : ""}${m.shipped ? ", built in" : ""}${m.changed ? `<b style="color:#fbbf24;">, changed on this computer</b>` : ""}</div>${more}</div>
         <div style="display:flex;gap:6px;flex:none;">
           ${m.name === "version_history" ? "" : `<button onclick="window._fdipToggleMod('${esc(m.name)}')">${m.on ? "Switch off" : "Switch on"}</button>`}
-          <button style="background:#7f1d1d;" onclick="if (this.dataset.sure) window._fdipRemoveMod('${esc(m.name)}'); else { this.dataset.sure = 1; this.textContent = 'Really remove?'; this.title = 'This deletes the plugin from the folder. Switch off keeps it.'; }">Remove</button>
+          ${m.shipped ? "" : `<button style="background:#7f1d1d;" onclick="if (this.dataset.sure) window._fdipRemoveMod('${esc(m.name)}'); else { this.dataset.sure = 1; this.textContent = 'Really remove?'; this.title = 'This deletes the plugin from the folder. Switch off keeps it.'; }">Remove</button>`}
         </div>
       </div>`;
     }).join("") || "<div class='hint'>No external modules found.</div>";

@@ -72,7 +72,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (4060 lines)
+## core/fdip_kernel.js (4074 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -203,6 +203,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reachOf(units, g)
 - js rectangleOf(c)
 - js rowsText(bp)
+- js closestPair(bp)
 - js summarizeRun(bp)
 - js verifyBlueprintSteps(bp, opts)
 - js verifySteps(bp, opts, keep)
@@ -360,7 +361,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3569 lines)
+## fdip_host.py (3639 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -372,6 +373,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - read_page_file(name, required=True)
 - _load_optional_json(rel_path)
 - inject_about(page, app_name)
+- plugin_hash(code)
+- may_write_plugin(name, code, folder)
 - class LocalServer:
 - class ModularHandler: _send_bytes, _send_json, _read_json, log_message, do_GET, do_POST, _post
 - main()
@@ -477,6 +480,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js leaveExample(back)
 - js takeThing(raw)
 - js takeFromAddress()
+- js keepSettings()
+- js putAll(s)
+- js bringSettingsBack()
 - js startThings()
 - js sweepReady()
 - js solveUnitSize(n, done)
@@ -487,6 +493,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js dropFrom(list, x)
 - js own(kind, id)
 - js arrangeToolbar()
+- js closeTopWindow()
+- js windowsChanged()
 - js recordForParts()
 - js emptyPlace(box)
 - js fillPlaces(only)
@@ -542,6 +550,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js loadDisabledNames()
 - js getDisabledPlugins()
 - js setDisabledPlugins(names)
+- js sayChanged(names)
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 - js add(parent, tag, css, text)
@@ -551,7 +560,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js onKey(e)
 - js open()
 
-## fdip_launcher.py (885 lines)
+## fdip_launcher.py (887 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -588,8 +597,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (698 lines)
+## fdip_sandbox.py (719 lines)
 - request_is_local(headers)
+- may_promote(name, code)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - inject_about(page, app_name)
@@ -624,7 +634,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/cut_files.js (195 lines)
 - (no functions)
 
-## plugins/drawing_board.js (326 lines)
+## plugins/drawing_board.js (338 lines)
 - (no functions)
 
 ## plugins/examples.js (88 lines)
@@ -633,7 +643,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/hot_reload_plugins.js (69 lines)
 - (no functions)
 
-## plugins/run_summary.js (96 lines)
+## plugins/run_summary.js (101 lines)
 - (no functions)
 
 ## plugins/screen_parts.js (44 lines)
@@ -651,7 +661,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/step3_series.js (44 lines)
 - (no functions)
 
-## plugins/tolerance_and_clumping.js (395 lines)
+## plugins/tolerance_and_clumping.js (399 lines)
 - (no functions)
 
 ## plugins/version_history.js (135 lines)
@@ -743,14 +753,15 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build(since, max_chars)
 - main(argv)
 
-## tools/make_repo_map.py (85 lines)
+## tools/make_repo_map.py (103 lines)
 - files()
 - python_defs(text)
 - js_functions(text)
 - build()
+- shipped()
 - main(argv)
 
-## tools/make_screenshots.py (525 lines)
+## tools/make_screenshots.py (517 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

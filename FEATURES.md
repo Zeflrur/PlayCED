@@ -43,6 +43,14 @@ also appears when the formula gives no usable position.
 
 ![The app asking for a missing unit size](docs/images/ask-missing.png)
 
+### Pause, reload, undo
+**Use it to** change your mind without losing anything.
+**No picture:** these are buttons you already know.
+
+- "Pause" keeps your place. "Stop" ends the sweep and keeps no result, only its settings in the run history.
+- Your settings are there again after a reload. "Usual settings" gives every setting its usual value, and "Undo" brings yours back.
+- A drawing you closed without using it waits in the drawing window.
+
 ## Choose the goal
 **Use it to** place a set number of units, fill a container (Fill) or find the smallest container (Fit).
 **Steps:** choose a Goal, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
@@ -146,10 +154,8 @@ also fills between forces; it is off by default and only matters once two or mor
 
 ![A sweep with a required gap between units](docs/images/spacing-gap.png)
 
-A gap can be asked for in two places: before placing, in the sidebar, or after placing, in "Tolerance & Clumping". Moving finished
-units apart does not always work. When it does not, PlayCED says so and offers to place the units with that gap instead.
-
-![The app offering to place the units with the gap](docs/images/gap-asked.png)
+A gap or an overlap is set under "Placement", or in "Tolerance & Clumping", which changes the same setting. Units are placed with it. The
+summary of the results reads it back: "Closest units" is measured on the finished layout.
 
 The card at the end of the sidebar says how clumping is set and opens its window.
 
@@ -384,7 +390,7 @@ The plugins that come with PlayCED:
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Real sizes in your own unit; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
 | **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |
-| **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after placement and sets an extra overlap or gap. Clumping strength; Extra overlap or gap; Keeps the first unit in place if you want. |
+| **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after they were placed. Clumping strength; Keeps the first unit in place if you want; Shows and changes the gap or overlap of the run. |
 | **Yardsticks** (`yardsticks.js`) | Shows how good a layout is: beside plain rows, the best known layout and the proven limit. The most that can ever fit, by a proven bound; The best published layouts for circles in a circle; What plain rows would hold, with a way to try them. |
 
 <!-- plugins:end -->

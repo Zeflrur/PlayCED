@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.3.0",
+    meta: { name: "run_summary", version: "1.4.0",
       title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
       features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Real sizes in your own unit", "Can be hidden or replaced in Screen Parts"],
       requires: ["registerPart"] },
@@ -26,11 +26,15 @@
         if (u.asked === null) return count(u.placed, "unit", "units");
         return u.placed + " of " + count(u.asked, "unit", "units");
       }
+      const closest = part => { try { return part.record && K.closestPair ? K.closestPair(part.record) : null; } catch (e) { return null; } };
       const unusableText = s => "The formula gave no usable position for " + s.steps.unusable + " of " + (s.steps.placed + s.steps.skipped) + " steps";
+      const K = api.kernel, sizes = (s, part) => ({ len: (v, d) => s.length ? K.lengthText(v, s.length, part.unit) : num(v, d), area: v => s.length ? K.areaText(v, s.length, part.unit, undefined, s.container && s.container.final.area) : num(v, 0) });
       // One sentence for the check. It names what was looked at, so "sound" is never read as "replayed".
-      function healthText(h) {
+      // near: the two full-size units that stand closest, measured on the layout. Where units overlap, nobody is told that none do.
+      function healthText(h, s, near, len) {
         if (h.ok === null) return { mark: "?", color: "#fbbf24", text: "Layout not checked here" };
-        const inside = h.checked.includes("container");
+        const inside = h.checked.includes("container"), over = s && s.asked ? s.asked.overlap : 0;
+        if (h.ok && over > 0) return { mark: "\u2713", color: "#e2e8f0", text: (near && near.gap < -1e-6 ? "Units overlap by up to " + len(-near.gap, 2) + ", as you allowed" : "Overlaps stay within what you allowed") + (inside ? ", all inside" : "") };
         if (h.ok) return { mark: "\u2713", color: "#86efac", text: "No overlaps" + (inside ? ", all inside" : "") };
         const say = [];
         if (h.overlaps) say.push(count(h.overlaps, "overlap", "overlaps") + " beyond the setting");
@@ -40,12 +44,11 @@
       }
 
       // Lengths and areas: in the person's own unit for a run in real sizes, else as plain numbers.
-      const K = api.kernel, sizes = (s, part) => ({ len: (v, d) => s.length ? K.lengthText(v, s.length, part.unit) : num(v, d), area: v => s.length ? K.areaText(v, s.length, part.unit, undefined, s.container && s.container.final.area) : num(v, 0) });
       // How a container of this shape and size is said. The engine has the words, so every screen uses the same ones.
       const named = (s, size, part) => cap(K.describeContainer(K.containerWords(s), size === null ? undefined : size, part.unit));
       function line(box, part) {
-        const s = part.summary(), h = healthText(part.health()), in_ = sizes(s, part);
-        const c = s.container, bits = [unitsText(s), s.units.fillers ? count(s.units.fillers, "small filler", "small fillers") : null, pct(s.material.share) + " covered"];
+        const s = part.summary(), in_ = sizes(s, part), near = closest(part), h = healthText(part.health(), s, near, in_.len);
+        const c = s.container, bits = [unitsText(s), s.units.fillers ? count(s.units.fillers, "small filler", "small fillers") : null, pct(s.material.share) + (s.overlapAllowed ? " of the area (overlaps count twice)" : " covered")];
         if (c) bits.push(c.change && c.start.size !== null ? c.sides ? named(s, c.final.size, part) + ", was " + in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : "size " + in_.len(c.start.size, 2) + " \u2192 " + in_.len(c.final.size, 2) : named(s, c.final.size, part)); if (c && c.zones) bits.push(count(c.zones, "area", "areas") + " kept free");
         const row = make("div", undefined, "display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:13px;");
         bits.filter(Boolean).forEach(t => row.appendChild(make("span", t)));
@@ -59,10 +62,12 @@
       }
 
       function full(box, part) {
-        const s = part.summary(), found = part.health(), h = healthText(found), c = s.container, m = s.material, rows = [], in_ = sizes(s, part);
-        rows.push(["Covered", pct(m.share), true]);
+        const s = part.summary(), found = part.health(), c = s.container, m = s.material, rows = [], in_ = sizes(s, part), near = closest(part), h = healthText(found, s, near, in_.len);
+        rows.push(s.overlapAllowed ? ["Area of the units", pct(m.share) + " of the container. Overlaps count twice, so less than that is covered"] : ["Covered", pct(m.share), true]);
         rows.push(["Units", unitsText(s) + (s.units.missing ? ", " + s.units.missing + " did not fit" : "")]);
         if (s.units.fillers) rows.push(["Small gap fillers", num(s.units.fillers, 0)]);
+        // Read back from the layout, not from the settings: the gap that is there, beside the one that was asked for.
+        if (near) { const gap = s.asked ? s.asked.gap : 0, short = gap > 0 && near.gap < gap - 1e-4 * Math.max(1, gap); rows.push(["Closest units", (Math.abs(near.gap) < 1e-6 * Math.max(1, s.reach || 1) ? "touching" : near.gap > 0 ? in_.len(near.gap, 3) + " apart" : "overlap by " + in_.len(-near.gap, 3)) + (short ? ". You asked for a gap of " + in_.len(gap, 3) : gap > 0 ? ", as you asked" : ""), short ? "warn" : false]); }
         if (c) {
           rows.push(["Container", named(s, c.final.size, part) + (c.change && c.start.size !== null ? ", at the start " + (c.sides ? in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : in_.len(c.start.size, 2)) : "") + (s.margin ? ", edge margin " + in_.len(s.margin, 2) : "")]);
           if (c.change) rows.push([c.change < 0 ? "Container area saved" : "Extra container area needed", in_.area(Math.abs(c.change)) + " (" + (Math.abs(c.change) / c.start.area * 100).toFixed(1) + "%)"]);
@@ -78,7 +83,7 @@
         else rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + ". Mode: " + (MODES[s.mode] || s.mode)]);
         const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
         card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));
-        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });
+        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big === "warn" ? "color:#fca5a5;font-weight:700;" : big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });
         card.appendChild(make("div", h.mark + " " + h.text + (found.ok === null ? "." : ". Checked: every unit's size, " + (found.checked.includes("container") ? "every edge" : "no container to check") + " and every close pair. Not replayed here."), "margin-top:6px;color:" + h.color + ";"));
         box.appendChild(card);
       }

@@ -129,6 +129,7 @@
 | FDIP.kernel.trimBlueprint | Yes | Yes |
 | FDIP.kernel.attemptTable | Yes | Yes |
 | FDIP.kernel.attemptRecord | Yes | Yes |
+| FDIP.kernel.closestPair | Yes | Yes |
 | FDIP.kernel.importBlueprint | Yes | Yes |
 | FDIP.kernel.diffBlueprints | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |

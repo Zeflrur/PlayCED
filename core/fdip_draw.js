@@ -63,7 +63,7 @@ const PLAYCED_DRAW = (function () {
     const scale = Math.min(w / half[0], h / half[1]) * (opts.fill || 0.43);
     const pal = Object.assign({
       gen0Fill: "rgba(34, 197, 94, 0.58)", gen0Stroke: "#e2e8f0",
-      gen1Fill: "rgba(168, 85, 247, 0.78)", gen1Stroke: "#e2e8f0",
+      gen1Fill: "rgba(168, 85, 247, 0.34)", gen1Stroke: "rgba(192, 132, 252, 0.55)",      // quieter than the units somebody asked for
       activeFill: "rgba(245, 158, 11, 0.55)", activeStroke: "#fbbf24",
       ghostStroke: "rgba(100, 116, 139, 0.22)"
     }, opts.palette || {});

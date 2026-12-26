@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "drawing_board", version: "1.3.0",
+      name: "drawing_board", version: "1.4.0",
       title: "Drawing board", summary: "A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture.",
       features: ["Corners that snap to a grid and to straight lines", "Real sizes: type a length, a place or a total width", "Areas that units stay out of: bolt holes, knots, damage", "Finds the edge of a shape in a picture", "Shows how many units would fit while you draw", "Draws a unit of your own shape and shows how it fits together with others", "Undo, redo, and your last drawing is kept"],
       requires: ["registerBorderMaker", "openPluginModal", "watchCanvas", "fitCanvas", "board", "limits"]
@@ -40,7 +40,15 @@
         const home = corners ? B.boxOf(corners).min : [-settings.R, -settings.R], place = corners && settings.shape !== "custom" ? { corners: corners.map(p => [p[0] - home[0], p[1] - home[1]]) } : corners ? null : settings.shape === "custom" ? null : { circle: settings.R };
         const wantsZones = desk.start === "zones" && !forUnit, zones0 = (desk.zones || []).map(z => B.moveZone(z, -home[0], -home[1]));
         let now = desk.border ? { points: B.fromCorner(desk.border), closed: true, fixed: false, zones: zones0 } : { points: [], closed: false, fixed: !!place && wantsZones, zones: zones0 }, layer = -1, fresh = false, picked = -1, tool = "corners", at = null, picture = null, ghosts = null, spots = [], view = { x: usual[0] / 2, y: usual[1] / 2, scale: 1 }, stroke = null, told = "";
-        const past = B.history(now);
+        const past = B.history(now), first = JSON.stringify(now), DRAFT = slot + (wantsZones ? "_areas" : "") + "_draft", stands = JSON.stringify(place);
+        // A drawing that was closed without being used is not gone: it waits here until one is used, or a new one takes its place.
+        const waiting = (() => {
+          try {
+            const d = JSON.parse(localStorage.getItem(DRAFT)), at = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite), n = d && d.now; if (!n || !Array.isArray(n.points) || !n.points.every(at) || !Array.isArray(n.zones) || n.points.length + n.zones.length > 5000) return null;
+            if (!n.zones.every(z => z && (Array.isArray(z.corners) ? z.corners.every(at) : at(z.at) && z.r > 0)) || n.fixed && d.place !== stands) return null; return { points: n.points, closed: n.closed === true && n.points.length > 2, fixed: n.fixed === true, zones: n.zones };
+          } catch (e) { return null; }
+        })();
+        const draft = () => { const same = JSON.stringify(now) === first; try { if (same || !now.points.length && !now.zones.length) localStorage.removeItem(DRAFT); else localStorage.setItem(DRAFT, JSON.stringify({ now, place: stands })); } catch (e) {} };
 
         api.openPluginModal('<style>@media (min-width: 900px) { #boardWindow .board-stays { position: sticky; top: 8px; } }</style><div id="boardWindow"></div>', { wide: true });
         const root = document.getElementById("boardWindow"); root.style.cssText = "padding:14px 16px;font-size:13px;line-height:1.5;";
@@ -67,7 +75,7 @@
         const zone = () => layer >= 0 ? now.zones[layer] : null, round = () => { const z = zone(); return z && !z.corners ? z : null; };
         const pts = () => fresh ? [] : zone() ? zone().corners || [] : now.points, done = () => fresh ? false : zone() ? !zone().open : now.closed;      // the corners the tools work on
         const whole = () => now.points.length > 1 ? B.boxOf(now.points) : now.fixed ? B.boxOf(outline()) : { min: [0, 0], size: usual, middle: usual.map(v => v / 2) };
-        function commit() { past.push(now); if (now.closed && !B.problems(now.points).length && now.zones.every(z => !z.open)) keep({ points: now.points, zones: now.zones }, slot); look(); }
+        function commit() { past.push(now); if (now.closed && !B.problems(now.points).length && now.zones.every(z => !z.open)) keep({ points: now.points, zones: now.zones }, slot); draft(); look(); }
         function set(points, closed, pick) {               // new corners for what is being drawn
           const shut = closed && points.length > 2; if (fresh && points.length) { layer = now.zones.length; fresh = false; now = Object.assign({}, now, { zones: now.zones.concat([{ corners: [], open: true }]) }); }
           if (layer >= 0) { const z = { corners: points }; if (!shut) z.open = true; now = Object.assign({}, now, { zones: points.length ? now.zones.map((q, i) => i === layer ? z : q) : now.zones.filter((q, i) => i !== layer) }); if (!points.length) { layer = -1; fresh = true; } }
@@ -97,7 +105,7 @@
         const tick = (row, id, text, on, act) => { const l = make("label"), e = make("input"); e.type = "checkbox"; e.id = id; e.checked = on; e.addEventListener("change", act); l.append(e, " " + text); row.appendChild(l); return e; };
 
         const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), use = make("button", "Use this " + noun, "background:#22c55e;color:#052e16;border:none;padding:8px 14px;font-weight:700;"), answerText = make("div", undefined, "margin-bottom:8px;"); answer.id = "boardAnswer"; answerText.setAttribute("role", "status"); use.id = "boardUse";
-        use.addEventListener("click", () => { if (forUnit) desk.use(now.points); else if (now.fixed) desk.use(null, now.zones.map(z => B.moveZone(z, home[0], home[1]))); else desk.use(now.points, now.zones.map(z => B.moveZone(z, 0, 0))); api.closePluginModal(); }); answer.append(answerText, use); right.appendChild(answer);
+        use.addEventListener("click", () => { try { localStorage.removeItem(DRAFT); } catch (e) {} if (forUnit) desk.use(now.points); else if (now.fixed) desk.use(null, now.zones.map(z => B.moveZone(z, home[0], home[1]))); else desk.use(now.points, now.zones.map(z => B.moveZone(z, 0, 0))); api.closePluginModal(); }); answer.append(answerText, use); right.appendChild(answer);
 
         // What the tools work on: the border, or one of the areas.
         const what = group("What you draw"), list = make("div", undefined, "max-height:170px;overflow:auto;"), addRow = line(what); list.id = "boardList"; what.insertBefore(list, addRow);
@@ -312,6 +320,10 @@
           if (tool === "scale" && spots.length) { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; if (spots.length === 2) { path(spots); ctx.stroke(); } spots.forEach(p => { ctx.beginPath(); ctx.moveTo(X(p[0]) - 7, Y(p[1])); ctx.lineTo(X(p[0]) + 7, Y(p[1])); ctx.moveTo(X(p[0]), Y(p[1]) - 7); ctx.lineTo(X(p[0]), Y(p[1]) + 7); ctx.stroke(); }); }
         }
         if (wantsZones) { if (now.zones.length) tool = "corners"; else tool = "round"; }
+        if (waiting) {
+          const w = make("div", undefined, "display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px;padding:8px 10px;border:1px solid #1e4e6b;border-radius:8px;background:#0c2436;"), go = make("button", "Go on with it"), no = make("button", "Forget it"); w.id = "boardWaits"; go.id = "boardGoOn"; no.id = "boardForget";
+          go.addEventListener("click", () => { w.remove(); layer = -1; fresh = false; picked = -1; now = waiting; commit(); fitView(); cvs.focus({ preventScroll: true }); }); no.addEventListener("click", () => { w.remove(); draft(); }); w.append(make("span", "A drawing is waiting that you closed without using it.", "flex:1 1 220px;"), go, no); left.prepend(w);
+        }
         api.watchCanvas(cvs, paint); fitView(); look(); cvs.focus({ preventScroll: true });
       }
       api.registerBorderMaker({ id: "drawing-board", apiVersion: 1, name: "Draw your own", again: "Change it", zones: true, units: true, open });

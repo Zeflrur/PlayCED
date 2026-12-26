@@ -1349,6 +1349,16 @@ Added in 0.7.24.0, additive. `/home` shows other faces in panes or opens them in
 - A page inside a pane finds `parent.PLAYCED_HOME`: `place(thing)` and `keep(thing)`, for the basket. The same page works alone, without it.
 - The home screen keeps no results and runs nothing. Plugins, the sandbox and the bundler stay in windows of their own: the sandbox runs code of plugins that are being tested.
 
+## 32. What a page may do
+
+Added in 0.7.25.0.
+
+- Every page is sent with a Content-Security-Policy that lets it talk to its own server and to nothing else (`PAGE_RULES`). The browser enforces it. Code in the page can still open another address in the whole tab, which is visible; real isolation of plugins is Tier K4. `window.fdipBlocked` lists what was stopped, and "About" says how much that was. A part or plugin that needs an outside address does not work, on purpose.
+- `data/shipped_plugins.json` holds the built-in plugins with their SHA-256 (`tools/make_repo_map.py` writes it). The host and the sandbox refuse to write another text under one of these names, with status 403. `/api/plugins` adds `shipped` and `changed`, and `FDIP.getPlugins()` passes them on. Starting a server with `FDIP_DEV=1` switches both off, for whoever works on a built-in part from the page.
+- Windows over the page have one set of manners in the host (`WINDOWS`): Back and Esc close the top one, Tab stays inside, focus returns. A plugin that uses `openPluginModal` gets them without doing anything.
+
+`summarizeRun(bp)` has `asked: { gap, overlap, attempts }`, what the run was asked for. `closestPair(bp)` returns `{ gap, ids }`, the two full-size units that stand closest, measured on the layout and below 0 when they overlap, or `null`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

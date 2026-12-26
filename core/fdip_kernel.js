@@ -3015,6 +3015,20 @@ window.FDIP.kernel = (function () {
     const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
+  // The two full-size units that stand closest, measured on the layout itself: { gap, ids }, below 0 when they overlap; null with fewer than two.
+  function closestPair(bp) {
+    if (validateBlueprint(bp) || !geometries.has(bp.geometry.id)) return null;
+    const g = getGeometry(bp.geometry.id), role = new Map(bp.unitMeta.map(m => [m.id, m.role])), units = bp.finalUnits.filter(u => role.get(u.id) !== "filler"); if (units.length < 2 || typeof g.clearance !== "function") return null;
+    const spread = units.map(u => { const b = g.bounds(u, 0); return b.max.reduce((m, v, k) => Math.max(m, v - b.min[k]), 0); }), wide = Math.max(...spread);
+    for (let cell = wide * 1.5 + 1e-9, turn = 0; turn < 60; turn++) {
+      const grid = new Map(), key = (c) => c.map(v => Math.floor(v / cell)).join(","); let best = null;
+      units.forEach((u, i) => { const k = key(u.coords); if (grid.has(k)) grid.get(k).push(i); else grid.set(k, [i]); });
+      const dirs = units[0].coords.reduce((list) => list.flatMap(d => [-1, 0, 1].map(v => d.concat(v))), [[]]);
+      units.forEach((u, i) => { const at = u.coords.map(v => Math.floor(v / cell)); for (const d of dirs) for (const j of grid.get(at.map((v, k) => v + d[k]).join(",")) || []) if (j > i) { const gap = g.clearance(u, units[j]); if (isNum(gap) && (!best || gap < best.gap)) best = { gap, ids: [u.id, units[j].id] }; } });
+      const need = best ? best.gap + 2 * wide : cell * 2; if (best && need <= cell) return best; cell = Math.max(need * (1 + 1e-9), cell * 1.01);      // a closer pair could hide outside the cells that were looked at
+    }
+    return null;
+  }
   // Two attempts that came out equally good: as many units, as much covered, the same container.
   const alike = (a, b) => a === b || a.status === b.status && isPlain(a.metrics) && isPlain(b.metrics) && a.metrics.count === b.metrics.count && Math.abs(a.metrics.eta - b.metrics.eta) < 1e-9 && canonicalJson(a.spec.container) === canonicalJson(b.spec.container);
   // What a run achieved, as plain numbers from its record. Every screen that sums up a run reads this one answer.
@@ -3041,7 +3055,7 @@ window.FDIP.kernel = (function () {
       unit: isPlain(bp.config.legacy) && isPlain(bp.config.legacy.unit) ? jsonClone(bp.config.legacy.unit) : null,      // null for circles
       rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
-      reach: reachOf(bp.finalUnits, g), overlapAllowed: layoutTolerance(bp).pair < 0 };
+      reach: reachOf(bp.finalUnits, g), overlapAllowed: layoutTolerance(bp).pair < 0, asked: { gap: Math.max(0, isNum(bp.config.tolerance) ? bp.config.tolerance : 0), overlap: Math.max(0, -layoutTolerance(bp).pair), attempts: mode !== "fit" && isInt(bp.config.totalAttempts) ? bp.config.totalAttempts : null } };
   }
   // The same check in small pieces, so a page can show progress and stop it. Returns { answer, folded }.
   function* verifyBlueprintSteps(bp, opts) {
@@ -4028,7 +4042,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, attemptTable, attemptRecord, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, attemptTable, attemptRecord, closestPair, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
     FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, settingLabel, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, unitOf, unitSettings, withUnitSize, unitWords, flatUnit, containerOf, zonesOf, zonesText, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,

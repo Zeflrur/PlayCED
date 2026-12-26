@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import hashlib
 import http.server
 import json
 import os
@@ -12,7 +13,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.24.0"
+VERSION = "0.7.25.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -31,6 +32,23 @@ def request_is_local(headers):
         return False
     origin = headers.get("Origin")
     return origin is None or origin == "http://" + host
+
+
+# The browser lets a page of this server talk to this server only (see the same list in fdip_host.py).
+PAGE_RULES = "; ".join(("default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
+                        "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "frame-src 'self' blob: data:", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"))
+
+
+def may_promote(name, code):
+    """A built-in part of the main app is not replaced from a page, unless the server was started with FDIP_DEV=1."""
+    if os.environ.get("FDIP_DEV") == "1" or HOST_PLUGIN_DIR != os.path.join(BASE_DIR, "plugins"):
+        return True
+    try:
+        with open(os.path.join(BASE_DIR, "data", "shipped_plugins.json"), encoding="utf-8") as f:
+            want = {k.lower(): v for k, v in json.load(f).items()}.get(name.lower())
+    except (OSError, ValueError, AttributeError):
+        return True
+    return want is None or hashlib.sha256(code.encode("utf-8")).hexdigest() == want
 
 
 def safe_plugin_name(raw):
@@ -250,7 +268,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         getSolverMode: (id) => _modes.get(id),
         run: () => Promise.resolve({ status: "complete", winnerId: null, blueprint: null, attempts: [], units: [], count: 0, eta: null, rEff: null, unitsHash: null }),
         clearLastBlueprint: () => {}, setLastBlueprint: () => {},
-        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null, trimBlueprint: (bp) => bp, attemptTable: () => [], attemptRecord: () => null, diffBlueprints: () => ({ mock: true, same: { recipe: false, result: false }, recipe: [], metrics: [], units: { moved: [], changed: [], onlyA: [], onlyB: [], same: 0, fillers: { a: 0, b: 0, same: 0 } }, effectiveFit: [], firstStep: null, stepsCompared: false }),
+        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null, trimBlueprint: (bp) => bp, attemptTable: () => [], attemptRecord: () => null, closestPair: () => null, diffBlueprints: () => ({ mock: true, same: { recipe: false, result: false }, recipe: [], metrics: [], units: { moved: [], changed: [], onlyA: [], onlyB: [], same: 0, fillers: { a: 0, b: 0, same: 0 } }, effectiveFit: [], firstStep: null, stepsCompared: false }),
         verifyBlueprintSteps: function* () { return { answer: api.kernel.verifyBlueprint(), folded: null }; },
         runPipeline: () => ({
           cancel: () => {},
@@ -597,6 +615,7 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")      # no other page may show this one inside itself
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", PAGE_RULES)
         self.end_headers()
         self.wfile.write(body)
 
@@ -667,6 +686,8 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
             if path == "/api/install_sandbox_plugin":
                 folder, label = SANDBOX_PLUGIN_DIR, f"sandbox_plugins/{safe}.js"
             else:
+                if not may_promote(safe, code):
+                    return self._send_json({"ok": False, "error": f"{safe} is a built-in part and stays as it is. Give yours a name of its own."}, 403)
                 folder, label = HOST_PLUGIN_DIR, f"plugins/{safe}.js"
             os.makedirs(folder, exist_ok=True)
             target = os.path.join(folder, f"{safe}.js")

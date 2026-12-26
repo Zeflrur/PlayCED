@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Write docs/REPO_MAP.md: every function in the code, one line each, with no line numbers.
+"""Write docs/REPO_MAP.md: every function in the code, one line each, with no line numbers. And data/shipped_plugins.json: the
+built-in plugins with the SHA-256 of each, so the app can tell when one was changed on somebody's computer.
 
 A helper (or a person) reads this small map first, then asks for only the files it needs.
 Run `python3 tools/make_repo_map.py` after changing code, or `--check` to see whether it is current.
 """
 import ast
 import glob
+import hashlib
+import json
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "REPO_MAP.md")
+SHIPPED = os.path.join(ROOT, "data", "shipped_plugins.json")
 GROUPS = ("*.py", "core/*.js", "faces/*.html", "plugins/*.js", "tools/*.py")
 JS_FUNC = re.compile(r"^( {0,4})(?:async\s+)?function\*?\s+(\w+)\s*\(([^)]*)\)")
 
@@ -65,17 +69,31 @@ def build():
     return "\n".join(lines)
 
 
+def shipped():
+    """The built-in plugins and their hashes, as text for data/shipped_plugins.json."""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "plugins", "*.js"))):
+        with open(path, encoding="utf-8") as f:
+            found[os.path.basename(path)[:-3]] = hashlib.sha256(f.read().encode("utf-8")).hexdigest()
+    return json.dumps(found, indent=2) + "\n"
+
+
 def main(argv):
-    text = build()
+    text, parts = build(), shipped()
     if "--check" in argv:
         current = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
         if current != text:
             print("docs/REPO_MAP.md is out of date: run python3 tools/make_repo_map.py")
             return 1
+        if not os.path.exists(SHIPPED) or open(SHIPPED, encoding="utf-8").read() != parts:
+            print("data/shipped_plugins.json is out of date: run python3 tools/make_repo_map.py")
+            return 1
         print("docs/REPO_MAP.md is current.")
         return 0
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
+    with open(SHIPPED, "w", encoding="utf-8", newline="\n") as f:
+        f.write(parts)
     print("Wrote docs/REPO_MAP.md (%d bytes)" % len(text.encode("utf-8")))
     return 0
 

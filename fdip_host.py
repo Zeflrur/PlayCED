@@ -10,6 +10,7 @@ the built-in Software Updater modal) so new features can be added incrementally
 without ever rewriting the core program.
 """
 
+import hashlib
 import http.server
 import json
 import os
@@ -20,7 +21,7 @@ import threading
 import webbrowser
 from urllib.parse import urlparse
 
-PLUGIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
+PLUGIN_DIR = PLUGIN_DIR_HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
 KERNEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "fdip_kernel.js")
 KERNEL_BEGIN = "// ==== KERNEL v0.4 BEGIN ===="
 KERNEL_END = "// ==== KERNEL v0.4 END ===="
@@ -33,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.24.0"
+VERSION = "0.7.25.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -404,6 +405,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
     <button id="openLogBtn" title="Every sweep you did. See one again, bring its settings back, or compare two">Run history</button>
     <button type="button" id="openRunBtn">Open run</button>
+    <button type="button" id="usualBtn" title="Give every setting its usual value. You can undo it">Usual settings</button>
     <button type="button" id="examplesBtn" title="Real questions with all their settings, ready to run" hidden>Examples</button>
     <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
   </div>
@@ -437,7 +439,7 @@ HTML_APP = r"""<!DOCTYPE html>
   </div>
 
   <div id="runBar" style="display:none; gap:12px; align-items:center; justify-content:flex-end; padding:8px 12px 0;">
-      <div data-place="main.summary" style="flex:1 1 320px;"></div>
+      <div data-place="main.summary" role="status" aria-label="The result" style="flex:1 1 320px;"></div>
       <span id="staleNote" style="font-size:13px;"></span>
       <button type="button" id="pauseBtn" hidden>Pause</button>
       <button type="button" id="showLastBtn" hidden>Show last run</button>
@@ -786,6 +788,9 @@ function renderTechNotes() {
   bar.style.display = expertNotes && techNotes.length ? "block" : "none";
   bar.textContent = techNotes.length ? "Note: " + techNotes[0].text + (techNotes.length > 1 ? " (+" + (techNotes.length - 1) + " more)" : "") : "";
 }
+// The browser stopped a page of ours from talking to somewhere else (PAGE_RULES in the server). Counted, noted, and shown under About.
+window.fdipBlocked = [];
+document.addEventListener("securitypolicyviolation", e => { const to = String(e.blockedURI || "somewhere").slice(0, 120); window.fdipBlocked.push(to); addTechNote("BLOCKED", "Something on this page tried to reach " + to + ". The browser stopped it."); });
 function addTechNote(code, text) {
   const c = String(code), t = String(text || NOTE_TEXT[c] || c), i = techNotes.findIndex(n => n.code === c && n.text === t);
   const times = i >= 0 ? techNotes.splice(i, 1)[0].times + 1 : 1;
@@ -1178,7 +1183,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, zones: box.zones || [], length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
-    mode: legacy.mode, rowsToo: !!legacy.rowsToo, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, offset: bp.config.offsetStart || 0, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+    mode: legacy.mode, rowsToo: !!legacy.rowsToo, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.config.solveMode.id !== "fit" && bp.config.totalAttempts > 0 ? bp.config.totalAttempts : bp.attempts.length, offset: bp.config.offsetStart || 0, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(Object.assign({}, own, start)), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };      // its settings are the ones it started with
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
@@ -1902,13 +1907,26 @@ function takeThing(raw) {
   if (!takeSettings(want)) return false; ["polygon", "unitCorners"].forEach(k => setSetting(k, want[k]));
   beforeThing = mine; byId("tookSays").replaceChildren(Object.assign(document.createElement("strong"), { textContent: "In place: " }), (t.name ? t.name + ": " : "") + PLAYCED_THINGS.words(K, t, unitPref()) + "."); byId("tookBar").hidden = false; byId("statusBanner").textContent = "Press Start Sweep to run it."; return true;
 }
-byId("tookUndo").addEventListener("click", () => { if (!beforeThing || busyWork()) return; const mine = beforeThing; beforeThing = null; byId("tookBar").hidden = true; takeSettings(mine); ["polygon", "unitCorners"].forEach(k => setSetting(k, mine[k])); byId("statusBanner").textContent = "As it was before."; });
+byId("tookUndo").addEventListener("click", () => { if (!beforeThing || busyWork()) return; const mine = beforeThing; beforeThing = null; byId("tookBar").hidden = true; putAll(mine); byId("statusBanner").textContent = "As it was before."; });
 byId("toggleRunBtn").addEventListener("click", () => { byId("tookBar").hidden = true; beforeThing = null; });
 function takeFromAddress() {                          // #take=...: from a tool that found no placer open
   const hit = /^#take=(.+)$/.exec(location.hash); if (!hit) return; history.replaceState(history.state, "", location.pathname + location.search);
   try { takeThing(decodeURIComponent(hit[1])); } catch (e) { takeThing(""); }
 }
+// --- The settings are there again after a reload. Only this browser knows them. "Usual settings" puts everything back, and can be undone.
+const SETTINGS_KEY = "playced_settings_v1"; let openingSettings = null;
+const settingsAndForces = () => Object.assign(readSettings(), { params: jsonCopy(forceParams()) });
+function keepSettings() { if (!openingSettings) return; try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(exampleNow ? beforeExample : settingsAndForces())); } catch (e) {} }
+function putAll(s) { const K = window.FDIP.kernel, want = K.cleanSettings(jsonCopy(s)); Object.keys(want.params).forEach(k => { if (!forceControls.has(k)) delete want.params[k]; }); if (!takeSettings(want)) return false; ["polygon", "unitCorners"].forEach(k => setSetting(k, want[k])); return true; }
+function bringSettingsBack() {
+  const K = window.FDIP.kernel; openingSettings = settingsAndForces(); let s = null; try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) {}
+  if (s && typeof s === "object" && !Array.isArray(s) && !busyWork() && K.canonicalJson(K.cleanSettings(s)) !== K.canonicalJson(K.cleanSettings(openingSettings)) && putAll(s)) byId("statusBanner").textContent = "Ready, with your settings from last time.";
+}
+window.addEventListener("pagehide", keepSettings); document.addEventListener("visibilitychange", () => { if (document.hidden) keepSettings(); });
+byId("usualBtn").addEventListener("click", () => { if (busyWork() || !openingSettings) return; const mine = settingsAndForces(); if (exampleNow) { exampleNow = beforeExample = null; drawExample(); } if (!putAll(openingSettings)) return; beforeThing = mine; byId("tookSays").textContent = "Every setting has its usual value again."; byId("tookBar").hidden = false; byId("statusBanner").textContent = "Ready."; });
+
 function startThings() {
+  bringSettingsBack();
   PLAYCED_THINGS.accept(document.body, takeThing, files => { const f = files[0]; if (/\.(json|zip)$/i.test(f.name)) openRunFile(f); else ask("Drop a saved run here (.json or .zip). A picture goes in \"Draw your own\".", []); }, on => { byId("main").style.boxShadow = on ? "inset 0 0 0 3px #38bdf8" : ""; });
   PLAYCED_THINGS.listen(takeThing);
   byId("askedFor").title = "Drag this into another PlayCED window or into the basket on the home screen";
@@ -2061,9 +2079,30 @@ function arrangeToolbar() {
   barButtons().forEach(b => { b.hidden = groupHomes.has(b.dataset.group); });
   groupHomes.forEach((changed, group) => { if (changed) try { changed(); } catch (e) { console.error("Toolbar group " + group + ":", e); } });
 }
-let backCloses = false;                   // a wide window is open, and Back closes it instead of leaving the page
-window.addEventListener("popstate", () => { if (backCloses) { backCloses = false; window.FDIP.closePluginModal(); } });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("pluginModalBackdrop").classList.contains("open")) window.FDIP.closePluginModal(); });
+// --- One set of manners for every window over the page: Back and Esc close the one on top instead of leaving the app, the keyboard stays
+// inside it, and afterwards the focus is where it was. Whoever adds a window adds it here.
+const WINDOWS = { pluginModalBackdrop: () => window.FDIP.closePluginModal(), logModal: "closeLogBtn", saveRunModal: "saveRunClose", setModal: "setClose", compareModal: "compareClose", updaterModal: "closeUpdaterBtn" };
+const openWindows = []; let backWaits = false, goingBack = 0, lastOutside = null;      // openWindows: the lowest first. backWaits: one step of the browser's history stands for them
+const topWindow = () => openWindows.length ? openWindows[openWindows.length - 1] : null, focusable = box => Array.from(box.querySelectorAll("button, input, select, textarea, a[href], summary, [tabindex]:not([tabindex='-1'])")).filter(e => !e.disabled && e.getClientRects().length);
+function closeTopWindow() { const w = topWindow(); if (!w) return; const how = WINDOWS[w.box.id]; if (typeof how === "string") byId(how).click(); else how(); }
+function windowsChanged() {
+  document.querySelectorAll(".modal-backdrop").forEach(box => {
+    const at = openWindows.findIndex(w => w.box === box), on = box.classList.contains("open"), inner = box.querySelector(".modal");
+    if (on && at < 0) {
+      const title = inner.querySelector("h2, h3"); inner.setAttribute("role", "dialog"); inner.setAttribute("aria-modal", "true"); inner.setAttribute("aria-label", title ? title.textContent.trim() : "Window"); inner.tabIndex = -1; inner.style.outline = "none";
+      openWindows.push({ box, from: lastOutside }); if (!inner.contains(document.activeElement)) inner.focus({ preventScroll: true });
+    } else if (!on && at >= 0) { const [w] = openWindows.splice(at, 1); if (w.from && w.from.isConnected && (!document.activeElement || document.activeElement === document.body || box.contains(document.activeElement))) w.from.focus({ preventScroll: true }); }
+  });
+  if (openWindows.length && !backWaits) { history.pushState({ playced: "window" }, ""); backWaits = true; } else if (!openWindows.length && backWaits) { backWaits = false; goingBack++; history.back(); }
+}
+{ const watch = new MutationObserver(windowsChanged); document.querySelectorAll(".modal-backdrop").forEach(box => watch.observe(box, { attributes: true, attributeFilter: ["class"] })); }
+window.addEventListener("popstate", () => { if (goingBack) { goingBack--; return; } if (!openWindows.length) return; backWaits = false; closeTopWindow(); if (openWindows.length > 1) windowsChanged(); });
+document.addEventListener("focusin", e => { if (!e.target.closest(".modal-backdrop")) lastOutside = e.target; });
+document.addEventListener("keydown", e => {
+  const w = topWindow(); if (!w || e.defaultPrevented) return; if (e.key === "Escape") return closeTopWindow(); if (e.key !== "Tab") return;
+  const list = focusable(w.box), first = list[0], last = list[list.length - 1], at = document.activeElement; if (!first) return e.preventDefault();
+  if (!w.box.contains(at) || e.shiftKey && (at === first || at === w.box.querySelector(".modal"))) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+});
 const buttonStates = new WeakMap();       // button -> how things stand now, in a few words
 const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o === "object" ? o : {};      // it was a class name once
 
@@ -2169,7 +2208,7 @@ window.FDIP = {
   },
   // Every plugin in the folder: { name, running, on, error, title, summary, version, features }.
   getPlugins: async () => (await (await fetch("/api/plugins?t=" + Date.now())).json()).filter(p => p && p.code).map(p =>
-    Object.assign({ name: p.name, running: loadedPlugins.has(p.name), on: !isPluginDisabled(p.name), error: badPlugins.get(p.name) === p.code ? pluginErrors.get(p.name) || "It could not start" : null },
+    Object.assign({ name: p.name, shipped: p.shipped === true, changed: p.changed === true, running: loadedPlugins.has(p.name), on: !isPluginDisabled(p.name), error: badPlugins.get(p.name) === p.code ? pluginErrors.get(p.name) || "It could not start" : null },
       loadedPlugins.has(p.name) && pluginInfo.get(p.name) || metaFromCode(p.code))),
   registerPart: (part) => {
     if (!part || typeof part.id !== "string" || !part.id || part.apiVersion !== 1 || typeof part.name !== "string" || typeof part.mount !== "function" || !Array.isArray(part.places) || !part.places.every(p => Object.prototype.hasOwnProperty.call(PLACES, p)))
@@ -2327,20 +2366,18 @@ window.FDIP = {
     if (i >= 0) list[i] = fn; else list.push(fn);
     onPluginUnload(() => dropFrom(list, fn));
   },
-  // options: { wide: true } takes most of the screen, and the browser's Back button closes it. Esc closes either kind.
+  // options: { wide: true } takes most of the screen. Back and Esc close either kind.
   openPluginModal: (htmlContent, options) => {
     const body = document.getElementById("pluginModalBody"), wide = !!(options && options.wide);
     body.innerHTML = htmlContent;
     body.closest(".modal").classList.toggle("wide", wide);
     document.getElementById("pluginModalBackdrop").classList.add("open");
-    if (wide && !backCloses) { history.pushState({ playced: "window" }, ""); backCloses = true; }
     fillPlaces();
   },
   closePluginModal: () => {
     document.getElementById("pluginModalBackdrop").classList.remove("open");
     document.getElementById("pluginModalBody").replaceChildren();
     fillPlaces();                                     // the parts that were in it stop their timers
-    if (backCloses) { backCloses = false; history.back(); }
     if (shownAttempt !== null) showAttempt(null);      // the next look starts at the winner
     arrangeToolbar();
   },
@@ -3018,10 +3055,10 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
     if (fitHandle) { fitHandle.cancel(); fitHandle = null; }
     const btn = document.getElementById("toggleRunBtn");
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
-    document.getElementById("statusBanner").textContent = "Stopped by User. Nothing to save: run it to the end.";
+    document.getElementById("statusBanner").textContent = "Stopped. A stopped sweep keeps no result; \"Pause\" keeps your place.";
     historyEnd(nowRun, "stopped");
     sessions.forEach(x => { x.stopped = true; });
-    if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped by User.");
+    if (!sessions.some(x => x.units && x.units.length)) clearResults("Stopped.");
     return;
   }
   closeAsk();
@@ -3169,6 +3206,8 @@ async function setDisabledPlugins(names) {
 
 const pluginErrors = new Map();
 const badPlugins = new Map();           // code that failed to start, so auto-sync does not retry it every few seconds
+// A built-in part is not what was shipped: something, or someone, changed the file.
+function sayChanged(names) { ask((names.length === 1 ? "One built-in part has" : names.length + " built-in parts have") + " changed on this computer: " + names.join(", ") + ". If that was not you, get a fresh copy of PlayCED.", []); }
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
   window.FDIP.getDisabledPlugins = getDisabledPlugins;
@@ -3178,7 +3217,8 @@ async function fetchAndLoadPlugins() {
   const failed = [];
   try {
     const res = await fetch("/api/plugins?t=" + Date.now());
-    const list = await res.json();
+    const list = await res.json(), other = list.filter(p => p && p.changed).map(p => (metaFromCode(p.code).title || p.name));
+    if (other.length && !sayChanged.done) { sayChanged.done = true; sayChanged(other); }
     const wanted = list.filter(p => p && p.code && !isPluginDisabled(p.name));
     [...loadedPlugins.keys()].filter(n => !loadedPlugins.get(n).builtIn && !wanted.some(p => p.name === n)).forEach(n => { unloadPlugin(n); changed++; });
     wanted.forEach(p => {
@@ -3382,6 +3422,8 @@ ABOUT_JS = r"""
       else fallback();
     };
     add(row, "span", "color:#94a3b8;font-size:12px;", "Versions, browser and plugin list only. Nothing is sent anywhere.");
+    const kept = window.fdipBlocked || [];
+    add(row, "div", "color:#94a3b8;font-size:12px;flex-basis:100%;", "This page may only talk to the program on this computer. " + (kept.length ? "The browser stopped " + kept.length + (kept.length === 1 ? " try" : " tries") + " to reach somewhere else." : "Nothing tried to reach anywhere else."));
     document.addEventListener("keydown", onKey, true);
   }
   const link = document.getElementById("fdipAboutLink");
@@ -3422,6 +3464,29 @@ def inject_about(page, app_name):
     return page.replace("</body>", block + "</body>", 1)
 
 
+# What a page of this server may talk to: this server, and nothing else. The browser enforces it. It is a seatbelt, not a wall: code that
+# runs in the page can still send the whole tab somewhere else, which everyone can see. Isolated plugins come with Tier K4.
+PAGE_RULES = "; ".join(("default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:",
+                        "connect-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "frame-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"))
+
+
+# The parts that belong to PlayCED, with the SHA-256 of each (written by tools/make_repo_map.py).
+SHIPPED_PLUGINS = json.loads(read_page_file("data/shipped_plugins.json", False) or "{}")
+
+
+def plugin_hash(code):
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
+def may_write_plugin(name, code, folder):
+    """Whether a page may save this plugin. A built-in part can only be written back as it was shipped: whoever changes one does it with
+    an editor, or starts the server with FDIP_DEV=1."""
+    if os.environ.get("FDIP_DEV") == "1" or os.path.abspath(folder) != os.path.abspath(PLUGIN_DIR_HOME):
+        return True
+    want = {k.lower(): v for k, v in SHIPPED_PLUGINS.items()}.get(name.lower())      # some file systems see no difference between A and a
+    return want is None or plugin_hash(code) == want
+
+
 class LocalServer(socketserver.ThreadingTCPServer):
     """A connection that says nothing (browsers open them ahead of time) must not hold up the others."""
     daemon_threads = True
@@ -3438,6 +3503,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "SAMEORIGIN")      # no other site may show this one inside itself; the home screen of this very server does
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", PAGE_RULES)
         self.end_headers()
         self.wfile.write(body)
 
@@ -3476,7 +3542,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                         with open(os.path.join(PLUGIN_DIR, fname), "r", encoding="utf-8") as f:
                             code = f.read()
                         if not is_tombstone(code):
-                            plugins.append({"name": fname[:-3], "code": code})
+                            known = SHIPPED_PLUGINS.get(fname[:-3])
+                            plugins.append({"name": fname[:-3], "code": code, "shipped": known is not None,
+                                            "changed": known is not None and os.environ.get("FDIP_DEV") != "1" and plugin_hash(code) != known})
             return self._send_json(plugins)
 
         if path == "/api/disabled":
@@ -3525,6 +3593,8 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             code = data.get("code", "")
             if not isinstance(code, str):
                 raise ValueError("'code' must be a string")
+            if not may_write_plugin(safe_name, code, PLUGIN_DIR):
+                return self._send_json({"ok": False, "error": f"{safe_name} is a built-in part and stays as it is. You can switch it off, or give yours a name of its own."}, 403)
             os.makedirs(PLUGIN_DIR, exist_ok=True)
             target = os.path.join(PLUGIN_DIR, f"{safe_name}.js")
             with open(target + ".part", "w", encoding="utf-8", newline="\n") as f:

@@ -106,7 +106,7 @@
           const ring = round && !!api.layoutPrefs.showRTheo;
           // Zoom to the container and the achieved layout; the dashed ring only widens the view when switched on.
           const extent = Math.max(w.rEff, outline.extent, ring ? Math.hypot(group.x, group.y) + limit : 0);
-          api.renderLayout(cvs, { units: w.units, outline }, { extent, fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, palette: { gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc" },
+          api.renderLayout(cvs, { units: w.units, outline }, { extent, fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, palette: { gen0Fill: "rgba(56, 189, 248, 0.4)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.22)", gen1Stroke: "rgba(192, 132, 252, 0.5)" },
             rings: round ? { rEff: w.rEff, rTheo: ring ? limit : 0, rTheoAt: group } : {} });
         };
         const key = (color, text) => { const s = make("span", text); s.style.cssText = "color:" + color + "; margin-right:14px;"; return s; };

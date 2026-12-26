@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 0.7.25.0 - 2026-12-25 - Nothing claimed that is not so, nothing lost
+
+A deep playtest of 0.7.21.0 by Claude Sonnet 5.6, and its review of the roadmap, led to this release. Its findings were reproduced here first. It is a model of the same family as the author.
+
+### Added
+- **The result is read back from the layout.** "Closest units" in the summary is measured on what was placed, beside the gap you asked for. If the two differ, it is red.
+- **Your settings are there again after a reload.** "Usual settings" puts everything back, and "Undo" brings yours back.
+- **A drawing you closed without using it waits for you** in the drawing window.
+- **Every window has the same manners:** Back and Esc close it, the keyboard stays inside it, and screen readers know it as a window.
+- **The browser holds the app to its word.** A page of PlayCED may talk only to the program on your computer. Tries to reach anything else are stopped, noted, and counted under "About". This is a seatbelt, not a wall: see [contract 32](docs/KERNEL_CONTRACTS.md#32-what-a-page-may-do).
+
+### Changed
+- **One gap, one place (KI-55).** "Tolerance & Clumping" now shows and changes the gap under "Placement". It used to make a second gap after placing, which often failed. Saved runs with such a gap still open and check as before.
+- Small fillers are drawn quieter than the units you asked for.
+- Pressing "Stop" now says that "Pause" keeps your place. A stopped sweep still keeps no result, as decided on 2026-12-16 (KI-57, open).
+
+### Fixed
+- **A gap set in "Tolerance & Clumping" was often not made,** and the sidebar still said it was there **(KI-55)**.
+- **"No overlaps" stood beside a layout with overlaps you had asked for (KI-56).** Now it says how far units overlap, and no longer calls more than 100% "covered".
+- **Closing the drawing window threw the drawing away (KI-58).**
+- **Back left the app** while the run history, a sweep set or a small window was open **(KI-59)**.
+- **Built-in parts are protected (KI-60).** They can be switched off, but no longer replaced or removed from the page. If one has changed on your computer, PlayCED says so.
+
 ## 0.7.24.0 - 2026-12-25 - A home screen, and things you can carry
 
 ### Added

@@ -43,7 +43,7 @@
         let steps = [], at = 0, timer = null;
         const plan = () => { const seen = steps[at] || 1; steps = []; w.units.forEach((u, i) => { if (fill.value !== "once" || !filler(u) || i + 1 === w.units.length || !filler(w.units[i + 1])) steps.push(i + 1); }); at = Math.max(0, steps.findIndex(n => n >= seen)); scrub.max = String(steps.length); };
         const draw = (on) => api.renderLayout(on || cvs, { units: w.units, outline }, { extent: Math.max(w.rEff, outline.extent), fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, visibleCount: steps[at], activeIndex: on && at === steps.length - 1 ? -1 : steps[at] - 1, guideLine: true,      // a film ends on the plain layout
-          palette: { gen0Fill: "rgba(56, 189, 248, 0.32)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.45)", gen1Stroke: "#c084fc" }, rings: round ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5 } : {} });
+          palette: { gen0Fill: "rgba(56, 189, 248, 0.4)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.22)", gen1Stroke: "rgba(192, 132, 252, 0.5)" }, rings: round ? { rEff: w.rEff, rEffColor: "rgba(34, 197, 94, 0.45)", rEffWidth: 1.5 } : {} });
         // How far each unit ended from where the formula wanted it, measured on the layout on screen.
         let fits = null;
         const fitOf = n => { if (fits === null) { fits = new Map(); try { if (w._runner) api.kernel.analyzeEffectiveFit({ dim: 2, units: w._runner.units().map((u, i) => w.units[i] ? Object.assign({}, u, { coords: [w.units[i].x, w.units[i].y] }) : u), unitMeta: w._runner.metas() }).samples.forEach(s => fits.set(s.n, s)); } catch (e) { /* no such numbers for this run */ } } return fits.get(n); };
