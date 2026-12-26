@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.34.0 - 2026-12-26 - Light, dark and high contrast
+
+### Added
+- **Light, dark and high contrast** ([picture](FEATURES.md#look-and-text-size)), for every screen and every picture. "Like this computer" follows the setting of your system. Dark stays the usual look.
+- **Colors that are easy to tell apart** for eyes that see red and green alike. Tests work out what such eyes see and compare the colors.
+- **Larger text:** three sizes for everything on the home screen.
+- For plugins: `FDIP.color(name)` gives a color for a drawing, and `FDIP.openLook()` opens the choice ([contract 34](docs/KERNEL_CONTRACTS.md#34-the-look-of-the-screens)).
+- On touch screens buttons and boxes are at least 44 points high, and the pictures of the main screen have a text for screen readers.
+
+### Changed
+- Every color has a name now, also in pictures. In each look, text stands out from its ground by 4.5 to 1 or more (checked).
+- "About" is one window for all three programs, in one file.
+- The pictures in the documents are WebP files, a quarter smaller.
+
 ## 0.7.33.0 - 2026-12-26 - The mini studio in parts
 
 ### Added

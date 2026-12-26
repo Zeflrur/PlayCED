@@ -8,7 +8,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 **Use it to** have your tools beside each other and carry things between them.
 **Steps:** start PlayCED. It opens with the tools around one point. Press one.
 
-![The tools around one point, with the workshop below](docs/images/home.png)
+![The tools around one point, with the workshop below](docs/images/home.webp)
 
 - "Home" at the side shows all tools again, and one more press opens another beside the first. What is open goes on meanwhile. Drag the bar between two tools to give one more room.
 - "Own window" is for a second screen. Things you carry reach it there too.
@@ -17,17 +17,29 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 - "Workshop" has the sandbox and the Control Center. They open and close like the others. The sandbox runs code that nobody has checked, so it says so and is kept apart from your work. Both need PlayCED to be started with `fdip_launcher.py`, as the icon does.
 - The dashed circles are planned and not built yet.
 
-![The basket, the calculator and the main screen beside each other](docs/images/home-tools.png)
+![The basket, the calculator and the main screen beside each other](docs/images/home-tools.webp)
 
 **Carry things:** drag a unit or a container from the basket onto the placer, which is the main screen, or press "Place". In the calculator, "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
 
+## Look and text size
+**Use it to** make PlayCED light, or easier to see.
+**Steps:** press "Look" on the home screen, or "System & Settings", then "Look and text size", on the main screen.
+
+![Light and high contrast, and the choice between them](docs/images/looks.webp)
+
+- **Look:** dark, light, high contrast, or like this computer.
+- **Colors:** "Easy to tell apart" uses blue-green and orange in place of green and red.
+- **Text size** makes the tools on the home screen larger as a whole, pictures too. In a window of its own, Ctrl and + do the same.
+
+One choice counts for every screen and stays in this browser. Pictures you save look as they do on the screen.
+
 ## Try an example
 **Use it to** see what PlayCED can do before you type anything.
 **Steps:** press "Examples" under Start Sweep and choose one. It puts its settings in place and runs. "Back to my settings" brings yours back.
 
-![The window with the examples](docs/images/examples.png)
+![The window with the examples](docs/images/examples.webp)
 
 - "What to look at" says what is special about it, and what to change next.
 - Sizes and rules that come from someone else name their source there and in [SOURCES.md](SOURCES.md).
@@ -36,7 +48,7 @@ A thing changes only what it is: a unit leaves your container alone. Nothing sta
 **Use it to** pack a space and see which attempt does best.
 **Steps:** pick a shape and sizes, set the target count, press Start Sweep. Attempts run in turn or side by side.
 
-![Two attempts side by side, leader outlined](docs/images/host-sweep.png)
+![Two attempts side by side, leader outlined](docs/images/host-sweep.webp)
 
 ### Something missing?
 **Use it to** start with only two of the three numbers. The app asks instead of guessing.
@@ -44,7 +56,7 @@ A thing changes only what it is: a unit leaves your container alone. Nothing sta
 or use the default. The size search can be stopped; it finds a size that fits with your formula, not a proven largest one. A message
 also appears when the formula gives no usable position.
 
-![The app asking for a missing unit size](docs/images/ask-missing.png)
+![The app asking for a missing unit size](docs/images/ask-missing.webp)
 
 ### Stop, reload, undo
 **Use it to** change your mind without losing anything.
@@ -58,26 +70,26 @@ also appears when the formula gives no usable position.
 **Use it to** place a set number of units, fill a container (Fill) or find the smallest container (Fit).
 **Steps:** choose a Goal, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
 
-![Fill result: as many units as fit, in rows](docs/images/fill-mode.png)
+![Fill result: as many units as fit, in rows](docs/images/fill-mode.webp)
 
 - Fill and Fit also try rows, and the better one wins. Untick "Try rows as well" under Placement to see what your formula does alone.
 - In Fill the attempt with the most full-size units wins, then the one that covers most; small fillers do not count.
 - In Fit, rows search first and the formula then has to beat them. A formula that has lost is not worked out to the end.
 - "Place this many units" always follows your formula.
 
-![Fit result for five circles](docs/images/fit-five.png)
+![Fit result for five circles](docs/images/fit-five.webp)
 
 ## Shape the container
 **Use it to** match a real outline: circle, square, hexagon, a rectangular sheet or a border you draw.
 **Steps:** choose a Container. A rectangle asks for its width and height. The small picture beside Start Sweep shows the container with one unit at the same scale.
 
-![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
+![A sheet of 300 by 200 mm, filled](docs/images/sheet.webp)
 
 ## Shapes
 **Use it to** choose what is filled, with what, and what stays empty.
 **Steps:** choose a shape under "Shapes". "Draw your own" beside the container or the unit, and "Add some" beside the areas to keep free, open the [mini studio](#the-mini-studio) for that one.
 
-![Container, unit and areas to keep free, each with a small picture](docs/images/shapes.png)
+![Container, unit and areas to keep free, each with a small picture](docs/images/shapes.webp)
 
 The small pictures show what each is now. All numbers are below, under "Size and units".
 
@@ -85,7 +97,7 @@ The small pictures show what each is now. All numbers are below, under "Size and
 **Use it to** draw the container, the areas to keep free and the unit, all in one window.
 **Steps:** open it from [Shapes](#shapes). Choose at the top what you design, take a tool at the left, and press "Use" at the right.
 
-![Painting an area to keep free, with the settings of the brush at the side](docs/images/studio-brush.png)
+![Painting an area to keep free, with the settings of the brush at the side](docs/images/studio-brush.webp)
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -106,13 +118,13 @@ The small pictures show what each is now. All numbers are below, under "Size and
 
 **Make it yours:** "Arrange" at the lower left leaves tools and panels out and changes their order. "The usual arrangement" brings everything back. Plugins can add tools and panels, or replace the ones there are ([guide](docs/PLUGINS.md#tools-and-panels-of-the-mini-studio)).
 
-![Choosing which tools and panels you see, and their order](docs/images/studio-arrange.png)
+![Choosing which tools and panels you see, and their order](docs/images/studio-arrange.webp)
 
 ## Draw your own border
 **Use it to** fill a shape of your own: a scrap of leather, an odd sheet, a room.
 **Steps:** press "Draw your own" beside "Container", make the border, and press "Use this border".
 
-![An L shape with rounded corners, 300 by 200 mm](docs/images/drawing-board.png)
+![An L shape with rounded corners, 300 by 200 mm](docs/images/drawing-board.webp)
 
 | Way | How |
 |---|---|
@@ -124,13 +136,13 @@ The small pictures show what each is now. All numbers are below, under "Size and
 
 The green circles show how plain rows would fill it. They are a look ahead; your formula may hold fewer. Under "Filled with" you can try another unit. Ctrl + Z takes a step back.
 
-![The edge of a shape found in a picture](docs/images/drawing-picture.png)
+![The edge of a shape found in a picture](docs/images/drawing-picture.webp)
 
 ## Turn, mirror and stretch
 **Use it to** set a border, an area or a unit straight, askew or the other way round.
 **Steps:** in the mini studio take "Select". Drag the shape to move it, the round handle to turn it, a square one to stretch it. Or use the buttons at the right.
 
-![A border turned by 20 degrees, with its handles](docs/images/drawing-turn.png)
+![A border turned by 20 degrees, with its handles](docs/images/drawing-turn.webp)
 
 - Turning eases into every 15 degrees. For any other angle type the degrees and press "Turn".
 - "Lay it flat" turns the shape until its longest side is level. It is made for shapes from a tilted photo.
@@ -142,7 +154,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 **Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
 **Steps:** press "Add some" beside "Areas to keep free". Hold at the middle of the area and drag outward for a round one, paint it with the brush, or press "+ Drawn area" and click its corners. Then press "Use these areas".
 
-![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.png)
+![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.webp)
 
 - Every size and place can be typed. "One in each corner" and "Repeat round the middle" make the rest of a pattern.
 - The edge margin counts around these areas too.
@@ -153,7 +165,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 **Use it to** place squares, rectangles, hexagons, triangles, pentagons, octagons or capsules instead of circles.
 **Steps:** choose one beside "Unit", under "Shapes", and give its size below. Everything else works as with circles.
 
-![Pentagons in rows, every second one upside down](docs/images/unit-shapes.png)
+![Pentagons in rows, every second one upside down](docs/images/unit-shapes.webp)
 
 - "How units stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
 - "In rows, without a formula" looks for the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them. For a shape with dents there may be a tighter one that it misses.
@@ -166,7 +178,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 **Use it to** reach what you can do with the thing under the pointer.
 **Steps:** right-click a picture, a setting, a drawing, a kept run, or a tool on the home screen. On a touch screen press and hold. With the keyboard, press the menu key or Shift + F10.
 
-![The menu in the mini studio](docs/images/right-click.png)
+![The menu in the mini studio](docs/images/right-click.webp)
 
 - Everything in a menu also has a button somewhere. A menu is the short way.
 - On a setting it says what the setting does, puts its usual value back, or plans a sweep set that tries several values.
@@ -177,7 +189,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 **Use it to** place parts of any shape, such as brackets, letters or leaves.
 **Steps:** press "Draw your own" beside "Unit". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
 
-![A rounded bracket in the mini studio, with its neighbours around it](docs/images/drawing-unit.png)
+![A rounded bracket in the mini studio, with its neighbours around it](docs/images/drawing-unit.webp)
 
 - The green neighbours show how the shape fits together with others like it. The text says how much they cover side by side, and how many your container would hold.
 - A unit can have 64 corners. A finer drawing is made simpler, and the window says how far a line may have moved.
@@ -188,7 +200,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
 **Steps:** choose "In rows, without a formula" under "Placement" and start a sweep. The goal "Fill the container" gives the most.
 
-![A sheet filled with staggered rows](docs/images/rows.png)
+![A sheet filled with staggered rows](docs/images/rows.webp)
 
 Staggered rows are the densest way to lay equal circles on an endless plane. In a container the edge decides, so PlayCED tries staggered and straight rows, side to side and upright, from the corner and around
 the middle, and keeps what holds the most units. More attempts try more places for the rows. For a handful of units, or along a round edge, a freer layout can hold one or two more.
@@ -199,7 +211,7 @@ To put rows beside the formulas, press "Compare with other formulas" in the resu
 **Use it to** design in millimetres, centimetres or inches instead of plain numbers.
 **Steps:** choose "Sizes in" under "Size and units". Type sizes in that unit. The line below says how far things measure across.
 
-![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.png)
+![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.webp)
 
 Every screen then shows real lengths and areas, pictures get a small ruler, and the calculator uses the same unit. Changing the unit changes only how sizes are
 shown, never the layout: PlayCED counts in millimetres and a saved run says so, so it opens at the right size for someone who works in another unit.
@@ -213,28 +225,28 @@ shown, never the layout: PlayCED counts in millimetres and a saved run says so, 
 Small fillers go in first, clumping pulls everything inward, and the gaps that opens are filled again. "Fill the gaps after every force"
 also fills between forces; it is off by default and only matters once two or more plugins move units.
 
-![A sweep with a required gap between units](docs/images/spacing-gap.png)
+![A sweep with a required gap between units](docs/images/spacing-gap.webp)
 
 A gap or an overlap is set under "Placement", or in "Tolerance & Clumping", which changes the same setting. Units are placed with it. The
 summary of the results reads it back: "Closest units" is measured on the finished layout.
 
 The card at the end of the sidebar says how clumping is set and opens its window.
 
-![The sidebar card of Tolerance & Clumping](docs/images/sidebar-card.png)
+![The sidebar card of Tolerance & Clumping](docs/images/sidebar-card.webp)
 
 ## Read the results
 **Use it to** see the winner, its numbers, the efficiency of every attempt, and how the layout was built.
 **Steps:** press "Results", or "See the results" after a sweep. "Wide view" makes the layout or the replay large. "Exports" at the top jumps to saving and
 comparing. "Main screen", Esc or the browser's Back button lead back.
 
-![Results for a circle](docs/images/results-circle.png)
-![Results for a hexagon](docs/images/results-hexagon.png)
+![Results for a circle](docs/images/results-circle.webp)
+![Results for a hexagon](docs/images/results-hexagon.webp)
 
 ### Look at every attempt
 **Use it to** see how each attempt did, and what it looked like.
 **Steps:** point at a dot in "All attempts" for its layout and numbers. Click it to see it large. "Back to the winner" leads back.
 
-![The graph large, with the attempt you clicked beside it](docs/images/attempts-graph.png)
+![The graph large, with the attempt you clicked beside it](docs/images/attempts-graph.webp)
 
 - "Up" and "Across" say what the graph shows. Dashed lines mark what is known to be possible.
 - While you look at another attempt, everything in the window is about that one, also the cut file and the table of positions. "Save run" always saves the whole run with its winner.
@@ -244,7 +256,7 @@ comparing. "Main screen", Esc or the browser's Back button lead back.
 **Use it to** try a wider gap or a margin and see at once what it costs.
 **Steps:** beside the summary, change a number and press "Run again". The results open again with the numbers from before beside the new ones. "Back to how it was" undoes it.
 
-![Changing the gap in the results, with the numbers before and after, and whether it can be cut](docs/images/change-again.png)
+![Changing the gap in the results, with the numbers before and after, and whether it can be cut](docs/images/change-again.webp)
 
 "Can it be cut?" below it needs one number, the width of your cut. When there is no room for the cut, it offers to place the units again with that room.
 
@@ -252,20 +264,20 @@ comparing. "Main screen", Esc or the browser's Back button lead back.
 The replay places one unit at a time and says what the formula asked for, where the unit ended, and how far apart those are. Small fillers come in one step;
 choose "10x faster" or "same speed" to see them one by one.
 
-![Wide view of the replay](docs/images/results-replay.png)
+![Wide view of the replay](docs/images/results-replay.webp)
 ![Replay](docs/images/replay.webp)
 
 In a round container, tick "show the smallest possible circle". The dashed ring is a proven limit: no arrangement of the same
 full-size units at the same spacing fits in a smaller circle. Beside it you see how much wider the circle around
 them is now. Small gap fillers are not counted.
 
-![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.png)
+![Five units with the smallest possible circle as a dashed ring](docs/images/small-count.webp)
 
 ## How good is it?
 **Use it to** know whether a layout can still get better, and by how much at most.
 **Steps:** open the results. The panel stands beside the picture, and beside each answer of the calculator.
 
-![A layout beside its yardsticks](docs/images/yardsticks.png)
+![A layout beside its yardsticks](docs/images/yardsticks.webp)
 
 | Bar | What it is |
 |---|---|
@@ -296,7 +308,7 @@ Most browsers write the video as WebM, which plays in browsers and in players su
 **Use it to** cut a layout from real material with a laser cutter or CNC machine.
 **Steps:** open the results and press "Cut file for a laser or CNC". Say whether you keep the units or the sheet, and how wide your cut is (the kerf). Save SVG or DXF.
 
-![The cut file window, with the gaps that are too tight marked](docs/images/cut-file.png)
+![The cut file window, with the gaps that are too tight marked](docs/images/cut-file.webp)
 
 The window says whether the layout can be cut, and why not if it cannot. Units that touch leave no room for the tool, so the first answer is often no. "Place them again with room for the cut" runs
 the sweep once more with that gap and margin and comes back here. Gaps are measured by code of its own, and every file is read back and measured before you get it.
@@ -314,14 +326,14 @@ layout is sound. In Fit it also says how much container was saved.
 **Steps:** run a sweep. The line above the picture is the short version. "See the results" opens the full one. The run history and the
 Save window show the same line, from the same source.
 
-![The short summary above a finished layout](docs/images/summary-line.png)
+![The short summary above a finished layout](docs/images/summary-line.webp)
 
 The check looks at every unit's size, every edge and every close pair, and says what it did not look at. Replaying the steps is a separate check.
 
 **Swap or hide it:** "System & Settings", then "Screen Parts". Tick what you want in each place. A plugin can put its own summary beside this one or
 instead of it ([guide](docs/PLUGINS.md#screen-parts)).
 
-![Choosing which parts are shown where](docs/images/screen-parts.png)
+![Choosing which parts are shown where](docs/images/screen-parts.webp)
 
 ## Save, open and check a run
 **Use it to** keep a run, share it, or prove it. Runs on the main engine can be saved, also the finished part of one you stopped.
@@ -336,8 +348,8 @@ The file also says how the run began and ended, who won and why, and what the en
 that story with the result. Remarks from an opened run appear in the technical notes under the run history. Nothing is ever cut from
 the log to save space.
 
-![Save dialog](docs/images/save-export.png)
-![A run opened from a file, replayed and checked](docs/images/open-run.png)
+![Save dialog](docs/images/save-export.webp)
+![A run opened from a file, replayed and checked](docs/images/open-run.webp)
 
 ## Sweep sets
 **Use it to** try many algorithms or settings at once instead of one change at a time, then see which wins.
@@ -345,13 +357,13 @@ the log to save space.
 shape, placement, gap filling, settling, or a setting of an installed plugin such as clumping strength. Tick the choices, or give a
 range and how many values. Add a second factor to try every combination, then press "Start the set".
 
-![Planning a set: target units from 28 to 83 with all six formulas](docs/images/sweep-set-plan.png)
+![Planning a set: target units from 28 to 83 with all six formulas](docs/images/sweep-set-plan.webp)
 
 The set runs beside the page and leaves the run on screen alone. Pause it, close the page and resume later: the plan and the finished
 runs stay in this browser. The chart and table fill in as it goes. Sort by any column, press "Show" to bring a run to the main screen,
 or tick two runs to compare them.
 
-![A finished set: efficiency by target units, one line per formula](docs/images/sweep-set.png)
+![A finished set: efficiency by target units, one line per formula](docs/images/sweep-set.webp)
 
 "Save set" writes one zip with every run and a `results.csv` for a spreadsheet. "Open run" takes that zip back for looking and
 comparing. A set from a file is never resumed, because that would run formulas from the file. Every run in it is replayed first; one that does not match its own record is listed
@@ -367,20 +379,20 @@ A row marked "!" is a real run, but something was left out; rest the pointer on 
 It says in one line which run is more efficient and at which step the two winners part ways, draws both over each other, and lists the
 results, the settings that differ and the units that moved. Units are matched by the formula step that placed them.
 
-![Two runs drawn over each other, with their results side by side](docs/images/compare-runs.png)
+![Two runs drawn over each other, with their results side by side](docs/images/compare-runs.webp)
 
 ## Compare formulas
 **Use it to** see which growth formula suits your settings.
 **Steps:** open the results, go to "Exports" and press "Compare with other formulas". Untick what you do not need and start the set. The engine runs every formula with your
 settings, and the table ranks them.
 
-![A sweep set that compares every formula](docs/images/series.png)
+![A sweep set that compares every formula](docs/images/series.webp)
 
 ## Run history
 **Use it to** go back to any sweep you did: see it again, bring its settings back, or compare it with another.
 **Steps:** press "Run history". The newest run is on top.
 
-![Run history with a picture, the result and what changed for each run](docs/images/run-history.png)
+![Run history with a picture, the result and what changed for each run](docs/images/run-history.webp)
 
 Each line says what came out, and below it what you changed since the run before. "Show" puts the run back on the main screen and checks it again.
 "Use settings" fills the sidebar the way it was, plugin settings included. Tick two runs and press "Compare". "More" has the attempts, a name, "Run it again",
@@ -403,7 +415,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 **Steps:** press "Calculator" on the home screen, or under the title of the main screen. Pick a question, fill in what you know, press Calculate.
 Leave out a value and it offers to work that one out.
 
-![The calculator with three answers](docs/images/calculator.png)
+![The calculator with three answers](docs/images/calculator.webp)
 
 Each answer shows the layout, the summary and the layout check. "Your calculations" keeps them while the page is open: show one again, change its
 question, save it as a run for the main screen, or copy the whole list into a spreadsheet. "More settings" holds overlap or gap, the formula and the rest.
@@ -416,7 +428,7 @@ The calculator uses the engine alone. The main screen also runs plugins such as 
 **Steps:** press "Playground" under the title of the main screen. Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
 such as `cost <= budget`. A box appears for every number that is missing. The report follows as you type.
 
-![A sheet about paint and its report](docs/images/playground.png)
+![A sheet about paint and its report](docs/images/playground.webp)
 
 The report says what comes out, whether the rule holds and with how much to spare. "What matters most" changes each number alone and shows how far the answer moves. Beside it stands how far that
 number can go before the rule breaks, or what would mend it. Press a number to see the answer along it. "Step by step" shows every line with its numbers filled in.
@@ -429,8 +441,8 @@ numbers only, and nothing in it can run as code. The report is about your exampl
 **Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. To test one first, press "Sandbox" on the home screen, paste it or start from a template, and press "Test it". "Add to PlayCED" saves it when it passes. While it is tested, a plugin has no files, no network and nothing the browser keeps, and it is stopped after 8 seconds. Once added it can reach your runs and settings, so add only what you trust.
 "Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told. No plugin can take the place of another by accident: if a name is taken, the newcomer does not start and "History & Health" says whose it is.
 
-![Module list](docs/images/history.png)
-![Sandbox testing a plugin](docs/images/sandbox.png)
+![Module list](docs/images/history.webp)
+![Sandbox testing a plugin](docs/images/sandbox.webp)
 
 The plugins that come with PlayCED:
 
@@ -461,19 +473,19 @@ The plugins that come with PlayCED:
 **Use it to** start without plugins (Safe Mode), build a single file, rank many offsets without drawing them, and quit PlayCED.
 **Steps:** on the home screen press "Control Center" under the tools. `python3 fdip_launcher.py --control` opens it first.
 
-![Control Center](docs/images/launcher.png)
+![Control Center](docs/images/launcher.webp)
 
 ## Backup engine
 **Use it to** fall back if the main engine misbehaves. Manual mode only.
 **Steps:** add `?engine=v1` to the app address.
 
-![Backup engine](docs/images/backup-engine.png)
+![Backup engine](docs/images/backup-engine.webp)
 
 ## Card Table (developer tool)
 **Use it to** see the task cards as stacks, turn one over, and hand it to a helper (Claude, Gemini or, later, a local model).
 **Steps:** run `python3 tools/card_table.py serve`. Click a card to see its files, tests and what it is for, then press "Prepare bundle" to get a folder and a ready prompt, with "Copy prompt" and "Open folder". The left bar shows progress and the audit meter. It listens on this machine only and cannot edit a card.
 
-![The Card Table stacks page](docs/images/card-table.png)
+![The Card Table stacks page](docs/images/card-table.webp)
 
 ## For programmers
 One engine file that needs no page (`core/fdip_kernel.js`), with `run(request)`; pluggable geometries and solve modes

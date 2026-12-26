@@ -17,13 +17,13 @@ The geometry's `codeHash` covers its name, version, dimension and shapes, not it
 The radius is up to 11% above the best known for 2 to 19 equal circles, also with rows tried. Worst measured: 5 circles, R 48.02 against 43.22.
 **Steps:** goal "Find the smallest container", unit radius 16, target 5, Start Sweep.
 
-![Fit result for five circles](docs/images/fit-five.png)
+![Fit result for five circles](docs/images/fit-five.webp)
 
 ### KI-4 The backup engine does less
 `?engine=v1` has Manual mode only and writes no engine Blueprint. It also clumps after the gap fill, which can leave gaps.
 **Steps:** add `?engine=v1` to the app address. The goal is greyed out.
 
-![Backup engine with the goal greyed out](docs/images/backup-engine.png)
+![Backup engine with the goal greyed out](docs/images/backup-engine.webp)
 
 ### KI-18 Custom geometries are not checked for sound distances
 Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can

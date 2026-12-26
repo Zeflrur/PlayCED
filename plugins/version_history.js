@@ -77,7 +77,7 @@
 
     const modRows = installed.map(m => {
       const h = FDIP.healthRegistry[m.name] || { status: "OK" }, error = m.error || (h.status === "OK" ? null : h.error);
-      const state = error ? `<span style="color:#fca5a5;">Problem: ${esc(error)}</span>` : m.on ? `<span style="color:#86efac;">On</span>` : `<span style="color:var(--soft);">Off</span>`;
+      const state = error ? `<span style="color:var(--wrong-ink);">Problem: ${esc(error)}</span>` : m.on ? `<span style="color:var(--good-ink);">On</span>` : `<span style="color:var(--soft);">Off</span>`;
       const more = m.features.length ? `<details style="margin-top:2px;"><summary style="cursor:pointer;color:var(--soft);">What it does</summary><ul style="margin:4px 0 4px 18px;padding:0;">${m.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>` : "";
       return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:13px;">
         <div style="min-width:0;"><b>${esc(m.title || m.name)}</b> &nbsp;${state}

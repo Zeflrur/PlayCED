@@ -16,6 +16,11 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
+## core/fdip_about.js (33 lines)
+- js versionInfo()
+- js copy(button, text)
+- js open()
+
 ## core/fdip_board.js (309 lines)
 - js areaOf(v)
 - js boxOf(v)
@@ -271,6 +276,14 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js shapeSticks(bp, s, c)
 - js leastCircle(n, r, space)
 
+## core/fdip_look.js (53 lines)
+- js clean(v)
+- js wear()
+- js set(change)
+- js color(name, fade)
+- js sheet(id, title, wide)
+- js open()
+
 ## core/fdip_menu.js (72 lines)
 - js add(menu)
 - js browsersOwn(target, event)
@@ -350,7 +363,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## faces/home.html (204 lines)
+## faces/home.html (206 lines)
 - js bloom(on)
 - js shut()
 - js doorsOpen(focus)
@@ -386,7 +399,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3726 lines)
+## fdip_host.py (3644 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -579,14 +592,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js sayChanged(names)
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
-- js add(parent, tag, css, text)
-- js addLink(parent, label, href)
-- js versionInfo()
-- js close()
-- js onKey(e)
-- js open()
 
-## fdip_launcher.py (918 lines)
+## fdip_launcher.py (835 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -612,12 +619,6 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js syncBuildDropdown(selEl, builds, fallback)
 - js engineSweep(p)
 - js refreshStatus()
-- js add(parent, tag, css, text)
-- js addLink(parent, label, href)
-- js versionInfo()
-- js close()
-- js onKey(e)
-- js open()
 
 ## fdip_runlog.py (236 lines)
 - class Notice:
@@ -625,7 +626,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (775 lines)
+## fdip_sandbox.py (693 lines)
 - request_is_local(headers)
 - may_promote(name, code)
 - safe_plugin_name(raw)
@@ -656,12 +657,6 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js keep(address, code, before)
 - js show(title, ...content)
 - js loadSandboxPlugins()
-- js add(parent, tag, css, text)
-- js addLink(parent, label, href)
-- js versionInfo()
-- js close()
-- js onKey(e)
-- js open()
 
 ## install_launcher.py (81 lines)
 - linux_python()
@@ -673,16 +668,16 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/change_and_rerun.js (70 lines)
 - (no functions)
 
-## plugins/core_ui_layout.js (103 lines)
+## plugins/core_ui_layout.js (104 lines)
 - (no functions)
 
-## plugins/cut_files.js (195 lines)
+## plugins/cut_files.js (196 lines)
 - (no functions)
 
 ## plugins/drawing_board.js (337 lines)
 - (no functions)
 
-## plugins/examples.js (88 lines)
+## plugins/examples.js (89 lines)
 - (no functions)
 
 ## plugins/hot_reload_plugins.js (69 lines)
@@ -694,13 +689,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/screen_parts.js (44 lines)
 - (no functions)
 
-## plugins/step2a_results.js (145 lines)
+## plugins/step2a_results.js (146 lines)
 - (no functions)
 
 ## plugins/step2b_graph.js (179 lines)
 - (no functions)
 
-## plugins/step2c_replay.js (97 lines)
+## plugins/step2c_replay.js (98 lines)
 - (no functions)
 
 ## plugins/step3_series.js (44 lines)
@@ -809,11 +804,11 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (584 lines)
+## tools/make_screenshots.py (604 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)
-- save_png(Image, png_bytes, name)
+- save_picture(Image, png_bytes, name, true_colors=False)
 - save_run(pg)
 - open_run(pg, saved)
 - run_sweep(pg, shape='circle', units=40, viewports=2, size='16')

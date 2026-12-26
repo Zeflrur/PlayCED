@@ -11,33 +11,33 @@
 /*__FDIP_FACE_CSS__*/
   html, body { height: 100%; } body { overflow: hidden; display: flex; }
   /* --- The point, and what it opens into: one circle and the six that fit around it. */
-  #flower { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); --d: min(148px, 27vw, 24vh); }
-  #flower.over { background: #060911e6; } #bloom { display: grid; place-items: center; min-height: 0; }
-  #flower > h1 { margin: 0; padding: 14px 20px 0; font-size: 18px; text-align: center; }
-  .petal { grid-area: 1 / 1; width: var(--d); height: var(--d); border-radius: 50%; padding: 8px; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.2; font-size: 15px; font-weight: 700; color: var(--ink);
-    background: #12324a; border: 2px solid var(--sky); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15), opacity .3s; }
-  .petal small { font-weight: 400; font-size: 12px; color: #cbd5e1; max-width: 11ch; } .petal:hover, .petal:focus-visible { background: #0c4a6e; }
-  .petal.planned { background: none; border: 2px dashed var(--edge); color: var(--soft); cursor: default; } .petal.planned small { color: #8494ab; }
-  #seed { z-index: 2; background: var(--sky); border-color: #bae6fd; color: #05202e; box-shadow: 0 0 60px #38bdf855; } #seed small { color: #05202e; } #seed:disabled { cursor: default; opacity: 1; }
+  #flower { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); --d: min(calc(148px * var(--text, 1)), 27vw, 24vh); }
+  #flower.over { background: var(--veil); } #bloom { display: grid; place-items: center; min-height: 0; }
+  #flower > h1 { margin: 0; padding: 14px 20px 0; font-size: calc(18px * var(--text, 1)); text-align: center; }
+  .petal { grid-area: 1 / 1; width: var(--d); height: var(--d); border-radius: 50%; padding: 8px; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.2; font-size: calc(15px * var(--text, 1)); font-weight: 700; color: var(--ink);
+    background: var(--info); border: 2px solid var(--sky); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15), opacity .3s; }
+  .petal small { font-weight: 400; font-size: calc(12px * var(--text, 1)); color: var(--pale); max-width: 11ch; } .petal:hover, .petal:focus-visible { background: var(--chosen); }
+  .petal.planned { background: none; border: 2px dashed var(--edge); color: var(--soft); cursor: default; } .petal.planned small { color: var(--soft); }
+  #seed { z-index: 2; background: var(--sky); border-color: var(--sky); color: var(--on-sky); box-shadow: 0 0 60px var(--info-edge); } #seed small { color: var(--on-sky); } #seed:disabled { cursor: default; opacity: 1; }
   #flower:not(.open) .petal:not(#seed) { transform: scale(.3) !important; opacity: 0; visibility: hidden; }
-  #flower footer { padding: 0 20px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--soft); font-size: 13px; } #flower footer a { color: var(--sky); } #flower:not(.open) footer { visibility: hidden; }
-  #flower footer > div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; } #flower footer select { width: auto; padding: 4px 8px; font-size: 13px; } #workshop button { border-radius: 99px; padding: 5px 16px; }
-  .stuck { flex: 0 1 auto; font-size: 13px; color: #fde68a; } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
+  #flower footer { padding: 0 20px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--soft); font-size: calc(13px * var(--text, 1)); } #flower footer a { color: var(--sky); } #flower:not(.open) footer { visibility: hidden; }
+  #flower footer > div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; } #flower footer select { width: auto; padding: 4px 8px; font-size: calc(13px * var(--text, 1)); } #workshop button { border-radius: 99px; padding: 5px 16px; }
+  .stuck { flex: 0 1 auto; font-size: calc(13px * var(--text, 1)); color: var(--warn-ink); } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
   /* --- The tools: a thin edge with the point and the basket, and up to two panes. */
-  #edge { flex: none; width: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
-  #edge button { width: 50px; height: 50px; border-radius: 50%; padding: 0; font-size: 12px; line-height: 1.1; } #dock { background: var(--sky); border-color: #bae6fd; color: #05202e; font-weight: 700; } #bag { position: relative; } #bag b { display: block; font-size: 15px; } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
+  #edge { flex: none; width: calc(60px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
+  #edge button { width: calc(50px * var(--text, 1)); height: calc(50px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(12px * var(--text, 1)); line-height: 1.1; } #dock { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
   #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
   #stage { flex: 1; display: flex; min-width: 0; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
-  .pane h2 { font-size: 14px; margin: 0 auto 0 0; } .pane header button { padding: 2px 10px; font-size: 13px; } .pane iframe { flex: 1; width: 100%; border: 0; background: var(--bg); } .busy iframe { pointer-events: none; }
+  .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .busy iframe { pointer-events: none; }
   #split { flex: none; width: 9px; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
   /* --- The basket. */
-  #basket { flex: none; width: 250px; overflow: auto; padding: 14px; background: #0f1a2c; border-inline-end: 1px solid var(--line); } #basket h2 { font-size: 15px; margin: 0 0 4px; } #basket h3 { font-size: 13px; color: var(--soft); margin: 16px 0 6px; font-weight: 600; } #basket p { margin: 0; font-size: 13px; color: var(--soft); }
-  .thing { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 7px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: 13px; line-height: 1.35; } .thing canvas { width: 46px; height: 46px; border-radius: 6px; grid-row: span 2; } .thing small { grid-column: 2 / -1; color: var(--soft); font-size: 12px; }
-  .thing > div { font-weight: 600; } .thing button { padding: 1px 8px; font-size: 12.5px; }
-  #say { position: fixed; z-index: 40; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: var(--card); border: 1px solid var(--edge); font-size: 13.5px; max-width: 90vw; } #say:empty { display: none; }
+  #basket { flex: none; width: calc(250px * var(--text, 1)); overflow: auto; padding: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } #basket h2 { font-size: calc(15px * var(--text, 1)); margin: 0 0 4px; } #basket h3 { font-size: calc(13px * var(--text, 1)); color: var(--soft); margin: 16px 0 6px; font-weight: 600; } #basket p { margin: 0; font-size: calc(13px * var(--text, 1)); color: var(--soft); }
+  .thing { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 7px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: calc(13px * var(--text, 1)); line-height: 1.35; } .thing canvas { width: 46px; height: 46px; border-radius: 6px; grid-row: span 2; } .thing small { grid-column: 2 / -1; color: var(--soft); font-size: calc(12px * var(--text, 1)); }
+  .thing > div { font-weight: 600; } .thing button { padding: 1px 8px; font-size: calc(12.5px * var(--text, 1)); }
+  #say { position: fixed; z-index: 40; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: var(--card); border: 1px solid var(--edge); font-size: calc(13.5px * var(--text, 1)); max-width: 90vw; } #say:empty { display: none; }
   @media (max-width: 760px) {
     body, body.right { flex-direction: column-reverse; } #edge, body.right #edge { width: auto; flex-direction: row; justify-content: space-around; padding: 6px; border: 0; border-top: 1px solid var(--line); } #edge::before { display: none; } #edge #flip { display: none; }
-    #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .petal { font-size: 13.5px; padding: 4px; } .petal small { font-size: 11.5px; }
+    #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .petal { font-size: calc(13.5px * var(--text, 1)); padding: 4px; } .petal small { font-size: calc(11.5px * var(--text, 1)); }
   }
   @media (prefers-reduced-motion: reduce) { .petal { transition: none; } }
 </style>
@@ -51,10 +51,10 @@
 <aside id="basket" aria-label="Basket" hidden></aside>
 <main id="stage"></main>
 <div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button></div>
-  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
+  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
 <div id="say" role="status"></div>
 <script>
-window.FDIP = {};
+window.FDIP = {}; const C = PLAYCED_LOOK.color;
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_KERNEL__*/
 /*__FDIP_SHAPES__*/
@@ -110,7 +110,7 @@ function open(id, at) {
   if (panes.length > 1) close(panes.slice().sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0]);
   const r = room(id), p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe") }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
   p.box.dataset.pane = id; p.box.setAttribute("aria-label", r.name); fill(p, at); away.title = "For a second screen. The things you carry reach it there too"; away.addEventListener("click", () => popOut(p)); x.addEventListener("click", () => close(p)); x.setAttribute("aria-label", "Close " + r.name);
-  bar.append(make("h2", r.name), away, x); p.box.append(bar, p.frame); panes.push(p); arrange(p); return p;
+  bar.append(make("h2", r.name), away, x); const glass = make("div", undefined, "glass"); glass.append(p.frame); p.box.append(bar, glass); panes.push(p); arrange(p); return p;
 }
 function fill(p, at) {
   p.frame.title = p.room.name; p.heard = 0; if (p.room.id === "sandbox") { p.frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox"); p.frame.allow = "clipboard-write"; }      // its own address, but not ours; and no way to lead this window away
@@ -121,10 +121,11 @@ setInterval(() => panes.forEach(p => {
   if (p.room.id !== "sandbox" || !p.frame.contentWindow) return; p.frame.contentWindow.postMessage({ playced: "ping" }, "*"); const quiet = p.heard && performance.now() - p.heard > 7000, bar = p.box.firstElementChild, note = bar.querySelector(".stuck");
   if (quiet && !note) { const go = make("button", "Start it anew", "stuckgo"); go.addEventListener("click", () => renew(p)); bar.firstElementChild.after(make("span", "It does not answer. Code in it may never end.", "stuck"), go); } else if (!quiet && note) bar.querySelectorAll(".stuck, .stuckgo").forEach(e => e.remove());
 }), 2000);
+const tellLook = p => { if (p.room.go && p.frame.contentWindow) p.frame.contentWindow.postMessage({ playced: "look", choice: PLAYCED_LOOK.choice }, "*"); }; PLAYCED_LOOK.onChange(() => { panes.forEach(tellLook); fillBasket(); });      // these have another address and cannot read the choice themselves
 function renew(p) { const f = make("iframe"); p.frame.replaceWith(f); p.frame = f; fill(p); p.box.firstElementChild.querySelectorAll(".stuck, .stuckgo").forEach(e => e.remove()); }
 // What the workshop may say to this page, and nothing else: "still here", and from the Control Center "open a tool", "load again" and "I have stopped".
 window.addEventListener("message", e => {
-  const p = panes.find(q => q.room.go && q.frame.contentWindow === e.source), m = e.data && e.data.playced; if (!p) return; if (m === "pong" && p.room.id === "sandbox") p.heard = performance.now(); if (p.room.id !== "control" || e.origin !== control) return;
+  const p = panes.find(q => q.room.go && q.frame.contentWindow === e.source), m = e.data && e.data.playced; if (!p) return; if (m === "pong" && p.room.id === "sandbox") p.heard = performance.now(); if (m === "look?") tellLook(p); if (p.room.id !== "control" || e.origin !== control) return;
   if (m === "open" && room(e.data.room)) { open(e.data.room); shut(); } else if (m === "again" && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(e.data.at)) { const to = e.data.at.replace(/\/$/, "") + "/home#open=placer"; if (to.startsWith(location.origin + "/")) { history.replaceState(null, "", to); location.reload(); } else location.href = to; } else if (m === "stopped") document.body.replaceChildren(make("p", "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again.", "")), document.body.firstElementChild.id = "gone";
 });
 open.count = 0;
@@ -173,7 +174,7 @@ let draws = [];
 function fillBasket() {
   const box = $("basket"); draws = []; $("bag").querySelector("b").textContent = kept.basket.length; const all = [make("h2", "Basket"), make("p", "Drag a thing onto the placer, or drop one here to keep it.")];
   kept.basket.forEach((t, i) => all.push(card(t, i))); if (kept.basket.length) all.splice(2, 0, make("h3", "Kept")); all.push(make("h3", "Ready-made")); HOME.things.map(t => T.read(K, t)).filter(Boolean).forEach(t => all.push(card(t))); box.replaceChildren(...all);
-  if (!box.hidden) draws.forEach(([c, t]) => { const p = T.picture(K, t); PLAYCED_DRAW.layout(c, p, { extent: p.outline.extent, fill: 0.44, background: "#090d16", showOutline: !p.alone, unitStrokePx: 1.5, minRadiusPx: 1 }); });
+  if (!box.hidden) draws.forEach(([c, t]) => { const p = T.picture(K, t); PLAYCED_DRAW.layout(c, p, { extent: p.outline.extent, fill: 0.44, background: C("paper"), showOutline: !p.alone, unitStrokePx: 1.5, minRadiusPx: 1 }); });
 }
 $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket").hidden = !basketOpen; $("bag").setAttribute("aria-expanded", String(basketOpen)); fillBasket(); });
 [$("bag"), $("basket")].forEach(e => T.accept(e, keep, null, on => e.classList.toggle("drop", on)));
@@ -190,6 +191,7 @@ $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket")
 
 // --- What stands here at the start: what you chose, else what you left, else the open doors. An address can ask for something:
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
+$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open());
 function startWith(v) { kept.start = v; $("startWith").value = v; remember(); say(v === "last" ? "PlayCED opens as you left it." : "PlayCED opens with " + (v === "tools" ? "all tools" : "the " + room(v).name.toLowerCase()) + "."); }
 [["last", "what I had open"], ["tools", "all tools"]].concat(HOME.rooms.map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; $("startWith").append(o); }); $("startWith").value = kept.start; $("startWith").addEventListener("change", e => startWith(e.target.value));
 function arrive(first) {

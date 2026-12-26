@@ -28,7 +28,7 @@
           const { changed, failed } = await api.syncPlugins();
           if (!quiet) {
             const toast = document.createElement("div");
-            toast.style.cssText = "position:fixed;bottom:16px;right:16px;background:var(--good);color:#86efac;border:1px solid var(--leaf);padding:8px 14px;border-radius:8px;font-size:12px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.4);";
+            toast.style.cssText = "position:fixed;bottom:16px;right:16px;background:var(--good);color:var(--good-ink);border:1px solid var(--leaf);padding:8px 14px;border-radius:8px;font-size:12px;z-index:9999;box-shadow:0 4px 12px #00000066;";
             toast.textContent = failed.length ? `Could not start: ${failed.join(", ")}. A version that worked before is kept.`
               : changed > 0 ? `Hot-loaded ${changed} new/updated plugin(s)!` : "Plugins up to date.";
             document.body.appendChild(toast);
@@ -54,7 +54,7 @@
           autoSyncTimer = setInterval(() => syncPluginsFromDisk(true), 2500);
           if (btn) {
             btn.textContent = "Auto-Sync: ON";
-            btn.style.background = "#0369a1";
+            btn.style.background = "var(--sky)";
           }
           syncPluginsFromDisk(false);
         }

@@ -7,7 +7,7 @@
       name: "step2a_results", version: "2.4.1",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "Shows any other attempt, with a way back to the winner", "The proven smallest circle for round containers", "Works before the first sweep too"],
-      requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
+      requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile", "color"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -19,6 +19,7 @@
     },
 
     mount(api) {
+      const C = api.color;                                // a color by its name, for pictures
       const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
       const winner = () => { const w = (api.getShown || api.getLeader)(); return w && w.units && w.units.length ? w : null; };      // or the attempt that is looked at
       const CSS = `
@@ -28,14 +29,14 @@
         .rw-body { padding: 14px 16px 18px; } .rw-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
         .rw-grid > div { display: grid; gap: 14px; } .rw-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 0; }
         .rw-panel:not(:has(> [data-place] > * > *)) { display: none; } .rw-bare { background: none; border: none; padding: 0; }
-        .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; } .rw-title button { padding: 3px 10px; }
+        .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--ink); } .rw-title button { padding: 3px 10px; }
         .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: var(--soft); margin-top: 6px; line-height: 1.5; }
         [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); } [data-view=finished] #resultPicture { aspect-ratio: auto; height: calc(90vh - 150px); } [data-view=finished] [data-panel=replay] { display: none; }
         [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=yardstick], [data-view=replay] [data-panel=graph] { display: none; }
         [data-view=graph] .rw-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } [data-view=graph] :is([data-panel=yardstick], [data-panel=replay], [data-panel=formula]) { display: none; }
         .rw-shown { display: flex; align-items: center; gap: 8px; }
         .rw-low { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; align-items: start; } .rw-low > div:last-child { display: grid; gap: 14px; }
-        .rw-empty { margin: auto; text-align: center; max-width: 420px; padding: 40px 16px; } .rw-empty p { color: #cbd5e1; margin: 0 0 14px; }
+        .rw-empty { margin: auto; text-align: center; max-width: 420px; padding: 40px 16px; } .rw-empty p { color: var(--pale); margin: 0 0 14px; }
         @media (max-width: 860px) { .rw-grid, [data-view=finished] .rw-grid, [data-view=graph] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=finished] #resultPicture { height: auto; aspect-ratio: 1; } .rw-head { flex-wrap: wrap; } .rw-head h2 { font-size: 14px; } }`;
 
       function open(view) {
@@ -106,15 +107,15 @@
           const ring = round && !!api.layoutPrefs.showRTheo;
           // Zoom to the container and the achieved layout; the dashed ring only widens the view when switched on.
           const extent = Math.max(w.rEff, outline.extent, ring ? Math.hypot(group.x, group.y) + limit : 0);
-          api.renderLayout(cvs, { units: w.units, outline }, { extent, fill: 0.47, background: "#090d16", minRadiusPx: 1.5, unitStrokePx: 1.2, palette: { gen0Fill: "rgba(56, 189, 248, 0.4)", gen0Stroke: "#38bdf8", gen1Fill: "rgba(168, 85, 247, 0.22)", gen1Stroke: "rgba(192, 132, 252, 0.5)" },
+          api.renderLayout(cvs, { units: w.units, outline }, { extent, fill: 0.47, background: C("paper"), minRadiusPx: 1.5, unitStrokePx: 1.2, palette: { gen0Fill: C("best", 0.4), gen0Stroke: C("best"), gen1Fill: C("filler", 0.22), gen1Stroke: C("filler-edge", 0.5) },
             rings: round ? { rEff: w.rEff, rTheo: ring ? limit : 0, rTheoAt: group } : {} });
         };
         const key = (color, text) => { const s = make("span", text); s.style.cssText = "color:" + color + "; margin-right:14px;"; return s; };
-        note.append(key("#38bdf8", "\u25cf Full-size units"), ...(w.units.some(u => u.gen) ? [key("#c084fc", "\u25cf Small gap fillers")] : []), round ? key("#22c55e", "\u25cb Farthest unit edge") : key("#38bdf8", "\u25ad " + shape + " container"));
+        note.append(key("var(--sky)", "\u25cf Full-size units"), ...(w.units.some(u => u.gen) ? [key("var(--filler-edge)", "\u25cf Small gap fillers")] : []), round ? key("var(--leaf)", "\u25cb Farthest unit edge") : key("var(--sky)", "\u25ad " + shape + " container"));
         if (round && limit > 0) {
           const l = make("label"), t = make("input"), above = Math.max(0, (group.radius / limit - 1) * 100), say = make("div");
           t.type = "checkbox"; t.id = "showLimit"; t.checked = !!api.layoutPrefs.showRTheo; t.addEventListener("change", () => { api.layoutPrefs.showRTheo = t.checked; draw(); });
-          l.style.color = "#f59e0b"; l.append(t, " show the smallest possible circle (dashed)");
+          l.style.color = "var(--warn)"; l.append(t, " show the smallest possible circle (dashed)");
           say.title = "No arrangement of the full-size units at this spacing can fit in a smaller circle. Small gap fillers are not counted.";
           say.append(make("b", "Smallest possible circle for " + group.count + " full-size units: "), limit.toFixed(2) + ". Around them now: " + group.radius.toFixed(2) + " (" + (above < 0.05 ? "at the limit" : above.toFixed(1) + "% wider") + ")");
           note.append(l, say);

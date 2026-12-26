@@ -50,6 +50,8 @@ Sizes in the examples:
 | Fewer corners on a line drawn by hand or found in a picture | U. Ramer, *Computer Graphics and Image Processing* 1 (1972) 244-256, [doi:10.1016/S0146-664X(72)80017-0](https://doi.org/10.1016/S0146-664X%2872%2980017-0); D. H. Douglas and T. K. Peucker, *Cartographica* 10 (1973) 112-122, [doi:10.3138/FM57-6770-U75U-7727](https://doi.org/10.3138/FM57-6770-U75U-7727) | `core/fdip_board.js` |
 | Random numbers that can be repeated | Tommy Ettinger, [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) | `core/fdip_kernel.js` |
 | Simulated annealing | S. Kirkpatrick, C. D. Gelatt and M. P. Vecchi, "Optimization by Simulated Annealing", *Science* 220 (1983) 671-680, [doi:10.1126/science.220.4598.671](https://doi.org/10.1126/science.220.4598.671) | `experiments/qubo_ref/qubo_ref.py` |
+| Colors that stay apart for eyes that see red and green alike | M. Okabe and K. Ito, [Color Universal Design](https://jfly.uni-koeln.de/color/) (2002, revised 2008). Looked up 2026-12-26 | `faces/face.css`, some of them lighter or darker to be read on their ground |
+| What such eyes see, to test those colors | G. M. Machado, M. M. Oliveira and L. A. F. Fernandes, "A Physiologically-based Model for Simulation of Color Vision Deficiency", *IEEE Transactions on Visualization and Computer Graphics* 15 (2009) 1291-1298, [tables](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html). Looked up 2026-12-26 | `tests/test_look.py` |
 
 ## Standards and file formats
 
@@ -58,6 +60,7 @@ Sizes in the examples:
 | One exact way to write JSON, so files can be compared | [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), JSON Canonicalization Scheme | `core/fdip_kernel.js`, `tools/canonical.py` |
 | SHA-256 checksums | NIST, [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) | `core/fdip_kernel.js` |
 | DXF, the format of AutoCAD release 12 | Autodesk's [DXF reference](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/index.htm) for later releases, and files read back with [ezdxf](https://ezdxf.readthedocs.io/) | `core/fdip_cut.js` |
+| How much brighter text has to be than its ground | W3C, [Web Content Accessibility Guidelines 2.2](https://www.w3.org/TR/WCAG22/), 1.4.3 and 1.4.11 | `faces/face.css`, `tests/test_look.py` |
 | SVG | W3C, [Scalable Vector Graphics](https://www.w3.org/TR/SVG11/) | `core/fdip_cut.js` |
 
 ## Ideas in the experiments

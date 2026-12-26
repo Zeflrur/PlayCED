@@ -1397,6 +1397,13 @@ Added in 0.7.30.0, additive. `faces/face.css` holds the colors of every screen a
 - The main screen takes the names only, because it has rules of its own for its narrow sidebar. Its older names (`--panel`, `--border`, `--text`, `--muted`, `--accent`, `--green`) still work and point to the shared ones.
 - Drawings on a canvas carry their colors as numbers, because a canvas cannot read names.
 
+Added in 0.7.34.0, additive:
+
+- A look is a list of the same names: `[data-look="light"]`, `[data-look="contrast"]`, and `[data-safe]` on top for colors that stay apart for every eye. More names: `--pale`, `--paper` for the ground of pictures, `--chosen`, `--info`, `--veil`; `-ground`, `-edge` and `-ink` for good, wrong, warn and info; `--on-sky`, `--on-leaf`, `--on-warn`, `--on-wrong` for text on that color; `--unit`, `--unit-edge`, `--filler`, `--filler-edge`, `--best`, `--keep`, `--mark`, `--grid`, `--formula`, `--rows` for what is drawn. A name keeps its meaning.
+- `core/fdip_look.js` (`PLAYCED_LOOK`) puts the choice on the page before anything is drawn and keeps it in `playced_look_v1`: `{ look: "dark" | "light" | "contrast" | "auto", safe, text }`. Other pages of the same address follow at once. The sandbox and the Control Center have another address; the home screen sends them `{ playced: "look", choice }` when they ask with `{ playced: "look?" }` and when it changes.
+- `FDIP.color(name, fade?)` gives the number of a name for a canvas, `fade` from 0 to 1. Ask when you draw and do not keep it. A canvas that was given to `watchCanvas` is drawn again when the look changes. This replaces the line above about numbers.
+- `FDIP.openLook()` opens the choice.
+
 ## 35. Parts of the mini studio
 
 Added in 0.7.33.0, additive. The drawing window is a shell, `plugins/drawing_board.js`. It keeps the drawing, undo, drafts, "Use", "Close" and "Arrange". Everything else is a part. `plugins/studio_tools.js` brings the built-in ones through the same function that is open to every plugin.

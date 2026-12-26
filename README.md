@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.33.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.34.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 - 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 - 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
 - 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
 - 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
-- 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 
@@ -83,11 +83,11 @@ A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
 
-![Two viewports racing in a multi-viewport sweep; the leader is outlined in green](docs/images/host-sweep.png)
+![Two viewports racing in a multi-viewport sweep; the leader is outlined in green](docs/images/host-sweep.webp)
 
 | Circle container | Hexagon container |
 |---|---|
-| ![Results and analysis for a circular container](docs/images/results-circle.png) | ![Results and analysis for a hexagonal container](docs/images/results-hexagon.png) |
+| ![Results and analysis for a circular container](docs/images/results-circle.webp) | ![Results and analysis for a hexagonal container](docs/images/results-hexagon.webp) |
 
 <div align="center">
 
@@ -97,7 +97,7 @@ A backup of the older engine is at `?engine=v1`.
 
 | Control Center | Plugin Sandbox |
 |---|---|
-| ![The Control Center launcher](docs/images/launcher.png) | ![The Lite Sandbox validating a plugin](docs/images/sandbox.png) |
+| ![The Control Center launcher](docs/images/launcher.webp) | ![The Lite Sandbox validating a plugin](docs/images/sandbox.webp) |
 
 *Images are generated from the running apps by `tools/make_screenshots.py`.*
 

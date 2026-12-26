@@ -50,6 +50,8 @@
 | FDIP.getExamples | Yes | Yes |
 | FDIP.tryExample | Yes | Yes |
 | FDIP.registerExampleWindow | Yes | Yes |
+| FDIP.color | Yes | Yes |
+| FDIP.openLook | Yes | Yes |
 | FDIP.registerStudioPart | Yes | Yes |
 | FDIP.getStudioParts | Yes | Yes |
 | FDIP.arrangeStudio | Yes | Yes |

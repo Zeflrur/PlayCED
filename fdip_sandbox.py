@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.33.0"
+VERSION = "0.7.34.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -93,9 +93,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
   #sbLineGutter { flex: none; min-width: 44px; text-align: right; color: var(--soft); background: var(--deep); overflow: hidden; user-select: none; }
   #reportBox { min-height: 90px; max-height: 38vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 13px/1.5 ui-monospace, monospace; }
   #mountStage { flex: 1; min-height: 160px; width: 100%; background: var(--bg); border: 1px dashed var(--edge); border-radius: 8px; }
-  #risk { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; max-width: 1500px; width: calc(100% - 40px); margin: 12px auto 0; padding: 10px 14px; border: 1px solid #92600a; border-radius: 10px; background: #2b1d05; font-size: 13.5px; } #risk p { margin: 0; flex: 1 1 340px; } #risk[hidden] { display: none; }
-  .badge { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); } .badge.good { background: var(--good); color: #86efac; } .badge.bad { background: var(--wrong); color: #fca5a5; }
-  dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; } dialog::backdrop { background: #020617cc; } dialog pre { max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; }
+  #risk { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; max-width: 1500px; width: calc(100% - 40px); margin: 12px auto 0; padding: 10px 14px; border: 1px solid var(--warn-edge); border-radius: 10px; background: var(--warn-ground); font-size: 13.5px; } #risk p { margin: 0; flex: 1 1 340px; } #risk[hidden] { display: none; }
+  .badge { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); } .badge.good { background: var(--good); color: var(--good-ink); } .badge.bad { background: var(--wrong); color: var(--wrong-ink); }
+  dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; } dialog::backdrop { background: var(--veil); } dialog pre { max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; }
   dialog ul { list-style: none; margin: 12px 0 0; padding: 0; } dialog li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
   @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } #editorCard { grid-row: auto; } }
 </style>
@@ -202,7 +202,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       if (!part || !part.id || part.apiVersion !== 1 || !part.name || !["tools", "options", "side", "top"].includes(part.place) || typeof part.make !== "function") throw new Error("A studio part needs id, apiVersion 1, name, place (tools, options, side, top) and make(studio).");
       claim("studio part", part.id); const line = document.createElement("div"); line.textContent = "In the mini studio (" + part.place + "): " + part.name; stageEl.appendChild(line);
     },
-    getStudioParts: () => [], arrangeStudio: () => {},
+    getStudioParts: () => [], arrangeStudio: () => {}, openLook: () => {}, color: (name) => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim() || "#94a3b8",
     addMenu: (menu) => { if (!menu || !menu.id || typeof menu.where !== "string" || typeof menu.items !== "function") throw new Error("A menu needs id, where and items()."); claim("menu", menu.id); return () => {}; },
     getFace: () => [],
     showPart: () => {},
@@ -219,7 +219,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     watchCanvas: (cvs, fn) => { cvs._fdipRedraw = fn; try { fn(); } catch (e) { onRuntimeErr(e); } },
     renderLayout: (cvs) => {
       const ctx = cvs.getContext("2d");
-      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, cvs.width, cvs.height);
+      ctx.fillStyle = api.color("paper"); ctx.fillRect(0, 0, cvs.width, cvs.height);
       return { scale: 1, w: cvs.width, h: cvs.height, cx: cvs.width / 2, cy: cvs.height / 2 };
     },
     // Kernel v0.4 mock mirror (keeps Sandbox API surface aligned with fdip_host.py)
@@ -401,14 +401,15 @@ const LOOK = document.querySelector("style").textContent.split("/* ==== THIS PAG
 const STAGE_RULES = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 // The same page twice: handed to the browser as text, or built inside /stage. That one has an address of its own (stage.localhost), so the
 // browser gives it a process of its own, and a loop that never ends there leaves this page alive to stop it.
-const stagePage = () => "<!DOCTYPE html><meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + STAGE_RULES + "\"><style>" + LOOK + " body { padding: 12px; }</style><div id='stage'></div><scr" + "ipt>const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2, MOCK_UNITS = " + JSON.stringify(MOCK_UNITS) + ", MOCK_SESSIONS = " + JSON.stringify(MOCK_SESSIONS) + "; window.SANDBOX = { DEPTH: 1, MAX_DEPTH: 1, hostNames: [], describe: " + String(window.SANDBOX.describe) + ", taken: " + String(window.SANDBOX.taken) + " };\n" + String(buildMockHostAPI) + "\n(" + String(stageRunner) + ")();</scr" + "ipt>";
+const stagePage = () => "<!DOCTYPE html>" + WORN() + "<meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + STAGE_RULES + "\"><style>" + LOOK + " body { padding: 12px; }</style><div id='stage'></div><scr" + "ipt>Object.assign(document.documentElement.dataset, " + JSON.stringify(Object.assign({}, document.documentElement.dataset)) + "); const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2, MOCK_UNITS = " + JSON.stringify(MOCK_UNITS) + ", MOCK_SESSIONS = " + JSON.stringify(MOCK_SESSIONS) + "; window.SANDBOX = { DEPTH: 1, MAX_DEPTH: 1, hostNames: [], describe: " + String(window.SANDBOX.describe) + ", taken: " + String(window.SANDBOX.taken) + " };\n" + String(buildMockHostAPI) + "\n(" + String(stageRunner) + ")();</scr" + "ipt>";
 const stageBoot = () => { const t = stagePage(), at = t.indexOf("<scr" + "ipt>") + 8; return { css: LOOK + " body { padding: 12px; }", script: t.slice(at, t.lastIndexOf("</scr" + "ipt>")) }; };
+const WORN = () => "<html " + Object.entries(document.documentElement.dataset).map(([k, v]) => "data-" + k + "='" + v + "'").join(" ") + ">";      // the look of this page
 let stageEnd = () => {};
 function freshStage() { stageEnd(); const old = $("mountStage"), f = make("iframe"); f.id = "mountStage"; f.title = old.title; f.setAttribute("sandbox", "allow-scripts"); old.replaceWith(f); return f; }      // a new one each time: nothing of the last test is left
-function emptyStage() { freshStage().srcdoc = "<!DOCTYPE html><style>" + LOOK + " body { padding: 12px; color: var(--soft); font-size: 13px; }</style>What the plugin adds to the screen shows up here, and you can press it."; }
+function emptyStage() { freshStage().srcdoc = "<!DOCTYPE html>" + WORN() + "<style>" + LOOK + " body { padding: 12px; color: var(--soft); font-size: 13px; }</style>What the plugin adds to the screen shows up here, and you can press it."; }
 
 // --- The test
-function say(text, kind) { report.textContent = text; report.style.color = kind === "good" ? "#86efac" : kind === "bad" ? "#fca5a5" : ""; }
+function say(text, kind) { report.textContent = text; report.style.color = kind === "good" ? "var(--good-ink)" : kind === "bad" ? "var(--wrong-ink)" : ""; }
 function whatWentWrong(err, code) {
   const line = err && err.line || 0, text = line && code.split("\n")[line - 1]; return (err && err.message ? err.message : String(err)) + (text ? "\nLine " + line + ": " + text.trim().slice(0, 300) : "");
 }
@@ -518,98 +519,15 @@ HTML_PAGE = HTML_PAGE.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/fac
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
-ABOUT_JS = r"""
-(function () {
-  const cfg = window.FDIP_ABOUT || {};
-  function add(parent, tag, css, text) {
-    const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
-    if (text != null) e.textContent = text;
-    parent.appendChild(e);
-    return e;
-  }
-  function addLink(parent, label, href) {
-    const a = add(parent, "a", "color:#38bdf8;", label);
-    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-    return a;
-  }
-  function versionInfo() {
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const lines = [cfg.app + " v" + cfg.version + (build ? " (build " + build + ")" : ""),
-                   "License: AGPL-3.0-or-later", "Source: " + cfg.source,
-                   "Browser: " + navigator.userAgent, "Screen: " + screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) + "x"];
-    if (typeof loadedPluginNames !== "undefined" && loadedPluginNames.size !== undefined)
-      lines.push("Plugins (" + loadedPluginNames.size + "): " + Array.from(loadedPluginNames).sort().join(", "));
-    return lines.join("\n");
-  }
-  function close() {
-    const m = document.getElementById("fdipAboutModal");
-    if (m) m.remove();
-    document.removeEventListener("keydown", onKey, true);
-  }
-  function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-  function open() {
-    close();
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const wrap = add(document.body, "div", "position:fixed;inset:0;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;z-index:100000;padding:16px;");
-    wrap.id = "fdipAboutModal";
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-    const card = add(wrap, "div", "background:#1e293b;border:1px solid #475569;border-radius:10px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f8fafc;font:13px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;");
-    const head = add(card, "div", "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;");
-    const titles = add(head, "div");
-    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About " + (cfg.product || "PlayCED - An FDIP Engine"));
-    add(titles, "div", "color:#94a3b8;", cfg.app + " \u00b7 version " + cfg.version + (build ? " \u00b7 build " + build : ""));
-    const x = add(head, "button", "", "Close"); x.onclick = close;
-    add(card, "div", "color:#cbd5e1;", "A zero-dependency, plugin-based engine for formula-driven layouts and packing (\u03c4 = 2\u03c0).");
-
-    const lic = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;");
-    add(lic, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "License");
-    add(lic, "div", "", "Copyright \u00a9 2026 Zeflrur. Free software under the GNU Affero General Public License, version 3 or (at your option) any later version.");
-    add(lic, "div", "color:#fde68a;", "This program comes with ABSOLUTELY NO WARRANTY. You may redistribute and modify it under the terms of that license. If you run a modified version for other people over a network, the license requires you to offer them the corresponding source code.");
-    const links = add(lic, "div", "display:flex;gap:14px;flex-wrap:wrap;");
-    addLink(links, "Source code", cfg.source);
-    addLink(links, "Report an issue", cfg.source.replace(/\/+$/, "") + "/issues");
-    addLink(links, "License text", "https://www.gnu.org/licenses/agpl-3.0.html");
-
-    const cr = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;");
-    add(cr, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "Credits");
-    add(cr, "div", "", "Author & maintainer: Zeflrur");
-    add(cr, "div", "", "Development assistance: Gemini (Google AI), session ref. FDIP-SANDBOX-PIPELINE-TAU; Claude (Anthropic); ChatGPT (OpenAI)");
-    add(cr, "div", "", "Roadmap and feature brainstorming: Claude (Anthropic)");
-    add(cr, "div", "color:#94a3b8;font-size:12px;", "The AI systems were used as development tools. They are credited here for transparency and are not authors, owners or licensors of this project.");
-
-    const row = add(card, "div", "display:flex;gap:8px;align-items:center;flex-wrap:wrap;");
-    const copy = add(row, "button", "", "Copy version info");
-    copy.onclick = () => {
-      const text = versionInfo();
-      const done = () => { copy.textContent = "Copied!"; setTimeout(() => { copy.textContent = "Copy version info"; }, 1800); };
-      const fallback = () => {
-        const t = add(document.body, "textarea", "position:fixed;opacity:0;", text);
-        t.select(); try { document.execCommand("copy"); done(); } catch (err) { copy.textContent = "Copy not available"; }
-        t.remove();
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
-      else fallback();
-    };
-    add(row, "span", "color:#94a3b8;font-size:12px;", "Versions, browser and plugin list only. Nothing is sent anywhere.");
-    document.addEventListener("keydown", onKey, true);
-  }
-  const link = document.getElementById("fdipAboutLink");
-  if (link) {
-    link.textContent = "v" + cfg.version + " \u00b7 AGPL-3.0+ \u00b7 About";
-    link.href = "#about";
-    link.title = "License, source code and credits";
-    link.onclick = (e) => { e.preventDefault(); open(); };
-  }
-  window.fdipShowAbout = open;
-})();
-"""
+ABOUT_JS = read_page_file("core/fdip_about.js").split("// ==== ABOUT BEGIN ====", 1)[1]
+WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1)[1]      # which look the page wears; it runs before anything is drawn
 
 
 def inject_about(page, app_name):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
     cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
     block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
+    page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 
 

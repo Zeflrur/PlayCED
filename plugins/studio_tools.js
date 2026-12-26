@@ -7,10 +7,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "studio_tools", version: "1.0.0",
+      name: "studio_tools", version: "1.1.0",
       title: "Studio tools", summary: "The tools of the mini studio: select, lasso, pen, freehand, ready-made shapes, brush, round areas and tracing a picture.",
       features: ["Select: move, turn, mirror, stretch, copy and paste a whole shape", "Lasso: choose some corners, or all the others", "Pen: corners that snap to a grid and to straight lines", "Brush: paint areas to keep free, or add to a shape and cut from it", "Reverse: what was kept free becomes the room", "Ready-made shapes with small pictures", "Finds the edge of a shape in a picture", "Real sizes: type a length, a place or a total width", "Every tool and panel can be moved, left out or replaced"],
-      requires: ["registerStudioPart"]
+      requires: ["registerStudioPart", "color"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -19,8 +19,8 @@
     dryRun() { return { ok: true, preview: "The tools at the left of the mini studio, and the panels at its right." }; },
 
     mount(api) {
-      const part = (place, id, name, more, make) => api.registerStudioPart(Object.assign({ id, apiVersion: 1, name, place, make }, more)), minus = (a, b) => [a[0] - b[0], a[1] - b[1]], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), six = v => +v.toFixed(6);
-      const picture = (corners, size) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"), lo = [0, 1].map(k => Math.min(...corners.map(c => c[k]))), hi = [0, 1].map(k => Math.max(...corners.map(c => c[k]))), k = (size - 6) / Math.max(hi[0] - lo[0], hi[1] - lo[1], 1e-9), at = c => [3 + (size - 6 - (hi[0] - lo[0]) * k) / 2 + (c[0] - lo[0]) * k, 3 + (size - 6 - (hi[1] - lo[1]) * k) / 2 + (hi[1] - c[1]) * k].map(v => v.toFixed(1)).join(" "); g.setAttribute("width", size); g.setAttribute("height", size); g.setAttribute("aria-hidden", "true"); p.setAttribute("d", "M" + corners.map(at).join("L") + "Z"); p.setAttribute("fill", "rgba(56,189,248,0.15)"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.6"); g.append(p); return g; };
+      const C = api.color, part = (place, id, name, more, make) => api.registerStudioPart(Object.assign({ id, apiVersion: 1, name, place, make }, more)), minus = (a, b) => [a[0] - b[0], a[1] - b[1]], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), six = v => +v.toFixed(6);
+      const picture = (corners, size) => { const g = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"), lo = [0, 1].map(k => Math.min(...corners.map(c => c[k]))), hi = [0, 1].map(k => Math.max(...corners.map(c => c[k]))), k = (size - 6) / Math.max(hi[0] - lo[0], hi[1] - lo[1], 1e-9), at = c => [3 + (size - 6 - (hi[0] - lo[0]) * k) / 2 + (c[0] - lo[0]) * k, 3 + (size - 6 - (hi[1] - lo[1]) * k) / 2 + (hi[1] - c[1]) * k].map(v => v.toFixed(1)).join(" "); g.setAttribute("width", size); g.setAttribute("height", size); g.setAttribute("aria-hidden", "true"); p.setAttribute("d", "M" + corners.map(at).join("L") + "Z"); p.setAttribute("fill", "var(--best)"); p.setAttribute("fill-opacity", "0.15"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "1.6"); g.append(p); return g; };
 
       // ==== The tools ====
 
@@ -54,9 +54,9 @@
           },
           key(key, move) { if (move && s.shape()) { s.preview(s.reshape(s.now, z => B.moveZone(z, move[0], move[1]))); s.commit(); return true; } },
           paint(ctx, pen) {
-            const f = frame(); if (!f) return; const x0 = pen.X(f.lo[0]), y0 = pen.Y(f.hi[1]), top = f.handles.find(q => q.what === "turn"); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.strokeRect(x0, y0, pen.X(f.hi[0]) - x0, pen.Y(f.lo[1]) - y0); ctx.setLineDash([]); if (top) { ctx.beginPath(); ctx.moveTo(pen.X(top.at[0]), y0); ctx.lineTo(pen.X(top.at[0]), pen.Y(top.at[1])); ctx.stroke(); }
-            f.handles.forEach(q => { if (q.what === "turn") return pen.dot(q.at, 7, "#fbbf24"); ctx.fillStyle = "#fbbf24"; ctx.strokeStyle = "#0b1220"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(pen.X(q.at[0]) - 4.5, pen.Y(q.at[1]) - 4.5, 9, 9); ctx.fill(); ctx.stroke(); });
-            ctx.font = "600 13px system-ui, sans-serif"; if (turned !== null) pen.text(turned + "\u00b0", pen.X(turnMiddle[0]), pen.Y(turnMiddle[1]) + 5, "#fde68a"); if (s.shape().corners) pen.text(s.say(f.box.size[0]) + " by " + s.say(f.box.size[1]), pen.X(f.box.middle[0]), pen.Y(f.lo[1]) + 20, "#fde68a");
+            const f = frame(); if (!f) return; const x0 = pen.X(f.lo[0]), y0 = pen.Y(f.hi[1]), top = f.handles.find(q => q.what === "turn"); ctx.strokeStyle = C("mark"); ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.strokeRect(x0, y0, pen.X(f.hi[0]) - x0, pen.Y(f.lo[1]) - y0); ctx.setLineDash([]); if (top) { ctx.beginPath(); ctx.moveTo(pen.X(top.at[0]), y0); ctx.lineTo(pen.X(top.at[0]), pen.Y(top.at[1])); ctx.stroke(); }
+            f.handles.forEach(q => { if (q.what === "turn") return pen.dot(q.at, 7, C("mark")); ctx.fillStyle = C("mark"); ctx.strokeStyle = C("paper"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(pen.X(q.at[0]) - 4.5, pen.Y(q.at[1]) - 4.5, 9, 9); ctx.fill(); ctx.stroke(); });
+            ctx.font = "600 13px system-ui, sans-serif"; if (turned !== null) pen.text(turned + "\u00b0", pen.X(turnMiddle[0]), pen.Y(turnMiddle[1]) + 5, C("ink")); if (s.shape().corners) pen.text(s.say(f.box.size[0]) + " by " + s.say(f.box.size[1]), pen.X(f.box.middle[0]), pen.Y(f.lo[1]) + 20, C("ink"));
           },
           mount(box) {
             words = ui.make("div", "Finish a shape or choose an area first."); words.className = "studio-soft"; spin = ui.make("div"); box.append(words, spin); const one = ui.line(spin), two = ui.line(spin), three = ui.line(box), four = ui.line(box), name = (b, t) => b.setAttribute("aria-label", t);
@@ -95,7 +95,7 @@
           },
           click(p, reach, e) { loop = null; const hit = near(p, reach); if (!hit) return choose_([]); const next = new Set(chosen); if (!next.delete(hit)) next.add(hit); choose_(next); },
           key(key, move) { if (!chosen.size) return; if (move) { s.preview(moved(s.now, move)); keepIt(); return true; } if (key === "delete" || key === "backspace") { remove(); return true; } },
-          paint(ctx, pen) { if (loop) { pen.path(loop, true); ctx.fillStyle = "rgba(251,191,36,0.10)"; ctx.fill(); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); } all().forEach(([name, p]) => pen.dot(p, chosen.has(name) ? 7 : 4, chosen.has(name) ? "#fbbf24" : "#e2e8f0")); },
+          paint(ctx, pen) { if (loop) { pen.path(loop, true); ctx.fillStyle = C("mark", 0.10); ctx.fill(); ctx.strokeStyle = C("mark"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]); } all().forEach(([name, p]) => pen.dot(p, chosen.has(name) ? 7 : 4, chosen.has(name) ? C("mark") : C("ink"))); },
           mount(box) { says = ui.make("div"); says.id = "boardLassoSays"; box.append(says); row = ui.line(box); ui.button(row, "boardLassoAll", "Choose the others", () => choose_(all().map(x => x[0]).filter(n => !chosen.has(n))), "What was not chosen is chosen, and the other way round"); ui.button(row, "boardLassoNone", "Choose nothing", () => choose_([])); ui.button(row, "boardLassoDrop", "Remove them", remove, "Delete"); },
           look() { if (!same() && !s.busy) chosen = new Set(); const areas = [...chosen].filter(n => n.endsWith(":")).length, corners = chosen.size - areas; says.textContent = chosen.size ? [corners && s.many(corners, "corner"), areas && s.many(areas, "round area")].filter(Boolean).join(" and ") + " chosen." : "Nothing is chosen."; row.lastChild.disabled = row.children[1].disabled = !chosen.size; }
         };
@@ -132,7 +132,7 @@
           },
           paint(ctx, pen) {                                    // the side that a click would make
             const v = s.points(); if (!open_() || !s.at || !v.length || s.busy) return; const a = v[v.length - 1], close = v.length > 2 && B.nearest(v.slice(0, 1), s.at, 13 / s.scale) === 0, t = close ? { at: v[0], line: null } : s.snap(s.at, a);
-            ctx.setLineDash([5, 4]); pen.path([a, t.at]); ctx.strokeStyle = t.line ? "#4ade80" : "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); pen.dot(t.at, 3.5, "#e2e8f0"); pen.measure(a, t.at, "#e2e8f0");
+            ctx.setLineDash([5, 4]); pen.path([a, t.at]); ctx.strokeStyle = t.line ? C("leaf") : C("grid"); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); pen.dot(t.at, 3.5, C("ink")); pen.measure(a, t.at, C("ink"));
           },
           mount(box) {
             which = ui.make("div"); which.className = "studio-soft"; box.append(which); places = ui.line(box); next = ui.line(box); const to = k => v => { const i = s.picked; if (i >= 0) { const p = s.points()[i].slice(); p[k] = v; s.moveTo(i, p); } };
@@ -162,7 +162,7 @@
               const corners = q.map(v => v.map(six)); if (s.round()) s.pickLayer(-1, true); s.set(corners, true, -1); s.choose("corners");
             } };
           },
-          paint(ctx, pen) { if (stroke) { pen.path(stroke); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; ctx.stroke(); } }
+          paint(ctx, pen) { if (stroke) { pen.path(stroke); ctx.strokeStyle = C("mark"); ctx.lineWidth = 2; ctx.stroke(); } }
         };
       });
 
@@ -208,8 +208,8 @@
           },
           key(key) { if (key === "[" || key === "]") { setSize(wide() * (key === "[" ? 1 / 1.2 : 1.2)); return true; } if (key === "x") { brush.off = !brush.off; s.look(); return true; } },
           paint(ctx, pen) {
-            const color = away() ? "250,204,21" : s.kind === "zones" ? "248,113,113" : "56,189,248"; if (stroke) { ctx.fillStyle = "rgba(" + color + ",0.35)"; ctx.beginPath(); B.sweep(stroke, wide(), brush.tip).forEach(v => { v.forEach((p, i) => i ? ctx.lineTo(pen.X(p[0]), pen.Y(p[1])) : ctx.moveTo(pen.X(p[0]), pen.Y(p[1]))); ctx.closePath(); }); ctx.fill("nonzero"); }
-            if (s.at) { pen.path(B.sweep([s.at], wide(), brush.tip)[0], true); ctx.strokeStyle = "rgb(" + color + ")"; ctx.lineWidth = 1.5; ctx.stroke(); }
+            const color = away() ? "mark" : s.kind === "zones" ? "keep" : "best"; if (stroke) { ctx.fillStyle = C(color, 0.35); ctx.beginPath(); B.sweep(stroke, wide(), brush.tip).forEach(v => { v.forEach((p, i) => i ? ctx.lineTo(pen.X(p[0]), pen.Y(p[1])) : ctx.moveTo(pen.X(p[0]), pen.Y(p[1]))); ctx.closePath(); }); ctx.fill("nonzero"); }
+            if (s.at) { pen.path(B.sweep([s.at], wide(), brush.tip)[0], true); ctx.strokeStyle = C(color); ctx.lineWidth = 1.5; ctx.stroke(); }
           },
           mount(box) {
             const one = ui.line(box), two = ui.line(box), three = ui.line(box); one.setAttribute("role", "group"); one.setAttribute("aria-label", "What the brush does"); on = ui.button(one, "boardBrushOn", "Keep free", () => { brush.off = false; s.look(); }); off = ui.button(one, "boardBrushOff", "Rub out", () => { brush.off = true; s.look(); }, "X changes between the two");
@@ -227,7 +227,7 @@
           begins: ["zones"], menuOrder: 40, hint: () => "Hold at the middle and drag outward. A click makes a small one; its size can be typed.",
           down(p) { const at = B.snap(p, { step: s.snapStep() }).at; ring = { at, r: 0 }; return { drag(q) { const g = s.snapStep() / 2, r = far(q, at); ring.r = six(Math.max(g || 1e-6, g ? Math.round(r / g) * g : r)); s.paint(); }, drop() { add(at, ring.r || small()); }, cancel() { ring = null; } }; },
           click(p) { add(B.snap(p, { step: s.snapStep() }).at, small()); },
-          paint(ctx, pen) { if (ring && ring.r > 0) { pen.drawZone(ring, true); ctx.font = "600 12px system-ui, sans-serif"; pen.text(s.say(2 * ring.r) + " across", pen.X(ring.at[0]), pen.Y(ring.at[1]) - 9, "#fecaca"); } },
+          paint(ctx, pen) { if (ring && ring.r > 0) { pen.drawZone(ring, true); ctx.font = "600 12px system-ui, sans-serif"; pen.text(s.say(2 * ring.r) + " across", pen.X(ring.at[0]), pen.Y(ring.at[1]) - 9, C("ink")); } },
           menu: ({ p }) => p && s.layer < 0 && (s.now.fixed || s.now.closed) ? [{ label: "Keep a round area free here", run: () => { s.setZones(s.now.zones.concat([{ at: B.snap(p, { step: s.snapStep() }).at, r: small() }]), s.now.zones.length); s.choose("whole"); } }] : []
         };
       });
@@ -253,7 +253,7 @@
           down(p) { if (!shot || mode !== "shift") return null; const was = [shot.x, shot.y], back = () => { shot.x = was[0]; shot.y = was[1]; }; return { drag(q) { back(); s.paint(); shot.x = was[0] + q[0] - p[0]; shot.y = was[1] + q[1] - p[1]; lastFind = null; s.paint(); }, drop() { s.look(); }, cancel: back }; },
           click(p) { if (!shot) return; if (mode === "find") find(p); else if (mode === "scale") { spots = spots.length === 2 ? [p] : spots.concat([p]); s.look(); if (spots.length === 2) { distance.value = ""; distance.focus(); } } },
           under(ctx, pen) { if (!shot) return; const b = box(); ctx.globalAlpha = parseFloat(fade.value); ctx.drawImage(shot.image, pen.X(b.x), pen.Y(b.y + b.h), b.w * s.scale, b.h * s.scale); ctx.globalAlpha = 1; },
-          paint(ctx, pen) { if (mode !== "scale" || !spots.length) return; ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; if (spots.length === 2) { pen.path(spots); ctx.stroke(); } spots.forEach(p => { ctx.beginPath(); ctx.moveTo(pen.X(p[0]) - 7, pen.Y(p[1])); ctx.lineTo(pen.X(p[0]) + 7, pen.Y(p[1])); ctx.moveTo(pen.X(p[0]), pen.Y(p[1]) - 7); ctx.lineTo(pen.X(p[0]), pen.Y(p[1]) + 7); ctx.stroke(); }); },
+          paint(ctx, pen) { if (mode !== "scale" || !spots.length) return; ctx.strokeStyle = C("mark"); ctx.lineWidth = 2; if (spots.length === 2) { pen.path(spots); ctx.stroke(); } spots.forEach(p => { ctx.beginPath(); ctx.moveTo(pen.X(p[0]) - 7, pen.Y(p[1])); ctx.lineTo(pen.X(p[0]) + 7, pen.Y(p[1])); ctx.moveTo(pen.X(p[0]), pen.Y(p[1]) - 7); ctx.lineTo(pen.X(p[0]), pen.Y(p[1]) + 7); ctx.stroke(); }); },
           mount(inside) {
             fileRow = ui.line(inside); file = ui.make("input", undefined, "max-width:100%;"); file.type = "file"; file.accept = "image/png, image/jpeg, image/webp"; file.id = "boardFile"; file.setAttribute("aria-label", "Picture to trace"); fileRow.append(file); picRow = ui.line(inside); holesRow = ui.line(inside); holesGo = ui.button(holesRow, "boardHoles", "", () => { const more = openings; openings = []; s.change({ zones: s.now.zones.concat(more) }); });
             [["find", "Find the shape", "Click on the shape and its edge is found"], ["scale", "Set its size", "Click two points whose distance you know"], ["shift", "Move the picture", "Drag it under your drawing"]].forEach(([id, name, title]) => { modes[id] = ui.button(picRow, "boardTool-" + id, name, () => { mode = id; spots = []; s.tell(""); }, title); });

@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.33.0"
+VERSION = "0.7.34.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -228,7 +228,7 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; } .card h2 { font-size: 15px; margin: 0; }
   .card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .desc { font-size: 13px; color: var(--soft); flex: 1; }
-  .pill { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); white-space: nowrap; } .pill.live { background: var(--good); color: #86efac; }
+  .pill { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); white-space: nowrap; } .pill.live { background: var(--good); color: var(--good-ink); }
   .row { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; } .row label { font-size: 13px; color: var(--soft); } .row input[type=number] { width: 84px; padding: 5px 8px; } .row input[type=text] { flex: 1 1 200px; font: 13px ui-monospace, monospace; } .row input[type=checkbox] { vertical-align: -4px; }
   .console { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--soft); min-height: 64px; max-height: 200px; overflow: auto; white-space: pre-wrap; } #gone { margin: 20vh auto; text-align: center; max-width: 46ch; }
 </style>
@@ -323,8 +323,8 @@ async function apiPost(endpoint, payload) {
   if (inside) { document.getElementById("stopHostBtn").hidden = true; document.getElementById("launchHostBtn").hidden = true; }      // it is open already, and Quit stops all of it
   const launch = (id, key, sel, fallback, safe, path, words) => { document.getElementById(id).onclick = async () => {
     if (inside && id === "launchCalcBtn") return tell(SAYS[id]);
-    const script = sel.value || fallback; setConsole(words + "...", safe ? "#fde68a" : "#86efac");
-    const out = await apiPost("/api/start", { key, script, safe }); if (!out.ok) return setConsole("ERROR: " + out.error, "#fca5a5");
+    const script = sel.value || fallback; setConsole(words + "...", safe ? "var(--warn-ink)" : "var(--good-ink)");
+    const out = await apiPost("/api/start", { key, script, safe }); if (!out.ok) return setConsole("ERROR: " + out.error, "var(--wrong-ink)");
     if (inside) return tell(Object.assign({ at: out.url }, SAYS[id])); location.href = out.url.replace(/\/$/, "") + path;
   }; };
   launch("launchHostBtn", "host", hostSel, "fdip_host.py", false, "/home#open=last", "Opening @@PRODUCT_NAME@@");
@@ -444,7 +444,7 @@ async function apiPost(endpoint, payload) {
 
     const out = await engineSweep(payload).catch(e => ({ ok: false, error: e.message }));
     if (!out.ok || !out.top5 || !out.top5.length) {
-      resBox.style.color = "#fca5a5";
+      resBox.style.color = "var(--wrong-ink)";
       resBox.textContent = "Sweep failed or returned zero valid placements. Check formula syntax.";
       return;
     }
@@ -456,7 +456,7 @@ async function apiPost(endpoint, payload) {
     const lines = out.top5.map((row, idx) =>
       `#${idx + 1} | Offset: ${row.offset.toFixed(4)} | Placed: ${row.placed}/${payload.target_n} | R_eff: ${row.r_eff} | Efficiency: ${row.eta_pct}%`
     );
-    resBox.style.color = "#86efac";
+    resBox.style.color = "var(--good-ink)";
     resBox.textContent = "TOP 5 HEADLESS SWEEP RESULTS:\n" + lines.join("\n");
   };
 
@@ -523,9 +523,9 @@ document.getElementById("stopSbBtn").onclick = async () => {
 };
 
 document.getElementById("runBundleBtn").onclick = async () => {
-  setConsole("Building...", "#fde68a");
+  setConsole("Building...", "var(--warn-ink)");
   const out = await apiPost("/api/bundle", {});
-  setConsole(out.output, out.ok ? "#86efac" : "#fca5a5");
+  setConsole(out.output, out.ok ? "var(--good-ink)" : "var(--wrong-ink)");
   refreshStatus();
 };
 
@@ -536,7 +536,7 @@ document.getElementById("quitBtn").onclick = async () => {
 
 document.getElementById("refreshBtn").onclick = refreshStatus;
 refreshStatus(); const polling = setInterval(refreshStatus, 2500);
-const problem = new URLSearchParams(location.search).get("problem"); if (problem) { history.replaceState(null, "", "/"); setTimeout(() => setConsole("ERROR: " + problem, "#fca5a5"), 400); }
+const problem = new URLSearchParams(location.search).get("problem"); if (problem) { history.replaceState(null, "", "/"); setTimeout(() => setConsole("ERROR: " + problem, "var(--wrong-ink)"), 400); }
 </script>
 </body>
 </html>
@@ -648,98 +648,15 @@ def run_headless_sweep(params):
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
-ABOUT_JS = r"""
-(function () {
-  const cfg = window.FDIP_ABOUT || {};
-  function add(parent, tag, css, text) {
-    const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
-    if (text != null) e.textContent = text;
-    parent.appendChild(e);
-    return e;
-  }
-  function addLink(parent, label, href) {
-    const a = add(parent, "a", "color:#38bdf8;", label);
-    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-    return a;
-  }
-  function versionInfo() {
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const lines = [cfg.app + " v" + cfg.version + (build ? " (build " + build + ")" : ""),
-                   "License: AGPL-3.0-or-later", "Source: " + cfg.source,
-                   "Browser: " + navigator.userAgent, "Screen: " + screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) + "x"];
-    if (typeof loadedPluginNames !== "undefined" && loadedPluginNames.size !== undefined)
-      lines.push("Plugins (" + loadedPluginNames.size + "): " + Array.from(loadedPluginNames).sort().join(", "));
-    return lines.join("\n");
-  }
-  function close() {
-    const m = document.getElementById("fdipAboutModal");
-    if (m) m.remove();
-    document.removeEventListener("keydown", onKey, true);
-  }
-  function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-  function open() {
-    close();
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const wrap = add(document.body, "div", "position:fixed;inset:0;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;z-index:100000;padding:16px;");
-    wrap.id = "fdipAboutModal";
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-    const card = add(wrap, "div", "background:#1e293b;border:1px solid #475569;border-radius:10px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f8fafc;font:13px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;");
-    const head = add(card, "div", "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;");
-    const titles = add(head, "div");
-    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About " + (cfg.product || "PlayCED - An FDIP Engine"));
-    add(titles, "div", "color:#94a3b8;", cfg.app + " \u00b7 version " + cfg.version + (build ? " \u00b7 build " + build : ""));
-    const x = add(head, "button", "", "Close"); x.onclick = close;
-    add(card, "div", "color:#cbd5e1;", "A zero-dependency, plugin-based engine for formula-driven layouts and packing (\u03c4 = 2\u03c0).");
-
-    const lic = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;");
-    add(lic, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "License");
-    add(lic, "div", "", "Copyright \u00a9 2026 Zeflrur. Free software under the GNU Affero General Public License, version 3 or (at your option) any later version.");
-    add(lic, "div", "color:#fde68a;", "This program comes with ABSOLUTELY NO WARRANTY. You may redistribute and modify it under the terms of that license. If you run a modified version for other people over a network, the license requires you to offer them the corresponding source code.");
-    const links = add(lic, "div", "display:flex;gap:14px;flex-wrap:wrap;");
-    addLink(links, "Source code", cfg.source);
-    addLink(links, "Report an issue", cfg.source.replace(/\/+$/, "") + "/issues");
-    addLink(links, "License text", "https://www.gnu.org/licenses/agpl-3.0.html");
-
-    const cr = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;");
-    add(cr, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "Credits");
-    add(cr, "div", "", "Author & maintainer: Zeflrur");
-    add(cr, "div", "", "Development assistance: Gemini (Google AI), session ref. FDIP-SANDBOX-PIPELINE-TAU; Claude (Anthropic); ChatGPT (OpenAI)");
-    add(cr, "div", "", "Roadmap and feature brainstorming: Claude (Anthropic)");
-    add(cr, "div", "color:#94a3b8;font-size:12px;", "The AI systems were used as development tools. They are credited here for transparency and are not authors, owners or licensors of this project.");
-
-    const row = add(card, "div", "display:flex;gap:8px;align-items:center;flex-wrap:wrap;");
-    const copy = add(row, "button", "", "Copy version info");
-    copy.onclick = () => {
-      const text = versionInfo();
-      const done = () => { copy.textContent = "Copied!"; setTimeout(() => { copy.textContent = "Copy version info"; }, 1800); };
-      const fallback = () => {
-        const t = add(document.body, "textarea", "position:fixed;opacity:0;", text);
-        t.select(); try { document.execCommand("copy"); done(); } catch (err) { copy.textContent = "Copy not available"; }
-        t.remove();
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
-      else fallback();
-    };
-    add(row, "span", "color:#94a3b8;font-size:12px;", "Versions, browser and plugin list only. Nothing is sent anywhere.");
-    document.addEventListener("keydown", onKey, true);
-  }
-  const link = document.getElementById("fdipAboutLink");
-  if (link) {
-    link.textContent = "v" + cfg.version + " \u00b7 AGPL-3.0+ \u00b7 About";
-    link.href = "#about";
-    link.title = "License, source code and credits";
-    link.onclick = (e) => { e.preventDefault(); open(); };
-  }
-  window.fdipShowAbout = open;
-})();
-"""
+ABOUT_JS = read_page_file("core/fdip_about.js").split("// ==== ABOUT BEGIN ====", 1)[1]
+WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1)[1]      # which look the page wears; it runs before anything is drawn
 
 
 def inject_about(page, app_name):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
     cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
     block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
+    page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 
 

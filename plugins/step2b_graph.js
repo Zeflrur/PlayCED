@@ -7,7 +7,7 @@
       name: "step2b_graph", version: "3.0.1",
       title: "Graph of all attempts", summary: "Shows every attempt as a point you can look at.",
       features: ["Point at an attempt to see its layout and numbers", "Click it to see it large, and go back to the winner", "Choose what each axis shows", "Lines for what is possible", "The same as a table"],
-      requires: ["getLeader", "getSessions", "registerPart", "renderLayout"]
+      requires: ["getLeader", "getSessions", "registerPart", "renderLayout", "color"]
     },
 
     validate(api) {
@@ -23,7 +23,7 @@
       const SVG = "http://www.w3.org/2000/svg", KEEP = "playced_graph_v1", K = api.kernel;
       const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       const draw = (tag, at, inside) => { const e = document.createElementNS(SVG, tag); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); if (inside !== undefined) e.textContent = inside; return e; };
-      const FORMULA = "#3987e5", ROWS = "#d95926", WINNER = "#22c55e", PAPER = "#090d16", QUIET = "#94a3b8", INK = "#e2e8f0";      // the first two are checked for colour blindness; shape tells them apart too
+      const FORMULA = "var(--formula)", ROWS = "var(--rows)", WINNER = "var(--leaf)", PAPER = "var(--paper)", QUIET = "var(--soft)", INK = "var(--ink)";      // the first two are checked for colour blindness; shape tells them apart too
       const n = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d === undefined ? 2 : d });
 
       // What an axis can show. Whoever adds a measure adds one line.
@@ -85,9 +85,9 @@
         let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) {}
         const own = Object.assign({}, first, kept[mode]), axis = { x: usable.includes(own.x) ? own.x : "index", y: usable.includes(own.y) && own.y !== "index" ? own.y : varies("units") ? "units" : "covered" };
 
-        const bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-bottom:6px;"), wrap = make("div", undefined, "position:relative;"), key = make("div", undefined, "display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:6px;color:#cbd5e1;");
+        const bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-bottom:6px;"), wrap = make("div", undefined, "position:relative;"), key = make("div", undefined, "display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:6px;color:var(--pale);");
         const svg = draw("svg", { id: "attemptGraph", role: "group", "aria-label": "Every attempt as a point. Arrow keys go from one to the next, Enter shows its layout" }); svg.style.cssText = "display:block;width:100%;border-radius:6px;background:" + PAPER + ";touch-action:manipulation;";
-        const tip = make("div", undefined, "position:absolute;z-index:3;display:flex;gap:10px;pointer-events:none;max-width:min(330px,96%);padding:8px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.5);font-size:12px;line-height:1.5;"), small = make("canvas", undefined, "width:104px;height:104px;flex:none;border-radius:5px;"), words = make("div");
+        const tip = make("div", undefined, "position:absolute;z-index:3;display:flex;gap:10px;pointer-events:none;max-width:min(330px,96%);padding:8px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 20px #00000080;font-size:12px;line-height:1.5;"), small = make("canvas", undefined, "width:104px;height:104px;flex:none;border-radius:5px;"), words = make("div");
         tip.id = "attemptTip"; tip.setAttribute("role", "status"); tip.hidden = true; tip.append(small, words); wrap.append(svg, tip);
         const choose = (id, label, keys, which) => {
           const l = make("label", label + " "), s = make("select"); s.id = id; keys.forEach(k => { const o = make("option", MEASURES[k].name); o.value = k; s.appendChild(o); }); s.value = axis[which];
@@ -108,12 +108,12 @@
           const xs = list.map(a => valueOf(axis.x, a)), ys = list.map(a => valueOf(axis.y, a)), span = (v, more, whole) => { const all = v.filter(x => x !== null).concat(more); let lo = Math.min(...all), hi = Math.max(...all); if (!all.length) return [0, 1]; const room = hi - lo ? (hi - lo) * 0.07 : whole ? 1 : Math.abs(hi) * 0.05 || 1; return [lo - room, hi + room]; };
           const X = span(xs, [], MEASURES[axis.x].whole), Y = span(ys, lines.map(l => l.at), MEASURES[axis.y].whole); if (axis.y === "covered") Y[1] = Math.min(100, Y[1]);
           const px = v => pad.l + (v - X[0]) / (X[1] - X[0]) * w, py = v => pad.t + h - (v - Y[0]) / (Y[1] - Y[0]) * h, tick = (k, v) => (MEASURES[k].tick || (MEASURES[k].length ? x => say(k, x).replace(/ .*/, "") : MEASURES[k].say || (x => n(x))))(v);
-          ticksOf(Y[0], Y[1], h / 42, MEASURES[axis.y].whole).forEach(v => svg.append(draw("line", { x1: pad.l, x2: W - pad.r, y1: py(v), y2: py(v), stroke: "#1e293b" }), draw("text", { x: pad.l - 8, y: py(v) + 4, "text-anchor": "end", fill: QUIET, "font-size": 12 }, tick(axis.y, v))));
+          ticksOf(Y[0], Y[1], h / 42, MEASURES[axis.y].whole).forEach(v => svg.append(draw("line", { x1: pad.l, x2: W - pad.r, y1: py(v), y2: py(v), stroke: "var(--card)" }), draw("text", { x: pad.l - 8, y: py(v) + 4, "text-anchor": "end", fill: QUIET, "font-size": 12 }, tick(axis.y, v))));
           ticksOf(X[0], X[1], w / 64, MEASURES[axis.x].whole).filter(v => axis.x !== "index" || list.some(a => a.index === v)).forEach(v => svg.append(draw("text", { x: px(v), y: H - pad.b + 18, "text-anchor": "middle", fill: QUIET, "font-size": 12 }, tick(axis.x, v))));
           svg.append(draw("text", { x: pad.l + w / 2, y: H - 5, "text-anchor": "middle", fill: QUIET, "font-size": 12 }, MEASURES[axis.x].name));
           const said = []; lines.sort((a, b) => b.at - a.at).forEach(l => {      // the words of two close lines stand on both sides of them
             const y = py(l.at), above = y - 5, at = said.some(s => Math.abs(s - above) < 14) || above < 12 ? y + 14 : above; said.push(at);
-            const line = draw("line", { x1: pad.l, x2: W - pad.r, y1: y, y2: y, stroke: l.quiet ? "#64748b" : "#f59e0b", "stroke-width": 1.5, "stroke-dasharray": l.quiet ? "2 4" : "6 4" }), text = draw("text", { x: pad.l + 6, y: at, fill: INK, "font-size": 12 }, l.says); [line, text].forEach(e => e.appendChild(draw("title", {}, l.note))); svg.append(line, text);
+            const line = draw("line", { x1: pad.l, x2: W - pad.r, y1: y, y2: y, stroke: l.quiet ? "var(--soft)" : "var(--warn)", "stroke-width": 1.5, "stroke-dasharray": l.quiet ? "2 4" : "6 4" }), text = draw("text", { x: pad.l + 6, y: at, fill: INK, "font-size": 12 }, l.says); [line, text].forEach(e => e.appendChild(draw("title", {}, l.note))); svg.append(line, text);
           });
           if (["index", "offset"].includes(axis.x)) ["formula", "rows"].forEach(kind => {      // these run on, one step after the other
             const path = list.map((a, i) => [a, i]).filter(([a, i]) => a.placement === kind && xs[i] !== null && ys[i] !== null).sort((p, q) => xs[p[1]] - xs[q[1]]).map(([, i], k) => (k ? "L" : "M") + px(xs[i]).toFixed(1) + " " + py(ys[i]).toFixed(1)).join("");
@@ -123,7 +123,7 @@
           const r = points.length > 60 ? 3.5 : 5; points.sort((p, q) => p.a.winner - q.a.winner).forEach(p => {
             const a = p.a, color = a.placement === "rows" ? ROWS : FORMULA, g = draw("g", { role: "button", tabindex: -1, "data-attempt": a.index, "aria-label": nameOf(a) + (a.winner ? ", the winner" : "") + ". " + facts(a).join(". ") }), look = { fill: short(a) ? PAPER : color, stroke: short(a) ? color : PAPER, "stroke-width": 1.5 };
             if (a.winner) g.append(draw("circle", { cx: p.x, cy: p.y, r: r + 5, fill: "none", stroke: WINNER, "stroke-width": 2 }));
-            g.append(draw("circle", { cx: p.x, cy: p.y, r: r + 7, fill: "none", stroke: "#f8fafc", "stroke-width": 2, visibility: "hidden", class: "ring" }), a.placement === "rows" ? draw("rect", Object.assign({ x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r, rx: 1.5 }, look)) : draw("circle", Object.assign({ cx: p.x, cy: p.y, r }, look)));
+            g.append(draw("circle", { cx: p.x, cy: p.y, r: r + 7, fill: "none", stroke: "var(--ink)", "stroke-width": 2, visibility: "hidden", class: "ring" }), a.placement === "rows" ? draw("rect", Object.assign({ x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r, rx: 1.5 }, look)) : draw("circle", Object.assign({ cx: p.x, cy: p.y, r }, look)));
             g.style.cssText = "cursor:pointer;outline:none;"; g.addEventListener("focus", () => point(p)); p.g = g; svg.appendChild(g);
             if (a.winner) { const left = p.x > W - 80; svg.appendChild(draw("text", { x: p.x + (left ? -14 : 14), y: p.y + (p.y < pad.t + 14 ? 18 : -9), "text-anchor": left ? "end" : "start", fill: INK, "font-size": 12, "font-weight": 700 }, "Winner")); }
           });
@@ -136,8 +136,8 @@
           if (hot === p) return; hot = p; mark(); if (!p) { tip.hidden = true; return; }
           const also = points.filter(q => q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 4).map(q => "#" + q.a.index), pic = p.a.whole && api.attemptLayout ? api.attemptLayout(p.a.index) : null;
           words.replaceChildren(make("div", nameOf(p.a) + (p.a.winner ? ". The winner" : ""), "font-weight:700;"), ...facts(p.a).map(t => make("div", t)), ...(also.length ? [make("div", "Also here: " + also.slice(0, 6).join(", ") + (also.length > 6 ? " and " + (also.length - 6) + " more" : ""), "color:" + QUIET)] : []),
-            ...(list.length > 1 ? [make("div", pic ? p.a.index === (shown === null ? winner : shown) ? "On show now" : "Click to see it large" : p.a.winner ? "" : "This record holds only the winner's steps", "color:#7dd3fc;")] : []));
-          tip.hidden = false; small.hidden = !pic; if (pic) api.renderLayout(small, pic, { fill: 0.46, background: PAPER, unitStrokePx: 0.7, minRadiusPx: 0.6 });
+            ...(list.length > 1 ? [make("div", pic ? p.a.index === (shown === null ? winner : shown) ? "On show now" : "Click to see it large" : p.a.winner ? "" : "This record holds only the winner's steps", "color:var(--sky);")] : []));
+          tip.hidden = false; small.hidden = !pic; if (pic) api.renderLayout(small, pic, { fill: 0.46, background: api.color("paper"), unitStrokePx: 0.7, minRadiusPx: 0.6 });
           const W = wrap.clientWidth, w = tip.offsetWidth, h = tip.offsetHeight, right = p.x + 16 + w <= W; tip.style.left = Math.max(0, right ? p.x + 16 : Math.max(0, p.x - 16 - w)) + "px"; tip.style.top = Math.max(0, Math.min(svg.clientHeight - h, p.y - h / 2)) + "px";
         }
         const winner = (list.find(a => a.winner) || {}).index, near = e => { const b = svg.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d = 36; points.forEach(p => { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = p; } }); return best; };

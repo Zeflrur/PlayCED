@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.33.0"
+VERSION = "0.7.34.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -107,7 +107,7 @@ HTML_APP = r"""<!DOCTYPE html>
 <title>@@PRODUCT_FULL@@: Modular Host &amp; Software Updater</title>
 <style>
 /*__FDIP_LOOK__*/
-  :root { --panel: var(--card); --border: var(--edge-soft); --text: var(--ink); --muted: var(--soft); --accent: var(--sky); --green: var(--leaf); --purple: #a855f7; --red: #ef4444; --amber: #f59e0b; }      /* older names, for plugins that use them */
+  :root { --panel: var(--card); --border: var(--edge-soft); --text: var(--ink); --muted: var(--soft); --accent: var(--sky); --green: var(--leaf); --purple: var(--filler); --red: var(--keep); --amber: var(--warn); }      /* older names, for plugins that use them */
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
   #sidebar {
@@ -115,7 +115,7 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
   }
   h1 { font-size: 16px; margin: 0 0 2px 0; color: var(--accent); }
-  .card { background: #090d1688; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
+  .card { background: var(--deep); border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
   .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
   .module { border-top: 1px solid var(--edge-soft); padding: 7px 0 3px; } .card-title + .module { border-top: none; padding-top: 3px; } .module .hint:empty { display: none; } .module .hint { margin-bottom: 5px; }
@@ -136,9 +136,9 @@ HTML_APP = r"""<!DOCTYPE html>
   button:hover { background: var(--button); }
   button:disabled { opacity: 0.5; cursor: default; }
   button.primary { background: var(--accent); color: var(--bg); border: none; }
-  button.primary.running { background: var(--red); color: #fff; }
-  button.success { background: var(--green); color: #052e16; border: none; }
-  button.amber { background: var(--amber); color: #1c1917; border: none; }
+  button.primary.running { background: var(--wrong-edge); color: var(--on-wrong); }
+  button.success { background: var(--green); color: var(--on-leaf); border: none; }
+  button.amber { background: var(--amber); color: var(--on-warn); border: none; }
   .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #main { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
   #topbar {
@@ -146,10 +146,10 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 10px;
   }
   #statusBanner { font-weight: 600; color: var(--accent); }
-  #metricsBanner { font-family: monospace; font-size: 12px; color: #e2e8f0; }
+  #metricsBanner { font-family: monospace; font-size: 12px; color: var(--ink); }
   #pluginToolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   #completionPrompt {
-    display: none; background: #052e16; border-bottom: 2px solid var(--green);
+    display: none; background: var(--on-leaf); border-bottom: 2px solid var(--green);
     padding: 9px 14px; align-items: center; justify-content: space-between; gap: 10px;
   }
   #completionPrompt.show { display: flex; }
@@ -161,20 +161,20 @@ HTML_APP = r"""<!DOCTYPE html>
     background: var(--bg); border: 2px solid var(--border); border-radius: 8px;
     display: flex; flex-direction: column; overflow: hidden;
   }
-  .attempt-card.leader { border-color: var(--green); box-shadow: 0 0 14px rgba(34,197,94,0.35); }
-  .attempt-card.overtaken { border-color: var(--red); box-shadow: 0 0 10px rgba(239,68,68,0.25); }
+  .attempt-card.leader { border-color: var(--green); box-shadow: 0 0 14px var(--good-edge); }
+  .attempt-card.overtaken { border-color: var(--red); box-shadow: 0 0 10px var(--wrong-edge); }
   .attempt-header {
     background: var(--card); padding: 5px 9px; font-size: 12px;
     display: flex; justify-content: space-between; align-items: center;
   }
   #completionPrompt.show ~ #runBar .to-results { display: none; }   /* the green button already goes there */
   .attempt-badge { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; }
-  .badge-leader { background: var(--good); color: #86efac; }
-  .badge-overtaken { background: var(--wrong); color: #fca5a5; }
-  .badge-testing { background: #1e3a8a; color: #93c5fd; }
+  .badge-leader { background: var(--good); color: var(--good-ink); }
+  .badge-overtaken { background: var(--wrong); color: var(--wrong-ink); }
+  .badge-testing { background: var(--chosen); color: var(--sky); }
   .attempt-canvas { width: 100%; height: 240px; display: block; cursor: crosshair; }   /* height is refined by script */
   .modal-backdrop {
-    display: none; position: fixed; inset: 0; background: #000000aa;
+    display: none; position: fixed; inset: 0; background: var(--veil);
     align-items: center; justify-content: center; z-index: 50;
   }
   .modal-backdrop.open { display: flex; }
@@ -185,7 +185,7 @@ HTML_APP = r"""<!DOCTYPE html>
   .modal.wide { width: 92vw; max-width: 1500px; height: 90vh; max-height: 90vh; padding: 0; }
   .modal pre {
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-    padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
+    padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: var(--ink); margin: 0;
   }
   .hint { font-size: 12px; color: var(--muted); }
   /* What will run, and Start: always in sight, however far the controls are scrolled. */
@@ -206,6 +206,7 @@ HTML_APP = r"""<!DOCTYPE html>
     #startBar #askedFor { margin-bottom: 6px; }
     button, select, input[type="text"], input[type="number"] { min-height: 36px; }
   }
+  @media (pointer: coarse) { button, select, input[type="text"], input[type="number"] { min-height: 44px; } }      /* room for a finger */
 </style>
 </head>
 <body>
@@ -416,21 +417,21 @@ HTML_APP = r"""<!DOCTYPE html>
     <div>
       <div id="statusBanner">Ready.</div>
       <div id="metricsBanner"></div>
-      <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:var(--warn); border:1px solid #92400e;"></button>
+      <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:var(--warn); border:1px solid var(--warn-edge);"></button>
     </div>
     <div id="pluginToolbar">
       <button id="openUpdaterBtn" class="amber" data-group="system" title="Install a plugin, or load the ones in the plugins folder">Software Updater / Plugins (<span id="pluginCount">0</span>)</button>
     </div>
   </div>
 
-  <div id="askBar" role="alert" style="display:none; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; background:#451a03; border-bottom:1px solid var(--warn); font-size:13px;">
+  <div id="askBar" role="alert" style="display:none; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; background:var(--warn-ground); border-bottom:1px solid var(--warn); font-size:13px;">
     <span id="askText" style="flex:1 1 300px;"></span>
     <span id="askActions" style="display:flex; gap:8px; flex-wrap:wrap;"></span>
   </div>
 
   <div id="completionPrompt">
     <div>
-      <strong id="promptHeadline" style="color:#86efac;">Done.</strong>
+      <strong id="promptHeadline" style="color:var(--good-ink);">Done.</strong>
       <span id="promptSummaryText" style="font-size:12px; margin-left:8px;"></span>
     </div>
     <div id="promptActions" style="display:flex; gap:8px;">
@@ -450,13 +451,13 @@ HTML_APP = r"""<!DOCTYPE html>
       <button type="button" id="compareRunBtn">Compare</button>
       <button type="button" id="clearResultsBtn">Clear sweep results</button>
     </div>
-    <div id="exampleBar" style="display:none; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid #1e4e6b; border-radius:8px; background:#0c2436; font-size:13px;">
+    <div id="exampleBar" style="display:none; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid var(--info-edge); border-radius:8px; background:var(--info); font-size:13px;">
       <span id="exampleSays" style="flex:1 1 260px;"></span>
       <button type="button" id="exampleAbout">What to look at</button>
       <button type="button" id="exampleBack">Back to my settings</button>
       <button type="button" id="exampleKeep" title="Go on from here with the settings of the example">Keep these</button>
     </div>
-    <div id="tookBar" role="status" hidden style="display:flex; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid #1e4e6b; border-radius:8px; background:#0c2436; font-size:13px;">
+    <div id="tookBar" role="status" hidden style="display:flex; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid var(--info-edge); border-radius:8px; background:var(--info); font-size:13px;">
       <span id="tookSays" style="flex:1 1 260px;"></span>
       <button type="button" id="tookUndo" title="Put the settings back that were there before">Undo</button>
     </div>
@@ -657,12 +658,12 @@ function drawAsked() {
   if (!c || g.isContained(at, c)) spot = [0, 0];
   else for (let i = 0, b = g.containers[c.kind].bounds(c); i < 1600; i++) { const q = [0, 1].map(k => b.min[k] + (b.max[k] - b.min[k]) * ((k ? Math.floor(i / 40) : i % 40) + 0.5) / 40); at.coords = q; if ((!spot || Math.hypot(...q) < Math.hypot(...spot)) && g.isContained(at, c)) spot = q; }
   const R = v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c ? s.R : 3 * s.r0;
-  PLAYCED_DRAW.layout(cvs, { units: [Object.assign(K.flatUnit(Object.assign({}, at, { coords: spot || [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, { gen: 0 })], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
+  PLAYCED_DRAW.layout(cvs, { units: [Object.assign(K.flatUnit(Object.assign({}, at, { coords: spot || [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, { gen: 0 })], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: C("keep", 0.45), gen0Stroke: C("keep") } });
   // And each shape alone, beside its name.
   const alone = K.flatUnit(Object.assign({}, at, { coords: [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, small = (id, units, outline, extent) => { if (byId(id)) PLAYCED_DRAW.layout(byId(id), { units, outline: Object.assign({ zones: [], extent }, outline) }, { extent, fill: 0.46, showOutline: outline.bounded, unitStrokePx: 1.5, minRadiusPx: 1 }); };
   small("containerMini", [], { R: s.R, vertices: v, bounded: !!c }, R); small("zonesMini", [], { R: s.R, vertices: v, zones: c ? s.zones : [], bounded: !!c }, R); small("unitMini", [Object.assign(alone, { gen: 0 })], { R: s.r0, vertices: null, bounded: false }, alone.r);
   words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
-  words.style.color = missing || !spot && s.solveMode !== "fit" ? "#fbbf24" : "";
+  words.style.color = missing || !spot && s.solveMode !== "fit" ? C("mark") : "";
 }
 // Makers measure across, not from the middle, so real sizes are also said that way.
 function sizeHint() {
@@ -743,7 +744,7 @@ function refreshRunBar() {
   document.getElementById("useSettingsBtn").hidden = !(runRecord && runRecord.usable);
   document.getElementById("rerunCheckBtn").hidden = !opened;
   document.getElementById("saveRunBtn").hidden = document.getElementById("compareRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
-  document.getElementById("staleNote").style.color = last || first ? "#a3b3c9" : "#f59e0b";
+  document.getElementById("staleNote").style.color = last || first ? "var(--soft)" : "var(--warn)";
   document.getElementById("staleNote").textContent = first ? "New here? Start with a real question." : last ? "Your last run is kept: " + runTime(last) + "." : opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
@@ -1107,9 +1108,9 @@ function showComparison(before, now) {
     const full = bp => { const role = new Map(bp.unitMeta.map(m => [m.id, m])); return bp.finalUnits.filter(x => (role.get(x.id) || {}).role !== "filler").map(x => Object.assign(K.flatUnit(x, bp.geometry.id), { n: (role.get(x.id) || {}).n })); };
     const A = full(before.bp), B = full(now.bp), corners = b => b.shape === "circle" ? null : window.FDIP.kernel.shapeVertices(b.shape, b.R, b.polygon, b), outline = b => ({ R: b.R, vertices: corners(b), zones: b.zones, bounded: b.bounded });
     const reach = (b, list) => Math.max(b.shape === "circle" ? (b.bounded ? b.R : 0) : Math.max(...corners(b).map(p => Math.hypot(p[0], p[1]))), list.reduce((m, x) => Math.max(m, Math.hypot(x.x, x.y) + x.r), 0));
-    const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: "#090d16", palette: { gen0Fill: "rgba(56,189,248,0.35)", gen0Stroke: "#38bdf8" },
+    const draw = () => renderLayout(cvs, { units: B, outline: outline(boxB) }, { extent: Math.max(reach(boxA, A), reach(boxB, B)), background: C("paper"), palette: { gen0Fill: C("best", 0.35), gen0Stroke: C("best") },
       overlay: (ctx, scale) => {
-        ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 1.4 / scale; ctx.setLineDash([4 / scale, 3 / scale]);
+        ctx.strokeStyle = C("mark"); ctx.lineWidth = 1.4 / scale; ctx.setLineDash([4 / scale, 3 / scale]);
         const o = outline(boxA); ctx.beginPath();
         if (o.vertices) { o.vertices.forEach((p, i) => i ? ctx.lineTo(p[0], -p[1]) : ctx.moveTo(p[0], -p[1])); ctx.closePath(); } else if (o.bounded) ctx.arc(0, 0, o.R, 0, TAU);
         ctx.stroke();
@@ -1523,7 +1524,7 @@ function drawSetTable() {
   if (setSort) rows.sort((a, b) => (setSort.down ? -1 : 1) * (at(a) - at(b)) || a.i - b.i);
   rows.forEach(({ r, i }) => {
     const tr = el("tr"), tick = el("input"), first = el("td", undefined, css + "left;"), last = el("td", undefined, css + "right; white-space:nowrap;");
-    if (i === best) tr.style.background = "rgba(34,197,94,0.14)";
+    if (i === best) tr.style.background = "var(--good-ground)";
     tick.type = "checkbox"; tick.checked = setPicked.includes(i); tick.disabled = !r.hash; tick.setAttribute("aria-label", "Pick " + setName(i));
     tick.addEventListener("change", () => { setPicked = tick.checked ? setPicked.concat(i).slice(-2) : setPicked.filter(x => x !== i); drawSetTable(); });
     first.appendChild(tick); tr.appendChild(first);
@@ -1547,15 +1548,15 @@ function drawSetChart() {
   const ys = points.map(p => p.y); let lo = Math.min(...ys), hi = Math.max(...ys); const pad = (hi - lo) * 0.12 || Math.max(1, Math.abs(hi) * 0.05); lo -= pad; hi += pad;
   const n = A.values.length, number = A.kind === "range", xs = A.values.map(v => v.value), x0 = number ? Math.min(...xs) : 0, x1 = number ? Math.max(...xs) : n;
   const px = k => number ? (x1 > x0 ? L + 8 + (xs[k] - x0) / (x1 - x0) * (W - L - R - 16) : (W + L) / 2) : L + (k + 0.5) / n * (W - L - R), py = v => T + (hi - v) / (hi - lo) * (H - T - Btm);
-  const many = B && B.values.length > SET_COLORS.length, best = setBest() >= 0 && B ? setChoice(setBest())[1] : 0, color = s => many ? (s === best ? SET_COLORS[0] : "#64748b") : SET_COLORS[s];
-  for (let g = 0; g <= 4; g++) { const v = lo + (hi - lo) * g / 4; add("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), stroke: "#334155", "stroke-width": 1 }); add("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end", fill: "#94a3b8", "font-size": 11 }, by === "eff" ? v.toFixed(hi - lo < 4 ? 1 : 0) + "%" : String(round(v, hi - lo < 4 ? 1 : 0))); }
+  const many = B && B.values.length > SET_COLORS.length, best = setBest() >= 0 && B ? setChoice(setBest())[1] : 0, color = s => many ? (s === best ? SET_COLORS[0] : "var(--soft)") : SET_COLORS[s];
+  for (let g = 0; g <= 4; g++) { const v = lo + (hi - lo) * g / 4; add("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), stroke: "var(--edge-soft)", "stroke-width": 1 }); add("text", { x: L - 6, y: py(v) + 4, "text-anchor": "end", fill: "var(--soft)", "font-size": 11 }, by === "eff" ? v.toFixed(hi - lo < 4 ? 1 : 0) + "%" : String(round(v, hi - lo < 4 ? 1 : 0))); }
   const every = Math.ceil(n / Math.max(1, Math.floor((W - L) / (number ? 60 : 96))));
-  A.values.forEach((v, k) => { if (k % every === 0) add("text", { x: px(k), y: H - Btm + 16, "text-anchor": "middle", fill: "#94a3b8", "font-size": 11 }, v.label.length > 14 ? v.label.slice(0, 13) + "\u2026" : v.label); });
-  add("text", { x: (W + L) / 2, y: H - 6, "text-anchor": "middle", fill: "#cbd5e1", "font-size": 12 }, A.label);
+  A.values.forEach((v, k) => { if (k % every === 0) add("text", { x: px(k), y: H - Btm + 16, "text-anchor": "middle", fill: "var(--soft)", "font-size": 11 }, v.label.length > 14 ? v.label.slice(0, 13) + "\u2026" : v.label); });
+  add("text", { x: (W + L) / 2, y: H - 6, "text-anchor": "middle", fill: "var(--pale)", "font-size": 12 }, A.label);
   (B ? B.values : [null]).forEach((v, s) => {
     const mine = points.filter(p => p.s === s).sort((a, b) => px(a.x) - px(b.x));
     if (number && mine.length > 1) add("polyline", { points: mine.map(p => px(p.x) + "," + py(p.y)).join(" "), fill: "none", stroke: color(s), "stroke-width": 2 });
-    mine.forEach(p => { const c = add("circle", { cx: px(p.x), cy: py(p.y), r: 5, fill: color(s), stroke: "#0f172a", "stroke-width": 2 }); const t = document.createElementNS(NS, "title"); t.textContent = setName(p.i) + ": " + setValue(sweepSet.rows[p.i], by); c.appendChild(t); });
+    mine.forEach(p => { const c = add("circle", { cx: px(p.x), cy: py(p.y), r: 5, fill: color(s), stroke: "var(--deep)", "stroke-width": 2 }); const t = document.createElementNS(NS, "title"); t.textContent = setName(p.i) + ": " + setValue(sweepSet.rows[p.i], by); c.appendChild(t); });
     if (B && (!many || s === best)) { const k = el("span", undefined, "display:inline-flex; align-items:center; gap:5px;"); k.append(el("span", "", "width:10px; height:10px; border-radius:50%; background:" + color(s) + ";"), el("span", (many ? "Best: " : "") + (B.kind === "range" ? B.label.split(",")[0] + " " : "") + v.label)); key.appendChild(k); }
   });
   if (many) key.appendChild(el("span", "The others are grey; the table names them.", "color:var(--muted);"));
@@ -1666,7 +1667,7 @@ async function changeRun(e, change) {
 }
 // What a stored entry can tell this window: everything about another window's run, only the marks people gave one of its own.
 const marksOf = (now, e) => e.win === WINDOW_ID ? { star: now.star, name: now.name, gone: now.gone } : now;
-const smallPicture = bp => { try { const pic = PLAYCED_DRAW.fromRun(bp), c = document.createElement("canvas"); if (!pic) return null; c.width = c.height = 96; PLAYCED_DRAW.layout(c, pic, { fill: 0.48, background: "#090d16" }); return c.toDataURL("image/webp", 0.8); } catch (e) { return null; } };
+const smallPicture = bp => { try { const pic = PLAYCED_DRAW.fromRun(bp), c = document.createElement("canvas"); if (!pic) return null; c.width = c.height = 96; PLAYCED_DRAW.layout(c, pic, { fill: 0.48, background: C("paper") }); return c.toDataURL("image/webp", 0.8); } catch (e) { return null; } };
 const paramsOf = bp => { const out = {}, own = Object.values((bp.config.legacy || {}).stages || {}); (bp.constraintStack || []).forEach(s => { if (!own.includes(s.id) && s.paramsDeclared && s.params) out[s.id] = jsonCopy(s.params); }); return out; };
 const packText = async text => typeof CompressionStream === "function" ? new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).blob() : new Blob([text]);
 async function unpackText(blob) {
@@ -1767,7 +1768,7 @@ function drawHistory() {
     const tick = el("input"), star = button(e.star ? "\u2605" : "\u2606", e.star ? "Has a star, so Clear leaves it" : "Give it a star, so Clear leaves it", async () => { await changeRun(e, { star: !e.star }); drawHistory(); }, "Star for the run of " + when);
     row.dataset.run = e.id; tick.type = "checkbox"; tick.disabled = !e.packed; tick.checked = historyPicked.includes(e.id); tick.setAttribute("aria-label", "Pick the run of " + when + " to compare"); tick.title = e.packed ? "Tick two runs to compare them" : "Only finished runs can be compared";
     tick.addEventListener("change", () => { historyPicked = historyPicked.filter(id => id !== e.id).concat(tick.checked ? [e.id] : []).slice(-2); drawHistory(); });
-    star.style.cssText += "background:none; border:none; padding:0 4px; font-size:16px; color:" + (e.star ? "#fbbf24" : "#64748b") + ";"; star.setAttribute("aria-pressed", String(!!e.star));
+    star.style.cssText += "background:none; border:none; padding:0 4px; font-size:16px; color:" + (e.star ? "var(--mark)" : "var(--soft)") + ";"; star.setAttribute("aria-pressed", String(!!e.star));
     const bad = !e.figures || e.figures.error;
     words.append(el("div", (e.name ? e.name + ": " : "") + outcomeText(e), "font-size:13px; font-weight:600; overflow-wrap:anywhere;" + (bad ? "color:var(--warn);" : "")), el("div", runClock(e) + " \u00b7 " + changeText(e, all[i + 1]), "font-size:12px; color:var(--soft); overflow-wrap:anywhere;"));
     if (e.figures && e.figures.remark) words.appendChild(el("div", "! " + e.figures.remark, "font-size:12px; color:var(--warn);"));
@@ -1938,7 +1939,7 @@ byId("usualBtn").addEventListener("click", () => { if (busyWork() || !openingSet
 
 function startThings() {
   bringSettingsBack();
-  PLAYCED_THINGS.accept(document.body, takeThing, files => { const f = files[0]; if (/\.(json|zip)$/i.test(f.name)) openRunFile(f); else ask("Drop a saved run here (.json or .zip). A picture goes in \"Draw your own\".", []); }, on => { byId("main").style.boxShadow = on ? "inset 0 0 0 3px #38bdf8" : ""; });
+  PLAYCED_THINGS.accept(document.body, takeThing, files => { const f = files[0]; if (/\.(json|zip)$/i.test(f.name)) openRunFile(f); else ask("Drop a saved run here (.json or .zip). A picture goes in \"Draw your own\".", []); }, on => { byId("main").style.boxShadow = on ? "inset 0 0 0 3px var(--sky)" : ""; });
   PLAYCED_THINGS.listen(takeThing);
   byId("askedFor").title = "Drag this into another PlayCED window or into the basket on the home screen";
   PLAYCED_THINGS.offer(byId("askedFor"), () => { const s = readSettings(); return s.shape === "custom" && s.polygon.length < 3 || s.unit === "custom" && s.unitCorners.length < 3 ? null : PLAYCED_THINGS.pack(window.FDIP.kernel, "question", s, ""); });
@@ -2302,6 +2303,8 @@ window.FDIP = {
   getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   runAgain: (changes) => runWith(changes),            // the run on screen again with these settings changed; false when it cannot start
+  openLook: () => { PLAYCED_LOOK.open(); },           // the window for dark, light, high contrast and the size of the text
+  color: (name, fade) => PLAYCED_LOOK.color(name, fade),      // a color of the look by its name, as a number, for canvases. Everything else writes var(--name). Contract 34
   get board() { return PLAYCED_BOARD; },              // drawn borders without a screen: checking, snapping, rounding, shapes in pictures. Contract 24
   get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
@@ -2663,7 +2666,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_BOARD__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_MENU__*/
-const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW;
+const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW, C = PLAYCED_LOOK.color;
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
 
@@ -2878,7 +2881,7 @@ function rebuildViewportDOM() {
     header.className = "attempt-header";
     header.innerHTML = `<span><b>Attempt #${sess.id}</b>${sess.outcome === "Idle" ? "" : (sess.placement === "rows" ? ", in rows" : ", offset " + sess.offset.toFixed(2)) + ": " + (sess.eta * 100).toFixed(2) + "% covered"}</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
     const cvs = document.createElement("canvas");
-    cvs.className = "attempt-canvas"; cvs._sess = sess;
+    cvs.className = "attempt-canvas"; cvs._sess = sess; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", sess.outcome === "Idle" ? "The empty container" : "Attempt " + sess.id + ": " + (sess.units || []).filter(u => !u.gen).length + " units, " + (sess.eta * 100).toFixed(2) + "% covered. The summary above says more");
     card.appendChild(header); card.appendChild(cvs); grid.appendChild(card);
   });
   // Cards only get their final width once ALL of them are in the grid, so size and draw in a second pass.
@@ -2892,6 +2895,7 @@ function drawSingleViewport(cvs, sess) {
 }
 
 function renderAllViewports() { rebuildViewportDOM(); }
+PLAYCED_LOOK.onChange(() => { refreshAsked(); renderAllViewports(); });      // pictures that nothing else draws again when the look changes
 
 function buildIdleViewports() {
   if (runRecord) { rebuildViewportDOM(); return; }      // changing the view count keeps the results
@@ -3353,7 +3357,7 @@ function updateEngineBadge() {
       badge = document.createElement("span");
       badge.id = "kernelEngineBadge";
       badge.textContent = "KERNEL v2";
-      badge.style.cssText = "margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:#0284c7;color:var(--ink);vertical-align:middle;";
+      badge.style.cssText = "margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:var(--chosen);color:var(--ink);vertical-align:middle;";
       h1.appendChild(badge);
     } else if (!isV2 && badge) {
       badge.remove();
@@ -3406,7 +3410,7 @@ CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1
 THINGS_JS = read_page_file("core/fdip_things.js").split("// ==== THINGS BEGIN ====", 1)[1]      # units, containers and questions carried between screens
 MENU_JS = read_page_file("core/fdip_menu.js").split("// ==== MENU BEGIN ====", 1)[1]      # the menu of a right-click
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of every screen
-LOOK_CSS = FACE_CSS[FACE_CSS.index(":root"):FACE_CSS.index("}", FACE_CSS.index(":root")) + 1]      # its colors alone, for the main screen
+LOOK_CSS = FACE_CSS[FACE_CSS.index("/* --- names --- */"):FACE_CSS.index("/* --- end of names --- */")]      # its colors alone, for the main screen
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
 SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
@@ -3425,95 +3429,8 @@ FACES = {"/home": (HOME_HTML, " Home"), "/calculator": (CALCULATOR_HTML, " Calcu
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
-ABOUT_JS = r"""
-(function () {
-  const cfg = window.FDIP_ABOUT || {};
-  function add(parent, tag, css, text) {
-    const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
-    if (text != null) e.textContent = text;
-    parent.appendChild(e);
-    return e;
-  }
-  function addLink(parent, label, href) {
-    const a = add(parent, "a", "color:#38bdf8;", label);
-    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-    return a;
-  }
-  function versionInfo() {
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const lines = [cfg.app + " v" + cfg.version + (build ? " (build " + build + ")" : ""),
-                   "License: AGPL-3.0-or-later", "Source: " + cfg.source,
-                   "Browser: " + navigator.userAgent, "Screen: " + screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) + "x"];
-    if (typeof loadedPluginNames !== "undefined" && loadedPluginNames.size !== undefined)
-      lines.push("Plugins (" + loadedPluginNames.size + "): " + Array.from(loadedPluginNames).sort().join(", "));
-    return lines.join("\n");
-  }
-  function close() {
-    const m = document.getElementById("fdipAboutModal");
-    if (m) m.remove();
-    document.removeEventListener("keydown", onKey, true);
-  }
-  function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-  function open() {
-    close();
-    const build = (document.title.match(/\((V1\.\d+)\)/) || [])[1];
-    const wrap = add(document.body, "div", "position:fixed;inset:0;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;z-index:100000;padding:16px;");
-    wrap.id = "fdipAboutModal";
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-    const card = add(wrap, "div", "background:#1e293b;border:1px solid #475569;border-radius:10px;max-width:580px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f8fafc;font:13px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;");
-    const head = add(card, "div", "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;");
-    const titles = add(head, "div");
-    add(titles, "div", "font-size:17px;font-weight:700;color:#38bdf8;", "About " + (cfg.product || "PlayCED - An FDIP Engine"));
-    add(titles, "div", "color:#94a3b8;", cfg.app + " \u00b7 version " + cfg.version + (build ? " \u00b7 build " + build : ""));
-    const x = add(head, "button", "", "Close"); x.onclick = close;
-    add(card, "div", "color:#cbd5e1;", "A zero-dependency, plugin-based engine for formula-driven layouts and packing (\u03c4 = 2\u03c0).");
-
-    const lic = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;");
-    add(lic, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "License");
-    add(lic, "div", "", "Copyright \u00a9 2026 Zeflrur. Free software under the GNU Affero General Public License, version 3 or (at your option) any later version.");
-    add(lic, "div", "color:#fde68a;", "This program comes with ABSOLUTELY NO WARRANTY. You may redistribute and modify it under the terms of that license. If you run a modified version for other people over a network, the license requires you to offer them the corresponding source code.");
-    const links = add(lic, "div", "display:flex;gap:14px;flex-wrap:wrap;");
-    addLink(links, "Source code", cfg.source);
-    addLink(links, "Report an issue", cfg.source.replace(/\/+$/, "") + "/issues");
-    addLink(links, "License text", "https://www.gnu.org/licenses/agpl-3.0.html");
-    addLink(links, "Sources and references", cfg.source.replace(/\/+$/, "") + "/blob/main/SOURCES.md");
-
-    const cr = add(card, "div", "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px;");
-    add(cr, "div", "font-size:11px;text-transform:uppercase;color:#94a3b8;", "Credits");
-    add(cr, "div", "", "Author & maintainer: Zeflrur");
-    add(cr, "div", "", "Development assistance: Gemini (Google AI), session ref. FDIP-SANDBOX-PIPELINE-TAU; Claude (Anthropic); ChatGPT (OpenAI)");
-    add(cr, "div", "", "Roadmap and feature brainstorming: Claude (Anthropic)");
-    add(cr, "div", "color:#94a3b8;font-size:12px;", "The AI systems were used as development tools. They are credited here for transparency and are not authors, owners or licensors of this project.");
-
-    const row = add(card, "div", "display:flex;gap:8px;align-items:center;flex-wrap:wrap;");
-    const copy = add(row, "button", "", "Copy version info");
-    copy.onclick = () => {
-      const text = versionInfo();
-      const done = () => { copy.textContent = "Copied!"; setTimeout(() => { copy.textContent = "Copy version info"; }, 1800); };
-      const fallback = () => {
-        const t = add(document.body, "textarea", "position:fixed;opacity:0;", text);
-        t.select(); try { document.execCommand("copy"); done(); } catch (err) { copy.textContent = "Copy not available"; }
-        t.remove();
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
-      else fallback();
-    };
-    add(row, "span", "color:#94a3b8;font-size:12px;", "Versions, browser and plugin list only. Nothing is sent anywhere.");
-    const kept = window.fdipBlocked || [];
-    add(row, "div", "color:#94a3b8;font-size:12px;flex-basis:100%;", "This page may only talk to the program on this computer. " + (kept.length ? "The browser stopped " + kept.length + (kept.length === 1 ? " try" : " tries") + " to reach somewhere else." : "Nothing tried to reach anywhere else."));
-    document.addEventListener("keydown", onKey, true);
-  }
-  const link = document.getElementById("fdipAboutLink");
-  if (link) {
-    link.textContent = "v" + cfg.version + " \u00b7 AGPL-3.0+ \u00b7 About";
-    link.href = "#about";
-    link.title = "License, source code and credits";
-    link.onclick = (e) => { e.preventDefault(); open(); };
-  }
-  window.fdipShowAbout = open;
-})();
-"""
+ABOUT_JS = read_page_file("core/fdip_about.js").split("// ==== ABOUT BEGIN ====", 1)[1]
+WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1)[1]      # which look the page wears; it runs before anything is drawn
 
 
 def _load_optional_json(rel_path):
@@ -3539,6 +3456,7 @@ def inject_about(page, app_name):
     if branding_obj is not None:
         extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
     block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + ABOUT_JS + "</script>\n"
+    page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 
 
@@ -3646,7 +3564,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                 banner = ("<script>window.FDIP_SAFE_MODE=true;document.addEventListener('DOMContentLoaded',function(){"
                           "var b=document.createElement('div');b.textContent='SAFE MODE - plugins disabled';"
                           "b.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;"
-                          "background:#78350f;color:#fde68a;padding:2px 12px;font:700 11px system-ui;border-radius:0 0 6px 6px;';"
+                          "background:var(--warn-ground);color:var(--warn-ink);padding:2px 12px;font:700 11px system-ui;border-radius:0 0 6px 6px;';"
                           "document.body.appendChild(b);});</script>")
                 page = page.replace("</head>", banner + "</head>", 1)
             page = inject_about(page, PRODUCT_NAME + " Modular Host")

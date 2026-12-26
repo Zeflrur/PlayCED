@@ -50,7 +50,7 @@ class DocsTest(unittest.TestCase):
 
     def test_every_source_is_named_in_one_place(self):
         """A link or data file in the code that points to someone else's work is also in SOURCES.md."""
-        sources, ours = read("SOURCES.md"), ("https://github.com/Zeflrur/PlayCED", "http://www.w3.org/2000/svg", "https://www.w3.org/2000/svg")
+        sources, ours = read("SOURCES.md"), ("https://github.com/Zeflrur/PlayCED", "http://www.w3.org/2000/svg", "https://www.w3.org/2000/svg", "https://www.gnu.org/licenses/")
         for folder in ("core", "data", "experiments"):
             for path in sorted(Path(ROOT, folder).rglob("*")):
                 if path.suffix not in (".js", ".py", ".json"):

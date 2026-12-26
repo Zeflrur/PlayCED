@@ -6,14 +6,14 @@
 
 // ==== DRAW BEGIN ====
 const PLAYCED_DRAW = (function () {
-  const TAU = 2 * Math.PI;
+  const TAU = 2 * Math.PI, C = (name, fade) => typeof PLAYCED_LOOK === "undefined" ? "#94a3b8" : PLAYCED_LOOK.color(name, fade);      // the colors have names, see faces/face.css
 
   // Size a canvas's pixel buffer to its on-screen (CSS) size, with sharp output on high-DPI screens.
   // The canvas must have a CSS size (width/height or aspect-ratio); the buffer is made to match it.
   // One that is not on the page (a small picture, a video) keeps the size it was given.
   function fitCanvas(cvs) {
     if (!cvs.isConnected) return { w: cvs.width, h: cvs.height, dpr: 1 };
-    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    const dpr = Math.max(1, Math.min(3, (window.devicePixelRatio || 1) * (typeof PLAYCED_LOOK === "undefined" ? 1 : PLAYCED_LOOK.scale)));      // a pane that is shown larger gets a finer picture
     if (!cvs.style.width && !cvs.style.height && !cvs.style.aspectRatio && !cvs.className) {
       cvs.style.width = (cvs.clientWidth || cvs.width) + "px";      // unstyled canvas: freeze its size
       cvs.style.height = (cvs.clientHeight || cvs.height) + "px";   // so the buffer can never feed back
@@ -62,10 +62,10 @@ const PLAYCED_DRAW = (function () {
     const half = outline.vertices && !(extent > (outline.extent || 0) * 1.0001) ? [0, 1].map(k => outline.vertices.reduce((m, p) => Math.max(m, Math.abs(p[k])), Math.max(1e-6, ringReach))) : [extent, extent];
     const scale = Math.min(w / half[0], h / half[1]) * (opts.fill || 0.43);
     const pal = Object.assign({
-      gen0Fill: "rgba(34, 197, 94, 0.58)", gen0Stroke: "#e2e8f0",
-      gen1Fill: "rgba(168, 85, 247, 0.34)", gen1Stroke: "rgba(192, 132, 252, 0.55)",      // quieter than the units somebody asked for
-      activeFill: "rgba(245, 158, 11, 0.55)", activeStroke: "#fbbf24",
-      ghostStroke: "rgba(100, 116, 139, 0.22)"
+      gen0Fill: C("unit", 0.58), gen0Stroke: C("unit-edge"),
+      gen1Fill: C("filler", 0.34), gen1Stroke: C("filler-edge", 0.55),      // quieter than the units somebody asked for
+      activeFill: C("mark", 0.55), activeStroke: C("mark"),
+      ghostStroke: C("grid", 0.22)
     }, opts.palette || {});
 
     ctx.save();
@@ -75,7 +75,7 @@ const PLAYCED_DRAW = (function () {
 
     if (opts.showOutline !== false) {
       ctx.save();
-      ctx.strokeStyle = outline.bounded ? "#38bdf8" : "#38bdf866";
+      ctx.strokeStyle = outline.bounded ? C("best") : C("best", 0.4);
       if (!outline.bounded) ctx.setLineDash([5 / scale, 5 / scale]);
       ctx.lineWidth = 2 / scale;
       ctx.beginPath();
@@ -95,7 +95,7 @@ const PLAYCED_DRAW = (function () {
 
     const rings = opts.rings || {};
     if (rings.rEff > 0) {
-      ctx.strokeStyle = rings.rEffColor || "#22c55e"; ctx.lineWidth = (rings.rEffWidth || 2) / scale;
+      ctx.strokeStyle = rings.rEffColor || C("unit"); ctx.lineWidth = (rings.rEffWidth || 2) / scale;
       ctx.beginPath(); ctx.arc(0, 0, rings.rEff, 0, TAU); ctx.stroke();
     }
 
@@ -126,7 +126,7 @@ const PLAYCED_DRAW = (function () {
     if (rings.rTheo > 0) {              // on top, so gap fillers do not hide it
       const at = rings.rTheoAt || { x: 0, y: 0 };
       ctx.save(); ctx.setLineDash([6 / scale, 4 / scale]);
-      ctx.strokeStyle = rings.rTheoColor || "#f59e0b"; ctx.lineWidth = 2.5 / scale;
+      ctx.strokeStyle = rings.rTheoColor || C("mark"); ctx.lineWidth = 2.5 / scale;
       ctx.beginPath(); ctx.arc(at.x, -at.y, rings.rTheo, 0, TAU); ctx.stroke(); ctx.restore();
     }
     if (opts.overlay) opts.overlay(ctx, scale);
@@ -157,8 +157,8 @@ const PLAYCED_DRAW = (function () {
       let lo, hi; ctx.save(); ctx.beginPath();
       if (z.corners) { z.corners.forEach((p, i) => i ? ctx.lineTo(p[0], -p[1]) : ctx.moveTo(p[0], -p[1])); ctx.closePath(); lo = [0, 1].map(k => Math.min(...z.corners.map(p => p[k]))); hi = [0, 1].map(k => Math.max(...z.corners.map(p => p[k]))); }
       else { ctx.arc(z.at[0], -z.at[1], z.r, 0, TAU); lo = z.at.map(v => v - z.r); hi = z.at.map(v => v + z.r); }
-      ctx.fillStyle = "rgba(248, 113, 113, 0.16)"; ctx.fill(); ctx.strokeStyle = "#f87171"; ctx.lineWidth = 1.6 / scale; ctx.stroke(); ctx.clip();
-      const step = 8 / scale, high = hi[1] - lo[1], count = Math.min(400, Math.ceil((hi[0] - lo[0] + high) / step)); ctx.strokeStyle = "rgba(248, 113, 113, 0.5)"; ctx.lineWidth = 1 / scale; ctx.beginPath();
+      ctx.fillStyle = C("keep", 0.16); ctx.fill(); ctx.strokeStyle = C("keep"); ctx.lineWidth = 1.6 / scale; ctx.stroke(); ctx.clip();
+      const step = 8 / scale, high = hi[1] - lo[1], count = Math.min(400, Math.ceil((hi[0] - lo[0] + high) / step)); ctx.strokeStyle = C("keep", 0.5); ctx.lineWidth = 1 / scale; ctx.beginPath();
       for (let i = 0; i <= count; i++) { const x = lo[0] - high + i * step; ctx.moveTo(x, -lo[1]); ctx.lineTo(x + high, -hi[1]); }
       ctx.stroke(); ctx.restore();
     }
@@ -172,8 +172,8 @@ const PLAYCED_DRAW = (function () {
     const px = scale * ruler.per, want = Math.min(w, h) * 0.2 / px, ten = Math.pow(10, Math.floor(Math.log10(want))), step = [5, 2, 1].find(k => k * ten <= want) * ten || ten, long = step * px, x = w - 10 - long, y = h - 10;
     if (!(long > 8) || Math.min(w, h) < 120) return;
     const line = () => { ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y); ctx.lineTo(x + long, y); ctx.lineTo(x + long, y - 5); ctx.stroke(); }, size = Math.max(11, Math.round(Math.min(w, h) / 45));
-    ctx.save(); ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(9, 13, 22, 0.8)"; ctx.lineWidth = 4; line(); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5; line();
-    ctx.font = "600 " + size + "px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(9, 13, 22, 0.8)"; ctx.fillStyle = "#e2e8f0";
+    ctx.save(); ctx.lineJoin = "round"; ctx.strokeStyle = C("paper", 0.8); ctx.lineWidth = 4; line(); ctx.strokeStyle = C("ink"); ctx.lineWidth = 1.5; line();
+    ctx.font = "600 " + size + "px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.lineWidth = 3; ctx.strokeStyle = C("paper", 0.8); ctx.fillStyle = C("ink");
     const say = String(+step.toPrecision(3)) + " " + ruler.label; ctx.strokeText(say, x + long, y - 8); ctx.fillText(say, x + long, y - 8); ctx.restore();
   }
 

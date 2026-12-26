@@ -41,8 +41,8 @@ const PLAYCED_MENU = (function () {
       if (x.title !== undefined && !x.run) { const l = document.createElement("div"); l.textContent = x.title; l.style.cssText = "padding:4px 10px;color:var(--soft);font-size:12px;"; box.appendChild(l); return; }
       const b = document.createElement("button"), t = document.createElement("span"); b.type = "button"; b.tabIndex = -1; b.disabled = !!x.off; if (x.note) b.title = x.note; b.setAttribute("role", x.on === undefined ? "menuitem" : "menuitemcheckbox"); if (x.on !== undefined) b.setAttribute("aria-checked", String(!!x.on));
       b.style.cssText = "display:flex;gap:18px;justify-content:space-between;width:100%;min-height:30px;padding:6px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:" + (x.off ? "default" : "pointer") + ";opacity:" + (x.off ? 0.45 : 1) + ";";
-      t.textContent = (x.on ? "\u2713 " : "") + x.label; b.setAttribute("aria-label", x.label); b.appendChild(t); if (x.keys) { const k = document.createElement("span"); k.textContent = x.keys; k.style.color = "#94a3b8"; b.appendChild(k); }
-      const lit = on => () => { b.style.background = on && !x.off ? "#0c4a6e" : "none"; }; b.addEventListener("focus", lit(true)); b.addEventListener("blur", lit(false)); b.addEventListener("pointerenter", () => { if (!x.off) b.focus({ preventScroll: true }); }); b.style.outline = "none";
+      t.textContent = (x.on ? "\u2713 " : "") + x.label; b.setAttribute("aria-label", x.label); b.appendChild(t); if (x.keys) { const k = document.createElement("span"); k.textContent = x.keys; k.style.color = "var(--soft)"; b.appendChild(k); }
+      const lit = on => () => { b.style.background = on && !x.off ? "var(--chosen)" : "none"; }; b.addEventListener("focus", lit(true)); b.addEventListener("blur", lit(false)); b.addEventListener("pointerenter", () => { if (!x.off) b.focus({ preventScroll: true }); }); b.style.outline = "none";
       b.addEventListener("click", () => { close(); x.run(); }); box.appendChild(b);
     });
     back.appendChild(box); document.body.appendChild(back); shown = { back, box, from };

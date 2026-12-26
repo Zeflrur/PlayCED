@@ -148,7 +148,7 @@ A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer cop
 ## Colors
 Take them by name, so your plugin follows the look of the app: `var(--ink)` for text, `var(--soft)` for quiet text, `var(--sky)` for what can be
 pressed or is chosen, `var(--leaf)` for good, `var(--warn)` for a warning, `var(--card)` and `var(--bg)` for grounds, `var(--edge)` for lines.
-All of them are in [face.css](../faces/face.css). On a canvas write the number.
+All of them are in [face.css](../faces/face.css). A canvas cannot read names, so ask when you draw: `ctx.fillStyle = FDIP.color("unit", 0.5)`. Never write the number: it would stay dark when somebody chooses the light look.
 
 ## Real sizes
 Every number a plugin gets or gives is in the engine's own count, which is millimetres when `FDIP.getUnit()` is not null. To show one, use

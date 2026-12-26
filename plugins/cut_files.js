@@ -7,7 +7,7 @@
       name: "cut_files", version: "1.3.1",
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
       features: ["Cut out units of any shape, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
-      requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut"]
+      requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut", "color"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "cut" ? "object" : "function"));
@@ -19,6 +19,7 @@
     },
 
     mount(api) {
+      const C = api.color;                                // a color by its name, for pictures
       const K = api.kernel, KEEP = "playced_cut_v1";
       const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       // What the person chose last time. Sizes are kept in millimetres; an empty kerf stays empty, because nobody but the person knows it.
@@ -117,7 +118,7 @@
         // --- The answer
         const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), facts = make("div", undefined, "margin-bottom:10px;"), acts = make("div", undefined, "display:flex;flex-wrap:wrap;gap:8px;align-items:center;"), told = make("span", "", "color:var(--soft);");
         answer.id = "cutAnswer"; answer.setAttribute("role", "status"); facts.id = "cutFacts"; told.id = "cutTold";
-        const save = kind => { const b = make("button", "Save " + kind.toUpperCase(), "background:var(--leaf);color:#052e16;border:none;"); b.id = "cutSave" + kind; b.addEventListener("click", () => {
+        const save = kind => { const b = make("button", "Save " + kind.toUpperCase(), "background:var(--leaf);color:var(--on-leaf);border:none;"); b.id = "cutSave" + kind; b.addEventListener("click", () => {
           const u = unitNow(), id = record.hashes.result.slice(0, 8), version = (window.FDIP_ABOUT || {}).version || "";
           try { const text = api.cut.write(plan, kind, u, "Cut file from PlayCED " + version + ", run " + id + "."); told.textContent = "Saved " + api.saveFile("playced-" + id + "-cut-" + (u === "in" ? "inches" : "mm") + "." + kind, text, kind === "svg" ? "image/svg+xml" : "application/dxf") + ". The file was read back and measured. If your program asks, choose " + (u === "in" ? "inches" : "millimetres") + "."; }
           catch (e) { told.textContent = e.message; }
@@ -135,9 +136,9 @@
           const lines = plan.cuts.length ? plan.cuts.map(u => u.corners ? { x: u.x, y: u.y, r: u.r, small: u.small, form: { corners: u.corners.map(q => [q[0] - u.x, q[1] - u.y]), round: 0, bulge: u.bulge } } : u) : record.finalUnits.map(flat), reach = lines.reduce((m, u) => Math.max(m, Math.hypot(u.x, u.y) + u.r), 1e-6), R = c ? c.params.R * scale : reach;
           const holes = mine.keep === "sheet", zones = (c && c.holes || []).map(h => h.kind === "disk" ? { at: h.params.center.map(q => q * scale), r: h.params.R * scale } : { corners: h.params.vertices.map(q => q.map(k => k * scale)) }), extent = Math.max(reach, v ? 0 : R);
           api.renderLayout(cvs, { units: lines.map(u => ({ x: u.x, y: u.y, r: u.r, form: u.form, gen: u.small ? 1 : 0 })), outline: { R, vertices: v, zones, bounded: !!c, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : R } }, {
-            fill: 0.47, background: "#090d16", extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
-            palette: { gen0Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen0Stroke: "#f87171", gen1Fill: holes ? "rgba(9,13,22,0.9)" : "rgba(148,163,184,0.18)", gen1Stroke: "#60a5fa" },
-            overlay: (ctx, px) => { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
+            fill: 0.47, background: C("paper"), extent, unitStrokePx: 1.6, ruler: K.LENGTH_UNITS[unitNow()],
+            palette: { gen0Fill: holes ? C("paper", 0.9) : C("grid", 0.18), gen0Stroke: C("keep"), gen1Fill: holes ? C("paper", 0.9) : C("grid", 0.18), gen1Stroke: C("best") },
+            overlay: (ctx, px) => { ctx.strokeStyle = C("mark"); ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
           });
         }
         function change() {
@@ -146,7 +147,7 @@
           if (edge) { edge.disabled = mine.keep === "sheet"; edge.checked = mine.keep === "sheet" || mine.border; }
           const c = check(record, sound), good = c.good, missing = c.missing; plan = c.plan; const f = plan.figures;
           span.textContent = f ? (other ? K.unitWords(other, real ? "mm" : "none", unitNow()).replace(/^./, t => t.toUpperCase()) : "Circles " + len(f.across) + " across") + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
-          answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:var(--card);border:1px solid var(--edge);" : "background:#450a0a66;border:1px solid #991b1b;";
+          answer.style.cssText += good ? "background:var(--good-ground);border:1px solid var(--good-edge);" : missing ? "background:var(--card);border:1px solid var(--edge);" : "background:var(--wrong-ground);border:1px solid var(--wrong-edge);";
           answer.replaceChildren(make("strong", c.title), ...c.why.map(t => make("div", t)));
           if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one " + one : mine.keep === "lines" ? "no " + one + "s overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
           plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:var(--warn);")));
@@ -177,7 +178,7 @@
         b.id = "openCutFile"; b.title = "SVG or DXF at real size, checked first"; b.addEventListener("click", () => open(record)); says.id = "cutQuick"; says.setAttribute("role", "status"); acts.append(b); box.append(...(mine.keep === "lines" ? [] : [line]), says, acts);
         const tell = () => {
           if (!says.isConnected) return; one = record.config.legacy && record.config.legacy.unit ? "shape" : "circle"; const c = check(record, K.checkLayout(record).ok !== false), f = c.plan.figures;
-          says.replaceChildren(make("strong", c.title, "color:" + (c.good ? "#86efac" : c.missing ? "#e2e8f0" : "#fca5a5") + ";"), ...(c.good ? [make("div", (f.units ? many(f.units, one) : many(f.fillers, "small filler")) + ", " + far(f.cutLength) + " of cutting." + (c.plan.notes.length ? " Some cuts run over the edge." : "") + (isReal(record) ? "" : " This run is in plain numbers; 1 counts as " + len(mine.scale) + "."))] : c.why.slice(0, 2).map(t => make("div", t))));
+          says.replaceChildren(make("strong", c.title, "color:" + (c.good ? "var(--good-ink)" : c.missing ? "var(--ink)" : "var(--wrong-ink)") + ";"), ...(c.good ? [make("div", (f.units ? many(f.units, one) : many(f.fillers, "small filler")) + ", " + far(f.cutLength) + " of cutting." + (c.plan.notes.length ? " Some cuts run over the edge." : "") + (isReal(record) ? "" : " This run is in plain numbers; 1 counts as " + len(mine.scale) + "."))] : c.why.slice(0, 2).map(t => make("div", t))));
           acts.querySelectorAll(".again").forEach(x => x.remove()); if (c.room) { const x = againButton(record, c, "results"); x.className = "again"; x.id = "cutQuickAgain"; acts.appendChild(x); }
         };
         kerf.addEventListener("input", () => { const v = parseFloat(kerf.value); mine.kerf = Number.isFinite(v) && v >= 0 ? v * per() : null; remember(); tell(); });

@@ -20,7 +20,7 @@ COUNT = r"""(() => {
   E.addEventListener = function (t, f, o) { add.call(this, t, f, o); if (!ears.some(e => e[0] === this && e[1] === t && e[2] === f)) ears.push([this, t, f]); };
   E.removeEventListener = function (t, f, o) { rem.call(this, t, f, o); const i = ears.findIndex(e => e[0] === this && e[1] === t && e[2] === f); if (i >= 0) ears.splice(i, 1); };
   window.leftovers = () => ({ timers: timers.size, observers: seen.size,
-    listeners: ears.filter(([el]) => el === window || el === document || document.contains(el)).length,
+    listeners: ears.filter(([el]) => !(el instanceof Node) || document.contains(el)).length,
     elements: document.querySelectorAll("body *").length,
     hooks: pluginHooks.onSweepComplete.length + pluginHooks.onRunComplete.length,
     stages: Object.values(FDIP.kernel.listStages()).flat().length });

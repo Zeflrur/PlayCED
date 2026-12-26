@@ -9,8 +9,8 @@ This is a DEVELOPER tool, not part of FDIP itself (FDIP stays zero-dependency). 
     pip install playwright pillow
     python3 -m playwright install chromium
 
-Usage:   python3 tools/make_screenshots.py                          (writes docs/images/*.png and replay.webp)
-         python3 tools/make_screenshots.py ask-missing.png ...      (writes only the pictures named)
+Usage:   python3 tools/make_screenshots.py                          (writes docs/images/*.webp)
+         python3 tools/make_screenshots.py ask-missing.webp ...      (writes only the pictures named)
 
 The sweeps are deterministic, so running it twice produces the same pictures. Re-run it
 (and commit the images) whenever the interface changes noticeably.
@@ -55,14 +55,17 @@ def stop(proc):
     proc.stdout.close()
 
 
-def save_png(Image, png_bytes, name):
-    """Quantise to a small palette: the dark UI compresses very well and the repo stays light."""
+def save_picture(Image, png_bytes, name, true_colors=False):
+    """Quantise to a small palette: the dark UI compresses very well and the repo stays light. Where the colors are the point they stay."""
     if ONLY and name not in ONLY:
         return
     im = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    if true_colors:
+        im.save(os.path.join(OUT, name), "WEBP", quality=88, method=6)
+        return print(f"  {name}: {os.path.getsize(os.path.join(OUT, name)) // 1024} KB")
     im = im.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     path = os.path.join(OUT, name)
-    im.save(path, optimize=True)
+    im.convert("RGB").save(path, "WEBP", lossless=True, quality=80, method=5)      # a quarter smaller than PNG, and every point the same
     print(f"  {name}: {os.path.getsize(path) // 1024} KB")
 
 
@@ -119,13 +122,13 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     def shot(pg, name):
         pg.wait_for_timeout(500)
-        save_png(Image, pg.screenshot(), name)
+        save_picture(Image, pg.screenshot(), name)
         pg.close()
 
     pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
-    shot(pg, "fit-five.png")
+    shot(pg, "fit-five.webp")
 
     pg = fresh()
     pg.select_option("#unitSelect", "mm")
@@ -138,7 +141,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.press(box, "Tab")
     pg.click("#boardRoundGo")
     pg.click("#boardFit")
-    shot(pg, "drawing-board.png")
+    shot(pg, "drawing-board.webp")
 
     pg = fresh()
     pg.evaluate("FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 10 })")
@@ -157,13 +160,13 @@ def feature_and_issue_shots(browser, Image, host_url):
         if way[0][0] < 0:
             pg.mouse.up()
             pg.wait_for_timeout(300)
-    if not ONLY or "studio-brush.png" in ONLY:
-        save_png(Image, pg.screenshot(), "studio-brush.png")
+    if not ONLY or "studio-brush.webp" in ONLY:
+        save_picture(Image, pg.screenshot(), "studio-brush.webp")
     pg.mouse.up()
     pg.click("#boardArrange")
-    if not ONLY or "studio-arrange.png" in ONLY:
+    if not ONLY or "studio-arrange.webp" in ONLY:
         pg.wait_for_timeout(300)
-        save_png(Image, pg.locator("#boardWindow").screenshot(), "studio-arrange.png")
+        save_picture(Image, pg.locator("#boardWindow").screenshot(), "studio-arrange.webp")
     pg.close()
 
     pg = fresh()
@@ -187,7 +190,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.fill("#boardTurnBy", "20")
     pg.click("#boardTurnGo")
     pg.eval_on_selector("#boardWindow", "e => { e.parentElement.scrollTop = 0; }")
-    shot(pg, "drawing-turn.png")
+    shot(pg, "drawing-turn.webp")
 
     pg = fresh()
     pg.click(".border-maker")
@@ -196,7 +199,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.wait_for_timeout(300)
     pg.click("#boardCanvas", button="right", position={"x": 260, "y": 330})
     pg.keyboard.press("ArrowDown")
-    shot(pg, "right-click.png")
+    shot(pg, "right-click.webp")
 
     pg = fresh()
     pg.click(".border-maker")
@@ -205,35 +208,35 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.wait_for_timeout(500)
     box = pg.locator("#boardCanvas").bounding_box()
     pg.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    shot(pg, "drawing-picture.png")
+    shot(pg, "drawing-picture.webp")
 
     pg = fresh()
-    if not ONLY or "keep-free.png" in ONLY:
+    if not ONLY or "keep-free.webp" in ONLY:
         pg.evaluate("""() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true }));
           FDIP.setSettings({ shape: 'rectangle', width: 300, height: 200, r0: 12.5, mode: 'rows', solveMode: 'fill', attempts: 6, zones: [[-130, -80], [130, -80], [130, 80], [-130, 80]].map(at => ({ at, r: 5 })).concat([{ corners: [[-40, 20], [5, 35], [30, 5], [10, -25], [-20, -15]] }]) });
           document.getElementById('toggleRunBtn').click(); }""")
         pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
         pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
-    shot(pg, "keep-free.png")
+    shot(pg, "keep-free.webp")
 
     pg = fresh()
-    if not ONLY or "unit-shapes.png" in ONLY:
+    if not ONLY or "unit-shapes.webp" in ONLY:
         pg.evaluate("""() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true }));
           FDIP.setSettings({ unit: 'pentagon', r0: 24, R: 150, mode: 'rows', solveMode: 'fill', attempts: 6, stepDown: false });
           document.getElementById('unitShapeSelect').scrollIntoView({ block: 'center' }); document.getElementById('toggleRunBtn').click(); }""")
         pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
         pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
-    shot(pg, "unit-shapes.png")
+    shot(pg, "unit-shapes.webp")
 
     pg = fresh()
-    if not ONLY or "examples.png" in ONLY:
+    if not ONLY or "examples.webp" in ONLY:
         pg.click("#examplesBtn")
         pg.wait_for_selector("#example-cables")
         pg.wait_for_timeout(5000)
-    shot(pg, "examples.png")
+    shot(pg, "examples.webp")
 
     pg = fresh()
-    if not ONLY or "drawing-unit.png" in ONLY:
+    if not ONLY or "drawing-unit.webp" in ONLY:
         pg.evaluate("() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true })); }")
         pg.select_option("#unitShapeSelect", "custom")
         pg.click("#unitDrawBtn")
@@ -245,7 +248,7 @@ def feature_and_issue_shots(browser, Image, host_url):
             pg.press(box, "Tab")
         pg.click("#boardRoundGo")
         pg.wait_for_timeout(1500)
-    shot(pg, "drawing-unit.png")
+    shot(pg, "drawing-unit.webp")
 
     pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
@@ -254,29 +257,29 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.wait_for_timeout(900)
     pg.check("#showLimit")
     pg.eval_on_selector("#showLimit", "e => e.scrollIntoView({ block: 'end' })")
-    shot(pg, "small-count.png")
+    shot(pg, "small-count.webp")
 
     pg = fresh()
     run_sweep(pg, "circle", 40, 1)
     pg.click("#saveRunBtn")
-    shot(pg, "save-export.png")
+    shot(pg, "save-export.webp")
 
     pg = fresh()
     pg.fill("#innerRNum", "")
     pg.click("#toggleRunBtn")
-    shot(pg, "ask-missing.png")
+    shot(pg, "ask-missing.webp")
 
     pg = fresh()
     pg.select_option("#solveModeSelect", "fill")
     run_sweep(pg, "hexagon", 40, 1)
-    shot(pg, "fill-mode.png")
+    shot(pg, "fill-mode.webp")
 
     pg = fresh()
     pg.evaluate("""() => { for (const [id, v] of [["strictOverlap", false], ["overlapNum", -0.4]]) { const e = document.getElementById(id);
       if (e.type === "checkbox") e.checked = v; else { e.disabled = false; e.value = v; }
       e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); } }""")
     run_sweep(pg, "circle", 40, 1)
-    shot(pg, "spacing-gap.png")
+    shot(pg, "spacing-gap.webp")
 
     pg = fresh()
     pg.select_option("#unitSelect", "in")
@@ -284,7 +287,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.fill(box, value)
     run_sweep(pg, "circle", 12, 1, size="1")
     pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
-    shot(pg, "real-sizes.png")
+    shot(pg, "real-sizes.webp")
 
     pg = fresh()
     pg.select_option("#unitSelect", "mm")
@@ -294,45 +297,45 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.select_option("#solveModeSelect", "fill")
     run_sweep(pg, "rectangle", 20, 1, size="20")
     pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
-    shot(pg, "sheet.png")
+    shot(pg, "sheet.webp")
 
     pg = fresh()
-    if not ONLY or "cut-file.png" in ONLY:
+    if not ONLY or "cut-file.webp" in ONLY:
         pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 20, attempts: 3, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
         pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
         pg.evaluate("FDIP.openResults()")
         pg.click("#openCutFile")
         pg.fill("#cutKerf", "0.2")
         pg.wait_for_timeout(800)
-    shot(pg, "cut-file.png")
+    shot(pg, "cut-file.webp")
 
     pg = fresh()
-    if not ONLY or "rows.png" in ONLY:
+    if not ONLY or "rows.webp" in ONLY:
         pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 12.5, attempts: 3, solveMode: 'fill', mode: 'rows' }); document.getElementById('toggleRunBtn').click(); }")
         pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
         pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); document.getElementById('unitSelect').scrollIntoView({ block: 'center' }); }")
-    shot(pg, "rows.png")
+    shot(pg, "rows.webp")
 
     pg = fresh()
-    if not ONLY or "yardsticks.png" in ONLY:
+    if not ONLY or "yardsticks.webp" in ONLY:
         pg.evaluate("() => { FDIP.setSettings({ r0: 22, attempts: 3, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
         pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
         pg.evaluate("FDIP.openResults()")
         pg.wait_for_timeout(500)
-    shot(pg, "yardsticks.png")
+    shot(pg, "yardsticks.webp")
 
     pg = fresh()
-    if not ONLY or "attempts-graph.png" in ONLY:
+    if not ONLY or "attempts-graph.webp" in ONLY:
         pg.evaluate("() => { FDIP.setSettings({ r0: 13, attempts: 10, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
         pg.wait_for_function("() => !running && FDIP.kernel.getLastBlueprint()", timeout=120000)
         pg.evaluate("() => { FDIP.openResults('graph'); FDIP.showAttempt(3); }")
         pg.wait_for_timeout(300)
         box = pg.eval_on_selector('#attemptGraph [data-attempt="5"]', "e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
         pg.mouse.move(*box)
-    shot(pg, "attempts-graph.png")
+    shot(pg, "attempts-graph.webp")
 
     pg = fresh()
-    if not ONLY or "change-again.png" in ONLY:
+    if not ONLY or "change-again.webp" in ONLY:
         ready = "n => !running && history_.length === n && history_[0].packed"
         pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 12.5, stepDown: false, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
         pg.wait_for_function(ready, arg=1, timeout=120000)
@@ -344,15 +347,32 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_function(ready, arg=2, timeout=120000)
         pg.wait_for_selector("#changeResult")
         pg.evaluate("() => document.querySelector('.rw-low').scrollIntoView({ block: 'center' })")
-    shot(pg, "change-again.png")
+    shot(pg, "change-again.webp")
 
     pg = fresh("home")
     pg.wait_for_selector("#workshop button")
     pg.wait_for_timeout(600)
-    shot(pg, "home.png")
+    shot(pg, "home.webp")
+
+    if not ONLY or "looks.webp" in ONLY:                       # two looks beside each other, each half of the picture
+        half = []
+        for look in ("light", "contrast"):
+            pg = fresh()
+            pg.evaluate("l => { PLAYCED_LOOK.set({ look: l }); FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 12.5, solveMode: 'fill', attempts: 2, zones: [{ at: [0, 0], r: 30 }] }); document.getElementById('toggleRunBtn').click(); }", look)
+            pg.wait_for_function("() => history_.length && history_[0].packed", timeout=120000)
+            pg.evaluate("() => { document.getElementById('completionPrompt').classList.remove('show'); if (PLAYCED_LOOK.look === 'light') PLAYCED_LOOK.open(); }")
+            pg.wait_for_timeout(500)
+            half.append(Image.open(io.BytesIO(pg.screenshot())).convert("RGB"))
+            pg.close()
+        both = Image.new("RGB", (half[0].width, half[0].height + half[1].height + 12), (128, 128, 128))
+        both.paste(half[0], (0, 0))
+        both.paste(half[1], (0, half[0].height + 12))
+        out = io.BytesIO()
+        both.resize((both.width * 3 // 4, both.height * 3 // 4), Image.LANCZOS).save(out, "PNG")
+        save_picture(Image, out.getvalue(), "looks.webp", true_colors=True)
 
     pg = fresh("home")
-    if not ONLY or "home-tools.png" in ONLY:
+    if not ONLY or "home-tools.webp" in ONLY:
         pg.set_viewport_size({"width": 1440, "height": 860})
         for name in ("calculator", "placer"):
             pg.is_visible("#dock") and pg.click("#dock")
@@ -369,24 +389,24 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_timeout(3000)
         placer.locator("#dismissPromptBtn").click()
         pg.wait_for_timeout(4500)
-    shot(pg, "home-tools.png")
+    shot(pg, "home-tools.webp")
 
     pg = fresh("playground")
     pg.click("#keep")
     pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
-    shot(pg, "playground.png")
+    shot(pg, "playground.webp")
 
     pg = fresh()
     pg.evaluate("FDIP.setSettings({ length: 'mm', shape: 'hexagon', unit: 'capsule', unitWidth: 40, unitHeight: 18, zones: [{ at: [0, 0], r: 40 }, { at: [70, 60], r: 20 }] })")
     pg.wait_for_timeout(400)
-    if not ONLY or "shapes.png" in ONLY:
-        save_png(Image, pg.locator("#shapesCard").screenshot(), "shapes.png")
+    if not ONLY or "shapes.webp" in ONLY:
+        save_picture(Image, pg.locator("#shapesCard").screenshot(), "shapes.webp")
     pg.close()
 
     pg = fresh()
     pg.evaluate("document.getElementById('sidebar').scrollTop = 99999")
     pg.wait_for_timeout(300)
-    save_png(Image, pg.screenshot(clip={"x": 0, "y": 500, "width": 380, "height": 300}), "sidebar-card.png")
+    save_picture(Image, pg.screenshot(clip={"x": 0, "y": 500, "width": 380, "height": 300}), "sidebar-card.webp")
     pg.close()
 
     pg = fresh("calculator")
@@ -397,7 +417,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.click("#go")
         pg.wait_for_function("n => document.querySelectorAll('#rows li').length > n && document.getElementById('go').textContent === 'Calculate'", arg=n, timeout=60000)
     pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
-    shot(pg, "calculator.png")
+    shot(pg, "calculator.webp")
 
     # A run saved to a file, opened again, and the rerun question it asks first.
     pg = fresh()
@@ -406,7 +426,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.click("#clearResultsBtn")
     open_run(pg, saved)
     pg.click("#rerunCheckBtn")
-    shot(pg, "open-run.png")
+    shot(pg, "open-run.webp")
 
     pg = fresh()
     run_sweep(pg, "circle", 36, 1)
@@ -414,33 +434,33 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "hexagon", 36, 1)
     pg.wait_for_function("() => FDIP.kernel.getLastBlueprint() !== null")
     pg.click("#compareRunBtn")
-    shot(pg, "compare-runs.png")
+    shot(pg, "compare-runs.webp")
 
     pg = fresh()
     run_sweep(pg, "circle", 40, 3)
     pg.click("#dismissPromptBtn")
-    if not ONLY or "summary-line.png" in ONLY:
+    if not ONLY or "summary-line.webp" in ONLY:
         pg.wait_for_timeout(500)
-        save_png(Image, pg.screenshot(), "summary-line.png")
+        save_picture(Image, pg.screenshot(), "summary-line.webp")
     pg.click("#pluginToolbar button:has-text('System & Settings')")
     pg.click("#pluginModalBody div:has(> div > span:text-is('Screen Parts')) button")
-    shot(pg, "screen-parts.png")
+    shot(pg, "screen-parts.webp")
 
     pg = fresh()
     pg.click("#sweepSetBtn")
     pg.select_option("#setPick1", "targetN")
     pg.select_option("#setPick2", "formula")
     pg.fill("#setAttempts", "2")
-    if not ONLY or "sweep-set-plan.png" in ONLY:
+    if not ONLY or "sweep-set-plan.webp" in ONLY:
         pg.wait_for_timeout(300)
-        save_png(Image, pg.screenshot(), "sweep-set-plan.png")
-    if not ONLY or "sweep-set.png" in ONLY:
+        save_picture(Image, pg.screenshot(), "sweep-set-plan.webp")
+    if not ONLY or "sweep-set.webp" in ONLY:
         pg.click("#setStart")
         pg.wait_for_function("() => sweepSet && !setWork && setDone() === setTotal()", timeout=300000)
-    shot(pg, "sweep-set.png")
+    shot(pg, "sweep-set.webp")
 
     pg = fresh()
-    if not ONLY or "run-history.png" in ONLY:
+    if not ONLY or "run-history.webp" in ONLY:
         run_sweep(pg, "circle", 40, 2)
         run_sweep(pg, "hexagon", 40, 2)
         run_sweep(pg, "square", 60, 2)
@@ -453,9 +473,9 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.locator("#historyList input[type=checkbox]").nth(2).check()
         pg.locator("#historyList input[type=checkbox]").nth(0).check()
         pg.wait_for_timeout(300)
-    shot(pg, "run-history.png")
+    shot(pg, "run-history.webp")
 
-    for label, name in (("History & Health", "history.png"),):
+    for label, name in (("History & Health", "history.webp"),):
         pg = fresh()
         run_sweep(pg, "circle", 40, 1)
         pg.evaluate("() => document.getElementById('completionPrompt').classList.remove('show')")
@@ -466,16 +486,16 @@ def feature_and_issue_shots(browser, Image, host_url):
     run_sweep(pg, "circle", 40, 1)
     pg.evaluate("FDIP.openResults('replay')")
     pg.evaluate("() => { const s = document.getElementById('replayScrub'); s.value = 24; s.dispatchEvent(new Event('input')); }")
-    shot(pg, "results-replay.png")
+    shot(pg, "results-replay.webp")
 
     pg = fresh()
     run_sweep(pg, "circle", 40, 1)
     pg.evaluate("FDIP.openSweepSet('formula')")
-    shot(pg, "series.png")
+    shot(pg, "series.webp")
 
     pg = fresh("?engine=v1")
     pg.wait_for_timeout(500)
-    save_png(Image, pg.locator("#sidebar").screenshot(), "backup-engine.png")
+    save_picture(Image, pg.locator("#sidebar").screenshot(), "backup-engine.webp")
     pg.close()
 
 
@@ -490,7 +510,7 @@ def card_table_shot(browser, Image):
         pg.click("#prep")
         pg.wait_for_selector("#pr")
         pg.wait_for_timeout(400)
-        save_png(Image, pg.screenshot(), "card-table.png")
+        save_picture(Image, pg.screenshot(), "card-table.webp")
         pg.close()
     finally:
         stop(proc)
@@ -515,12 +535,12 @@ def main():
             pg.goto(host_url)
             pg.wait_for_timeout(1500)
             run_sweep(pg, "circle", 40, 2)
-            save_png(Image, pg.screenshot(), "host-sweep.png")
+            save_picture(Image, pg.screenshot(), "host-sweep.webp")
 
             # 2. Results + analysis + slow-motion replay, circle container
             pg.click("#promptActions button:has-text('See the results')")
             pg.wait_for_timeout(900)
-            save_png(Image, pg.screenshot(), "results-circle.png")
+            save_picture(Image, pg.screenshot(), "results-circle.webp")
             pg.close()
 
             # 3. Same for a hexagon container, plus the replay animation
@@ -530,7 +550,7 @@ def main():
             run_sweep(pg, "hexagon", 30, 1)
             pg.click("#promptActions button:has-text('See the results')")
             pg.wait_for_timeout(900)
-            save_png(Image, pg.screenshot(), "results-hexagon.png")
+            save_picture(Image, pg.screenshot(), "results-hexagon.webp")
 
             primary = pg.evaluate("() => FDIP.getLeader().units.filter(u => (u.gen || 0) === 0).length")
             canvas = pg.query_selector("#replayPicture")
@@ -553,7 +573,7 @@ def main():
             pg = browser.new_page(viewport=VIEWPORT)
             pg.goto(launcher_url)
             pg.wait_for_timeout(1800)
-            save_png(Image, pg.screenshot(), "launcher.png")
+            save_picture(Image, pg.screenshot(), "launcher.webp")
             pg.close()
 
             # 5. Sandbox validating a plugin
@@ -565,7 +585,7 @@ def main():
                 pg.fill("#codeArea", f.read())
             pg.click("#testBtn")
             pg.wait_for_timeout(700)
-            save_png(Image, pg.screenshot(), "sandbox.png")
+            save_picture(Image, pg.screenshot(), "sandbox.webp")
             pg.close()
 
             # 6. Pictures for the feature and known-issue lists

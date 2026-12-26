@@ -32,15 +32,15 @@
       // One sentence for the check. It names what was looked at, so "sound" is never read as "replayed".
       // near: the two full-size units that stand closest, measured on the layout. Where units overlap, nobody is told that none do.
       function healthText(h, s, near, len) {
-        if (h.ok === null) return { mark: "?", color: "#fbbf24", text: "Layout not checked here" };
+        if (h.ok === null) return { mark: "?", color: "var(--warn)", text: "Layout not checked here" };
         const inside = h.checked.includes("container"), over = s && s.asked ? s.asked.overlap : 0;
-        if (h.ok && over > 0) return { mark: "\u2713", color: "#e2e8f0", text: (near && near.gap < -1e-6 ? "Units overlap by up to " + len(-near.gap, 2) + ", as you allowed" : "Overlaps stay within what you allowed") + (inside ? ", all inside" : "") };
-        if (h.ok) return { mark: "\u2713", color: "#86efac", text: "No overlaps" + (inside ? ", all inside" : "") };
+        if (h.ok && over > 0) return { mark: "\u2713", color: "var(--ink)", text: (near && near.gap < -1e-6 ? "Units overlap by up to " + len(-near.gap, 2) + ", as you allowed" : "Overlaps stay within what you allowed") + (inside ? ", all inside" : "") };
+        if (h.ok) return { mark: "\u2713", color: "var(--good-ink)", text: "No overlaps" + (inside ? ", all inside" : "") };
         const say = [];
         if (h.overlaps) say.push(count(h.overlaps, "overlap", "overlaps") + " beyond the setting");
         if (h.outside) say.push(count(h.outside, "unit", "units") + " outside the container");
         if (h.invalid) say.push(count(h.invalid, "unit", "units") + " with no valid size or place");
-        return { mark: "!", color: "#fca5a5", text: cap(say.join(", ")) };
+        return { mark: "!", color: "var(--wrong-ink)", text: cap(say.join(", ")) };
       }
 
       // Lengths and areas: in the person's own unit for a run in real sizes, else as plain numbers.
@@ -83,7 +83,7 @@
         else rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + (s.asked && s.asked.attempts > s.attempts ? "; stopped before the other " + (s.asked.attempts - s.attempts) : "") + ". Mode: " + (MODES[s.mode] || s.mode)]);
         const card = make("div", undefined, "background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
         card.appendChild(make("div", "Summary", "color:var(--soft);font-size:12px;margin-bottom:6px;"));
-        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big === "warn" ? "color:#fca5a5;font-weight:700;" : big ? "color:var(--leaf);font-size:15px;" : "")); card.appendChild(r); });
+        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big === "warn" ? "color:var(--wrong-ink);font-weight:700;" : big ? "color:var(--leaf);font-size:15px;" : "")); card.appendChild(r); });
         card.appendChild(make("div", h.mark + " " + h.text + (found.ok === null ? "." : ". Checked: every unit's size, " + (found.checked.includes("container") ? "every edge" : "no container to check") + " and every close pair. Not replayed here."), "margin-top:6px;color:" + h.color + ";"));
         box.appendChild(card);
       }

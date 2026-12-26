@@ -24,11 +24,11 @@
         const K = api.kernel, count = y.asks === "count", s = part.summary(), n = v => v.toLocaleString("en-US"), units = v => n(v) + (v === 1 ? " unit" : " units"), near = (a, b) => Math.abs(a - b) <= 1e-4 * Math.max(a, b);
         // A size in the words of its container, and how much larger one is than another.
         const words = K.containerWords(s), size = v => K.describeContainer(words, v, part.unit).replace(/^.*? (of radius |with sides of |of size |of )/, ""), more = (a, b) => ((a / b - 1) * 100).toFixed(1) + "%";
-        const show = v => count ? n(v) : size(v), rows = [["This layout", y.mine, "#22c55e", ""]];
+        const show = v => count ? n(v) : size(v), rows = [["This layout", y.mine, "var(--leaf)", ""]];
         const byRows = !!s.rows, best = count ? Math.max : Math.min, rowsBest = y.rows === null ? null : byRows ? best(y.rows, y.mine) : y.rows;
-        if (rowsBest !== null && !(byRows && (count ? y.mine >= y.rows : y.mine <= y.rows * 1.003))) rows.push(["Plain rows", rowsBest, "#38bdf8", "Worked out here"]);
-        if (y.known !== null) rows.push(["Best known", y.known, "#c084fc", "Published; not always proven"]);
-        if (y.limit !== null) rows.push(["Proven limit", y.limit, "#f59e0b", count ? "More can never fit" : "Smaller is impossible"]);
+        if (rowsBest !== null && !(byRows && (count ? y.mine >= y.rows : y.mine <= y.rows * 1.003))) rows.push(["Plain rows", rowsBest, "var(--sky)", "Worked out here"]);
+        if (y.known !== null) rows.push(["Best known", y.known, "var(--filler-edge)", "Published; not always proven"]);
+        if (y.limit !== null) rows.push(["Proven limit", y.limit, "var(--warn)", count ? "More can never fit" : "Smaller is impossible"]);
         const top = Math.max(...rows.map(r => r[1])) || 1, table = make("div", undefined, "display:grid;grid-template-columns:auto minmax(60px,1fr) auto;gap:6px 10px;align-items:center;font-size:12px;"); table.setAttribute("role", "table"); table.setAttribute("aria-label", "This layout beside its yardsticks");
         rows.forEach(([name, v, color, note], i) => {
           const bar = make("div", undefined, "height:12px;border-radius:0 4px 4px 0;background:" + color + ";opacity:" + (i ? 0.75 : 1) + ";width:" + Math.max(1, v / top * 100).toFixed(1) + "%;"), line = make("div"), one = make("div", undefined, "display:contents;"), label = make("div", name, i ? "" : "font-weight:700;");
@@ -54,7 +54,7 @@
         }
         say.push("Small fillers are not counted.");
         note.appendChild(make("span", say.join(" ")));
-        if (y.known !== null && y.table.url) { const a = make("a", "Source of the best known layouts"); a.href = y.table.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = y.table.source; a.style.color = "#38bdf8"; note.append(" ", a); }
+        if (y.known !== null && y.table.url) { const a = make("a", "Source of the best known layouts"); a.href = y.table.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = y.table.source; a.style.color = "var(--sky)"; note.append(" ", a); }
         box.appendChild(note);
         if (better && !all && typeof api.runAgain === "function") { const b = make("button", "Place them in rows", "margin-top:8px;padding:4px 10px;"); b.id = "tryRows"; b.addEventListener("click", () => { api.closePluginModal(); api.runAgain({ mode: "rows" }); }); box.appendChild(b); }
       } });

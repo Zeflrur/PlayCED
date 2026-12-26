@@ -7,7 +7,7 @@
       name: "examples", version: "1.0.1",
       title: "Examples", summary: "Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more.",
       features: ["Try one with a single press", "Your own settings wait, and come back with one press", "Every number from someone else names its source", "Other plugins can add their own"],
-      requires: ["registerExample", "getExamples", "tryExample", "registerExampleWindow", "openPluginModal", "closePluginModal", "renderLayout", "layoutOf", "board"]
+      requires: ["registerExample", "getExamples", "tryExample", "registerExampleWindow", "openPluginModal", "closePluginModal", "renderLayout", "layoutOf", "board", "color"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "board" ? "object" : "function"));
@@ -16,6 +16,7 @@
     dryRun() { return { ok: true, preview: "Six questions with their settings, and a window to choose one." }; },
 
     mount(api) {
+      const C = api.color;                                // a color by its name, for pictures
       const K = api.kernel, B = api.board, make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
       const still = { tc_clump_settle: { mode: "ratio", tolerance: 0, clumpStrength: 0, pinSeed: true } };      // nothing is moved afterwards, so what you see is what the rule gave
 
@@ -59,7 +60,7 @@
         if (!pictures.has(e.id)) {
           const out = await K.runPipeline(Object.assign(K.requestFrom(Object.assign(K.cleanSettings(e.settings), { attempts: 1, forces: [], params: {} })), { background: true })).result; pictures.set(e.id, out.blueprint && api.layoutOf(out.blueprint));
         }
-        const pic = pictures.get(e.id); if (pic && cvs.isConnected) api.renderLayout(cvs, pic, { fill: 0.46, background: "#090d16" });
+        const pic = pictures.get(e.id); if (pic && cvs.isConnected) api.renderLayout(cvs, pic, { fill: 0.46, background: C("paper") });
       }
       function open(id) {
         const mine = ++turn; api.openPluginModal('<div id="examplesWindow"></div>', { wide: true });
@@ -67,10 +68,10 @@
         shut.addEventListener("click", () => api.closePluginModal()); head.append(make("h2", "Examples", "margin:0 auto 0 0;font-size:16px;"), shut); root.append(head, make("p", "Real questions with all their settings. Your own settings wait, and come back with one press.", "margin:0 0 12px;color:var(--soft);"), cards);
         const wait = [];
         api.getExamples().forEach(e => {
-          const card = make("section", undefined, "display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid " + (e.id === id ? "#38bdf8" : "#334155") + ";border-radius:10px;padding:12px;min-width:0;"), cvs = make("canvas", undefined, "display:block;width:100%;aspect-ratio:1.7;border-radius:6px;background:var(--bg);"), list = make("ul", undefined, "margin:0;padding-left:18px;color:#cbd5e1;"), go = make("button", "Try it", "background:var(--leaf);color:#052e16;border:none;padding:8px 14px;font-weight:700;align-self:flex-start;");
+          const card = make("section", undefined, "display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid " + (e.id === id ? "var(--sky)" : "var(--edge-soft)") + ";border-radius:10px;padding:12px;min-width:0;"), cvs = make("canvas", undefined, "display:block;width:100%;aspect-ratio:1.7;border-radius:6px;background:var(--bg);"), list = make("ul", undefined, "margin:0;padding-left:18px;color:var(--pale);"), go = make("button", "Try it", "background:var(--leaf);color:var(--on-leaf);border:none;padding:8px 14px;font-weight:700;align-self:flex-start;");
           card.id = "example-" + e.id; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "What " + e.name + " looks like"); go.dataset.example = e.id; go.setAttribute("aria-label", "Try " + e.name); go.addEventListener("click", () => { api.closePluginModal(); api.tryExample(e.id); });
           e.look.forEach(t => list.appendChild(make("li", t, "margin:2px 0;"))); card.append(cvs, make("h3", e.name, "margin:0;font-size:15px;"), make("div", e.about), go, list);
-          if (e.sources.length) { const s = make("div", "Sources: ", "font-size:12px;color:var(--soft);"); e.sources.forEach(([name, url], i) => { const a = make("a", name); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.color = "#38bdf8"; if (i) s.append("; "); s.appendChild(a); }); card.appendChild(s); }
+          if (e.sources.length) { const s = make("div", "Sources: ", "font-size:12px;color:var(--soft);"); e.sources.forEach(([name, url], i) => { const a = make("a", name); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.color = "var(--sky)"; if (i) s.append("; "); s.appendChild(a); }); card.appendChild(s); }
           cards.appendChild(card); wait.push([cvs, e]);
         });
         const chosen = id && document.getElementById("example-" + id); if (chosen) chosen.scrollIntoView({ block: "nearest" }); (chosen ? chosen.querySelector("button") : shut).focus({ preventScroll: true });
