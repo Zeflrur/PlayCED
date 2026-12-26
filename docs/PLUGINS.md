@@ -38,6 +38,8 @@ Host API highlights: `getLeader`, `getSessions`, `getConfig`, `getSettings` / `s
 ## Say what it does
 `title`, `summary` and `features` in `meta` are what people see: in "History & Health", when the plugin is installed, and when the pointer rests on its button.
 Write plain sentences. The sandbox refuses a plugin without a title and a summary. The app still runs one, but says that it does not say what it does.
+When you publish a new version, say in one or two sentences what it brings: `news: { text: "Kites can have tails now.", help: "https://example.com/kites" }` in `meta`. PlayCED shows it once, as text. A small picture can come along as `picture: "data:image/png;base64,..."`.
+
 `FDIP.getPlugins()` lists every plugin with these words, whether it is on, and what went wrong if it could not start.
 
 ## Names and owners

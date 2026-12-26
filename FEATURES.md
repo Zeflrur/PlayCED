@@ -35,6 +35,14 @@ A thing changes only what it is: a unit leaves your container alone. Nothing sta
 
 One choice counts for every screen and stays in this browser. Pictures you save look as they do on the screen.
 
+## What's new
+**Use it to** see what an update brought.
+**Steps:** nothing to do: after an update it opens once. "What's new" on the home screen, or under "System & Settings", brings it back.
+
+![What the last versions brought, with pictures](docs/images/news.webp)
+
+Somebody who is here for the first time does not get it. A plugin can say what is new in its version too. Nothing is fetched: it all comes with PlayCED.
+
 ## Try an example
 **Use it to** see what PlayCED can do before you type anything.
 **Steps:** press "Examples" under Start Sweep and choose one. It puts its settings in place and runs. "Back to my settings" brings yours back.

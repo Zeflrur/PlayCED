@@ -6,6 +6,7 @@
       title: "Skeleton demo",                                   // people see these two before they switch it on
       summary: "Shows the winner's efficiency in a small window.",
       features: ["One button after a sweep"],
+      news: { text: "The first version. It adds one button after a sweep.", help: "https://example.com/where-to-ask" },   // shown once for each version
       requires: ["getLeader", "openPluginModal", "addCompletionAction"]
     },
 

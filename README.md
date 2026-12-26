@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.34.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.35.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 - 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 - 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 - 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
 - 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
-- 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 
 **What's next**
 

@@ -354,6 +354,10 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.wait_for_timeout(600)
     shot(pg, "home.webp")
 
+    pg = fresh("home")
+    pg.click("#newsGo")
+    shot(pg, "news.webp")
+
     if not ONLY or "looks.webp" in ONLY:                       # two looks beside each other, each half of the picture
         half = []
         for look in ("light", "contrast"):

@@ -51,7 +51,7 @@
 <aside id="basket" aria-label="Basket" hidden></aside>
 <main id="stage"></main>
 <div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button></div>
-  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
+  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><button type="button" id="newsGo">What's new</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
 <div id="say" role="status"></div>
 <script>
 window.FDIP = {}; const C = PLAYCED_LOOK.color;
@@ -191,7 +191,7 @@ $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket")
 
 // --- What stands here at the start: what you chose, else what you left, else the open doors. An address can ask for something:
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
-$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open());
+$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open()); $("newsGo").addEventListener("click", () => PLAYCED_NEWS.open()); window.addEventListener("load", () => PLAYCED_NEWS.greet());
 function startWith(v) { kept.start = v; $("startWith").value = v; remember(); say(v === "last" ? "PlayCED opens as you left it." : "PlayCED opens with " + (v === "tools" ? "all tools" : "the " + room(v).name.toLowerCase()) + "."); }
 [["last", "what I had open"], ["tools", "all tools"]].concat(HOME.rooms.map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; $("startWith").append(o); }); $("startWith").value = kept.start; $("startWith").addEventListener("change", e => startWith(e.target.value));
 function arrive(first) {

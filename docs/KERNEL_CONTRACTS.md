@@ -1421,6 +1421,14 @@ Added in 0.7.33.0, additive. The drawing window is a shell, `plugins/drawing_boa
 - A part knows no other part. One that throws is left out until the window opens again; the drawing goes back to its last step and nothing is lost.
 - `PLAYCED_BOARD` has the geometry of the brush: `sweep(line, width, tip)`, `combine(sets, rule)`, `withoutHoles(pieces)`, `paintZones(zones, pieces, off)`, `paintShape(corners, pieces, off)` and `reverseZones(zones, lo, hi)`. Corners that a stroke does not touch stay exactly as they were. `combine` throws `JOIN` when it cannot join the lines.
 
+## 36. What is new
+
+Added in 0.7.35.0, additive.
+
+- `data/news.json` holds what a person would notice in a version: `{ version, date, title, text[], picture, more }`, newest first. `picture` is a file in `docs/images` without `.webp`, served at `/news/NAME.webp` and at no other name. `more` is a section of FEATURES.md. One to three short texts.
+- A plugin says its own with `meta.news: { text, help?, picture? }`: up to 600 characters, an `https` address, and a picture inside the text as `data:image/png;base64,...` (or webp, jpeg) of less than 400,000 characters. Anything else is left out. It belongs to `meta.version` and is shown once for each version.
+- Both are shown with `textContent`. The window opens by itself once after an update, never on a first visit and never while a sweep runs. `FDIP.openNews()` opens it again. What was shown is kept in `playced_news_v1`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

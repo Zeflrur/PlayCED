@@ -190,6 +190,8 @@ Specified in the roadmap under Phase K5. Needs row 11, and an N-D placement stag
 
 ## 14. "What's new" window and plugin guide (U.9, 3.16, 4.1)
 
+U.9 is done in 0.7.35.0. Left: the guide with a prompt for AI helpers (3.16), and a version for the plugin interface (4.1).
+
 Maintainer directive: when a plugin or update is applied, show what was added, where to get help or give
 feedback, the version number and pictures; give plugin authors a standard base for it.
 

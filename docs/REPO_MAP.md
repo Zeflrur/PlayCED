@@ -292,6 +292,12 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js open(list, x, y)
 - js ask(target, event)
 
+## core/fdip_news.js (38 lines)
+- js card(title, small, lines, picture, more)
+- js open(o)
+- js greet(own)
+- js plugins(list)
+
 ## core/fdip_shapes.js (639 lines)
 - js piece(v)
 - js gap(A, B, enough)
@@ -399,7 +405,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3644 lines)
+## fdip_host.py (3669 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -410,7 +416,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - is_tombstone(code)
 - read_page_file(name, required=True)
 - _load_optional_json(rel_path)
-- inject_about(page, app_name)
+- inject_about(page, app_name, news=False)
 - plugin_hash(code)
 - may_write_plugin(name, code, folder)
 - class LocalServer:
@@ -543,6 +549,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js shownSession()
 - js sessionOf(bp, att, units, metas, more)
 - js openResults(view)
+- js newsOf(n)
 - js readMeta(m)
 - js metaFromCode(code)
 - js bindAutoScale(numId, sliderId, isInt)
@@ -590,6 +597,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js getDisabledPlugins()
 - js setDisabledPlugins(names)
 - js sayChanged(names)
+- js sayNews()
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 
@@ -668,7 +676,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/change_and_rerun.js (70 lines)
 - (no functions)
 
-## plugins/core_ui_layout.js (104 lines)
+## plugins/core_ui_layout.js (105 lines)
 - (no functions)
 
 ## plugins/cut_files.js (196 lines)
@@ -804,7 +812,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (604 lines)
+## tools/make_screenshots.py (608 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

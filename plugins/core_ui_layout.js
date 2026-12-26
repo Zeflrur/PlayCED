@@ -4,10 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "core_ui_layout", version: "2.1.0",
+      name: "core_ui_layout", version: "2.2.0",
       title: "Menus and sidebar", summary: "Gathers the system buttons in a menu and folds or hides the sidebar.",
       features: ["The System & Settings menu", "Sidebar sections that fold", "Side tab, also on the H key", "A sidebar card for each plugin that asks for one"],
-      requires: ["addToolbarButton", "registerToolbarGroup", "getToolbar", "openResults", "openPluginModal", "openLook"]
+      requires: ["addToolbarButton", "registerToolbarGroup", "getToolbar", "openResults", "openPluginModal", "openLook", "openNews"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
@@ -30,6 +30,7 @@
       api.registerToolbarGroup("system");
       api.addToolbarButton("Results", () => api.openResults());
       api.addToolbarButton("Look and text size", () => api.openLook(), { group: "system", state: () => "Dark, light, high contrast" });
+      api.addToolbarButton("What's new", () => api.openNews(), { group: "system", state: () => "What the last versions brought" });
       api.addToolbarButton("System & Settings", () => {
         const body = openMenu("System, Plugins & Workspace Settings", "var(--sky)"), list = make("div", undefined, "max-height:300px;overflow-y:auto;"), buttons = api.getToolbar("system");
         buttons.forEach((b, i) => {

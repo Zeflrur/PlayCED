@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.34.0"
+VERSION = "0.7.35.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -2207,11 +2207,16 @@ function openResults(view) {                       // view: "finished", "replay"
   if (b) { b.dataset.view = typeof view === "string" ? view : ""; b.click(); b.dataset.view = ""; } else document.getElementById("statusBanner").textContent = "The results window is switched off.";
 }
 
+// What a plugin says is new in its version: { text, help?, picture? }. A web address and a picture inside the text itself, or nothing.
+function newsOf(n) {
+  if (!n || typeof n !== "object" || typeof n.text !== "string" || !n.text.trim()) return null;
+  return { text: n.text.replace(/\s+/g, " ").trim().slice(0, 600), help: typeof n.help === "string" && /^https:\/\/[^\s]{4,300}$/.test(n.help) ? n.help : null, picture: typeof n.picture === "string" && n.picture.length < 4e5 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(n.picture) ? n.picture : null };
+}
 // What a plugin says about itself. Its words are text from outside: always shown with textContent, and cut to a sane length.
 function readMeta(m) {
   const text = (v, most) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "";
   m = m && typeof m === "object" ? m : {};
-  return { title: text(m.title, 60), summary: text(m.summary, 160), version: text(m.version, 20), features: Array.isArray(m.features) ? m.features.map(f => text(f, 100)).filter(Boolean).slice(0, 12) : [] };
+  return { title: text(m.title, 60), summary: text(m.summary, 160), version: text(m.version, 20), features: Array.isArray(m.features) ? m.features.map(f => text(f, 100)).filter(Boolean).slice(0, 12) : [], news: newsOf(m.news) };
 }
 // The same from a plugin that is not running, read from its text without running it.
 function metaFromCode(code) {
@@ -2303,6 +2308,7 @@ window.FDIP = {
   getUnit: () => shown().length === "mm" ? unitShown || "mm" : null,      // "mm", "cm" or "in" when sizes are real, else null; the numbers themselves are always millimetres then
   saveFile: (name, data, type) => saveFile(String(name), data, type),      // text or a Blob, to the person's downloads
   runAgain: (changes) => runWith(changes),            // the run on screen again with these settings changed; false when it cannot start
+  openNews: () => { PLAYCED_NEWS.open(); },           // what is new in PlayCED, to look at again
   openLook: () => { PLAYCED_LOOK.open(); },           // the window for dark, light, high contrast and the size of the text
   color: (name, fade) => PLAYCED_LOOK.color(name, fade),      // a color of the look by its name, as a number, for canvases. Everything else writes var(--name). Contract 34
   get board() { return PLAYCED_BOARD; },              // drawn borders without a screen: checking, snapping, rounding, shapes in pictures. Contract 24
@@ -3288,6 +3294,11 @@ const pluginErrors = new Map();
 const badPlugins = new Map();           // code that failed to start, so auto-sync does not retry it every few seconds
 // A built-in part is not what was shipped: something, or someone, changed the file.
 function sayChanged(names) { ask((names.length === 1 ? "One built-in part has" : names.length + " built-in parts have") + " changed on this computer: " + names.join(", ") + ". If that was not you, get a fresh copy of PlayCED.", []); }
+// What is new, once: of the plugins that run, and of PlayCED itself when no home screen has said it. Never while a sweep runs; then it waits.
+function sayNews() {
+  if (running || typeof PLAYCED_NEWS === "undefined") return; const own = PLAYCED_NEWS.plugins(Array.from(loadedPlugins.keys()).map(name => Object.assign({ name }, pluginInfo.get(name))));
+  if (window.parent === window && !window.opener) PLAYCED_NEWS.greet(own); else if (own.length) PLAYCED_NEWS.open({ plugins: own });
+}
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
   window.FDIP.getDisabledPlugins = getDisabledPlugins;
@@ -3315,6 +3326,7 @@ async function fetchAndLoadPlugins() {
     console.error("Failed to fetch plugins:", e);
   }
   if (!fetchAndLoadPlugins.done) { fetchAndLoadPlugins.done = true; startThings(); }      // the first time: everything is there now
+  sayNews();
   return { changed, failed };
 }
 
@@ -3445,7 +3457,12 @@ def _load_optional_json(rel_path):
         return None
 
 
-def inject_about(page, app_name):
+NEWS_JS = read_page_file("core/fdip_news.js").split("// ==== NEWS BEGIN ====", 1)[1]      # what is new, for the home screen and the main screen
+NEWS = json.loads(read_page_file("data/news.json"))
+NEWS_PICTURES = {e["picture"] for e in NEWS["entries"] if e.get("picture")}
+
+
+def inject_about(page, app_name, news=False):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
     cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
     manifest_obj = _load_optional_json("MANIFEST.json")
@@ -3456,6 +3473,8 @@ def inject_about(page, app_name):
     if branding_obj is not None:
         extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
     block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + ABOUT_JS + "</script>\n"
+    if news:
+        block = "<script>window.FDIP_ABOUT = " + cfg + "; window.FDIP_NEWS = " + json.dumps(NEWS).replace("</", "<\\/") + ";</script>\n<script>" + NEWS_JS + "</script>\n" + block
     page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 
@@ -3567,12 +3586,18 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                           "background:var(--warn-ground);color:var(--warn-ink);padding:2px 12px;font:700 11px system-ui;border-radius:0 0 6px 6px;';"
                           "document.body.appendChild(b);});</script>")
                 page = page.replace("</head>", banner + "</head>", 1)
-            page = inject_about(page, PRODUCT_NAME + " Modular Host")
+            page = inject_about(page, PRODUCT_NAME + " Modular Host", news=True)
             return self._send_bytes(200, page.encode("utf-8"), "text/html; charset=utf-8")
 
         if path in FACES:
             page, name = FACES[path]
-            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name).encode("utf-8"), "text/html; charset=utf-8")
+            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name, news=path == "/home").encode("utf-8"), "text/html; charset=utf-8")
+
+        if path.startswith("/news/") and path.endswith(".webp") and path[6:-5] in NEWS_PICTURES:      # the pictures of "What's new" and nothing else
+            picture = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "images", path[6:])
+            if os.path.isfile(picture):
+                with open(picture, "rb") as f:
+                    return self._send_bytes(200, f.read(), "image/webp")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 

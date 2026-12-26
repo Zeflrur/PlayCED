@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.34.0"
+VERSION = "0.7.35.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -202,7 +202,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       if (!part || !part.id || part.apiVersion !== 1 || !part.name || !["tools", "options", "side", "top"].includes(part.place) || typeof part.make !== "function") throw new Error("A studio part needs id, apiVersion 1, name, place (tools, options, side, top) and make(studio).");
       claim("studio part", part.id); const line = document.createElement("div"); line.textContent = "In the mini studio (" + part.place + "): " + part.name; stageEl.appendChild(line);
     },
-    getStudioParts: () => [], arrangeStudio: () => {}, openLook: () => {}, color: (name) => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim() || "#94a3b8",
+    getStudioParts: () => [], arrangeStudio: () => {}, openLook: () => {}, openNews: () => {}, color: (name) => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim() || "#94a3b8",
     addMenu: (menu) => { if (!menu || !menu.id || typeof menu.where !== "string" || typeof menu.items !== "function") throw new Error("A menu needs id, where and items()."); claim("menu", menu.id); return () => {}; },
     getFace: () => [],
     showPart: () => {},

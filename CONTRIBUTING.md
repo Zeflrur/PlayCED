@@ -92,6 +92,7 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `ROADMAP.md` | What will be built, in order | a wish arrives, plans move, or an item ships (remove it) |
 | `IDEAS.md` | Thinking behind roadmap items | there is brainstorming worth keeping |
 | `CHANGELOG.md` | What changed | every change, under its number |
+| `data/news.json` | "What's new": the few things a person would notice, in one to three short sentences each | a FEATURE or TIER number brings something to see |
 | `docs/SESSIONS.md` | What each queue row involves | a row's scope or status changes |
 | `HANDOFF_PASSOFF.md` | Where things stand | end of every session |
 | `docs/SCREENSHOTS.md` and `docs/images/` | Picture backlog and pictures | the screen changes, or a picture is missing |

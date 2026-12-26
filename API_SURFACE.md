@@ -52,6 +52,7 @@
 | FDIP.registerExampleWindow | Yes | Yes |
 | FDIP.color | Yes | Yes |
 | FDIP.openLook | Yes | Yes |
+| FDIP.openNews | Yes | Yes |
 | FDIP.registerStudioPart | Yes | Yes |
 | FDIP.getStudioParts | Yes | Yes |
 | FDIP.arrangeStudio | Yes | Yes |

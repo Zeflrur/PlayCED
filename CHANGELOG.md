@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.35.0 - 2026-12-26 - What's new
+
+### Added
+- **What's new** ([picture](FEATURES.md#whats-new)): after an update PlayCED shows once what it can do now, with pictures, and where to ask. The home screen and "System & Settings" bring it back.
+- A plugin can say what is new in its version, with a picture and a link to its help: `meta.news` ([contract 36](docs/KERNEL_CONTRACTS.md#36-what-is-new)). It is shown as text, once, and never while a sweep runs.
+
 ## 0.7.34.0 - 2026-12-26 - Light, dark and high contrast
 
 ### Added

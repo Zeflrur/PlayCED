@@ -1,0 +1,71 @@
+{
+ "kind": "playced.news",
+ "schemaVersion": 1,
+ "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
+ "entries": [
+  {
+   "version": "0.7.34.0",
+   "date": "2026-12-26",
+   "title": "Light, dark and high contrast",
+   "text": [
+    "Choose how PlayCED looks, for every screen and picture. Dark stays the usual look.",
+    "\"Easy to tell apart\" uses colors for eyes that see red and green alike.",
+    "The text and the tools can be made larger."
+   ],
+   "picture": "looks",
+   "more": "look-and-text-size"
+  },
+  {
+   "version": "0.7.33.0",
+   "date": "2026-12-26",
+   "title": "The mini studio",
+   "text": [
+    "Draw your own container, unit and areas to keep free with tools at the left: pen, freehand, ready-made shapes, a brush and a lasso.",
+    "\"Reverse\" keeps everything free but what you painted.",
+    "\"Arrange\" gives you your own order of tools."
+   ],
+   "picture": "studio-brush",
+   "more": "the-mini-studio"
+  },
+  {
+   "version": "0.7.32.0",
+   "date": "2026-12-26",
+   "title": "Shapes in one place",
+   "text": [
+    "Container, unit and areas to keep free stand together on the main screen, each with a small picture and its own way into the mini studio."
+   ],
+   "picture": "shapes",
+   "more": "shapes"
+  },
+  {
+   "version": "0.7.31.0",
+   "date": "2026-12-26",
+   "title": "Everything opens and closes the same way",
+   "text": [
+    "The sandbox and the Control Center open beside your other tools. A plugin you only test is kept away from your files and runs."
+   ],
+   "picture": "home",
+   "more": "the-home-screen"
+  },
+  {
+   "version": "0.7.28.0",
+   "date": "2026-12-26",
+   "title": "A menu on right-click",
+   "text": [
+    "It offers what belongs to the spot: save a picture, put a setting back, remove a corner. On a touch screen press and hold."
+   ],
+   "picture": "right-click",
+   "more": "right-click"
+  },
+  {
+   "version": "0.7.21.0",
+   "date": "2026-12-25",
+   "title": "Examples to start from",
+   "text": [
+    "Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm. One press tries them, one press brings your own settings back."
+   ],
+   "picture": "examples",
+   "more": "try-an-example"
+  }
+ ]
+}
