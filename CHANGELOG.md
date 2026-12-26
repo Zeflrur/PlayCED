@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.7.26.1 - 2026-12-26 - How to cite PlayCED
+
+### Added
+- `CITATION.cff`: GitHub shows "Cite this repository" with a ready reference to PlayCED. Its version and date move with every release.
+
+### Fixed
+- The README still said that a stopped sweep keeps only its settings. Since 0.7.26.0 it keeps the attempts that were done.
+
 ## 0.7.26.0 - 2026-12-25 - Stop keeps what is done
 
 ### Changed

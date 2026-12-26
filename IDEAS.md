@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 - 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 - 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
-- 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
 
 **What's next**
 

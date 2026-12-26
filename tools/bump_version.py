@@ -5,7 +5,7 @@
   python3 tools/bump_version.py KIND [--label TEXT] [--dry-run]
 
 KIND is suite, tier, feature or fix (see CONTRIBUTING, "Release numbers"). It sets VERSION in the three apps and the
-version in the README and the handoff note, and files the changelog's "Unreleased" entries under the new number.
+version in the README, the handoff note and CITATION.cff, and files the changelog's "Unreleased" entries under the new number.
 It never runs git; it prints the commands.
 """
 import datetime
@@ -74,6 +74,8 @@ def bump(root, kind, label="", today=None, dry_run=False):
     edits["README.md"] = replace_once(read(root, "README.md"), r"\(v\d+(?:\.\d+)+\)\*\*", "(v%s)**" % new, "README.md")
     edits["HANDOFF_PASSOFF.md"] = replace_once(read(root, "HANDOFF_PASSOFF.md"), r"Version \d+(?:\.\d+)+\.",
                                                "Version %s." % new, "HANDOFF_PASSOFF.md")
+    cite = replace_once(read(root, "CITATION.cff"), r"^version: .*$", "version: %s" % new, "CITATION.cff")
+    edits["CITATION.cff"] = replace_once(cite, r"^date-released: .*$", "date-released: %s" % today, "CITATION.cff")
     edits["CHANGELOG.md"] = release_changelog(read(root, "CHANGELOG.md"), new, today, label)
     if not dry_run:
         for rel, text in edits.items():

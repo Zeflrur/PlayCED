@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,8 @@ def make_tree(root, unreleased="### Fixed\n- a thing\n"):
         f.write("**Status: early (v0.6.0.3)**\n")
     with open(os.path.join(root, "HANDOFF_PASSOFF.md"), "w", encoding="utf-8") as f:
         f.write("- Version 0.6.0.3. Rules.\n")
+    with open(os.path.join(root, "CITATION.cff"), "w", encoding="utf-8") as f:
+        f.write("cff-version: 1.2.0\nversion: 0.6.0.3\ndate-released: 2026-12-19\n")
     with open(os.path.join(root, "CHANGELOG.md"), "w", encoding="utf-8") as f:
         f.write("# Changelog\n\n## Unreleased\n\n" + unreleased + "\n## 0.6.0.3 - 2026-12-19\n\n- old\n")
 
@@ -44,9 +47,16 @@ class BumpTest(unittest.TestCase):
                 self.assertEqual(bump_version.read(root, app), 'VERSION = "0.6.0.4"\n')
             self.assertIn("(v0.6.0.4)", bump_version.read(root, "README.md"))
             self.assertIn("Version 0.6.0.4.", bump_version.read(root, "HANDOFF_PASSOFF.md"))
+            self.assertEqual(bump_version.read(root, "CITATION.cff"), "cff-version: 1.2.0\nversion: 0.6.0.4\ndate-released: 2026-12-20\n")
             log = bump_version.read(root, "CHANGELOG.md")
             self.assertIn("## Unreleased\n\n## 0.6.0.4 - 2026-12-20 - Tools\n", log)
             self.assertLess(log.index("- a thing"), log.index("## 0.6.0.3"))
+
+    def test_the_citation_names_this_version_and_its_date(self):
+        cite, version = bump_version.read(ROOT, "CITATION.cff"), bump_version.current_version()
+        self.assertIn("\nversion: %s\n" % version, cite)
+        date = re.search(r"^## %s - (\S+)" % re.escape(version), bump_version.read(ROOT, "CHANGELOG.md"), re.M).group(1)
+        self.assertIn("\ndate-released: %s\n" % date, cite)
 
     def test_dry_run_changes_nothing(self):
         with tempfile.TemporaryDirectory() as root:

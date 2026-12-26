@@ -1,0 +1,21 @@
+# How to cite PlayCED. GitHub shows it under "Cite this repository". tools/bump_version.py keeps the version and the date current.
+cff-version: 1.2.0
+message: If you use PlayCED in your work, please cite the version you used.
+type: software
+title: PlayCED - An FDIP Engine
+authors:
+  - name: Zeflrur
+version: 0.7.26.1
+date-released: 2026-12-26
+license: AGPL-3.0-or-later
+url: https://github.com/Zeflrur/PlayCED
+repository-code: https://github.com/Zeflrur/PlayCED
+abstract: >-
+  A free, offline packing tool. It shows how many units fit into a container and where, how good that layout is,
+  and writes cut files. Designed and directed by Zeflrur and built with the help of AI systems, which are credited
+  in the README. The works it builds on are listed in SOURCES.md.
+keywords:
+  - packing
+  - nesting
+  - geometry
+  - layout

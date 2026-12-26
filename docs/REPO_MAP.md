@@ -675,7 +675,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/yardsticks.js (69 lines)
 - (no functions)
 
-## tools/bump_version.py (103 lines)
+## tools/bump_version.py (105 lines)
 - read(root, rel)
 - write(root, rel, text)
 - current_version(root=ROOT)
