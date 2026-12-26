@@ -72,9 +72,9 @@ class FirstScreenTest(test_run_history.HistoryPageTest):
 
     def test_the_same_words_as_the_engine(self):
         """One set of words: the sidebar says what the engine's table says, so the calculator and the sidebar agree."""
-        wrong = self.page.evaluate("""() => { const K = FDIP.kernel, out = [], label = e => (e.labels[0] ? e.labels[0].textContent : e.getAttribute('aria-label') || '').trim();
+        wrong = self.page.evaluate("""() => { const K = FDIP.kernel, out = [], label = e => (e.getAttribute('aria-label') || (e.labels[0] ? e.labels[0].textContent : '')).trim();
           const other = { polygon: 1, unitCorners: 1, zones: 1, maxSteps: 1, length: 1, bounded: 0, 'overlap.mode': 0, 'overlap.value': 0 };
-          K.SETTINGS.forEach(d => { const e = byId(CONTROLS[d.key]); if (!e || other[d.key]) return; const says = label(e).replace(/ \\((R|r0|N)\\)$/, ''); if (says !== d.label) out.push(d.key + ': ' + says + ' / ' + d.label);
+          K.SETTINGS.forEach(d => { const e = byId(CONTROLS[d.key]); if (!e || other[d.key]) return; const says = label(e).replace(/ \\((R|r0|N)\\)$/, ''); if (says !== d.label && says !== d.label + ' shape' && says !== 'Container ' + d.label.toLowerCase()) out.push(d.key + ': ' + says + ' / ' + d.label);
             if (d.kind === 'choice' && d.key !== 'overlap.mode') { const a = [...e.options].map(o => o.textContent), b = d.choices.map(c => c.label); if (JSON.stringify(a) !== JSON.stringify(b)) out.push(d.key + ': ' + a + ' / ' + b); } });
           document.querySelectorAll('#sidebar input:not([type=file]), #sidebar select').forEach(e => { if (!label(e)) out.push(e.id + ' has no name'); });
           const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (/[a-z]{2}/.test(walk.currentNode.textContent) && e.offsetParent && !/SCRIPT|STYLE|OPTION/.test(e.tagName) && e.id !== 'kernelEngineBadge' && parseFloat(getComputedStyle(e).fontSize) < 11.9) out.push('small print: ' + walk.currentNode.textContent.trim()); }

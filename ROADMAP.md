@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
 - 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
 - 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 - 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
-- 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 
 **What's next**
 

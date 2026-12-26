@@ -73,9 +73,17 @@ also appears when the formula gives no usable position.
 
 ![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
 
+## Shapes
+**Use it to** choose what is filled, with what, and what stays empty.
+**Steps:** choose a shape under "Shapes". "Draw your own" beside the container or the unit, and "Add some" beside the areas to keep free, open the [drawing window](#draw-your-own-border) for that one.
+
+![Container, unit and areas to keep free, each with a small picture](docs/images/shapes.png)
+
+The small pictures show what each is now. All numbers are below, under "Size and units".
+
 ## Draw your own border
 **Use it to** fill a shape of your own: a scrap of leather, an odd sheet, a room.
-**Steps:** press "Draw your own" under Container, make the border, and press "Use this border".
+**Steps:** press "Draw your own" beside "Container", make the border, and press "Use this border".
 
 ![An L shape with rounded corners, 300 by 200 mm](docs/images/drawing-board.png)
 
@@ -107,7 +115,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 
 ## Keep areas free
 **Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
-**Steps:** press "Keep areas free" under Container. Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
+**Steps:** press "Add some" beside "Areas to keep free". Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
 
 ![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.png)
 
@@ -142,7 +150,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 
 ## Draw your own unit
 **Use it to** place parts of any shape, such as brackets, letters or leaves.
-**Steps:** choose "Drawn shape" under "Unit shape" and press "Draw it". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
+**Steps:** press "Draw your own" beside "Unit". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
 
 ![A rounded bracket in the drawing window, with its neighbours around it](docs/images/drawing-unit.png)
 

@@ -266,13 +266,31 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(seen[1], ["forces", "params"], "a new setting needs a run here that uses it")
         self.assertEqual(self.errors, [])
 
+    def test_each_shape_has_its_own_way_into_the_drawing_window(self):
+        page = self.page
+        page.wait_for_selector(".border-maker")
+        self.assertEqual(page.locator("#shapesCard h4").all_inner_texts(), ["Container", "Unit", "Areas to keep free"])
+        for button, kind in ((".border-maker", "border"), ("#unitDrawBtn", "unit"), ("#zonesBtn", "zones")):
+            page.click("#shapesCard " + button)
+            page.wait_for_selector("#boardCanvas")
+            self.assertEqual(page.get_attribute("#boardKind-" + kind, "aria-pressed"), "true")
+            page.keyboard.press("Escape")
+            page.wait_for_selector("#boardCanvas", state="detached")
+        lit = "i => { const c = document.getElementById(i), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k]) n++; return n; }"
+        before = page.evaluate(lit, "zonesMini")
+        self.assertTrue(all(page.evaluate(lit, i) > 20 for i in ("containerMini", "unitMini", "zonesMini")), "each has a small picture")
+        page.evaluate("FDIP.setSettings({ zones: [{ at: [0, 0], r: 60 }] })")
+        page.wait_for_timeout(200)
+        self.assertGreater(page.evaluate(lit, "zonesMini"), before, "it shows what there is now")
+        self.assertEqual(self.errors, [])
+
     def test_draw_a_unit_place_it_and_cut_it(self):
         page = self.page
         self.set(unitSelect="mm", unitShapeSelect="custom", shapeSelect="rectangle")
         self.assertIn("not drawn yet", page.inner_text("#sizeHint"))
         page.click("#toggleRunBtn")
         self.assertIn("not drawn yet", page.inner_text("#askText"))
-        page.get_by_role("button", name="Draw it").last.click()
+        page.click("#askActions button:has-text('Draw your own')")
         page.wait_for_selector("#boardCanvas")
         self.assertEqual(page.locator("#boardList").count(), 0, "one unit has no areas to keep free")
         page.click("#boardStart-l")

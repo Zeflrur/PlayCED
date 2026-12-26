@@ -348,6 +348,13 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "playground.png")
 
     pg = fresh()
+    pg.evaluate("FDIP.setSettings({ length: 'mm', shape: 'hexagon', unit: 'capsule', unitWidth: 40, unitHeight: 18, zones: [{ at: [0, 0], r: 40 }, { at: [70, 60], r: 20 }] })")
+    pg.wait_for_timeout(400)
+    if not ONLY or "shapes.png" in ONLY:
+        save_png(Image, pg.locator("#shapesCard").screenshot(), "shapes.png")
+    pg.close()
+
+    pg = fresh()
     pg.evaluate("document.getElementById('sidebar').scrollTop = 99999")
     pg.wait_for_timeout(300)
     save_png(Image, pg.screenshot(clip={"x": 0, "y": 500, "width": 380, "height": 300}), "sidebar-card.png")

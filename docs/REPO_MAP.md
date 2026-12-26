@@ -380,7 +380,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3693 lines)
+## fdip_host.py (3696 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -799,7 +799,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (548 lines)
+## tools/make_screenshots.py (555 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

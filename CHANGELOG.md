@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.7.32.0 - 2026-12-26 - Shapes in one section
+
+### Changed
+- **One section "Shapes" on the main screen** ([picture](FEATURES.md#shapes)): the container, the unit and the areas to keep free. Each has its own part with a small picture of what it is now and its own way into the drawing window. Before, that way was found only under the container. Asked for by Zeflrur.
+- **"Sizes" is now "Size and units".** It holds every number: millimetres or inches, the container, the unit, the edge margin and how many units.
+- "Draw your own" is beside the unit at all times. Before, "Drawn shape" had to be chosen first.
+
 ## 0.7.31.0 - 2026-12-26 - The sandbox at home
 
 ### Changed

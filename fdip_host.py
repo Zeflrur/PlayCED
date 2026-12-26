@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.31.0"
+VERSION = "0.7.32.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -118,6 +118,8 @@ HTML_APP = r"""<!DOCTYPE html>
   .card { background: #090d1688; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
   .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .module { border-top: 1px solid var(--edge-soft); padding: 7px 0 3px; } .card-title + .module { border-top: none; padding-top: 3px; } .module .hint:empty { display: none; } .module .hint { margin-bottom: 5px; }
+  .module-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; } .module-head h4 { margin: 0 auto 0 0; font-size: 13px; } .module-head button { padding: 4px 10px; } .mini { width: 24px; height: 24px; flex: none; }
   label { font-size: 12px; color: var(--text); }
   select, input[type="text"], input[type="number"], textarea {
     background: var(--bg); color: var(--text); border: 1px solid var(--border);
@@ -247,33 +249,56 @@ HTML_APP = r"""<!DOCTYPE html>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-title">2. Container</div>
-    <div class="row">
-      <label><input type="checkbox" id="enforceBoundaryCheck" checked /> Keep inside the container</label>
-    </div>
-    <div class="row">
-      <label for="shapeSelect">Container</label>
-      <select id="shapeSelect">
-        <option value="circle">Circle</option>
-        <option value="square">Square</option>
-        <option value="hexagon">Hexagon</option>
-        <option value="rectangle">Rectangle</option>
-        <option value="custom">Drawn border</option>
-      </select>
-    </div>
-    <div class="row" id="borderRow">
-      <span id="borderSays" class="hint"></span>
-      <span id="borderMakers"></span>
-    </div>
-    <div class="row" id="zonesRow">
-      <span id="zonesSay" class="hint" title="Bolt holes, knots, damage: units stay out of them"></span>
-      <button type="button" id="zonesBtn" style="padding:4px 10px;"></button>
-    </div>
+  <div class="card" id="shapesCard">
+    <div class="card-title">2. Shapes</div>
+    <section class="module" id="borderRow" aria-labelledby="containerHead">
+      <div class="module-head"><canvas class="mini" id="containerMini" aria-hidden="true"></canvas><h4 id="containerHead">Container</h4><span id="borderMakers"></span></div>
+      <div class="row">
+        <label for="shapeSelect">Shape</label>
+        <select id="shapeSelect" aria-label="Container shape">
+          <option value="circle">Circle</option>
+          <option value="square">Square</option>
+          <option value="hexagon">Hexagon</option>
+          <option value="rectangle">Rectangle</option>
+          <option value="custom">Drawn border</option>
+        </select>
+      </div>
+      <div id="borderSays" class="hint"></div>
+      <div class="row">
+        <label><input type="checkbox" id="enforceBoundaryCheck" checked /> Keep inside the container</label>
+      </div>
+    </section>
+    <section class="module" id="unitDrawRow" aria-labelledby="unitHead">
+      <div class="module-head"><canvas class="mini" id="unitMini" aria-hidden="true"></canvas><h4 id="unitHead">Unit</h4><button type="button" id="unitDrawBtn">Draw your own</button></div>
+      <div class="row">
+        <label for="unitShapeSelect">Shape</label>
+        <select id="unitShapeSelect" aria-label="Unit shape">
+          <option value="circle">Circle</option>
+          <option value="square">Square</option>
+          <option value="rectangle">Rectangle</option>
+          <option value="hexagon">Hexagon</option>
+          <option value="triangle">Triangle</option>
+          <option value="pentagon">Pentagon</option>
+          <option value="octagon">Octagon</option>
+          <option value="capsule">Capsule (round ends)</option>
+          <option value="custom">Drawn shape</option>
+        </select>
+      </div>
+      <div id="unitDrawSays" class="hint"></div>
+      <div id="turnRows" hidden>
+        <div class="row"><label for="turnSelect">How units stand</label>
+          <select id="turnSelect"><option value="free">Turned as it fits best</option><option value="same">All the same way</option><option value="outward">Away from the middle</option></select></div>
+        <div class="row" id="turnByRow"><label for="turnByNum">Turned by (degrees)</label><input type="number" id="turnByNum" value="0" step="any" /></div>
+      </div>
+    </section>
+    <section class="module" id="zonesRow" aria-labelledby="zonesHead">
+      <div class="module-head"><canvas class="mini" id="zonesMini" aria-hidden="true"></canvas><h4 id="zonesHead" title="Bolt holes, knots, damage: units stay out of them">Areas to keep free</h4><button type="button" id="zonesBtn"></button></div>
+      <div id="zonesSay" class="hint"></div>
+    </section>
   </div>
 
   <div class="card">
-    <div class="card-title">3. Sizes</div>
+    <div class="card-title">3. Size and units</div>
     <div class="row">
       <label for="unitSelect">Sizes in</label>
       <select id="unitSelect" title="Real sizes let you design in millimetres, centimetres or inches. Changing the unit never changes the layout, only how sizes are shown">
@@ -284,33 +309,14 @@ HTML_APP = r"""<!DOCTYPE html>
       </select>
     </div>
     <div id="sheetRows" hidden>
-      <div class="row"><label for="widthNum">Width</label><span><input type="number" id="widthNum" value="320" min="0" step="any" /> <span class="unit-tag"></span></span></div>
-      <div class="row"><label for="heightNum">Height</label><span><input type="number" id="heightNum" value="200" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="widthNum">Container width</label><span><input type="number" id="widthNum" value="320" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="heightNum">Container height</label><span><input type="number" id="heightNum" value="200" min="0" step="any" /> <span class="unit-tag"></span></span></div>
     </div>
     <div class="row" id="outerRRow">
       <label for="outerRNum">Container radius (R)</label>
       <span><input type="number" id="outerRNum" value="160" step="1" /> <span class="unit-tag"></span></span>
     </div>
     <input type="range" id="outerRSlider" aria-label="Container radius" min="40" max="400" step="1" value="160" />
-
-    <div class="row" style="margin-top:5px;">
-      <label for="unitShapeSelect">Unit shape</label>
-      <select id="unitShapeSelect">
-        <option value="circle">Circle</option>
-        <option value="square">Square</option>
-        <option value="rectangle">Rectangle</option>
-        <option value="hexagon">Hexagon</option>
-        <option value="triangle">Triangle</option>
-        <option value="pentagon">Pentagon</option>
-        <option value="octagon">Octagon</option>
-        <option value="capsule">Capsule (round ends)</option>
-        <option value="custom">Drawn shape</option>
-      </select>
-    </div>
-    <div class="row" id="unitDrawRow" hidden>
-      <span id="unitDrawSays" style="font-size:11px;color:var(--soft);"></span>
-      <button type="button" id="unitDrawBtn" style="padding:4px 10px;">Draw it</button>
-    </div>
     <div id="unitSizeRows" hidden>
       <div class="row"><label for="unitWidthNum">Unit width</label><span><input type="number" id="unitWidthNum" value="40" min="0" step="any" /> <span class="unit-tag"></span></span></div>
       <div class="row"><label for="unitHeightNum">Unit height</label><span><input type="number" id="unitHeightNum" value="24" min="0" step="any" /> <span class="unit-tag"></span></span></div>
@@ -321,13 +327,7 @@ HTML_APP = r"""<!DOCTYPE html>
     </div>
     <input type="range" id="innerRSlider" aria-label="Unit size" min="3" max="80" step="0.5" value="16" />
     <div class="row" id="unitRoundRow" hidden><label for="unitRoundNum">Corners rounded by</label><span><input type="number" id="unitRoundNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span></div>
-    <div id="turnRows" hidden>
-      <div class="row"><label for="turnSelect">How units stand</label>
-        <select id="turnSelect"><option value="free">Turned as it fits best</option><option value="same">All the same way</option><option value="outward">Away from the middle</option></select></div>
-      <div class="row" id="turnByRow"><label for="turnByNum">Turned by (degrees)</label><input type="number" id="turnByNum" value="0" step="any" /></div>
-    </div>
-
-    <div class="row" style="margin-top:5px;">
+    <div class="row">
       <label for="marginNum" title="Room to keep free between the units and the edge of the container">Edge margin</label>
       <span><input type="number" id="marginNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span>
     </div>
@@ -658,6 +658,9 @@ function drawAsked() {
   else for (let i = 0, b = g.containers[c.kind].bounds(c); i < 1600; i++) { const q = [0, 1].map(k => b.min[k] + (b.max[k] - b.min[k]) * ((k ? Math.floor(i / 40) : i % 40) + 0.5) / 40); at.coords = q; if ((!spot || Math.hypot(...q) < Math.hypot(...spot)) && g.isContained(at, c)) spot = q; }
   const R = v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c ? s.R : 3 * s.r0;
   PLAYCED_DRAW.layout(cvs, { units: [Object.assign(K.flatUnit(Object.assign({}, at, { coords: spot || [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, { gen: 0 })], outline: { R: c ? s.R : 3 * s.r0, vertices: v, zones: c ? s.zones : [], bounded: !!c, extent: R } }, { extent: Math.max(R, spot ? 0 : s.r0), fill: 0.45, showOutline: !!c, unitStrokePx: 1, minRadiusPx: 1, palette: spot ? null : { gen0Fill: "rgba(248,113,113,0.45)", gen0Stroke: "#f87171" } });
+  // And each shape alone, beside its name.
+  const alone = K.flatUnit(Object.assign({}, at, { coords: [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, small = (id, units, outline, extent) => { if (byId(id)) PLAYCED_DRAW.layout(byId(id), { units, outline: Object.assign({ zones: [], extent }, outline) }, { extent, fill: 0.46, showOutline: outline.bounded, unitStrokePx: 1.5, minRadiusPx: 1 }); };
+  small("containerMini", [], { R: s.R, vertices: v, bounded: !!c }, R); small("zonesMini", [], { R: s.R, vertices: v, zones: c ? s.zones : [], bounded: !!c }, R); small("unitMini", [Object.assign(alone, { gen: 0 })], { R: s.r0, vertices: null, bounded: false }, alone.r);
   words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
   words.style.color = missing || !spot && s.solveMode !== "fit" ? "#fbbf24" : "";
 }
@@ -676,8 +679,8 @@ function sizeHint() {
   const K = window.FDIP.kernel, s = readSettings(), drawn = s.shape === "custom" ? K.shapeVertices("custom", s.R, s.polygon) : null, wide = drawn && PLAYCED_BOARD.boxOf(drawn).size;
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
   if (byId("borderSays")) { byId("borderSays").textContent = drawn ? sizeSays(wide[0], s) + " by " + sizeSays(wide[1], s) + ", " + drawn.length + " corners" : s.shape === "custom" ? "Nothing drawn yet." : ""; drawBorderMakers(s.shape === "custom", !!drawn); }
-  if (byId("zonesRow")) { const m = Array.from(borderMakers.values()).find(x => x.zones); byId("zonesRow").hidden = !m && !s.zones.length || !boxed(s); byId("zonesSay").textContent = s.zones.length ? K.zonesText(s.zones) : "Nothing is kept free"; byId("zonesBtn").textContent = !m ? "Clear them" : s.zones.length ? "Change" : "Keep areas free"; }
-  if (byId("unitDrawRow")) { const m = unitMaker(), has = s.unitCorners.length > 2, size = has && PLAYCED_BOARD.boxOf(s.unitCorners).size; byId("unitDrawRow").hidden = kind !== "custom"; byId("unitDrawSays").textContent = has ? sizeSays(size[0], s) + " by " + sizeSays(size[1], s) + ", " + s.unitCorners.length + " corners" : "Nothing drawn yet."; byId("unitDrawBtn").hidden = !m; byId("unitDrawBtn").textContent = has ? "Change it" : "Draw it"; byId("unitDrawBtn").className = has ? "" : "primary"; }
+  if (byId("zonesRow")) { const m = Array.from(borderMakers.values()).find(x => x.zones); byId("zonesRow").hidden = !m && !s.zones.length || !boxed(s); byId("zonesSay").textContent = s.zones.length ? K.zonesText(s.zones) : "Nothing is kept free."; byId("zonesBtn").textContent = !m ? "Clear them" : s.zones.length ? "Change them" : "Add some"; }
+  if (byId("unitDrawSays")) { const own = kind === "custom", m = unitMaker(), has = s.unitCorners.length > 2, size = has && PLAYCED_BOARD.boxOf(s.unitCorners).size; byId("unitDrawSays").textContent = own && has ? sizeSays(size[0], s) + " by " + sizeSays(size[1], s) + ", " + s.unitCorners.length + " corners" : own ? "Nothing drawn yet." : ""; byId("unitDrawBtn").hidden = !m; byId("unitDrawBtn").textContent = own && has ? "Change it" : "Draw your own"; byId("unitDrawBtn").className = own && !has ? "primary" : ""; }
   refreshAsked();
   if (!box) return;
   const across = v => K.lengthText(v, s.length, unitPref()), v = s.bounded || s.solveMode !== "manual" ? K.shapeVertices(s.shape, s.R, s.polygon, s) : null;
@@ -1863,7 +1866,7 @@ const borderMakers = new Map();
 let makersShown = "";
 function drawBorderMakers(wanted, drawn) {
   const box = byId("borderMakers"), key = [wanted, drawn, ...borderMakers.keys()].join(); if (!box || key === makersShown) return; makersShown = key;
-  box.replaceChildren(...Array.from(borderMakers.values()).map(m => { const b = document.createElement("button"); b.type = "button"; b.className = "border-maker" + (wanted && !drawn ? " primary" : ""); b.dataset.maker = m.id; b.textContent = drawn && m.again || m.name; b.style.cssText = "padding:4px 10px;margin-left:6px;"; b.addEventListener("click", () => openBorder(m)); return b; }));
+  box.replaceChildren(...Array.from(borderMakers.values()).map(m => { const b = document.createElement("button"); b.type = "button"; b.className = "border-maker" + (wanted && !drawn ? " primary" : ""); b.dataset.maker = m.id; b.textContent = drawn && m.again || m.name; b.style.marginLeft = "6px"; b.addEventListener("click", () => openBorder(m)); return b; }));
 }
 const unitMaker = () => Array.from(borderMakers.values()).find(m => m.units);
 function openBorder(m, start) {
@@ -1968,7 +1971,7 @@ function sweepReady() {
   } else if (miss.key === "overlap.value") {
     ask("Only circles can overlap. Units of other shapes can touch or keep a gap.", [["Let them touch", use("overlap.mode", "none")], ["Use circles", use("unit", "circle")]]);
   } else if (miss.key === "unitCorners") {
-    ask("The shape of your units is not drawn yet.", (unitMaker() ? [["Draw it", () => openBorder(unitMaker(), "unit")]] : []).concat([["Use circles", use("unit", "circle")]]));
+    ask("The shape of your units is not drawn yet.", (unitMaker() ? [["Draw your own", () => openBorder(unitMaker(), "unit")]] : []).concat([["Use circles", use("unit", "circle")]]));
   } else if (miss.key === "unitWidth" || miss.key === "unitHeight") {
     const first = K.SETTINGS.find(d => d.key === miss.key).start;
     ask("The units have no usable " + (miss.key === "unitWidth" ? "width" : "height") + ". It must be more than 0.", [["Use " + say(first), use(miss.key, first)]]);
