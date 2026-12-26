@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 - 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 - 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 - 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 - 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
-- 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 
@@ -73,7 +73,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 12 | Showcase examples | K5 | 0.7.21, next | K5.1 and K5.2 done. **Next:** K5.3 to K5.5 |
 | 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.7.34 | U.8 and the first steps of U.27 done. Left: a try on a real Deck |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, next | U.9 done. **Next:** 3.16 and 4.1 |
-| 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
+| 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.7.36, next | 4.5 done, 4.12 and 5.2 begun. The rest needs decisions |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
 | 17 | Server and quantum bridge | K6 | next | Planned |
 | 18 | Block builder, math atlas, classroom | K7 | next | Planned |
@@ -487,7 +487,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 | 4.2 | **Sandbox contract tests + permission scanner** ✦ | M | The duplicate-button bugs fixed in 0.2.0 are what this catches |
 | 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Required before sharing formulas. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint. Evaluator done in 0.7.8.0 and used for every formula that JavaScript reads the same way. Left: the decision on rerunning opened runs without asking |
 | 4.4 | **Recipes + Verify** ✦: one text string describes a run; a button recomputes and confirms the claimed efficiency | S-M | Trust by recomputation; the recipe is the Blueprint `recipe` hash and Verify uses `recompute` mode |
-| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout | S | Right after the repo is public |
+| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout. **Done in 0.7.36.0**; "Share to Gallery" waits for a gallery | S | Right after the repo is public |
 
 ### Platform
 
@@ -499,7 +499,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 | 4.9 | **Hub client in the launcher**: browse and search `catalog.json` (static file, hashes, tags, badges, previews), offline snapshot for Steam Deck, install = download -> hash must match -> preview -> confirm -> install -> hot-reload, keep the last 3 versions with one-click rollback ✦, revocation check | L | Builds on 4.8; the catalog is signed with the catalog key (K4.5) |
 | 4.10 | **Formula packs** ✦ (JSON data, run through 4.3), the safest thing for non-coders to share; same review path, lighter | M | |
 | 4.11 | **Challenges** ✦ ranked by verified recipes | S | Needs 4.4 and Solve Mode |
-| 4.12 | **Repo hygiene** ✦: `CITATION.cff` + Zenodo DOI, code of conduct, issue/PR templates, `CODEOWNERS`, `good first issue` labels | S each | Cheap; makes the repo look and feel maintained. Per-result bundles with DOI-ready metadata are K10.3 |
+| 4.12 | **Repo hygiene** ✦: `CITATION.cff` + Zenodo DOI, code of conduct, issue/PR templates, `CODEOWNERS`, `good first issue` labels | S each | `CITATION.cff`, forms, `CODEOWNERS` and the way to a DOI are done (0.7.36.0). Left: a code of conduct, which needs an address of the maintainer, and labels. Cheap; makes the repo look and feel maintained. Per-result bundles with DOI-ready metadata are K10.3 |
 | 4.13 | Translations (JSON string tables) ✦ | M | Contribution without writing code |
 
 **Honest limits.** No review can prove a plugin harmless: harmful behaviour can be hidden or delayed. That is why the design layers defences (static scan, behaviour in a disposable VM, two human reviewers, hash pinning, permission previews, revocation, Safe Mode, rollback) instead of trusting any single check.
@@ -509,7 +509,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 | # | Item | Size | Notes |
 |---|---|---|---|
 | 5.1 | **Speed** ✦: compile each formula once (today it is rebuilt on every evaluation); grid-accelerated overlap checks in the host (clumping already uses one); **Web Worker** sweeps so the page never freezes and "Concurrent" is real parallelism (the worker pool is the first non-trivial `BatchExecutor`, K1.6) | M | |
-| 5.2 | **Bundler:** `MANIFEST.json` with SHA-256 of every bundled plugin + auto changelog ✦; custom build wizard with presets *Classroom / Maker / Researcher* ✦; dependency-aware ordering ✦; single double-clickable `.pyz` via `zipapp` ✦; size/health report ✦; release helper (bundle, test, manifest, release notes) ✦; the manifest is signed and builds are reproducible (K4.5) | M | |
+| 5.2 | **Bundler:** `MANIFEST.json` with SHA-256 of every bundled plugin + auto changelog ✦; custom build wizard with presets *Classroom / Maker / Researcher* ✦; dependency-aware ordering ✦; single double-clickable `.pyz` via `zipapp` ✦; size/health report ✦; release helper (bundle, test, manifest, release notes) ✦ (done in 0.7.36.0: `tools/make_release.py`); the manifest is signed and builds are reproducible (K4.5) | M | |
 | 5.3 | **Sandbox:** real fixtures (stored blueprints, empty, N = 5000, jammed, non-circular) ✦; plugin wizard that scaffolds a skeleton ✦; profiler for mount time and observers ✦ | M | |
 | 5.4 | **Launcher:** **Plugin Bisect** ✦ (finds *which* plugin breaks the UI by disabling halves and asking "better?"); profiles ("Classroom", "Dev", "Minimal") ✦; headless CLI + queue (`--headless recipe.json --out results/`) ✦; update checker (notify only) ✦; diagnostics bundle (one zip) ✦; workspace health with one-click fixes ✦; gamepad-friendly launcher and documented "add to Steam" steps ✦ | M | |
 | 5.5 | Launcher language picker (after 4.13) ✦ | S | |

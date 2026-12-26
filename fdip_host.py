@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.35.0"
+VERSION = "0.7.36.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -3299,6 +3299,7 @@ function sayNews() {
   if (running || typeof PLAYCED_NEWS === "undefined") return; const own = PLAYCED_NEWS.plugins(Array.from(loadedPlugins.keys()).map(name => Object.assign({ name }, pluginInfo.get(name))));
   if (window.parent === window && !window.opener) PLAYCED_NEWS.greet(own); else if (own.length) PLAYCED_NEWS.open({ plugins: own });
 }
+window.fdipSay = () => { try { const s = readSettings(); return "Settings: " + window.FDIP.kernel.describeSettings(s, [], unitPref()) + ". r(n) = " + s.rExpr + ", theta(n) = " + s.tExpr; } catch (e) { return ""; } };      // the question of this screen in words, for a report: never a half-finished layout
 async function fetchAndLoadPlugins() {
   window.FDIP.isPluginDisabled = isPluginDisabled;
   window.FDIP.getDisabledPlugins = getDisabledPlugins;

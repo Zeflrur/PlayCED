@@ -6,6 +6,7 @@
 // It runs before the page is drawn, so nothing flashes.
 
 // ==== LOOK BEGIN ====
+window.fdipErrors = []; [["error", e => e.message], ["unhandledrejection", e => String(e.reason && e.reason.message || e.reason)]].forEach(([name, say]) => window.addEventListener(name, e => { const t = say(e); if (t) window.fdipErrors = window.fdipErrors.concat([String(t).slice(0, 300)]).slice(-5); }));      // the last mistakes of this page, for "Report a problem". They stay here
 const PLAYCED_LOOK = (function () {
   const KEEP = "playced_look_v1", LOOKS = [["dark", "Dark"], ["light", "Light"], ["contrast", "High contrast"], ["auto", "Like this computer"]], SIZES = [[1, "Normal"], [1.15, "Large"], [1.3, "Larger"], [1.5, "Largest"]];
   const root = document.documentElement, framed = window.parent !== window, light = matchMedia("(prefers-color-scheme: light)"), more = matchMedia("(prefers-contrast: more)"), watchers = new Set(), seen = new Map(); let choice = clean(null), worn = "";

@@ -1,0 +1,11 @@
+name: An idea or a wish
+description: Something PlayCED could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do?
+      description: The thing you want to make or find out matters more than the button. What do you do today instead?
+    validations:
+      required: true

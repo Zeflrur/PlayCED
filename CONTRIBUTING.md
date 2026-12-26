@@ -55,8 +55,9 @@ The changelog heading says which kind: `## 0.7.1.4 - 2026-12-20 - Tests`, or `Fi
 
 - **Every number gets a git tag** (`git tag v0.7.1.4`). A tag is a marker, not a release.
 - **A GitHub Release is a milestone,** not every number. Publish one for each TIER or SUITE number, and for any other number worth announcing, with the standalone bundles from `bundle_fdip.py` attached.
+- **`python3 tools/make_release.py` makes everything a Release needs** from the last commit: the single-file programs, their checksums and the text, in `dist/`. Then it says where to click. Add `--since VERSION` with the last Release, so the text tells only what came after it.
 - **Before `1.0.0.0` every Release is marked "Pre-release"** (a checkbox on GitHub), so nobody takes it for the first full release. `1.0.0.0` is the first Release that is not, and the one GitHub shows as the latest.
-- Archiving services such as Zenodo can make a DOI for each published Release, so a Release for every number would make a great many.
+- **Zenodo** keeps a copy of every published Release and gives it a DOI, pre-releases too (looked up 2026-12-26). It takes only what is published after the repository was switched on in Zenodo's settings, and a copy can never be deleted, so publish when the tests are green. Title, author, license and text come from `CITATION.cff`. After the first Release put the DOI for all versions into the project: `python3 tools/bump_version.py doi 10.5281/zenodo.NUMBER`, and make that a FIX release.
 
 **Sections** (add a row when a new section is born; that is itself a TIER release):
 

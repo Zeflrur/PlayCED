@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 - 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 - 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 - 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 - 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
-- 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 

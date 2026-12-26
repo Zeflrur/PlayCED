@@ -16,9 +16,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_about.js (33 lines)
+## core/fdip_about.js (41 lines)
 - js versionInfo()
 - js copy(button, text)
+- js report()
 - js open()
 
 ## core/fdip_board.js (309 lines)
@@ -276,7 +277,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js shapeSticks(bp, s, c)
 - js leastCircle(n, r, space)
 
-## core/fdip_look.js (53 lines)
+## core/fdip_look.js (54 lines)
 - js clean(v)
 - js wear()
 - js set(change)
@@ -405,7 +406,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3669 lines)
+## fdip_host.py (3670 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -726,7 +727,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/yardsticks.js (69 lines)
 - (no functions)
 
-## tools/bump_version.py (105 lines)
+## tools/bump_version.py (122 lines)
 - read(root, rel)
 - write(root, rel, text)
 - current_version(root=ROOT)
@@ -734,6 +735,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - replace_once(text, pattern, replacement, where)
 - release_changelog(text, version, today, label)
 - bump(root, kind, label='', today=None, dry_run=False)
+- set_doi(root, doi)
 - main(argv)
 
 ## tools/canonical.py (98 lines)
@@ -804,6 +806,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build(since, max_chars)
 - main(argv)
 
+## tools/make_release.py (101 lines)
+- numbers(version)
+- git(*args)
+- notes(version, title, entries, files, source)
+- make(since=None, out=None)
+- main(argv)
+
 ## tools/make_repo_map.py (103 lines)
 - files()
 - python_defs(text)
@@ -812,7 +821,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (608 lines)
+## tools/make_screenshots.py (612 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

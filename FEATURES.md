@@ -43,6 +43,14 @@ One choice counts for every screen and stays in this browser. Pictures you save 
 
 Somebody who is here for the first time does not get it. A plugin can say what is new in its version too. Nothing is fetched: it all comes with PlayCED.
 
+## Report a problem
+**Use it to** tell what went wrong so that somebody can mend it.
+**Steps:** press "About" on any screen, then "Report a problem". Say on top what happened, read the rest, take out what you do not want to share. Then copy it, or open the form on GitHub with it.
+
+![The text of a report, to read and change before it goes anywhere](docs/images/report.webp)
+
+It holds the version, the browser, the plugins, the settings of the main screen and the last mistakes the page noticed. Nothing leaves your computer before you open the form. That hands the text to GitHub, and everybody can read it once you press the button there.
+
 ## Try an example
 **Use it to** see what PlayCED can do before you type anything.
 **Steps:** press "Examples" under Start Sweep and choose one. It puts its settings in place and runs. "Back to my settings" brings yours back.

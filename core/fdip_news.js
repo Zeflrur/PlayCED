@@ -22,7 +22,7 @@ const PLAYCED_NEWS = (function () {
     const draw = e => card(e.title, "PlayCED " + e.version + " \u00b7 " + e.date, e.text, e.picture ? "/news/" + e.picture + ".webp" : null, e.more && source ? link("How it works", source + "/blob/main/FEATURES.md#" + e.more) : null);
     own.forEach(p => d.append(card(p.title, "Plugin, version " + (p.version || "not said"), [p.news.text], p.news.picture, p.news.help ? link("Help from its author", p.news.help) : null))); first.forEach(e => d.append(draw(e)));
     if (rest.length) { const more = make("details", undefined, "border-top:1px solid var(--edge-soft);padding-top:10px;margin:0;"); more.append(make("summary", own.length && !first.length ? "News about PlayCED" : "Earlier", "cursor:pointer;color:var(--sky);")); rest.forEach(e => more.append(draw(e))); d.append(more); }
-    if (source) { const end = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid var(--edge-soft);padding-top:10px;margin-top:10px;"); end.append(link("Every change", source + "/blob/main/CHANGELOG.md"), link("Ask or report something", source + "/issues")); d.append(end); } return d;
+    if (source) { const end = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid var(--edge-soft);padding-top:10px;margin-top:10px;"); end.append(link("Every change", source + "/blob/main/CHANGELOG.md"), link("Ask or tell something", source + "/issues")); d.append(end); } return d;
   }
   // After an update, once. Somebody who is here for the first time has no update to hear about.
   function greet(own) {

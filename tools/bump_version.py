@@ -3,10 +3,13 @@
 """Give a change its release number.
 
   python3 tools/bump_version.py KIND [--label TEXT] [--dry-run]
+  python3 tools/bump_version.py doi 10.5281/zenodo.NUMBER
 
 KIND is suite, tier, feature or fix (see CONTRIBUTING, "Release numbers"). It sets VERSION in the three apps and the
 version in the README, the handoff note and CITATION.cff, and files the changelog's "Unreleased" entries under the new number.
 It never runs git; it prints the commands.
+
+The second line is for the DOI that Zenodo gives the project: it goes into CITATION.cff and the README. Take the one for all versions.
 """
 import datetime
 import os
@@ -83,7 +86,21 @@ def bump(root, kind, label="", today=None, dry_run=False):
     return old, new
 
 
+def set_doi(root, doi):
+    """The name under which the project can always be found: https://doi.org/DOI."""
+    if not re.fullmatch(r"10\.\d{4,9}/[\w.()/:-]+", doi):
+        raise SystemExit("A DOI looks like 10.5281/zenodo.1234567, without https://doi.org/")
+    cite, readme = re.sub(r"^doi: .*\n", "", read(root, "CITATION.cff"), flags=re.M), re.sub(r"^\*\*Cite it:\*\* .*\n", "", read(root, "README.md"), flags=re.M)
+    line = "**Cite it:** [doi:%s](https://doi.org/%s), or press \"Cite this repository\" on GitHub.\n" % (doi, doi)
+    write(root, "CITATION.cff", replace_once(cite, r"^version: ", "doi: %s\nversion: " % doi, "CITATION.cff"))
+    write(root, "README.md", replace_once(readme, r"^\*\*License:\*\*", line.replace("\n", "  \n") + "**License:**", "README.md"))
+
+
 def main(argv):
+    if len(argv) == 2 and argv[0] == "doi":
+        set_doi(ROOT, argv[1])
+        print("CITATION.cff and README.md name %s now." % argv[1])
+        return 0
     if not argv or argv[0] not in KINDS:
         print(__doc__)
         return 2
@@ -96,7 +113,7 @@ def main(argv):
         print("  git tag v%s" % new)
         print("  git push && git push --tags")
         if argv[0] in ("suite", "tier"):
-            print("This is a milestone: also publish a GitHub Release (mark it Pre-release before 1.0.0.0).")
+            print("This is a milestone: python3 tools/make_release.py makes the files and the text for a GitHub Release.")
     return 0
 
 

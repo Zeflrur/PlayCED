@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.7.36.0 - 2026-12-26 - Report a problem, and a release helper
+
+### Added
+- **Report a problem** ([picture](FEATURES.md#report-a-problem)), in the About window: version, browser, plugins, settings and the last mistakes of the page in one text. You read and change it, then copy it or open the form on GitHub with it. Nothing is sent by itself.
+- **`tools/make_release.py`** makes everything a GitHub Release needs from the last commit: the single-file programs, checksums and the text. It publishes nothing.
+- `tools/bump_version.py doi` puts the DOI from Zenodo into `CITATION.cff` and the README.
+- Forms for problems, ideas and changes on GitHub.
+
 ## 0.7.35.0 - 2026-12-26 - What's new
 
 ### Added

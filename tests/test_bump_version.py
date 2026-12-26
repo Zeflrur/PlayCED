@@ -16,7 +16,7 @@ def make_tree(root, unreleased="### Fixed\n- a thing\n"):
         with open(os.path.join(root, app), "w", encoding="utf-8") as f:
             f.write('VERSION = "0.6.0.3"\n')
     with open(os.path.join(root, "README.md"), "w", encoding="utf-8") as f:
-        f.write("**Status: early (v0.6.0.3)**\n")
+        f.write("**Status: early (v0.6.0.3)**\n**License:** AGPL\n")
     with open(os.path.join(root, "HANDOFF_PASSOFF.md"), "w", encoding="utf-8") as f:
         f.write("- Version 0.6.0.3. Rules.\n")
     with open(os.path.join(root, "CITATION.cff"), "w", encoding="utf-8") as f:
@@ -69,6 +69,22 @@ class BumpTest(unittest.TestCase):
             make_tree(root, unreleased="")
             with self.assertRaises(SystemExit):
                 bump_version.bump(root, "fix")
+
+    def test_a_doi_is_written_once_and_can_be_changed(self):
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(root)
+            for doi in ("10.5281/zenodo.123", "10.5281/zenodo.456"):
+                bump_version.set_doi(root, doi)
+            for name in ("CITATION.cff", "README.md"):
+                with open(os.path.join(root, name), encoding="utf-8") as f:
+                    text = f.read()
+                self.assertNotIn("zenodo.123", text)
+                self.assertIn("10.5281/zenodo.456", text)
+            self.assertEqual(text.count("Cite it"), 1)
+            self.assertEqual(bump_version.current_version(root), "0.6.0.3")
+            for wrong in ("https://doi.org/10.5281/zenodo.1", "zenodo.1", "10.5281/a b", ""):
+                with self.assertRaises(SystemExit):
+                    bump_version.set_doi(root, wrong)
 
 
 if __name__ == "__main__":
