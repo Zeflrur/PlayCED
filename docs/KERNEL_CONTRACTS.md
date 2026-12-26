@@ -1375,7 +1375,7 @@ Added in 0.7.25.0.
 
 ## Additions since the freeze (additive only)
 - `run(request)`: a promise of one record from `runPipeline`. `request.ran` records attempts the caller already stepped.
-- `clearLastBlueprint()`; a cancelled run leaves no last Blueprint.
+- `clearLastBlueprint()`; a cancelled run leaves no last Blueprint. When a person stops a sweep, the page records the attempts that were complete as `request.ran`; `config.totalAttempts` still says how many were asked for, so fewer attempts than that means it was stopped (0.7.26.0).
 - `unregisterConstraintTerm(id)` removes an energy term, as `unregisterStage` does for a stage (2026-12-24).
 - `runPipeline({ background: true })` leaves the last Blueprint alone, for runs beside the one on screen. `config.offsetStart` is the first attempt's offset (2026-12-24).
 - `legacy.settlePlugins`: `true` for every installed force, or a list of ids for only those. Runs the gap fill, then the installed settle stages by `(order, id)`, then the gap fill once more. `legacy.fillAfter: 'each'` fills after every settle stage. The Blueprint lists the stages in the order they ran, repeats included, and recompute follows that list (2026-12-24). Each settle stage sees the previous one's changes.

@@ -24,7 +24,7 @@
 12.4 | 132 | Rare features: a short list
 12.5 | 213 | Editing without fighting the maths
 12.6 | 213 | Community and classroom
-12.7 | 325 | Traps and how to stay honest
+12.7 | 328 | Traps and how to stay honest
 12.8 | 157 | Smallest experiments before any commitment
 13 | 507 | Working with several AI helpers at once
 14 | 70 | Local physics bridge: fields and solvers behind a placement

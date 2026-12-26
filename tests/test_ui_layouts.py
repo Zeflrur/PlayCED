@@ -99,7 +99,8 @@ class TestScreen(unittest.TestCase):
                 self.assertGreaterEqual(counts[1][0], 0.95 * counts[0][0], "full-size units")
                 self.assertGreaterEqual(counts[1][1], 0.8 * counts[0][1], "all units")
 
-    def test_stopped_sweep_leaves_no_record(self):
+    def test_a_stopped_sweep_never_leaves_an_older_record(self):
+        """KI-1: the record of the run before stood beside a stopped one. A record after a stop is of this sweep, and is what the screen shows."""
         for mode in ("manual", "fill", "fit"):
             with self.subTest(mode=mode):
                 page = self.browser.new_page()
@@ -112,10 +113,14 @@ class TestScreen(unittest.TestCase):
                   const b = document.getElementById('toggleRunBtn'); b.click(); b.click();
                   await new Promise(r => setTimeout(r, 1500));
                   const w = FDIP.getLeader();
-                  return [!!FDIP.kernel.getLastBlueprint(), !w || !w.units.length || !!w.stopped];
+                  const bp = FDIP.kernel.getLastBlueprint();
+                  if (!bp) return [!w || !w.units.length || !!w.stopped, "none"];
+                  const same = bp.finalUnits.length === w.units.length && bp.finalUnits.every((u, i) => Math.abs(u.coords[0] - w.units[i].x) < 1e-9 && Math.abs(u.coords[1] - w.units[i].y) < 1e-9);
+                  const early = bp.attempts.length < bp.config.totalAttempts, says = document.getElementById("statusBanner").textContent;
+                  return [same && bp.config.solveMode.id === mode && /^Stopped after/.test(says) === early, says];
                 }""", mode)
                 page.close()
-                self.assertEqual(left, [False, True])
+                self.assertTrue(left[0], left)
 
     def test_screen_matches_blueprint(self):
         for mode in ("manual", "fill", "fit"):

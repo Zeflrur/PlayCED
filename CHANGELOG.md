@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.7.26.0 - 2026-12-25 - Stop keeps what is done
+
+### Changed
+- **Stop keeps what is done (KI-57).** The best attempt that was finished is the result, with everything that belongs to one: cut file, saved run, run history. The summary, the run history and the comparison say that the run was stopped, and after how many attempts. An attempt that is half built is not one, and a size search that is stopped keeps nothing. This replaces the decision of 2026-12-16 that a stopped sweep leaves no record. Its reason, the record of an older run left standing, stays covered by a test.
+
 ## 0.7.25.0 - 2026-12-25 - Nothing claimed that is not so, nothing lost
 
 A deep playtest of 0.7.21.0 by Claude Sonnet 5.6, and its review of the roadmap, led to this release. Its findings were reproduced here first. It is a model of the same family as the author.

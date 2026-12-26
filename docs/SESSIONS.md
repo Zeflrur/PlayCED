@@ -52,7 +52,7 @@ Done when: all tests pass, the golden record is identical, a standalone build ru
   a filler still fits; with clumping on it is 3.17%, because clumping moves units after the fill and nothing refills.
 - Decide first (maintainer): remove the old `?engine=v1` page loop, or keep it behind the flag for one release.
 
-Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no record.
+Decided: `?engine=v1` stays for the first release, and a stopped sweep leaves no record. (Changed in 0.7.26.0: it keeps the attempts that were complete.)
 
 Done when: after any finished sweep in the page the Blueprint exists, passes `verify` (fold), and its units equal the units on screen.
 

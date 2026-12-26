@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 - 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 - 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
 - 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 - 0.7.22.0: Fill and Fit try rows as well as your formula, Start is always in sight, and it fits on a phone ([picture](FEATURES.md#choose-the-goal)).
-- 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -38,7 +38,6 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Not yet approved** (waiting for the maintainer)
 
-- Stop: should it keep the attempts that are done? On 2026-12-16 it was decided that a stopped sweep leaves no record ([KI-57](KNOWN_ISSUES.md#ki-57-stop-throws-away-the-attempts-that-were-finished)).
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - The home screen: should PlayCED open with it instead of the main screen, and what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
@@ -413,7 +412,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 | Trap | Why it bites | Plan |
 |---|---|---|
 | Over-constrained path never finishes | Every candidate is blocked | Fixed search order, step cap, why-blocked, what-would-it-take, soft rules |
-| Wall-clock limits | Different machines give different records | Count steps; a stopped run leaves no record (as now) |
+| Wall-clock limits | Different machines give different records | Count steps; a stopped run keeps only whole attempts, never half of one |
 | Settle breaks determinism | Order, floating point, randomness | Recipe in 12.3; the record is the truth, re-simulation is a tolerance check |
 | Maths functions differ by browser | sin, cos, exp and pow may differ in the last digit between engines; + − × ÷ and sqrt do not | **Untested:** does a Blueprint made in one browser verify in another? Try this before relying on hashes across machines. Hash rounded coordinates if needed |
 | Neighbour search in N dimensions | Grids stop helping beyond about 4 or 5 dimensions | Respect the pair-check limit, show a budget, fall back to sampling with a fixed seed |

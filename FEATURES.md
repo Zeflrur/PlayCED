@@ -43,11 +43,11 @@ also appears when the formula gives no usable position.
 
 ![The app asking for a missing unit size](docs/images/ask-missing.png)
 
-### Pause, reload, undo
+### Stop, reload, undo
 **Use it to** change your mind without losing anything.
 **No picture:** these are buttons you already know.
 
-- "Pause" keeps your place. "Stop" ends the sweep and keeps no result, only its settings in the run history.
+- "Pause" keeps your place. "Stop" ends the sweep and keeps the best of the attempts that are done.
 - Your settings are there again after a reload. "Usual settings" gives every setting its usual value, and "Undo" brings yours back.
 - A drawing you closed without using it waits in the drawing window.
 
@@ -263,7 +263,7 @@ instead of it ([guide](docs/PLUGINS.md#screen-parts)).
 ![Choosing which parts are shown where](docs/images/screen-parts.png)
 
 ## Save, open and check a run
-**Use it to** keep a run, share it, or prove it. Only finished sweeps on the main engine can be saved.
+**Use it to** keep a run, share it, or prove it. Runs on the main engine can be saved, also the finished part of one you stopped.
 **Steps:** press "Save run". Keep every attempt, or the winner's steps only for a smaller file. Up to 5 MB it is a plain `.json` file; above
 that it is a zip of the same file, or tick the box for the plain one. "Open run" takes either.
 
@@ -325,10 +325,10 @@ Each line says what came out, and below it what you changed since the run before
 "Use settings" fills the sidebar the way it was, plugin settings included. Tick two runs and press "Compare". "More" has the attempts, a name, "Run it again",
 "Save to a file" and "Take away".
 
-A sweep that was stopped, failed or was cut off is kept too, as a recipe: its settings, without a layout. "Run it to the end" starts it afresh; the same settings
-give the same run. If something cannot be put back, such as a plugin that is switched off now, it says so before running.
+A sweep you stopped is kept with the best attempt it had finished, and says after how many attempts it was stopped. One that failed or was cut off is kept as a
+recipe: its settings, without a layout. "Run it to the end" starts it afresh; the same settings give the same run. If something cannot be put back, such as a plugin that is switched off now, it says so before running.
 
-After a restart, "Show last run" brings back the last finished one. The runs are kept in your browser, on your computer, and nothing is removed by itself.
+After a restart, "Show last run" brings back the last one that has a result. The runs are kept in your browser, on your computer, and nothing is removed by itself.
 "Clear" leaves the runs with a star, and you can bring the others back for a day. The browser keeps them for the address the app runs at, and clearing the browser's data removes them, so save a
 run you want to keep for good to a file. Untick "Keep my runs in this browser" to keep no new ones.
 

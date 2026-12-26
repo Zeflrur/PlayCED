@@ -11,13 +11,6 @@ The geometry's `codeHash` covers its name, version, dimension and shapes, not it
 **Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.
 **No picture:** code only.
 
-### KI-57 Stop throws away the attempts that were finished
-A sweep stopped after 70 of 80 attempts keeps none of them: no result, no cut file, nothing to save. "A stopped sweep leaves no record" was decided on 2026-12-16
-([sessions](docs/SESSIONS.md)), because the record of an older run was left standing then. Whether finished attempts should be kept is for the maintainer to decide.
-**Steps:** ask for 80 attempts, press "Stop Sweep" after a few.
-**Until then:** "Pause" keeps your place.
-**No picture:** there is nothing left to show.
-
 ## Limits
 
 ### KI-2 Fit is not optimal for a few circles

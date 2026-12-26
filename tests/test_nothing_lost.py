@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""What the screen says is so, and nothing a person made is lost: gap and overlap, Back, reload, drawings, and who may change the app."""
+"""What the screen says is so, and nothing a person made is lost: gap and overlap, Stop, Back, reload, drawings, and who may change the app."""
 import hashlib
 import json
 import os
@@ -105,6 +105,37 @@ class NothingLostTest(test_run_history.HistoryPageTest):
         page.click("#sidebarPluginCards button")
         page.click("#tcOldOff")
         self.assertEqual(page.evaluate("() => forceControls.get('tc_clump_settle').params().tolerance"), 0)
+        self.assertEqual(self.errors, [])
+
+    def test_stop_keeps_what_is_done(self):
+        page = self.page
+        page.evaluate("() => FDIP.setSettings({ attempts: 80, targetN: 60 })")
+        page.click("#toggleRunBtn")
+        page.wait_for_function("() => sessions.filter(s => s.done).length >= 3", timeout=60000)
+        page.click("#toggleRunBtn")
+        page.wait_for_function("() => history_[0] && history_[0].packed", timeout=30000)
+        bp = page.evaluate("() => { const K = FDIP.kernel, b = K.getLastBlueprint(); return [b.attempts.length, b.config.totalAttempts, K.verifyBlueprint(b, { mode: 'recompute' }).ok, history_[0].end, running]; }")
+        self.assertTrue(3 <= bp[0] < 80, bp)
+        self.assertEqual(bp[1:], [80, True, "stopped", False])
+        self.assertIn("Stopped after %d of 80 attempts" % bp[0], page.inner_text("#statusBanner"))
+        page.evaluate("() => FDIP.openResults()")
+        self.assertIn("stopped before the other %d" % (80 - bp[0]), page.inner_text('[data-place="results.summary"]'))
+        self.assertEqual(page.evaluate("() => FDIP.getAttempts().length"), bp[0], "no point for one that was half built")
+        self.assertTrue(page.is_visible("#openCutFile"))
+        page.keyboard.press("Escape")
+        text = page.evaluate("() => FDIP.kernel.exportBlueprint(FDIP.kernel.getLastBlueprint())")
+        page.set_input_files("#openRunFile", {"name": "part.json", "mimeType": "application/json", "buffer": text.encode()})
+        page.wait_for_function("() => /Opened part/.test(document.getElementById('statusBanner').textContent)", timeout=60000)
+        self.assertEqual(page.evaluate("() => runRecord.usable.attempts"), 80, "its settings are what was asked for")
+        # Run to the end, it may find something better. That is no fault of the engine or of a plugin, and nobody may be told so.
+        page.evaluate("() => { const e = history_[0]; e.settings.attempts = 80; runAgain(e); }")
+        page.wait_for_function("() => history_.length === 2 && !running && history_[0].packed", timeout=120000)
+        self.assertEqual(page.evaluate("() => history_[0].end"), "done")
+        self.assertNotIn("gave other positions", page.inner_text("#statusBanner"))
+        said = page.evaluate("() => { showComparison(seenRuns[1], seenRuns[0]); return document.getElementById('compareBody').innerText; }")
+        self.assertIn("was stopped after %d of 80 attempts" % bp[0], said)
+        self.assertNotIn("random numbers", said)
+        page.keyboard.press("Escape")
         self.assertEqual(self.errors, [])
 
     def test_settings_are_there_again(self):
