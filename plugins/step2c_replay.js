@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay", version: "2.1.0",
+      name: "step2c_replay", version: "2.2.0",
       title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
       features: ["Play, single steps and four speeds", "Small fillers at once, faster or one by one", "Shows the math of each step", "Saves the replay as a video"],
       requires: ["getLeader", "getConfig", "registerPart", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
@@ -31,8 +31,8 @@
       const pick = (id, label, options, chosen) => { const l = make("label", label + " ", "font-size:12px;"), s = make("select"); s.id = id; options.forEach(([v, t]) => { const o = make("option", t); o.value = v; s.appendChild(o); }); s.value = chosen; l.appendChild(s); return [l, s]; };
 
       api.registerPart({ id: "slow-motion-replay", apiVersion: 1, name: "Slow-motion replay", places: ["results.replay"], mount(box, part) {
-        const w = api.getLeader(), cfg = api.getConfig(); if (!w || !w.units || !w.units.length) return;
-        const outline = api.getContainerOutline(), round = outline.shape === "circle", rExpr = w.rExpr || cfg.rExpr, tExpr = w.thetaExpr || cfg.thetaExpr, filler = u => (u.gen || 0) !== 0;
+        const w = (api.getShown || api.getLeader)(), cfg = api.getConfig(); if (!w || !w.units || !w.units.length) return;
+        const outline = w.outline || api.getContainerOutline(), round = outline.shape === "circle", rExpr = w.rExpr || cfg.rExpr, tExpr = w.thetaExpr || cfg.thetaExpr, filler = u => (u.gen || 0) !== 0;
         const rows = part && part.record ? part.summary().rows : null;
         const wrap = make("div", undefined, "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;"), cvs = make("canvas", undefined, "flex:1 1 240px;min-width:0;width:100%;max-width:calc(90vh - 190px);aspect-ratio:1;border-radius:6px;"), side = make("div", undefined, "flex:1 1 240px;min-width:0;");
         const play = make("button", "Play", "background:#22c55e;color:#052e16;border:none;"), back = make("button", "-1 step"), next = make("button", "+1 step"), first = make("button", "Start over"), bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;"), scrub = make("input"), say = make("div", undefined, "background:#090d16;border:1px solid #1e293b;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;line-height:1.55;color:#e2e8f0;overflow-wrap:anywhere;margin-top:8px;");

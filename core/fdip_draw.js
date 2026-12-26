@@ -182,9 +182,9 @@ const PLAYCED_DRAW = (function () {
     const c = bp.winner && bp.winner.container !== undefined ? bp.winner.container : bp.container, role = new Map(bp.unitMeta.map(m => [m.id, m.role]));
     const units = bp.finalUnits.map(u => { const p = window.FDIP.kernel.flatUnit(u, bp.geometry.id); return p && Object.assign(p, { gen: role.get(u.id) === "filler" ? 1 : 0 }); }); if (!units.every(Boolean)) return null;
     const reach = units.reduce((m, u) => Math.max(m, reachOf(u)), 1e-6);
-    if (!c) return { units, outline: { R: reach, vertices: null, bounded: false, extent: reach } };
+    if (!c) return { units, outline: { shape: "circle", R: reach, vertices: null, bounded: false, extent: reach } };
     const v = c.kind === "polygon" ? c.params.vertices : null;
-    return { units, outline: { R: c.params.R, vertices: v, zones: zonesIn(c), bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
+    return { units, outline: { shape: v ? c.params.preset || "custom" : "circle", R: c.params.R, vertices: v, zones: zonesIn(c), bounded: true, extent: v ? v.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) : c.params.R } };
   }
 
   return { fitCanvas, watchCanvas, layout, unitPath, reachOf, drawZones, zonesIn, fromRun };

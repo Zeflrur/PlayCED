@@ -649,8 +649,8 @@ class TestBrowser(unittest.TestCase):
         pg.click("#replayStep")
         pg.wait_for_timeout(150)
         self.assertIn("Step 2", pg.inner_text("#replayReadout"))
-        graph = pg.evaluate("() => { const c = document.getElementById('graphCanvas'); return [c.width / c.clientWidth, c.height / c.clientHeight]; }")
-        self.assertAlmostEqual(graph[0], graph[1], delta=0.01, msg="graph canvas is stretched")
+        graph = pg.evaluate("() => { const c = document.getElementById('attemptGraph'), v = c.viewBox.baseVal; return [v.width / c.clientWidth, v.height / c.clientHeight]; }")
+        self.assertAlmostEqual(graph[0], graph[1], delta=0.01, msg="the graph is stretched")
         self.assertEqual(self.errors, [])
 
     def test_results_circle_ring_toggle_and_round_canvas(self):

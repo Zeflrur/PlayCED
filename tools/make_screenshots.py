@@ -263,6 +263,31 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "yardsticks.png")
 
     pg = fresh()
+    if not ONLY or "attempts-graph.png" in ONLY:
+        pg.evaluate("() => { FDIP.setSettings({ r0: 13, attempts: 10, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function("() => !running && FDIP.kernel.getLastBlueprint()", timeout=120000)
+        pg.evaluate("() => { FDIP.openResults('graph'); FDIP.showAttempt(3); }")
+        pg.wait_for_timeout(300)
+        box = pg.eval_on_selector('#attemptGraph [data-attempt="5"]', "e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }")
+        pg.mouse.move(*box)
+    shot(pg, "attempts-graph.png")
+
+    pg = fresh()
+    if not ONLY or "change-again.png" in ONLY:
+        ready = "n => !running && history_.length === n && history_[0].packed"
+        pg.evaluate("() => { FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 12.5, stepDown: false, solveMode: 'fill' }); document.getElementById('toggleRunBtn').click(); }")
+        pg.wait_for_function(ready, arg=1, timeout=120000)
+        pg.evaluate("() => FDIP.openResults()")
+        pg.fill("#cutQuickKerf", "0.2")
+        pg.fill("#change-gap", "1")
+        pg.fill("#change-margin", "2")
+        pg.click("#changeRun")
+        pg.wait_for_function(ready, arg=2, timeout=120000)
+        pg.wait_for_selector("#changeResult")
+        pg.evaluate("() => document.querySelector('.rw-low').scrollIntoView({ block: 'center' })")
+    shot(pg, "change-again.png")
+
+    pg = fresh()
     pg.evaluate("""() => document.querySelector('#pluginToolbar [data-fdip-label="Tolerance & Clumping"]').click()""")
     pg.wait_for_selector("#tcTolRange")
     pg.wait_for_timeout(100)

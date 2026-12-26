@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "cut_files", version: "1.2.0",
+      name: "cut_files", version: "1.3.0",
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
       features: ["Cut out units of any shape, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
       requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut"]
@@ -25,7 +25,7 @@
       const start = { keep: "units", kerf: null, between: 0, moved: false, fillers: false, border: false, zones: false, unit: null, scale: 1, price: null };
       let mine = Object.assign({}, start); try { mine = Object.assign(mine, JSON.parse(localStorage.getItem(KEEP) || "{}")); } catch (e) {}
       const remember = () => { try { localStorage.setItem(KEEP, JSON.stringify(mine)); } catch (e) {} };
-      let waiting = false;                                 // a new sweep was started from here: open again when it is done
+      let waiting = false;                                 // a new sweep was started from here: what to open when it is done
 
       const many = (n, one, more) => n.toLocaleString("en-US") + " " + (n === 1 ? one : more || one + "s");
       const unitNow = () => mine.unit || (api.getUnit && api.getUnit() === "in" ? "in" : "mm"), per = () => api.cut.UNITS[unitNow()].per;
@@ -55,13 +55,27 @@
       };
       const ROOM = ["IN_KEPT_FREE", "NO_ROOM_FOR_CUT", "HOLES_TOO_CLOSE", "HOLES_AT_EDGE", "OVERLAP", "OUTSIDE"];
 
+      const smallIn = record => record.unitMeta.filter(m => m.role === "filler").length, isReal = record => record.config.length === "mm", MISSING = ["NO_KERF", "NO_SCALE", "NO_CHOICE"];
+      // The one check behind the short answer in the results and the full one here: the plan, what stands in its way, and what would help.
+      function check(record, sound) {
+        const plan = api.cut.plan(record, { keep: mine.keep, kerf: mine.kerf, between: mine.between, moved: mine.moved, fillers: mine.fillers && smallIn(record) > 0, border: mine.border, zones: !!mine.zones, scale: mine.scale });
+        const list = (sound ? [] : [{ code: "CHECK_FAILED" }]).concat(plan.problems), good = !list.length, missing = list.some(p => MISSING.includes(p.code)), room = sound && mine.keep !== "lines" && !!(plan.problems.some(p => ROOM.includes(p.code)) || good && plan.notes.length);
+        return { plan, list, good, missing, asksBetween: room && mine.keep === "sheet" && !mine.between, room: room && !(mine.keep === "sheet" && !mine.between), title: good ? "\u2713 This can be cut" : missing ? "One thing first" : "This cannot be cut yet", why: list.map(p => (WHY[p.code] || (() => p.code))(p)) };
+      }
+      function again(record, backTo) {                       // the same run, with the room this cut needs; then this window again, or the results
+        const room = (mine.keep === "units" ? mine.kerf + mine.between : mine.between) / (isReal(record) ? 1 : mine.scale);
+        waiting = backTo; api.closePluginModal();
+        if (!api.runAgain({ "overlap.mode": "units", "overlap.value": -room, margin: room, fullGap: true })) waiting = false;
+      }
+      const againButton = (record, c, backTo) => { const b = make("button", c.good ? "Place them again with a margin" : "Place them again with room for the cut"); b.addEventListener("click", () => again(record, backTo)); return b; };
+
       function open(record) {
         api.openPluginModal('<div id="cutWindow"></div>', { wide: true });
-        const root = document.getElementById("cutWindow"), real = record.config.length === "mm", other = record.config.legacy && record.config.legacy.unit, small = record.unitMeta.filter(m => m.role === "filler").length;
+        const root = document.getElementById("cutWindow"), real = isReal(record), other = record.config.legacy && record.config.legacy.unit, small = smallIn(record);
         root.style.cssText = "padding:14px 16px;"; one = other ? "shape" : "circle";
         const head = make("div", undefined, "display:flex;align-items:center;gap:10px;margin-bottom:12px;"), back = make("button", "\u2190 All results"), shut = make("button", "Close");
         back.addEventListener("click", () => api.openResults()); shut.addEventListener("click", () => api.closePluginModal());
-        head.append(back, make("h2", "Cut file", "margin:0 auto;font-size:16px;"), shut);
+        head.append(back, make("h2", "Cut file" + (record.ext && record.ext.attemptView ? " of attempt #" + record.ext.attemptView.attempt : ""), "margin:0 auto;font-size:16px;"), shut);
         const cols = make("div", undefined, "display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;"), left = make("div", undefined, "flex:1.2 1 340px;min-width:0;font-size:13px;line-height:1.5;"), right = make("div", undefined, "flex:1 1 320px;min-width:0;font-size:13px;line-height:1.5;");
         // The picture takes the shape of the sheet, and leaves room below it for the answer.
         const outer = record.winner && record.winner.container !== undefined ? record.winner.container : record.container, corners = outer && outer.params.vertices || null;
@@ -126,30 +140,22 @@
             overlay: (ctx, px) => { ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 3 / px; plan.tight.slice(0, 2000).forEach(([a, b]) => { const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, x = a.x + (b.x - a.x) * a.r / d, y = a.y + (b.y - a.y) * a.r / d; ctx.beginPath(); ctx.arc(x, -y, Math.max(5 / px, 0.12 * Math.min(a.r, b.r)), 0, 2 * Math.PI); ctx.stroke(); }); }
           });
         }
-        function again() {                                 // the same run, with the room this cut needs
-          const scale = real ? 1 : mine.scale, room = (mine.keep === "units" ? mine.kerf + mine.between : mine.between) / scale;
-          waiting = true; api.closePluginModal();
-          if (!api.runAgain({ "overlap.mode": "units", "overlap.value": -room, margin: room, fullGap: true })) waiting = false;
-        }
         function change() {
           remember();
           const asks = mine.keep !== "lines"; ["cutKerf", "cutBetween", "cutMoved"].forEach(id => { document.getElementById(id).disabled = !asks; });
           if (edge) { edge.disabled = mine.keep === "sheet"; edge.checked = mine.keep === "sheet" || mine.border; }
-          plan = api.cut.plan(record, { keep: mine.keep, kerf: mine.kerf, between: mine.between, moved: mine.moved, fillers: mine.fillers && small > 0, border: mine.border, zones: !!mine.zones, scale: mine.scale });
-          const list = (sound ? [] : [{ code: "CHECK_FAILED" }]).concat(plan.problems), good = !list.length, f = plan.figures, missing = list.some(p => ["NO_KERF", "NO_SCALE", "NO_CHOICE"].includes(p.code));
+          const c = check(record, sound), good = c.good, missing = c.missing; plan = c.plan; const f = plan.figures;
           span.textContent = f ? (other ? K.unitWords(other, real ? "mm" : "none", unitNow()).replace(/^./, t => t.toUpperCase()) : "Circles " + len(f.across) + " across") + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
           answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:#1e293b;border:1px solid #475569;" : "background:#450a0a66;border:1px solid #991b1b;";
-          answer.replaceChildren(make("strong", good ? "\u2713 This can be cut" : missing ? "One thing first" : "This cannot be cut yet"));
-          list.forEach(p => answer.appendChild(make("div", (WHY[p.code] || (() => p.code))(p))));
+          answer.replaceChildren(make("strong", c.title), ...c.why.map(t => make("div", t)));
           if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one " + one : mine.keep === "lines" ? "no " + one + "s overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
           plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:#fbbf24;")));
-          const asksRoom = sound && (plan.problems.some(p => ROOM.includes(p.code)) || good && plan.notes.length);
-          if (asksRoom && mine.keep === "sheet" && !mine.between) answer.appendChild(make("div", "Type how much to leave between the holes, then they can be placed again with that room."));
-          else if (asksRoom && (mine.keep !== "lines")) { const b = make("button", good ? "Place them again with a margin" : "Place them again with room for the cut", "margin-top:8px;"); b.id = "cutAgain"; b.addEventListener("click", again); answer.appendChild(b); }
+          if (c.asksBetween) answer.appendChild(make("div", "Type how much to leave between the holes, then they can be placed again with that room."));
+          else if (c.room) { const b = againButton(record, c, "window"); b.id = "cutAgain"; b.style.marginTop = "8px"; answer.appendChild(b); }
           buttons.forEach(b => { b.disabled = !good; b.style.opacity = good ? "1" : "0.45"; }); told.textContent = "";
           const rows = [];
           if (f && good) {
-            const share = f.sheet ? " (" + (f.left / f.sheet * 100).toFixed(1) + "% of the sheet)" : "";
+            const open_ = f.sheet - f.closed, share = f.sheet ? " (" + (f.left / open_ * 100).toFixed(1) + "%" + (f.closed > 1e-6 * f.sheet ? " of what is not kept free" : " of the sheet") + ")" : "";      // measured against the same area as in the results
             rows.push(["In the file", (f.units ? many(f.units, one) : "") + (f.units && f.fillers ? " and " : "") + (f.fillers ? many(f.fillers, "small filler") : "")]);
             rows.push(["Length of the cut", far(f.cutLength)]);
             if (f.sheet) { rows.push(["Sheet", area(f.sheet, f.sheet) + (f.closed > 1e-6 * f.sheet ? ", of which " + area(f.closed, f.sheet) + " kept free" : "")]); rows.push([mine.keep === "units" ? "Left over" : "Cut away", area(f.left, f.sheet) + share]); }
@@ -163,12 +169,21 @@
         void strip; void later;
       }
 
-      api.registerPart({ id: "cut-files", apiVersion: 1, name: "Cut files", places: ["results.exports"], mount(box, part) {
-        if (!part.record) return;
-        const row = make("div", undefined, "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;"), b = make("button", "Cut file for a laser or CNC"); b.id = "openCutFile"; b.addEventListener("click", () => open(part.record));
-        row.append(b, make("span", "SVG or DXF at real size, checked first", "font-size:12px;color:#a3b3c9;")); box.appendChild(row);
+      // The short answer in the results: can this layout be cut, and the way to the full window.
+      api.registerPart({ id: "cut-files", apiVersion: 1, name: "Cut files", places: ["results.cut"], mount(box, part) {
+        const record = part.record; if (!record || !record.config) return;
+        const line = make("div", undefined, "display:flex;gap:8px;align-items:center;margin-bottom:8px;"), l = make("label", "Width of the cut, " + api.cut.UNITS[unitNow()].label, "flex:1 1 auto;"), kerf = make("input", undefined, "width:84px;flex:none;"), says = make("div", undefined, "line-height:1.5;"), acts = make("div", undefined, "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"), b = make("button", "Cut file for a laser or CNC");
+        box.style.fontSize = "13px"; kerf.type = "number"; kerf.min = "0"; kerf.step = "any"; kerf.id = "cutQuickKerf"; l.htmlFor = kerf.id; l.title = "How wide a strip your tool burns or mills away. Cut a test piece to measure it"; kerf.value = mine.kerf === null ? "" : String(+(mine.kerf / per()).toFixed(5)); line.append(l, kerf);
+        b.id = "openCutFile"; b.title = "SVG or DXF at real size, checked first"; b.addEventListener("click", () => open(record)); says.id = "cutQuick"; says.setAttribute("role", "status"); acts.append(b); box.append(...(mine.keep === "lines" ? [] : [line]), says, acts);
+        const tell = () => {
+          if (!says.isConnected) return; one = record.config.legacy && record.config.legacy.unit ? "shape" : "circle"; const c = check(record, K.checkLayout(record).ok !== false), f = c.plan.figures;
+          says.replaceChildren(make("strong", c.title, "color:" + (c.good ? "#86efac" : c.missing ? "#e2e8f0" : "#fca5a5") + ";"), ...(c.good ? [make("div", (f.units ? many(f.units, one) : many(f.fillers, "small filler")) + ", " + far(f.cutLength) + " of cutting." + (c.plan.notes.length ? " Some cuts run over the edge." : "") + (isReal(record) ? "" : " This run is in plain numbers; 1 counts as " + len(mine.scale) + "."))] : c.why.slice(0, 2).map(t => make("div", t))));
+          acts.querySelectorAll(".again").forEach(x => x.remove()); if (c.room) { const x = againButton(record, c, "results"); x.className = "again"; x.id = "cutQuickAgain"; acts.appendChild(x); }
+        };
+        kerf.addEventListener("input", () => { const v = parseFloat(kerf.value); mine.kerf = Number.isFinite(v) && v >= 0 ? v * per() : null; remember(); tell(); });
+        const soon = setTimeout(tell, 0); return () => clearTimeout(soon);      // the window opens first; a large layout takes a moment to measure
       } });
-      api.onRunComplete(record => { if (waiting) { waiting = false; if (record) setTimeout(() => open(record), 0); } });
+      api.onRunComplete(record => { if (waiting) { const to = waiting; waiting = false; if (record) setTimeout(() => to === "results" ? api.openResults() : open(record), 0); } });
     }
   };
 

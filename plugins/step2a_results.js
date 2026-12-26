@@ -4,9 +4,9 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.2.0",
+      name: "step2a_results", version: "2.3.0",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
-      features: ["Large picture of the winner, and a wide view of it", "The proven smallest circle for round containers", "Works before the first sweep too"],
+      features: ["Large picture of the winner, and a wide view of it", "Shows any other attempt, with a way back to the winner", "The proven smallest circle for round containers", "Works before the first sweep too"],
       requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
     },
     validate(api) {
@@ -20,20 +20,23 @@
 
     mount(api) {
       const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
-      const winner = () => { const w = api.getLeader(); return w && w.units && w.units.length ? w : null; };
+      const winner = () => { const w = (api.getShown || api.getLeader)(); return w && w.units && w.units.length ? w : null; };      // or the attempt that is looked at
       const CSS = `
         #resultsWindow { display: flex; flex-direction: column; min-height: 100%; }
         .rw-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
-        .rw-head h2 { margin: 0 auto; font-size: 16px; }
+        .rw-head h2 { margin: 0 auto; font-size: 16px; } .rw-head h2:has(+ .rw-shown:not([hidden])) { margin-right: 4px; }
         .rw-body { padding: 14px 16px 18px; } .rw-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
         .rw-grid > div { display: grid; gap: 14px; } .rw-panel { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 0; }
-        .rw-panel:not(:has(> [data-place] > *)) { display: none; } .rw-bare { background: none; border: none; padding: 0; }
+        .rw-panel:not(:has(> [data-place] > * > *)) { display: none; } .rw-bare { background: none; border: none; padding: 0; }
         .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; } .rw-title button { padding: 3px 10px; }
         .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: #a3b3c9; margin-top: 6px; line-height: 1.5; }
         [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); } [data-view=finished] #resultPicture { aspect-ratio: auto; height: calc(90vh - 150px); } [data-view=finished] [data-panel=replay] { display: none; }
         [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=yardstick], [data-view=replay] [data-panel=graph] { display: none; }
+        [data-view=graph] .rw-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } [data-view=graph] :is([data-panel=yardstick], [data-panel=replay], [data-panel=formula]) { display: none; }
+        .rw-shown { display: flex; align-items: center; gap: 8px; }
+        .rw-low { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; align-items: start; } .rw-low > div:last-child { display: grid; gap: 14px; }
         .rw-empty { margin: auto; text-align: center; max-width: 420px; padding: 40px 16px; } .rw-empty p { color: #cbd5e1; margin: 0 0 14px; }
-        @media (max-width: 860px) { .rw-grid, [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=finished] #resultPicture { height: auto; aspect-ratio: 1; } .rw-head h2 { font-size: 14px; } }`;
+        @media (max-width: 860px) { .rw-grid, [data-view=finished] .rw-grid, [data-view=graph] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=finished] #resultPicture { height: auto; aspect-ratio: 1; } .rw-head { flex-wrap: wrap; } .rw-head h2 { font-size: 14px; } }`;
 
       function open(view) {
         const has = !!winner();
@@ -41,7 +44,8 @@
         const root = document.getElementById("resultsWindow"), head = make("div", undefined, "rw-head"), back = make("button", "\u2190 Main screen"), all = make("button", "\u2190 All results"), down = make("button", "Exports \u2193");
         const style = document.createElement("style"); style.textContent = CSS;
         back.addEventListener("click", () => api.closePluginModal());
-        head.append(back, all, make("h2", "Results"), down); root.append(style, head);
+        const title = make("h2", "Results"), shown = make("div", undefined, "rw-shown"); title.setAttribute("role", "status"); shown.hidden = true;
+        head.append(back, all, title, shown, down); root.append(style, head);
         // Buttons that other plugins add to the group "results" stand here, also before the first sweep.
         const tools = () => {
           const p = make("div", undefined, "rw-tools"), more = api.getToolbar("results"), row = make("div"); if (!more.length) return p;
@@ -63,22 +67,30 @@
           if (title) { const t = make("div", undefined, "rw-title"); t.appendChild(make("span", title)); if (wide) { const b = make("button", "Wide view"); b.addEventListener("click", () => show(root.dataset.view === wide ? "" : wide)); b.dataset.wide = wide; t.appendChild(b); } p.appendChild(t); }
           p.appendChild(spot); return p;
         };
-        const details = panel("summary", "", "", true), exports = panel("exports", "Exports"); exports.style.marginTop = "14px";
-        left.append(panel("picture", "Finished layout", "finished"), details);
-        right.append(panel("formula", "How they were placed"), panel("yardstick", "How good is it?"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
-        grid.append(left, right); body.append(grid, exports); root.appendChild(body);
+        const details = panel("summary", "", "", true), low = make("div", undefined, "rw-low"), side = make("div"), exports = panel("exports", "Exports"), picture = panel("picture", "Finished layout", "finished"), graph = panel("graph", "All attempts", "graph"); exports.style.marginTop = "14px";
+        side.append(panel("change", "Change it and run again"), panel("cut", "Can it be cut?")); low.append(details, side);
+        const beside = [panel("formula", "How they were placed"), panel("yardstick", "How good is it?"), graph, panel("replay", "Replay", "replay")];
+        const before = make("button", "\u2190"), after = make("button", "\u2192"), home = make("button", "Back to the winner", "primary"); shown.id = "shownAttempt"; title.id = "resultsTitle"; home.id = "backToWinner";
+        [[before, "The attempt before it"], [after, "The attempt after it"]].forEach(([b, t]) => { b.title = t; b.setAttribute("aria-label", t); });
+        shown.append(before, after, home); grid.append(left, right); body.append(grid, exports); root.appendChild(body);
+        // Another attempt than the winner is on show: the title says so and offers the way back. It stays in sight, and nothing below it moves.
+        const list = () => (api.getAttempts ? api.getAttempts() : []).filter(a => a.whole), sayShown = () => {
+          const w = winner(), own = list(), at = w ? own.findIndex(a => a.index === w.id) : -1, a = own[at], other = !!a && !a.winner;
+          shown.hidden = !other; title.textContent = other ? "Attempt #" + a.index + ", " + (a.placement === "rows" ? "in rows" : "by the formula") + ": not the winner" : "Results"; picture.querySelector(".rw-title span").textContent = other ? "Attempt #" + a.index : "Finished layout"; if (!other) return;
+          before.disabled = at <= 0; after.disabled = at >= own.length - 1; before.onclick = () => api.showAttempt(own[at - 1].index); after.onclick = () => api.showAttempt(own[at + 1].index);
+        };
+        home.addEventListener("click", () => api.showAttempt(null)); if (api.watchShown) { const undo = api.watchShown(() => { if (root.isConnected) sayShown(); else undo(); }); } sayShown();
         function show(v) {
           root.dataset.view = v; all.hidden = !v;
-          if (v === "finished") right.prepend(details); else left.appendChild(details);
+          left.append(...(v === "graph" ? [graph] : v === "finished" ? [picture] : [picture, low])); right.append(...(v === "graph" ? [picture, low] : v === "finished" ? [low] : []), ...beside.filter(p => v !== "graph" || p !== graph));
           root.querySelectorAll("[data-wide]").forEach(b => { b.textContent = b.dataset.wide === v ? "Normal view" : "Wide view"; });
           root.closest(".modal").scrollTop = 0; window.dispatchEvent(new Event("resize"));
         }
         all.addEventListener("click", () => show(""));
         down.addEventListener("click", () => exports.scrollIntoView({ behavior: "smooth", block: "end" }));
-        show(view === "finished" || view === "replay" ? view : "");
+        show(["finished", "replay", "graph"].includes(view) ? view : "");
         body.appendChild(tools());
         api.fillPlaces();
-        if (view === "graph") root.querySelector('[data-panel="graph"]').scrollIntoView({ block: "center" });
         back.focus();
       }
       api.registerToolbarGroup("results");
@@ -87,7 +99,7 @@
       // --- The finished layout
       api.registerPart({ id: "finished-layout", apiVersion: 1, name: "Finished layout", places: ["results.picture"], mount(box) {
         const w = winner(); if (!w) return;
-        const outline = api.getContainerOutline(), round = outline.shape === "circle", group = api.fullSizeCircle(w.units), limit = group.limit, cvs = make("canvas", undefined, "rw-picture"), note = make("div", undefined, "rw-note");
+        const outline = w.outline || api.getContainerOutline(), round = outline.shape === "circle", group = api.fullSizeCircle(w.units), limit = group.limit, cvs = make("canvas", undefined, "rw-picture"), note = make("div", undefined, "rw-note");
         const shape = outline.shape.charAt(0).toUpperCase() + outline.shape.slice(1);
         cvs.id = "resultPicture"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "The finished layout: " + w.units.length + " units in a " + outline.shape);
         const draw = () => {
@@ -98,7 +110,7 @@
             rings: round ? { rEff: w.rEff, rTheo: ring ? limit : 0, rTheoAt: group } : {} });
         };
         const key = (color, text) => { const s = make("span", text); s.style.cssText = "color:" + color + "; margin-right:14px;"; return s; };
-        note.append(key("#38bdf8", "\u25cf Full-size units"), key("#c084fc", "\u25cf Small gap fillers"), round ? key("#22c55e", "\u25cb Farthest unit edge") : key("#38bdf8", "\u25ad " + shape + " container"));
+        note.append(key("#38bdf8", "\u25cf Full-size units"), ...(w.units.some(u => u.gen) ? [key("#c084fc", "\u25cf Small gap fillers")] : []), round ? key("#22c55e", "\u25cb Farthest unit edge") : key("#38bdf8", "\u25ad " + shape + " container"));
         if (round && limit > 0) {
           const l = make("label"), t = make("input"), above = Math.max(0, (group.radius / limit - 1) * 100), say = make("div");
           t.type = "checkbox"; t.id = "showLimit"; t.checked = !!api.layoutPrefs.showRTheo; t.addEventListener("change", () => { api.layoutPrefs.showRTheo = t.checked; draw(); });

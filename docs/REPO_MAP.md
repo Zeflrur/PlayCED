@@ -72,7 +72,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (4023 lines)
+## core/fdip_kernel.js (4060 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -208,6 +208,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js verifySteps(bp, opts, keep)
 - js exportBlueprint(bp, opts)
 - js trimBlueprint(bp, opts)
+- js attemptTable(bp)
+- js attemptRecord(bp, index)
 - js diffBlueprints(a, b)
 - js importBlueprint(text, opts)
 - js runPipeline(request)
@@ -331,7 +333,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3500 lines)
+## fdip_host.py (3534 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -457,8 +459,12 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js arrangeToolbar()
 - js recordForParts()
 - js emptyPlace(box)
-- js fillPlaces()
+- js fillPlaces(only)
 - js recordChanged()
+- js attemptView(index)
+- js showAttempt(index)
+- js shownSession()
+- js sessionOf(bp, att, units, metas, more)
 - js openResults(view)
 - js readMeta(m)
 - js metaFromCode(code)
@@ -552,7 +558,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (695 lines)
+## fdip_sandbox.py (697 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -579,10 +585,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - install_windows()
 - install_macos()
 
+## plugins/change_and_rerun.js (70 lines)
+- (no functions)
+
 ## plugins/core_ui_layout.js (103 lines)
 - (no functions)
 
-## plugins/cut_files.js (180 lines)
+## plugins/cut_files.js (195 lines)
 - (no functions)
 
 ## plugins/drawing_board.js (326 lines)
@@ -594,22 +603,22 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/hot_reload_plugins.js (69 lines)
 - (no functions)
 
-## plugins/run_summary.js (94 lines)
+## plugins/run_summary.js (96 lines)
 - (no functions)
 
 ## plugins/screen_parts.js (44 lines)
 - (no functions)
 
-## plugins/step2a_results.js (132 lines)
+## plugins/step2a_results.js (144 lines)
 - (no functions)
 
-## plugins/step2b_graph.js (176 lines)
+## plugins/step2b_graph.js (179 lines)
 - (no functions)
 
 ## plugins/step2c_replay.js (97 lines)
 - (no functions)
 
-## plugins/step3_series.js (43 lines)
+## plugins/step3_series.js (44 lines)
 - (no functions)
 
 ## plugins/tolerance_and_clumping.js (395 lines)
@@ -711,7 +720,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (475 lines)
+## tools/make_screenshots.py (500 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

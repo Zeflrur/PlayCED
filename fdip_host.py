@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.22.0"
+VERSION = "0.7.23.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1178,15 +1178,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(Object.assign({}, own, start)), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };      // its settings are the ones it started with
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
-  const make = (id, att, units, metas) => {
-    const byId = new Map(metas.map(m => [m.id, m]));
-    const own = units.map(u => { const m = byId.get(u.id) || {}, o = Object.assign(K.flatUnit(u, bp.geometry.id) || { x: u.coords[0], y: u.coords[1], r: 0 }, { gen: Number(m.gen) || 0, step: Number(m.n) || 0 });
-      if (m.formula && isFinite(m.formula.rad) && isFinite(m.formula.ang)) { o.rad = Number(m.formula.rad); o.ang = Number(m.formula.ang); } return o; });
-    const eta = att && att.metrics ? Number(att.metrics.eta) || 0 : 0;
-    return { id, offset: att ? Number((att.spec.overrides || {}).offset) || 0 : 0, placement: att && (att.spec.overrides || {}).placement === "rows" ? "rows" : undefined, r0, done: true, settled: true, status: "testing", outcome: "Opened from a file", rExpr, thetaExpr,
-      stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta, rEff: own.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0),
-      units: own, _runner: { units: () => units, metas: () => metas }, _static: true };
-  };
+  const make = (id, att, units, metas) => sessionOf(bp, att, units, metas, { id, r0, rExpr, thetaExpr, outcome: "Opened from a file" });
   sessions = [make(winner === null ? 1 : winner, bp.attempts.find(x => x.index === winner), bp.finalUnits, bp.unitMeta)];
   if (done.folded && a.ok === true) bp.attempts.forEach(att => {
     const f = done.folded.attempts.get(att.index);
@@ -2050,7 +2042,8 @@ const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
 const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Run history", "line"], "save.summary": ["Save window", "line"],
-  "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.yardstick": ["Results, how good it is", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"] };
+  "results.picture": ["Results, finished layout", "full"], "results.formula": ["Results, formula", "full"], "results.yardstick": ["Results, how good it is", "full"], "results.graph": ["Results, graph", "full"], "results.replay": ["Results, replay", "full"], "results.exports": ["Results, exports", "full"],
+  "results.change": ["Results, change and run again", "full"], "results.cut": ["Results, can it be cut", "full"] };
 const FACE_KEY = "playced_face_v1";
 const parts = new Map(), mounted = new Map();      // id -> part; box -> [{ part, undo }]
 let partRecord;                                    // the run on screen as parts see it: frozen, without its steps. undefined = not made yet
@@ -2064,18 +2057,18 @@ function recordForParts() {
 const partsFor = place => Array.from(parts.values()).filter(p => p.places.includes(place) && !(face[place] || []).includes(p.id));
 const sumPlaces = () => recordForParts() ? partsFor("main.summary") : [];
 function emptyPlace(box) { (mounted.get(box) || []).forEach(m => runUndo(m.undo, "part " + m.part.id)); mounted.delete(box); box.replaceChildren(); }
-function fillPlaces() {
+function fillPlaces(only) {                          // only: the start of a place's name. Then parts that show the whole run stay as they are
   for (const box of Array.from(mounted.keys())) if (!box.isConnected) emptyPlace(box);
   document.querySelectorAll("[data-place]").forEach(box => {
     const place = box.dataset.place;
-    if (!Object.prototype.hasOwnProperty.call(PLACES, place)) return;
+    if (!Object.prototype.hasOwnProperty.call(PLACES, place) || only && (!place.startsWith(only) || (mounted.get(box) || []).some(m => m.part.whole === true))) return;
     emptyPlace(box);
-    const record = recordForParts(), list = [];
+    const record = /^results\./.test(place) ? attemptView(shownAttempt) : recordForParts(), list = [];
     if (record || /^results\.(?!summary)/.test(place) && sessions.some(s => s.units && s.units.length)) for (const part of partsFor(place)) {      // the backup engine leaves no record: null
-      const own = document.createElement("div"), undo = [];
+      const own = document.createElement("div"), undo = [], rec = part.whole === true ? recordForParts() : record;
       box.appendChild(own);
       try {
-        const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record, summary: () => record && window.FDIP.kernel.summarizeRun(record), health: () => window.FDIP.kernel.checkLayout(record),
+        const done = part.mount(own, Object.freeze({ place, size: PLACES[place][1], record: rec, attempt: rec === record && record !== recordForParts() ? shownAttempt : null, summary: () => rec && window.FDIP.kernel.summarizeRun(rec), health: () => window.FDIP.kernel.checkLayout(rec),
           openResults: place === "results.summary" ? null : openResults, unit: unitPref() || null }));
         if (typeof done === "function") undo.push(done);
         list.push({ part, undo });
@@ -2084,7 +2077,41 @@ function fillPlaces() {
     mounted.set(box, list);
   });
 }
-function recordChanged() { partRecord = undefined; fillPlaces(); }
+function recordChanged() { partRecord = undefined; attemptViews.clear(); attemptRows = null; shownAttempt = null; fillPlaces(); }
+
+// --- Looking at another attempt. The places of the results window can show any attempt of the run, not only the winner. The run
+// itself stays what it is: saving and checking it always means the whole run and its real winner. Contract 29
+let shownAttempt = null, attemptRows = null;            // null: the winner
+const attemptViews = new Map(), shownWatchers = new Set();
+const attemptsOfRun = () => attemptRows || (attemptRows = deepFreeze(window.FDIP.kernel.attemptTable(window.FDIP.kernel.getLastBlueprint())));
+const winnerIndex = () => { const bp = window.FDIP.kernel.getLastBlueprint(); return bp && bp.winner ? bp.winner.attemptIndex : null; };
+function attemptView(index) {                        // the record of the run with this attempt in the winner's place, or null
+  if (index === null || index === winnerIndex()) return recordForParts();
+  if (!attemptViews.has(index)) { const K = window.FDIP.kernel, bp = K.getLastBlueprint(), r = bp ? K.attemptRecord(bp, index) : null; attemptViews.set(index, r && deepFreeze(JSON.parse(K.exportBlueprint(r, { includeEvents: false })))); }
+  return attemptViews.get(index);
+}
+function showAttempt(index) {
+  const next = index === undefined || index === winnerIndex() ? null : index;
+  if (next === shownAttempt) return true;
+  if (next !== null && !attemptView(next)) return false;      // its steps are not in this record
+  shownAttempt = next; fillPlaces("results.");
+  shownWatchers.forEach(fn => { try { fn(shownAttempt); } catch (e) { console.error(e); } });
+  return true;
+}
+// The attempt on show as the parts draw it: like an entry of getSessions(), with its own outline when it is not the winner.
+function shownSession() {
+  const lead = sessions[0] || null; if (shownAttempt === null || !lead) return lead;
+  const K = window.FDIP.kernel, bp = attemptView(shownAttempt), att = bp.attempts.find(a => a.index === shownAttempt);
+  return Object.assign(sessionOf(bp, att, bp.finalUnits, bp.unitMeta, { r0: lead.r0, rExpr: lead.rExpr, thetaExpr: lead.thetaExpr }), { outline: PLAYCED_DRAW.fromRun(bp).outline });
+}
+function sessionOf(bp, att, units, metas, more) {
+  const K = window.FDIP.kernel, byId = new Map(metas.map(m => [m.id, m])), o = att && att.spec.overrides || {};
+  const own = units.map(u => { const m = byId.get(u.id) || {}, x = Object.assign(K.flatUnit(u, bp.geometry.id) || { x: u.coords[0], y: u.coords[1], r: 0 }, { gen: Number(m.gen) || 0, step: Number(m.n) || 0 });
+    if (m.formula && isFinite(m.formula.rad) && isFinite(m.formula.ang)) { x.rad = Number(m.formula.rad); x.ang = Number(m.formula.ang); } return x; });
+  return Object.assign({ id: att ? att.index : 1, offset: Number(o.offset) || 0, placement: o.placement === "rows" ? "rows" : undefined, done: true, settled: true, status: "testing", outcome: "",
+    stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta: att && att.metrics ? Number(att.metrics.eta) || 0 : 0, rEff: own.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0),
+    units: own, _runner: { units: () => units, metas: () => metas }, _static: true }, more);
+}
 function openResults(view) {                       // view: "finished", "replay" or "graph" to go straight to one picture
   ["logModal", "saveRunModal"].forEach(id => document.getElementById(id).classList.remove("open"));
   const b = document.querySelector('#promptActions [data-opens="results"]');
@@ -2171,6 +2198,12 @@ window.FDIP = {
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
+  // Every attempt of the finished run as numbers, the one the results window shows, and a way to show another. Contract 29
+  getAttempts: () => attemptsOfRun(),
+  showAttempt: (index) => showAttempt(index === null || index === undefined ? null : Number(index)),      // null for the winner; false when the record holds no steps of it
+  getShown: () => shownSession(),
+  watchShown: (fn) => { shownWatchers.add(fn); const undo = () => shownWatchers.delete(fn); onPluginUnload(undo); return undo; },      // fn(index), null for the winner
+  attemptLayout: (index) => { const r = attemptView(Number(index)); return r ? PLAYCED_DRAW.fromRun(r) : null; },      // for a small picture
   getCheckpoints: () => checkpoints,
   // Rendering helpers shared with plugins (see renderLayout above).
   getContainerOutline: () => getContainerOutline(),
@@ -2278,6 +2311,7 @@ window.FDIP = {
     document.getElementById("pluginModalBody").replaceChildren();
     fillPlaces();                                     // the parts that were in it stop their timers
     if (backCloses) { backCloses = false; history.back(); }
+    if (shownAttempt !== null) showAttempt(null);      // the next look starts at the winner
     arrangeToolbar();
   },
   containsCircle: (x, y, r) => containsCircle(x, y, r),          // current container, boundary rule included

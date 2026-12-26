@@ -31,6 +31,7 @@
         }
         add("Compare with other formulas", "Runs every formula you tick with these settings, one after the other", compare);
         box.appendChild(row);
+        if (part.record && part.attempt) { const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#a3b3c9;margin-top:6px;"; note.textContent = "\"Save run\" saves the whole run with its winner. The other buttons are for attempt #" + part.attempt + ", which you are looking at."; box.appendChild(note); }
       } });
     }
   };

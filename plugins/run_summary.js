@@ -73,7 +73,9 @@
         if (s.rows) rows.push(["Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);
         if (s.steps && s.steps.unusable) rows.push(["Formula", unusableText(s)]);
         rows.push(["Farthest unit edge from the center", in_.len(s.reach, 2)]);
-        rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + ". Mode: " + (MODES[s.mode] || s.mode)]);
+        const seen = part.record.ext && part.record.ext.attemptView;      // another attempt than the winner is looked at
+        if (seen) rows.push(["Attempt", "#" + seen.attempt + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4)) + ". The winner is #" + seen.winner]);
+        else rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + ". Mode: " + (MODES[s.mode] || s.mode)]);
         const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
         card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));
         rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });

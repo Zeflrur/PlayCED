@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.22.0"
+VERSION = "0.7.23.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -160,6 +160,8 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     TAU, PHI: (1 + Math.sqrt(5)) / 2, PRESETS: {},
     getSessions: () => MOCK_SESSIONS,
     getLeader: () => MOCK_SESSIONS.at(0),
+    getAttempts: () => MOCK_SESSIONS.map((s, i) => ({ index: s.id, status: "complete", placement: "formula", offset: s.offset, scale: null, size: null, area: null, units: s.units.length, fillers: 0, count: s.units.length, covered: s.eta, reach: s.rEff, skipped: 0, winner: i === 0, whole: true })),
+    showAttempt: () => true, getShown: () => MOCK_SESSIONS.at(0), watchShown: () => () => {}, attemptLayout: () => null,
     getCheckpoints: () => Array.of({ attempt: 2, offset: 0.15, placed: 36, r_eff: 138.0, efficiency_pct: 83.5, outcome: "Target Reached" }),
     getConfig: () => ({ R: 150, r0: 14, targetN: 36, bounded: true, shape: "circle", rExpr: MOCK_SESSIONS.at(0).rExpr, thetaExpr: MOCK_SESSIONS.at(0).thetaExpr }),
     theoreticalMinRadius: (N, r0) => N >= 1 ? r0 * (1 + 2 * (Math.sqrt(9.8696 + 14.5104 * (N - 1)) - 3.1416) / 7.2552) : 0,   // the host also knows the proven small counts
@@ -247,7 +249,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
         getSolverMode: (id) => _modes.get(id),
         run: () => Promise.resolve({ status: "complete", winnerId: null, blueprint: null, attempts: [], units: [], count: 0, eta: null, rEff: null, unitsHash: null }),
         clearLastBlueprint: () => {}, setLastBlueprint: () => {},
-        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null, trimBlueprint: (bp) => bp, diffBlueprints: () => ({ mock: true, same: { recipe: false, result: false }, recipe: [], metrics: [], units: { moved: [], changed: [], onlyA: [], onlyB: [], same: 0, fillers: { a: 0, b: 0, same: 0 } }, effectiveFit: [], firstStep: null, stepsCompared: false }),
+        exportBlueprint: () => "{}", importBlueprint: () => ({ ok: false, blueprint: null, error: { path: "", reason: "SANDBOX_MOCK", message: "" } }), validateBlueprint: () => null, trimBlueprint: (bp) => bp, attemptTable: () => [], attemptRecord: () => null, diffBlueprints: () => ({ mock: true, same: { recipe: false, result: false }, recipe: [], metrics: [], units: { moved: [], changed: [], onlyA: [], onlyB: [], same: 0, fillers: { a: 0, b: 0, same: 0 } }, effectiveFit: [], firstStep: null, stepsCompared: false }),
         verifyBlueprintSteps: function* () { return { answer: api.kernel.verifyBlueprint(), folded: null }; },
         runPipeline: () => ({
           cancel: () => {},

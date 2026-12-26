@@ -1156,6 +1156,8 @@ Added 2026-12-24, additive. Readouts are built. Controls, views and the shell ar
 - `checkLayout(bp)` returns `{ ok, units, invalid, outside, overlaps, first, checked[], notChecked[] }`. `ok` is `null` when it cannot judge. It counts every problem; `verifyBlueprint` uses the same code and stops at the first.
 - `diff` also lists `reach`, the farthest unit edge from the container's middle. `metrics.core.rEff` keeps its 0.3.1 meaning: the radius around the middle of the units.
 
+Added in 0.7.23.0: places `results.change` (change the run and run it again) and `results.cut` (can it be cut).
+
 Added 2026-12-25: places `results.picture`, `results.formula`, `results.graph`, `results.replay` and `results.exports` in the results window. `record` is `null` there after a sweep on the backup engine, which keeps none. `FDIP.fillPlaces()` fills the places of a window that added them after it opened. `openPluginModal(html, { wide: true })` takes most of the screen and closes on Back. `FDIP.openResults(view?)` takes `"finished"`, `"replay"` or `"graph"`. `FDIP.openSweepSet(factor)` opens the planner of a sweep set.
 
 ### 19.1 What a plugin says about itself
@@ -1315,6 +1317,16 @@ Added in 0.7.22.0, additive. The setting `rowsToo` (start value `false`; the mai
 - Fit: rows search first, to 0.2%. The formula starts at the smallest size they reached. If it fails there it gets two more tries, 3% and 6% lower; if it fits, its own search goes on from there. These attempts have `spec.overrides.patience` and stop after so many steps in a row without a place, as Fill does.
 - `attemptSpec(index, config)` is what an attempt does, `attemptConfig(config, overrides)` the settings it runs with. `runPipeline({ ran })` takes `placement` for attempts a caller stepped.
 - `summarizeRun(bp)` has `equal`: how many attempts came out as good as the winner, itself included. `units.asked`, `missing` and `extra` are `null` in Fill, which asks for no number.
+
+## 29. Looking at every attempt
+
+Added in 0.7.23.0, additive. A run is its winner; these are for looking at the other attempts and change nothing.
+
+- `attemptTable(bp)` lists every attempt: `{ index, status, placement, offset, scale, size, area, units, fillers, count, covered, reach, skipped, winner, whole }`. `units` are the full-size ones, counted from the steps, and `null` when the record does not hold the steps; `whole` says whether it does.
+- `attemptRecord(bp, index)` rebuilds the record with that attempt in the winner's place, so everything that reads a record can show it. `ext.attemptView: { attempt, winner }` marks it: it is no result, and `verifyBlueprint` rightly refuses it. `null` when the steps are missing or do not lead to the recorded `unitsHash`.
+- `FDIP.getAttempts()` is the table of the run on screen. `FDIP.showAttempt(index | null)` puts an attempt in the places `results.*`, `null` the winner; it returns `false` when it cannot. `FDIP.getShown()` is that attempt in the form of `getSessions()`, with its own `outline`. `FDIP.watchShown(fn) -> undo` tells when it changes. `FDIP.attemptLayout(index)` is what `renderLayout` wants.
+- A part gets `attempt`: the index of an attempt that did not win, or `null`. A part with `whole: true` shows the whole run: it always gets the run's record and is not mounted again when another attempt is shown.
+- A new run, or closing the window, goes back to the winner.
 
 ## Integrated deltas
 

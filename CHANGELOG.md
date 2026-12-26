@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.23.0 - 2026-12-25 - Results you can work with
+
+### Added
+- **The graph in the results can be used** ([picture](FEATURES.md#look-at-every-attempt)). Point at an attempt to see its layout and its numbers. Click it, and the whole window shows that attempt: picture, summary, replay, cut file. "Back to the winner" leads back.
+- **Choose what each axis shows:** units, fillers, share covered, container size, offset and more. In Fit the graph starts with the sizes that were tried and how many units each one held.
+- "Wide view" shows the graph large, with the layout beside it. Arrow keys go from point to point, and "As a table" gives the same numbers in rows.
+- **Change it and run again, without leaving the results** ([picture](FEATURES.md#change-it-and-run-again)). Beside the summary you can set the smallest gap, the room along the edge and more. The answer stands beside the numbers from before, and one press goes back.
+- **Can it be cut?** The results say so at once: type the width of your cut there. It is the same check as in the cut file window, which is one press away. That button moved here from "Exports".
+- For plugins: `FDIP.getAttempts()`, `showAttempt`, `getShown`, `watchShown` and `attemptLayout`, and for the engine `attemptTable` and `attemptRecord` ([contract 29](docs/KERNEL_CONTRACTS.md#29-looking-at-every-attempt)).
+
+### Changed
+- Attempts in rows and attempts by the formula have their own color and shape in the graph.
+- The cut file window and the results give the share left over of the same area, so they no longer say 32.8% and 33.7% for one sheet with areas kept free.
+
 ## 0.7.22.0 - 2026-12-25 - A better first answer
 
 A sweep of 0.7.21.0 with the eyes of someone who sees it for the first time led to this release. Its findings were reproduced here first.

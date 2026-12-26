@@ -311,7 +311,7 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         page.evaluate("() => openResults()")
         page.wait_for_selector("#tryRows")
         self.assertIn("Proven limit", page.inner_text('[data-place="results.yardstick"]'))
-        self.assertIn("Best repeating pattern found for this shape", page.inner_text('[data-place="results.graph"]'), "the line for circles would be wrong here")
+        self.assertIn("Best pattern found: 100.00%", page.inner_text('[data-place="results.graph"]'), "the line for circles would be wrong here")
         self.assertLessEqual(page.evaluate("Math.max(...sessions.map(s => s.rEff))"), 160 + 1e-5, "no corner is counted farther out than it is")
         page.click("#tryRows")
         page.wait_for_function("() => !running && FDIP.blueprint.get() && FDIP.blueprint.get().config.legacy.mode === 'rows'")

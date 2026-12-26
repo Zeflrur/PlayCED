@@ -243,6 +243,44 @@ class CutPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(page.input_value("#cutKerf"), "0.01181")
         self.assertEqual(self.errors, [])
 
+    def test_change_it_and_run_again_from_the_results(self):
+        """The room beside the summary: change one thing, run, compare, go back; and whether it can be cut, said by the same check."""
+        page, seen = self.page, "() => { const s = FDIP.kernel.summarizeRun(FDIP.kernel.getLastBlueprint()), c = FDIP.kernel.getLastBlueprint().config; return [s.units.placed, s.margin || 0, -c.tolerance || 0, c.legacy.stepDown, !!c.legacy.fullGap]; }"
+        self.sheet(stepDownCheck=False)
+        first, saved = page.evaluate(seen), page.evaluate("() => FDIP.kernel.getLastBlueprint().hashes.result")
+        done = lambda n: (page.wait_for_function("n => history_.length === n && !running && history_[0].packed", arg=n, timeout=60000), page.wait_for_selector("#changeRun"))
+        page.evaluate("openResults()")
+        self.assertIn("Type the width of your cut", page.inner_text("#cutQuick"))
+        self.assertTrue(page.is_disabled("#changeRun"), "nothing is changed yet")
+        self.assertEqual(page.locator("#change-units").count(), 0, "Fill asks for no number")
+        page.fill("#change-gap", "2")
+        page.fill("#change-margin", "-1")
+        self.assertTrue(page.is_disabled("#changeRun"))
+        page.fill("#change-margin", "4")
+        page.click("#changeRun")
+        done(2)
+        now = page.evaluate(seen)
+        self.assertEqual(now[1:4], [4, -2, False])
+        self.assertLess(now[0], first[0])
+        self.assertIn("Units\t%d\t%d (\u2212%d)" % (first[0], now[0], first[0] - now[0]), page.inner_text("#changeResult"))
+        page.fill("#cutQuickKerf", "0.3")
+        self.assertIn("This can be cut", page.inner_text("#cutQuick"))
+        page.click("#changeBack")
+        done(3)
+        self.assertEqual(page.evaluate("() => FDIP.kernel.getLastBlueprint().hashes.result"), saved, "the very same run")
+        self.assertIn("The narrowest is 0 mm; the cut needs 0.3 mm", page.inner_text("#cutQuick"))
+        page.click("#cutQuickAgain")
+        done(4)
+        page.wait_for_function("() => /This can be cut/.test(document.getElementById('cutQuick').textContent)")
+        self.assertEqual(page.evaluate(seen)[1:3], [0.3, -0.3])
+        self.assertEqual(page.locator("#changeResult").count(), 0, "that change was not made here")
+        page.click("#openCutFile")
+        self.assertIn("This can be cut", page.inner_text("#cutAnswer"))
+        self.assertEqual(page.input_value("#cutKerf"), "0.3", "one answer, two places")
+        share = [float(__import__("re").search(r"\(([\d.]+)%", t).group(1)) for t in (page.inner_text("#cutFacts"), page.evaluate("() => { FDIP.openResults(); return [...document.querySelectorAll('[data-place=\"results.summary\"] div')].map(d => d.textContent).find(t => t.startsWith('Area left over')); }"))]
+        self.assertAlmostEqual(share[0], share[1], delta=0.06, msg="the same area left over in both")
+        self.assertEqual(self.errors, [])
+
     def test_a_run_that_fails_its_check_gives_no_file(self):
         page = self.page
         self.sheet(stepDownCheck=False)

@@ -147,6 +147,25 @@ comparing. "Main screen", Esc or the browser's Back button lead back.
 ![Results for a circle](docs/images/results-circle.png)
 ![Results for a hexagon](docs/images/results-hexagon.png)
 
+### Look at every attempt
+**Use it to** see how each attempt did, and what it looked like.
+**Steps:** point at a dot in "All attempts" for its layout and numbers. Click it to see it large. "Back to the winner" leads back.
+
+![The graph large, with the attempt you clicked beside it](docs/images/attempts-graph.png)
+
+- "Up" and "Across" say what the graph shows. Dashed lines mark what is known to be possible.
+- While you look at another attempt, everything in the window is about that one, also the cut file and the table of positions. "Save run" always saves the whole run with its winner.
+- A file that was saved with the steps of the winner only cannot show the others.
+
+### Change it and run again
+**Use it to** try a wider gap or a margin and see at once what it costs.
+**Steps:** beside the summary, change a number and press "Run again". The results open again with the numbers from before beside the new ones. "Back to how it was" undoes it.
+
+![Changing the gap in the results, with the numbers before and after, and whether it can be cut](docs/images/change-again.png)
+
+"Can it be cut?" below it needs one number, the width of your cut. When there is no room for the cut, it offers to place the units again with that room.
+
+### Replay
 The replay places one unit at a time and says what the formula asked for, where the unit ended, and how far apart those are. Small fillers come in one step;
 choose "10x faster" or "same speed" to see them one by one.
 
@@ -161,7 +180,7 @@ them is now. Small gap fillers are not counted.
 
 ## How good is it?
 **Use it to** know whether a layout can still get better, and by how much at most.
-**Steps:** open the results. The panel stands under the winning formula, and beside each answer of the calculator.
+**Steps:** open the results. The panel stands beside the picture, and beside each answer of the calculator.
 
 ![A layout beside its yardsticks](docs/images/yardsticks.png)
 
@@ -336,15 +355,16 @@ The plugins that come with PlayCED:
 
 | Plugin | What it does |
 |---|---|
+| **Change and run again** (`change_and_rerun.js`) | Change the gap, the margin or the number of units from the results, and compare. Smallest gap between units, room along the edge, number of units, small fillers; Says what the change brought; One press goes back. |
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
 | **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
-| **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
 | **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
+| **Graph of all attempts** (`step2b_graph.js`) | Shows every attempt as a point you can look at. Point at an attempt to see its layout and numbers; Click it to see it large, and go back to the winner; Choose what each axis shows; Lines for what is possible; The same as a table. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
-| **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; The proven smallest circle for round containers; Works before the first sweep too. |
+| **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; Shows any other attempt, with a way back to the winner; The proven smallest circle for round containers; Works before the first sweep too. |
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Real sizes in your own unit; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
 | **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |

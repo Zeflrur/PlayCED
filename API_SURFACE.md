@@ -13,6 +13,11 @@
 | FDIP.PRESETS | Yes | Yes |
 | FDIP.getSessions | Yes | Yes |
 | FDIP.getLeader | Yes | Yes |
+| FDIP.getAttempts | Yes | Yes |
+| FDIP.showAttempt | Yes | Yes |
+| FDIP.getShown | Yes | Yes |
+| FDIP.watchShown | Yes | Yes |
+| FDIP.attemptLayout | Yes | Yes |
 | FDIP.getCheckpoints | Yes | Yes |
 | FDIP.getContainerOutline | Yes | Yes |
 | FDIP.renderLayout | Yes | Yes |
@@ -120,6 +125,8 @@
 | FDIP.kernel.validateBlueprint | Yes | Yes |
 | FDIP.kernel.exportBlueprint | Yes | Yes |
 | FDIP.kernel.trimBlueprint | Yes | Yes |
+| FDIP.kernel.attemptTable | Yes | Yes |
+| FDIP.kernel.attemptRecord | Yes | Yes |
 | FDIP.kernel.importBlueprint | Yes | Yes |
 | FDIP.kernel.diffBlueprints | Yes | Yes |
 | FDIP.kernel.buildBlueprint | Yes | Yes |

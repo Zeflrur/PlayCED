@@ -3061,6 +3061,7 @@ window.FDIP.kernel = (function () {
     const warnings = keep.warnings;
     const invalid = validateBlueprint(bp);
     if (invalid) return { ok: false, mode, hashMatches: keep.hashMatches, maxDelta: null, firstMismatch: invalid, warnings };
+    if (bp.ext && bp.ext.attemptView) return { ok: false, mode, hashMatches: keep.hashMatches, maxDelta: null, firstMismatch: { path: "ext.attemptView", reason: "NOT_A_RESULT" }, warnings };      // made by attemptRecord, for looking at
     const parts = extractRecipeAndResult(bp);
     const recHash = hashCanonical(parts.recipeObj);
     const resHash = hashCanonical(parts.resultObj);
@@ -3301,6 +3302,42 @@ window.FDIP.kernel = (function () {
       }
     }
     return out;
+  }
+
+  // Every attempt of a run as plain numbers, for a graph or a table. units and fillers are null when the record holds no steps of it.
+  function attemptTable(bp) {
+    if (validateBlueprint(bp)) return [];
+    const g = geometries.has(bp.geometry.id) ? getGeometry(bp.geometry.id) : null, log = bp.eventLog && bp.eventLog.embedded ? bp.eventLog.events : [], full = new Map(), whole = new Set();
+    const add = (a, n) => full.set(a, (full.get(a) || 0) + n);
+    for (const e of log) {
+      if (e.type === "attempt.start") add(e.attempt, 0); else if (e.type === "attempt.end") whole.add(e.attempt);
+      else if (e.type === "step.commit") add(e.attempt, 1); else if (e.type === "seed.patch" && isPlain(e.data) && isPlain(e.data.patch) && Array.isArray(e.data.patch.ops)) add(e.attempt, e.data.patch.ops.filter(o => isPlain(o) && o.op === "add").length);
+    }
+    const win = bp.winner ? bp.winner.attemptIndex : null, own = bp.unitMeta.filter(m => m.role !== "filler").length;
+    return bp.attempts.map(a => {
+      const o = a.spec.overrides || {}, c = a.spec.container, m = a.metrics || {}, num = (v) => isNum(v) ? v : null, count = num(m.count), units = a.index === win ? own : full.has(a.index) ? full.get(a.index) : null;
+      let area = null; try { area = g && c ? num(g.containers[c.kind].freeMeasure(c)) : null; } catch (e) { /* unknown */ }
+      return { index: a.index, status: typeof a.status === "string" ? a.status : null, placement: o.placement === "rows" || isPlain(bp.config.legacy) && bp.config.legacy.mode === "rows" ? "rows" : "formula", offset: num(o.offset), scale: num(o.scale),
+        size: c && c.params && isNum(c.params.R) ? c.params.R : null, area, units, fillers: units === null || count === null ? null : Math.max(0, count - units), count, covered: num(m.eta), reach: num(m.rEff), skipped: num(a.skipped), winner: a.index === win, whole: a.index === win || whole.has(a.index) };
+    });
+  }
+  // The record of a run with another of its attempts in the winner's place, rebuilt from its steps: for looking at that attempt with
+  // everything that reads a record. It says so in `ext.attemptView`, and it is no result. null when the steps are not there.
+  function attemptRecord(bp, index) {
+    if (validateBlueprint(bp)) return null;
+    const att = bp.attempts.find(a => a.index === index), log = bp.eventLog, g = geometries.has(bp.geometry.id) ? getGeometry(bp.geometry.id) : null; if (!att || !g) return null;
+    const plain = Object.assign({}, bp, { eventLog: { embedded: false, count: 0, level: (log && log.level) || "minimal", complete: false }, hashes: Object.assign({}, bp.hashes, { eventLog: null }) });
+    if (bp.winner && bp.winner.attemptIndex === index) return plain;
+    if (!log || !log.embedded) return null;
+    const events = log.events.filter(e => e.attempt === index); let f = null; try { f = foldEventLog({ events, geometryId: bp.geometry.id }).attempts.get(index); } catch (e) { return null; }
+    if (!f || f.unitsHash !== att.unitsHash) return null;
+    const c = att.spec.container, m = att.metrics || {}; let area = null; try { area = c ? g.containers[c.kind].freeMeasure(c) : null; } catch (e) { /* unknown */ }
+    const own = Object.assign(plain, { winner: { attemptIndex: index, key: [isNum(m.eta) ? m.eta : null], container: jsonClone(c), free: null }, finalUnits: jsonClone(f.units), unitMeta: jsonClone(f.metas),
+      skipped: events.filter(e => e.type === "step.skip" && isPlain(e.data)).map(e => ({ n: e.data.n, code: e.data.code })), effectiveFit: analyzeEffectiveFit({ dim: g.dim, units: f.units, unitMeta: f.metas, seedExpression: bp.seedExpression }),
+      metrics: Object.assign({}, bp.metrics, { core: Object.assign({}, bp.metrics.core, { density: isNum(m.eta) ? m.eta : null, placed: f.units.length, freeMeasure: isNum(area) ? area : null, rEff: isNum(m.rEff) ? m.rEff : null }) }),
+      ext: Object.assign({}, bp.ext, { attemptView: { attempt: index, winner: bp.winner ? bp.winner.attemptIndex : null } }) });
+    own.hashes.result = hashCanonical(extractRecipeAndResult(own).resultObj);
+    return own;
   }
 
   // What differs between two runs (contracts 8.4). Changes read from a to b; delta is b minus a. Pure: runs nothing.
@@ -3991,7 +4028,7 @@ window.FDIP.kernel = (function () {
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,
-    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
+    computeManifestHash, computeBuildIdentity, getBuildIdentity, analyzeEffectiveFit, registerConstraintTerm, unregisterConstraintTerm, evaluateEnergy, compileQUBO, decodeQUBO, scoreQuboSamples, foldEventLog, checkLayout, summarizeRun, verifyBlueprint, verifyBlueprintSteps, validateBlueprint, exportBlueprint, trimBlueprint, attemptTable, attemptRecord, importBlueprint, diffBlueprints, buildBlueprint, getLastBlueprint: () => lastBlueprint, setLastBlueprint: (bp) => { lastBlueprint = bp || null; }, clearLastBlueprint: () => { lastBlueprint = null; }, run,
     makeDefaultCircleGeometry, makeDefaultNdSphereGeometry, containerFor, legacyUnitToUnit, evalFormula, FORMULA_PARAMS, parseExpr, compileExpr, explainExpr, EXPR_FUNCS: Object.keys(EXPR_FUNCS), legacyStack,
     FORMULAS, SETTINGS, getSetting, putSetting, settingValue, cleanSettings, checkSettings, settingMatters, settingLabel, LENGTH_UNITS, lengthText, areaText, settingIsLength, fineness, rowArrangement, layoutTolerance, rectangleOf, rowsText, containerWords, describeSettings, describeContainer, unitOf, unitSettings, withUnitSize, unitWords, flatUnit, containerOf, zonesOf, zonesText, changedSettings, positionsTable, formulaText, requestFrom, unitSizeSteps, shapeVertices, overlapLength,
     KernelError, KernelHalt,
