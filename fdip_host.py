@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.32.0"
+VERSION = "0.7.33.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -2157,6 +2157,16 @@ function fillPlaces(only) {                          // only: the start of a pla
 }
 function recordChanged() { partRecord = undefined; attemptViews.clear(); attemptRows = null; shownAttempt = null; fillPlaces(); }
 
+// --- Parts of the mini studio (contract 35): every tool, every setting of a tool and every panel is one. The window itself only has
+// the drawing. Which parts are left out, and their order, is the person's choice and stays in this browser.
+const STUDIO_PLACES = ["tools", "options", "side", "top"], STUDIO_KEY = "playced_studio_v1", studioParts = new Map();
+let studioFace = { off: [], order: {} };
+try { const f = JSON.parse(localStorage.getItem(STUDIO_KEY)), ids = v => Array.isArray(v) ? v.filter(x => typeof x === "string") : []; if (f) { studioFace.off = ids(f.off); STUDIO_PLACES.forEach(p => { if (f.order && f.order[p]) studioFace.order[p] = ids(f.order[p]); }); } } catch (e) {}
+function studioOrder(place) {                          // the person's order; a part that came later stands behind its usual neighbour
+  const usual = Array.from(studioParts.values()).filter(p => p.place === place).map((p, i) => [Number.isFinite(p.order) ? p.order : 100, i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  const row = (studioFace.order[place] || []).map(id => usual.find(p => p.id === id)).filter(Boolean); usual.forEach((p, i) => { if (!row.includes(p)) row.splice(i ? row.indexOf(usual[i - 1]) + 1 : 0, 0, p); }); return row;
+}
+
 // --- Looking at another attempt. The places of the results window can show any attempt of the run, not only the winner. The run
 // itself stays what it is: saving and checking it always means the whole run and its real winner. Contract 29
 let shownAttempt = null, attemptRows = null;            // null: the winner
@@ -2252,6 +2262,26 @@ window.FDIP = {
     if (borderMakers.has(m.id)) throw new Error("There is already a border maker called " + m.id + ".");
     borderMakers.set(m.id, m); sizeHint();
     onPluginUnload(() => { if (borderMakers.get(m.id) === m) { borderMakers.delete(m.id); sizeHint(); } });
+  },
+  // A part of the mini studio: { id, apiVersion: 1, name, place: "tools" | "options" | "side" | "top", make(studio) -> what it does, and
+  // order?, kinds?, of? (the tools whose setting it is), replaces? (the id of a part it stands in for), icon?, title? }. Contract 35
+  registerStudioPart: (part) => {
+    const words = v => v === undefined || Array.isArray(v) && v.every(x => typeof x === "string");
+    if (!part || typeof part.id !== "string" || !/^[\w-]{1,40}$/.test(part.id) || part.apiVersion !== 1 || typeof part.name !== "string" || !part.name || !STUDIO_PLACES.includes(part.place) || typeof part.make !== "function" || !words(part.of) || !words(part.kinds) || part.replaces !== undefined && typeof part.replaces !== "string" || part.replaces === part.id)
+      throw new Error("A studio part needs id (letters, digits, - and _), apiVersion 1, name, place (" + STUDIO_PLACES.join(", ") + ") and make(studio). of and kinds are lists, replaces is another part's id.");
+    own("studio part", part.id); if (studioParts.has(part.id)) throw new Error("There is already a studio part called " + part.id + ". Give yours its own id; with replaces it can stand in for the other one.");
+    studioParts.set(part.id, part); onPluginUnload(() => { if (studioParts.get(part.id) === part) studioParts.delete(part.id); });
+  },
+  // All of them in order: { part, shown, stoodInBy }. arrangeStudio({ id, shown }), arrangeStudio({ id, by: -1 or 1 }) or arrangeStudio("usual").
+  getStudioParts: () => STUDIO_PLACES.flatMap(studioOrder).map((part, i, all) => { const other = all.find(p => p.replaces === part.id && !studioFace.off.includes(p.id)); return { part, shown: !studioFace.off.includes(part.id), stoodInBy: other ? other.id : null }; }),
+  arrangeStudio: (change) => {
+    if (change === "usual") studioFace = { off: [], order: {} };
+    else {
+      const part = change && studioParts.get(change.id); if (!part) throw new Error("There is no studio part called " + (change && change.id) + ".");
+      if (typeof change.shown === "boolean") studioFace.off = studioFace.off.filter(x => x !== part.id).concat(change.shown ? [] : [part.id]);
+      if (change.by) { const row = studioOrder(part.place).map(p => p.id), at = row.indexOf(part.id), to = Math.max(0, Math.min(row.length - 1, at + Math.sign(change.by))); row.splice(to, 0, row.splice(at, 1)[0]); studioFace.order[part.place] = row; }
+    }
+    try { localStorage.setItem(STUDIO_KEY, JSON.stringify(studioFace)); } catch (e) {}
   },
   // Entries for the menu of a right-click: { id, where: a CSS selector, items({ target, at, event }) -> [{ label, run, note?, keys?, off?, on? } | "-"] }. Contract 33
   addMenu: (menu) => { own("menu", menu && menu.id); const undo = PLAYCED_MENU.add(menu); onPluginUnload(undo); return undo; },

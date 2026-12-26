@@ -192,6 +192,7 @@ class NothingLostTest(test_run_history.HistoryPageTest):
         page.evaluate("() => document.querySelector('.border-maker').click()")
         page.click("#boardGoOn")
         self.assertEqual(page.evaluate("() => JSON.parse(localStorage.getItem('playced_drawing_v1_draft')).now"), before)
+        page.click("#boardTool-shapes")
         page.click("#boardStart-l")
         page.click("#boardUse")
         page.wait_for_timeout(150)

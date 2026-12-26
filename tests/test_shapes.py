@@ -293,6 +293,7 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         page.click("#askActions button:has-text('Draw your own')")
         page.wait_for_selector("#boardCanvas")
         self.assertEqual(page.locator("#boardList").count(), 0, "one unit has no areas to keep free")
+        page.click("#boardTool-shapes")
         page.click("#boardStart-l")
         for box, value in (("#boardWide", 50), ("#boardHigh", 36)):
             page.fill(box, str(value))

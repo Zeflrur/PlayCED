@@ -75,11 +75,38 @@ also appears when the formula gives no usable position.
 
 ## Shapes
 **Use it to** choose what is filled, with what, and what stays empty.
-**Steps:** choose a shape under "Shapes". "Draw your own" beside the container or the unit, and "Add some" beside the areas to keep free, open the [drawing window](#draw-your-own-border) for that one.
+**Steps:** choose a shape under "Shapes". "Draw your own" beside the container or the unit, and "Add some" beside the areas to keep free, open the [mini studio](#the-mini-studio) for that one.
 
 ![Container, unit and areas to keep free, each with a small picture](docs/images/shapes.png)
 
 The small pictures show what each is now. All numbers are below, under "Size and units".
+
+## The mini studio
+**Use it to** draw the container, the areas to keep free and the unit, all in one window.
+**Steps:** open it from [Shapes](#shapes). Choose at the top what you design, take a tool at the left, and press "Use" at the right.
+
+![Painting an area to keep free, with the settings of the brush at the side](docs/images/studio-brush.png)
+
+| Tool | Key | What it does |
+|---|---|---|
+| Select | V | Moves, turns, mirrors and stretches a whole shape. Copies it too |
+| Lasso | L | Draw a loop round some corners and areas, then drag or remove them. "Choose the others" turns the choice round |
+| Pen | P | Corner after corner. Drag one to move it, click a side to add one |
+| Freehand | F | The whole shape in one go |
+| Shapes | S | Ready-made shapes, your last drawing, and the container you have |
+| Brush | B | Paints areas to keep free, or rubs them out. On a border or a unit it adds to the shape or cuts from it |
+| Round area | O | A bolt hole, a knot, a stain |
+| Picture | I | Traces a shape in a photo or a scan |
+
+- What a tool can do unfolds at the right while you use it. The panels below it fold, and say what they hold.
+- With the brush, Shift paints straight, Alt does the opposite, and `[` and `]` change its size.
+- "Reverse" keeps everything free that was not, and turns the areas into the room.
+- You can go from container to areas to unit without closing the window. "Use" puts everything you drew in place.
+- "Sizes in", under "Size and units", switches between millimetres, centimetres and inches. The drawing stays as it is.
+
+**Make it yours:** "Arrange" at the lower left leaves tools and panels out and changes their order. "The usual arrangement" brings everything back. Plugins can add tools and panels, or replace the ones there are ([guide](docs/PLUGINS.md#tools-and-panels-of-the-mini-studio)).
+
+![Choosing which tools and panels you see, and their order](docs/images/studio-arrange.png)
 
 ## Draw your own border
 **Use it to** fill a shape of your own: a scrap of leather, an odd sheet, a room.
@@ -89,21 +116,19 @@ The small pictures show what each is now. All numbers are below, under "Size and
 
 | Way | How |
 |---|---|
-| Corners | Click corner after corner, then the first one again. Drag a corner to move it; click a side to add one |
+| Pen | Click corner after corner, then the first one again. Drag a corner to move it; click a side to add one |
 | Sizes | Type the length and direction of a side, the place of a corner, or the width and height of the whole border |
-| A shape | Start from a rectangle, oval, hexagon, L, U, T, plus, star, triangle, cut corners or half circle, or from the container you have, and change it |
-| By hand | Hold and draw the border in one go |
-| A picture | Under "From a picture", open a file and click on the shape. For real sizes, press "Set its size", click two points and type their distance |
+| Shapes | Start from a rectangle, oval, hexagon, L, U, T, plus, star, triangle, cut corners or half circle, or from the container you have, and change it |
+| Freehand, Brush | Hold and draw the border in one go, or paint it. The brush also adds to a border and cuts from it |
+| Picture | Open a file and click on the shape. For real sizes, press "Set its size", click two points and type their distance |
 
 The green circles show how plain rows would fill it. They are a look ahead; your formula may hold fewer. Under "Filled with" you can try another unit. Ctrl + Z takes a step back.
-
-At the top you choose what you draw: the container, the areas to keep free or the unit. You can go from one to the other without closing the window, and "Use" puts everything you drew in place. "Sizes in" switches between millimetres, centimetres and inches; the drawing stays as it is.
 
 ![The edge of a shape found in a picture](docs/images/drawing-picture.png)
 
 ## Turn, mirror and stretch
 **Use it to** set a border, an area or a unit straight, askew or the other way round.
-**Steps:** in the drawing window press "Whole shape". Drag the shape to move it, the round handle to turn it, a square one to stretch it. Or use the buttons under "Whole shape" beside the drawing.
+**Steps:** in the mini studio take "Select". Drag the shape to move it, the round handle to turn it, a square one to stretch it. Or use the buttons at the right.
 
 ![A border turned by 20 degrees, with its handles](docs/images/drawing-turn.png)
 
@@ -115,7 +140,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 
 ## Keep areas free
 **Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
-**Steps:** press "Add some" beside "Areas to keep free". Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
+**Steps:** press "Add some" beside "Areas to keep free". Hold at the middle of the area and drag outward for a round one, paint it with the brush, or press "+ Drawn area" and click its corners. Then press "Use these areas".
 
 ![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.png)
 
@@ -126,7 +151,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 
 ## Units of other shapes
 **Use it to** place squares, rectangles, hexagons, triangles, pentagons, octagons or capsules instead of circles.
-**Steps:** choose one under "Unit shape" and give its size. Everything else works as with circles.
+**Steps:** choose one beside "Unit", under "Shapes", and give its size below. Everything else works as with circles.
 
 ![Pentagons in rows, every second one upside down](docs/images/unit-shapes.png)
 
@@ -141,7 +166,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 **Use it to** reach what you can do with the thing under the pointer.
 **Steps:** right-click a picture, a setting, a drawing, a kept run, or a tool on the home screen. On a touch screen press and hold. With the keyboard, press the menu key or Shift + F10.
 
-![The menu in the drawing window](docs/images/right-click.png)
+![The menu in the mini studio](docs/images/right-click.png)
 
 - Everything in a menu also has a button somewhere. A menu is the short way.
 - On a setting it says what the setting does, puts its usual value back, or plans a sweep set that tries several values.
@@ -152,7 +177,7 @@ At the top you choose what you draw: the container, the areas to keep free or th
 **Use it to** place parts of any shape, such as brackets, letters or leaves.
 **Steps:** press "Draw your own" beside "Unit". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
 
-![A rounded bracket in the drawing window, with its neighbours around it](docs/images/drawing-unit.png)
+![A rounded bracket in the mini studio, with its neighbours around it](docs/images/drawing-unit.png)
 
 - The green neighbours show how the shape fits together with others like it. The text says how much they cover side by side, and how many your container would hold.
 - A unit can have 64 corners. A finer drawing is made simpler, and the window says how far a line may have moved.
@@ -172,7 +197,7 @@ To put rows beside the formulas, press "Compare with other formulas" in the resu
 
 ## Work in real sizes
 **Use it to** design in millimetres, centimetres or inches instead of plain numbers.
-**Steps:** choose "Sizes in" under "Sizes". Type sizes in that unit. The line below says how far things measure across.
+**Steps:** choose "Sizes in" under "Size and units". Type sizes in that unit. The line below says how far things measure across.
 
 ![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.png)
 
@@ -416,17 +441,18 @@ The plugins that come with PlayCED:
 | **Change and run again** (`change_and_rerun.js`) | Change the gap, the margin or the number of units from the results, and compare. Smallest gap between units, room along the edge, number of units, small fillers; Says what the change brought; One press goes back. |
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Drawing board** (`drawing_board.js`) | Draw your own border, areas to keep free and units: by corners, by hand, by size or from a picture. Turn, mirror and stretch them. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Turn, mirror, stretch, copy and paste a whole shape; One window for the container, the areas and the unit, in millimetres, centimetres or inches; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; A menu on right-click; Undo, redo, and your last drawing is kept. |
 | **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
 | **Graph of all attempts** (`step2b_graph.js`) | Shows every attempt as a point you can look at. Point at an attempt to see its layout and numbers; Click it to see it large, and go back to the winner; Choose what each axis shows; Lines for what is possible; The same as a table. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
+| **Mini studio** (`drawing_board.js`) | The window to draw your own border, areas to keep free and units. Its tools are parts that can be arranged, left out or replaced. One window for the container, the areas and the unit; Tools at the left, what the chosen one can do at the right; Shows how many units would fit while you draw; Shows how a unit fits together with others; Undo, redo, and your last drawing is kept; A menu on right-click; Arrange: your own order of tools and panels. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |
 | **Results window** (`step2a_results.js`) | Shows the finished layout large, with its details, formula and what other plugins add. Large picture of the winner, and a wide view of it; Shows any other attempt, with a way back to the winner; The proven smallest circle for round containers; Works before the first sweep too. |
 | **Run summary** (`run_summary.js`) | Shows what a run achieved, in one line or in full, from one source. Units, fillers, area and container; Layout check for overlaps and units outside; Real sizes in your own unit; Can be hidden or replaced in Screen Parts. |
 | **Screen parts** (`screen_parts.js`) | Lets you choose which parts of the screen are shown where. One tick per part and place; Remembers your choice in this browser. |
 | **Slow-motion replay** (`step2c_replay.js`) | Replays how the formula placed each unit, step by step. Play, single steps and four speeds; Small fillers at once, faster or one by one; Shows the math of each step; Saves the replay as a video. |
 | **Spacing and clumping** (`tolerance_and_clumping.js`) | Pulls units inward after they were placed. Clumping strength; Keeps the first unit in place if you want; Shows and changes the gap or overlap of the run. |
+| **Studio tools** (`studio_tools.js`) | The tools of the mini studio: select, lasso, pen, freehand, ready-made shapes, brush, round areas and tracing a picture. Select: move, turn, mirror, stretch, copy and paste a whole shape; Lasso: choose some corners, or all the others; Pen: corners that snap to a grid and to straight lines; Brush: paint areas to keep free, or add to a shape and cut from it; Reverse: what was kept free becomes the room; Ready-made shapes with small pictures; Finds the edge of a shape in a picture; Real sizes: type a length, a place or a total width; Every tool and panel can be moved, left out or replaced. |
 | **Yardsticks** (`yardsticks.js`) | Shows how good a layout is: beside plain rows, the best known layout and the proven limit. The most that can ever fit, by a proven bound; The best published layouts for circles in a circle; What plain rows would hold, with a way to try them. |
 
 <!-- plugins:end -->

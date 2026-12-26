@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.32.0"
+VERSION = "0.7.33.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -198,6 +198,11 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     },
     getSettings: () => Object.assign(api.kernel.cleanSettings({}), _settings),
     setSettings: (changes) => { Object.assign(_settings, changes); return api.getSettings(); },
+    registerStudioPart: (part) => {
+      if (!part || !part.id || part.apiVersion !== 1 || !part.name || !["tools", "options", "side", "top"].includes(part.place) || typeof part.make !== "function") throw new Error("A studio part needs id, apiVersion 1, name, place (tools, options, side, top) and make(studio).");
+      claim("studio part", part.id); const line = document.createElement("div"); line.textContent = "In the mini studio (" + part.place + "): " + part.name; stageEl.appendChild(line);
+    },
+    getStudioParts: () => [], arrangeStudio: () => {},
     addMenu: (menu) => { if (!menu || !menu.id || typeof menu.where !== "string" || typeof menu.items !== "function") throw new Error("A menu needs id, where and items()."); claim("menu", menu.id); return () => {}; },
     getFace: () => [],
     showPart: () => {},
@@ -610,7 +615,7 @@ def inject_about(page, app_name):
 
 NAME_CALLS = (("button", r"addToolbarButton\(\s*([\"'`])(.+?)\1"), ("result button", r"addCompletionAction\(\s*([\"'`])(.+?)\1"),
               ("formula", r"registerFormula\(\s*([\"'`])(.+?)\1"), ("toolbar group", r"registerToolbarGroup\(\s*([\"'`])(.+?)\1"),
-              ("screen part", r"registerPart\(\s*\{[^{}]*?\bid:\s*([\"'`])(.+?)\1"))
+              ("screen part", r"registerPart\(\s*\{[^{}]*?\bid:\s*([\"'`])(.+?)\1"), ("studio part", r"registerStudioPart\(\s*\{[^{}]*?\bid:\s*([\"'`])(.+?)\1"))
 
 
 def host_names(folder):

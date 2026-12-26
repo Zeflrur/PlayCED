@@ -1397,6 +1397,23 @@ Added in 0.7.30.0, additive. `faces/face.css` holds the colors of every screen a
 - The main screen takes the names only, because it has rules of its own for its narrow sidebar. Its older names (`--panel`, `--border`, `--text`, `--muted`, `--accent`, `--green`) still work and point to the shared ones.
 - Drawings on a canvas carry their colors as numbers, because a canvas cannot read names.
 
+## 35. Parts of the mini studio
+
+Added in 0.7.33.0, additive. The drawing window is a shell, `plugins/drawing_board.js`. It keeps the drawing, undo, drafts, "Use", "Close" and "Arrange". Everything else is a part. `plugins/studio_tools.js` brings the built-in ones through the same function that is open to every plugin.
+
+- `FDIP.registerStudioPart({ id, apiVersion: 1, name, place, make(s), order?, kinds?, of?, replaces?, icon?, title?, letter?, open? })`. `place` is `tools`, `options` (a setting of the tools in `of`), `side` or `top`. `kinds` lists where it is of use: `border`, `zones`, `unit`. `replaces` names a part it stands in for while it is on. `icon` is the `d` of an SVG path in a box of 24 by 24, `letter` a key that chooses the tool, and `open` unfolds a panel at first.
+- `FDIP.getStudioParts()` lists `{ part, shown, stoodInBy }` in order. `FDIP.arrangeStudio({ id, shown })`, `({ id, by: -1 | 1 })` and `("usual")` change that; the choice stays in the browser (`playced_studio_v1`).
+- `make(s)` runs once each time the window opens and returns what the part does. All of it is optional.
+  - Every part: `mount(box)`, `look(quick)` after each change, `shown()`, `menu(spot)` for the right-click with `menuOrder`, `under(ctx, pen)` for what lies under the drawing, `extent()` for places that "Show all" has to include. A panel: `says()`.
+  - A tool: `enter()`, `leave()`, `hint()`, `click(p, reach)`, `cursor(p, reach)`, `key(key, move)`, which returns `true` when it used the key, and `paint(ctx, pen)`. `down(p, event, reach)` may return `{ drag(p, event), drop(p, event), cancel?(), at_once? }` and then holds the pointer; otherwise a drag moves the view. `begins` lists what it is taken for at first: `border`, `zones`, `unit` or `shape` when something is drawn. `dots` and `lengths` show corners and sizes. `stays` keeps it when the kind changes.
+- `s` has:
+  - to read: `now` (`{ points, closed, fixed, zones }`, never to be changed), `kind`, `layer` (the chosen area or -1), `picked` (the chosen corner or -1), `points()`, `done()`, `shape()`, `zone()`, `round()`, `whole()`, `settings`, `prefs`, `at`, `scale`, `unit`, `per`;
+  - to change, each one step back: `set(corners, closed, pick?)`, `change({ points, closed, fixed, zones })`, `setZones(list, at?)`, `changeZone(z)`, `removeArea()`, `moveTo(i, p)`, `removeCorner()`, `act(f)`, `turn(degrees)`, `mirror(k)`, `copy()`, `paste()`. While something is dragged: `preview(drawing)`, then `commit()` or `cancel()`;
+  - for the window: `tell(text)`, `look()`, `paint()`, `choose(tool)`, `goTo(kind)`, `pick(i)`, `pickLayer(i)`, `newArea()`, `fit()`, `zoom(f)`, `snap(p, from?)`, `snapStep()`, `say(length)`, `typed(length)`, `X(x)`, `Y(y)`, `board` (contract 24), `kernel`, and `ui` with `button`, `number`, `tick`, `line`, `fill`, `show`, `make`, `titled`.
+- `pen` has `path(places, close)`, `text`, `measure(a, b, color)`, `dot(p, size, color)` and `drawZone(area)`, all in the numbers of the drawing.
+- A part knows no other part. One that throws is left out until the window opens again; the drawing goes back to its last step and nothing is lost.
+- `PLAYCED_BOARD` has the geometry of the brush: `sweep(line, width, tip)`, `combine(sets, rule)`, `withoutHoles(pieces)`, `paintZones(zones, pieces, off)`, `paintShape(corners, pieces, off)` and `reverseZones(zones, lo, hi)`. Corners that a stroke does not touch stay exactly as they were. `combine` throws `JOIN` when it cannot join the lines.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

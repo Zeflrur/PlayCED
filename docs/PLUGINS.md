@@ -60,14 +60,45 @@ To make a home for a group, such as a menu of your own, call `api.registerToolba
 A button after a sweep comes from `addCompletionAction`. Give it `{ opens: "results" }` if it opens a results window; `api.openResults()` then opens it from anywhere.
 
 ## Ways to make a border
-A plugin can add a button under Container Shape, for a border from a file, a formula or a machine. Hand over corners; the page checks them and centres them.
+A plugin can add a button beside "Container", for a border from a file, a formula or a machine. Hand over corners; the page checks them and centres them.
 
 ```javascript
 FDIP.registerBorderMaker({ id: "my-kite", apiVersion: 1, name: "Kite",
   open(desk) { desk.use([[0, 0], [60, 90], [0, 140], [-60, 90]]); } });
 ```
 
-`desk` holds `border` (the corners there are now, or `null`), `settings`, `unit` and `use(corners)`. `use(corners, zones)` also takes areas to keep free, and `use(null, zones)` leaves the container as it is; give your maker `zones: true` and it opens from "Keep areas free" too. `use` throws when sides cross; `FDIP.board.problems(corners)` says so beforehand.
+`desk` holds `border` (the corners there are now, or `null`), `settings`, `unit` and `use(corners)`. `use(corners, zones)` also takes areas to keep free, and `use(null, zones)` leaves the container as it is; give your maker `zones: true` and it opens from "Areas to keep free" too. `use` throws when sides cross; `FDIP.board.problems(corners)` says so beforehand.
+
+## Tools and panels of the mini studio
+Every tool, every setting and every panel of the drawing window is a part. A plugin can add some, or bring a whole set. The built-in ones are such a set: [studio_tools.js](../plugins/studio_tools.js).
+
+```javascript
+// A tool: it measures from one place to another.
+FDIP.registerStudioPart({ id: "measure", apiVersion: 1, name: "Measure", place: "tools", order: 90, icon: "M3 17L17 3l4 4L7 21z",
+  make(s) {
+    let a = null, b = null;
+    return {
+      hint: () => "Hold and drag from one place to another.",
+      down(p) { a = b = s.snap(p).at; return { drag(q) { b = s.snap(q).at; s.paint(); }, drop() { s.tell("That is " + s.say(Math.hypot(b[0] - a[0], b[1] - a[1])) + "."); } }; },
+      paint(ctx, pen) { if (a) { pen.path([a, b]); ctx.strokeStyle = "#fbbf24"; ctx.stroke(); } }
+    };
+  } });
+// One more setting for a tool that is there already: a leaf on its branch.
+FDIP.registerStudioPart({ id: "to-zero", apiVersion: 1, name: "Corner at 0, 0", place: "options", of: ["whole"],
+  make(s) {
+    const go = () => { const low = s.board.boxOf(s.ends(s.shape())).min; s.act(z => s.board.moveZone(z, -low[0], -low[1])); };
+    return { shown: () => !!s.shape(), mount(box) { s.ui.button(box, "to-zero-go", "Put its corner at 0, 0", go); } };
+  } });
+```
+
+| `place` | What it is |
+|---|---|
+| `"tools"` | A tool at the left. With `mount(box)` it gets room at the side while it is chosen |
+| `"options"` | A setting of one or several tools, named in `of` |
+| `"side"` | A panel that folds. `says()` is what it shows when folded |
+| `"top"` | A group above the drawing |
+
+`replaces: "corners"` puts your part in the place of the pen while your plugin is on. People arrange, leave out and bring back every part with "Arrange". Everything a part may read and do is in [contract 35](KERNEL_CONTRACTS.md#35-parts-of-the-mini-studio).
 
 ## Screen parts
 A part is a piece of screen that shows a finished run. It gets an empty box and the run's record, and nothing else, so parts never break each other.

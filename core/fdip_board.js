@@ -227,6 +227,82 @@ const PLAYCED_BOARD = (function () {
     return [z, flip(z, 0), flip(z, 1), flip(flip(z, 0), 1)].filter(q => !seen.has(key(q)) && seen.add(key(q)));
   }
 
-  return { asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners, balance, turnZone, mirrorZone, stretchZone, levelBy };
+  // --- Painting: what a brush covers, and shapes joined to each other or cut out of each other.
+  function hull(points) {                              // the convex shape around some points, counter-clockwise
+    const v = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => { const h = []; list.forEach(p => { while (h.length > 1 && side(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); }); return h.slice(0, -1); };
+    return half(v).concat(half(v.slice().reverse()));
+  }
+  // The pieces a brush covers on its way along a line, each of them convex. tip: "round" or "square".
+  function sweep(line, width, tip) {
+    const r = width / 2, dab = tip === "square" ? [[-r, -r], [r, -r], [r, r], [-r, r]] : Array.from({ length: 32 }, (_, i) => [r * Math.cos((i + 0.5) * TAU / 32) / Math.cos(TAU / 64), r * Math.sin((i + 0.5) * TAU / 32) / Math.cos(TAU / 64)]);      // a round one is drawn around the true round, so nothing that was painted is missed
+    const at = (p) => dab.map(d => [round(p[0] + d[0]), round(p[1] + d[1])]), way = line.length > 2 ? simplify(line, width * 0.02, true) : line;
+    return way.length < 2 || way.every(p => dist(p, way[0]) < width * 1e-3) ? [at(way[0])] : way.slice(1).map((p, i) => hull(at(way[i]).concat(at(p))));
+  }
+  // Closed lines in, closed lines out. sets: each a list of closed lines; where they lie inside each other they take turns, so a second
+  // one is a hole. rule(has) says for one place whether it belongs to the answer; has(k) whether it lies in set k. Returns the
+  // pieces, largest first: { corners, holes: [corners] }. Corners that nothing touches come back exactly as they were.
+  // How: cut every side where another one meets it, keep the bits that have the answer on one hand only, and join them up.
+  function combine(sets, rule) {
+    const all = sets.flat(2); if (!all.length) return []; const size = Math.hypot(...boxOf(all).size), tol = Math.max(2e-6, size * 1e-7), spots = [], cells = new Map(), W = 67108864;
+    const name = (p) => {                                // one number for every place; what is closer than tol is the same place
+      const i = Math.floor(p[0] / tol), j = Math.floor(p[1] / tol); let list = null;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { list = cells.get((i + a) * W + j + b + W / 2); if (list) for (const k of list) if (dist(spots[k], p) <= tol) return k; }
+      const key = i * W + j + W / 2; if (cells.has(key)) cells.get(key).push(spots.length); else cells.set(key, [spots.length]); spots.push([p[0], p[1]]); return spots.length - 1;
+    };
+    const rings = sets.map(set => set.map(v => v.map(name))), sides = [];
+    rings.forEach(set => set.forEach(v => v.forEach((a, i) => { const b = v[(i + 1) % v.length], p = spots[a], q = spots[b]; sides.push({ a, b, p, q, lo: [Math.min(p[0], q[0]) - tol, Math.min(p[1], q[1]) - tol], hi: [Math.max(p[0], q[0]) + tol, Math.max(p[1], q[1]) + tol], cuts: [] }); })));
+    const order = sides.filter(s => s.a !== s.b).sort((s, t) => s.lo[0] - t.lo[0]), cut = (s, k) => { if (k !== s.a && k !== s.b && !s.cuts.includes(k)) s.cuts.push(k); };
+    order.forEach((s, i) => {
+      for (let j = i + 1; j < order.length && order[j].lo[0] <= s.hi[0]; j++) {
+        const t = order[j]; if (t.lo[1] > s.hi[1] || t.hi[1] < s.lo[1]) continue; let met = false;
+        [[s, t], [t, s]].forEach(([x, y]) => [x.a, x.b].forEach(k => { if (k === y.a || k === y.b) met = true; else if (onSegment(spots[k], y.p, y.q).away <= tol) { cut(y, k); met = true; } }));
+        if (met) continue; const d1 = side(t.p, t.q, s.p), d2 = side(t.p, t.q, s.q), d3 = side(s.p, s.q, t.p), d4 = side(s.p, s.q, t.q); if (d1 * d2 >= 0 || d3 * d4 >= 0) continue;
+        const f = d1 / (d1 - d2), k = name([s.p[0] + f * (s.q[0] - s.p[0]), s.p[1] + f * (s.q[1] - s.p[1])]); cut(s, k); cut(t, k);
+      }
+    });
+    // Every side with its cuts in order. From here on only these places count, for the lines and for the question what lies inside.
+    let at = 0; const bits = new Map(), lines = rings.map(set => set.map(v => v.flatMap(() => { const s = sides[at++], way = (k) => dist(spots[k], s.p); if (s.a === s.b) return []; const row = [s.a].concat(s.cuts.sort((x, y) => way(x) - way(y))); row.forEach((k, i) => { const b = i + 1 < row.length ? row[i + 1] : s.b; if (k !== b) bits.set(Math.min(k, b) * W + Math.max(k, b), [k, b]); }); return row; }).map(k => spots[k])));
+    const boxes = lines.map(set => boxOf(set.flat())), from = new Map(), has = (p) => (k) => { const b = boxes[k]; if (!b || p[0] < b.min[0] || p[0] > b.max[0] || p[1] < b.min[1] || p[1] > b.max[1]) return false; let on = false; lines[k].forEach(v => { if (inside(p, v)) on = !on; }); return on; };
+    bits.forEach(([a, b]) => {
+      const p = spots[a], q = spots[b], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], h = Math.min(1e-4, tol / 10 / dist(p, q)), n = [(p[1] - q[1]) * h, (q[0] - p[0]) * h], left = !!rule(has([m[0] + n[0], m[1] + n[1]])), right = !!rule(has([m[0] - n[0], m[1] - n[1]]));
+      if (left === right) return; const e = left ? [a, b] : [b, a], w = { to: e[1], dir: Math.atan2(spots[e[1]][1] - spots[e[0]][1], spots[e[1]][0] - spots[e[0]][0]), used: false }; if (from.has(e[0])) from.get(e[0]).push(w); else from.set(e[0], [w]);
+    });
+    // Join them up with the answer always on the left. Where several leave from one place, the first one clockwise goes on.
+    const loops = [], fail = () => { const e = new Error("These shapes cannot be joined."); e.code = "JOIN"; throw e; };
+    from.forEach((list, start) => list.forEach(first => {
+      if (first.used) return; const row = [start]; let e = first;
+      for (;;) {
+        e.used = true; const seen = row.indexOf(e.to); if (seen >= 0) { loops.push(row.splice(seen).map(k => spots[k])); if (!row.length) return; }      // back at a place: that part is closed
+        row.push(e.to); const back = e.dir + Math.PI, next = (from.get(e.to) || []).filter(w => !w.used).map(w => [((back - w.dir) % TAU + TAU) % TAU || TAU, w]).sort((x, y) => x[0] - y[0])[0]; if (!next) fail(); e = next[1];
+      }
+    }));
+    const least = 1e-9 * size * size, sound = loops.map(v => tidy(v.map(p => p.map(round)))).filter(v => v.length > 2 && Math.abs(areaOf(v)) > least), pieces = sound.filter(v => areaOf(v) > 0).sort((a, b) => areaOf(b) - areaOf(a)).map(corners => ({ corners, holes: [] }));
+    sound.filter(v => areaOf(v) < 0).forEach(v => { const l = v.map((p, i) => dist(p, v[(i + 1) % v.length])), i = l.indexOf(Math.max(...l)), p = v[i], q = v[(i + 1) % v.length], m = [(p[0] + q[0]) / 2 + (p[1] - q[1]) * 1e-4, (p[1] + q[1]) / 2 + (q[0] - p[0]) * 1e-4], home = pieces.filter(b => inside(m, b.corners)).pop(); if (home) home.holes.push(v.slice().reverse()); });
+    return pieces;
+  }
+  // Pieces with holes, cut through each hole until none is left: closed lines that touch and cover the same.
+  function withoutHoles(pieces) {
+    return pieces.flatMap(({ corners, holes }) => {
+      if (!holes.length) return [corners]; const b = boxOf(corners), x = boxOf(holes[0]).middle[0], half = [[b.min[0] - 1, b.min[1] - 1], [x, b.min[1] - 1], [x, b.max[1] + 1], [b.min[0] - 1, b.max[1] + 1]], own = [corners].concat(holes);
+      return withoutHoles(combine([own, [half]], has => has(0) && has(1)).concat(combine([own, [half]], has => has(0) && !has(1))));
+    });
+  }
+  const linesOf = (z) => [z.corners || Array.from({ length: 48 }, (_, i) => [round(z.at[0] + z.r / Math.cos(TAU / 96) * Math.cos((i + 0.5) * TAU / 48)), round(z.at[1] + z.r / Math.cos(TAU / 96) * Math.sin((i + 0.5) * TAU / 48))])];      // a round area as corners, never smaller than it was
+  const areasOf = (pieces) => withoutHoles(pieces).map(corners => ({ corners })).filter(z => !zoneProblems(z).length);
+  const meets = (z, sets) => combine([linesOf(z)].concat(sets), has => has(0) && sets.some((_, k) => has(k + 1))).length > 0;
+  // Areas to keep free after a stroke of the brush. A new stroke joins the areas it touches, if they have corners; rubbing out takes away from any.
+  function paintZones(zones, pieces, off) {
+    const sets = pieces.map(p => [p]), hit = zones.map(z => (off || z.corners) && !z.open && meets(z, sets)); if (off && !hit.includes(true)) return zones;
+    if (off) return zones.flatMap((z, i) => hit[i] ? areasOf(combine([linesOf(z)].concat(sets), has => has(0) && !sets.some((_, k) => has(k + 1)))) : [z]);
+    return zones.filter((z, i) => !hit[i]).concat(areasOf(combine(sets.concat(zones.filter((z, i) => hit[i]).map(linesOf)), has => sets.some((_, k) => has(k)) || zones.filter((z, i) => hit[i]).some((_, k) => has(sets.length + k)))));
+  }
+  // One border or unit after a stroke: { corners, holes, lost }. lost: how many pieces fell off or lie apart. null when nothing is left.
+  function paintShape(corners, pieces, off) {
+    const sets = pieces.map(p => [p]), any = (has) => sets.some((_, k) => has(k + 1)), out = combine([corners.length ? [corners] : []].concat(sets), has => off ? has(0) && !any(has) : has(0) || any(has)); if (!out.length) return null; return { corners: out[0].corners, holes: out[0].holes, lost: out.length - 1 };
+  }
+  // The other way round: everything within lo and hi that was not kept free is kept free, and the areas become the room.
+  const reverseZones = (zones, lo, hi) => areasOf(combine([[[[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]]]].concat(zones.map(linesOf)), has => has(0) && !zones.some((_, k) => has(k + 1))));
+
+  return { hull, sweep, combine, withoutHoles, paintZones, paintShape, reverseZones, asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners, balance, turnZone, mirrorZone, stretchZone, levelBy };
 })();
 // ==== BOARD END ====

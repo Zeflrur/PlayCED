@@ -131,19 +131,46 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.select_option("#unitSelect", "mm")
     pg.fill("#innerRNum", "12.5")
     pg.click(".border-maker")
+    pg.click("#boardTool-shapes")
     pg.click("#boardStart-l")
     for box, size in (("#boardWide", "300"), ("#boardHigh", "200"), ("#boardRound", "15")):
         pg.fill(box, size)
         pg.press(box, "Tab")
     pg.click("#boardRoundGo")
-    pg.click("#boardStraight")
-    pg.click("#boardStraight")
+    pg.click("#boardFit")
     shot(pg, "drawing-board.png")
+
+    pg = fresh()
+    pg.evaluate("FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 300, height: 200, r0: 10 })")
+    pg.click("#zonesBtn")
+    pg.wait_for_timeout(300)
+    box = pg.locator("#boardCanvas").bounding_box()
+    middle = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.click("#boardTool-brush")
+    pg.fill("#boardBrushSize", "30")
+    pg.press("#boardBrushSize", "Tab")
+    for way in (((-170, -90), (-120, -40), (-60, -60), (-10, 10)), ((60, 90), (110, 50), (170, 80))):
+        pg.mouse.move(middle[0] + way[0][0], middle[1] + way[0][1])
+        pg.mouse.down()
+        for x, y in way[1:]:
+            pg.mouse.move(middle[0] + x, middle[1] + y, steps=8)
+        if way[0][0] < 0:
+            pg.mouse.up()
+            pg.wait_for_timeout(300)
+    if not ONLY or "studio-brush.png" in ONLY:
+        save_png(Image, pg.screenshot(), "studio-brush.png")
+    pg.mouse.up()
+    pg.click("#boardArrange")
+    if not ONLY or "studio-arrange.png" in ONLY:
+        pg.wait_for_timeout(300)
+        save_png(Image, pg.locator("#boardWindow").screenshot(), "studio-arrange.png")
+    pg.close()
 
     pg = fresh()
     pg.select_option("#unitSelect", "mm")
     pg.fill("#innerRNum", "12.5")
     pg.click(".border-maker")
+    pg.click("#boardTool-shapes")
     pg.click("#boardStart-l")
     for box, size in (("#boardWide", "300"), ("#boardHigh", "200")):
         pg.fill(box, size)
@@ -164,6 +191,7 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     pg = fresh()
     pg.click(".border-maker")
+    pg.click("#boardTool-shapes")
     pg.click("#boardStart-l")
     pg.wait_for_timeout(300)
     pg.click("#boardCanvas", button="right", position={"x": 260, "y": 330})
@@ -172,7 +200,7 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     pg = fresh()
     pg.click(".border-maker")
-    pg.click("#boardWindow summary")
+    pg.click("#boardTool-picture")
     pg.set_input_files("#boardFile", {"name": "scrap.png", "mimeType": "image/png", "buffer": scrap_of_leather(Image)})
     pg.wait_for_timeout(500)
     box = pg.locator("#boardCanvas").bounding_box()
@@ -210,6 +238,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.select_option("#unitShapeSelect", "custom")
         pg.click("#unitDrawBtn")
         pg.wait_for_selector("#boardCanvas")
+        pg.click("#boardTool-shapes")
         pg.click("#boardStart-l")
         for box, size in (("#boardWide", "50"), ("#boardHigh", "36"), ("#boardRound", "4")):
             pg.fill(box, size)

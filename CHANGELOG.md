@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.33.0 - 2026-12-26 - The mini studio in parts
+
+### Added
+- **A brush** ([picture](FEATURES.md#the-mini-studio)): paint the areas to keep free, or rub them out. On a border or a unit it adds to the shape or cuts from it. Its size and tip are at the side. Asked for by Zeflrur.
+- **Reverse:** what was kept free becomes the room, and everything else is kept free.
+- **A lasso:** draw a loop round some corners and areas, then move or remove them, or choose all the others.
+- **Tools and panels are parts** ([contract 35](docs/KERNEL_CONTRACTS.md#35-parts-of-the-mini-studio)). "Arrange" leaves parts out, changes their order and brings the usual one back. A plugin can add a tool, a panel or one more setting for a tool, replace a built-in one, or bring a whole set: [how](docs/PLUGINS.md#tools-and-panels-of-the-mini-studio).
+- "Expand" uses the whole window. Each tool has a key of its own.
+
+### Changed
+- **The drawing window is now the mini studio,** laid out anew ([picture](FEATURES.md#the-mini-studio)). The tools stand at the left. What the chosen one can do unfolds at the right and folds away when you take another. Above are three groups: what you design, steps, and how you look at it. "Use" is always in sight.
+- Ready-made shapes are in one tool with small pictures, with your last drawing and the container you have.
+- Millimetres or inches moved from the top to "Size and units".
+- Panels that are folded say what they hold.
+- An empty board shows the container you have as a dashed line.
+
 ## 0.7.32.0 - 2026-12-26 - Shapes in one section
 
 ### Changed

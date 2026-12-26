@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 - 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
 - 0.7.31.0: the sandbox and the Control Center open and close like every other tool, and the code you test is kept apart ([picture](FEATURES.md#the-home-screen)).
 - 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 - 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
-- 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 
 **What's next**
 
@@ -110,7 +110,7 @@ Face = which parts go where
 | # | Item | Size | Notes |
 |---|---|---|---|
 | F.2 | **One `run(request)` returning a result record** | L | The page runs everything through it, so every sweep has a Blueprint and the screen matches the record. Clumping becomes a deterministic core stage. The launcher's separate headless approximation uses the same core (absorbs 2.6) |
-| F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come |
+| F.3 | **Part contract:** controls, readouts, views, shell | L | A proposal until built, then added to `docs/KERNEL_CONTRACTS.md` as an additive section. It reuses the projector and declarative-controls ideas of section 4, and is the in-page base for the isolated UI protocol (K4.0)  Readouts done in 0.7.3.0 (contract 19); controls, views and shell are still to come. The mini studio is a shell with parts since 0.7.33.0 (contract 35), a pattern for them |
 | F.4 | **Current face moved onto parts** | L | Absorbs K3.3 (plugin migration), 1.4 (UI cleanup) and 2.4 (core versus community modules). Done: settings (0.7.5.0), summary (0.7.3.0), buttons and menus (0.7.7.0), results and replay (0.7.9.0). The live viewports stay part of the main screen: they show a sweep while it runs, which no other face does yet |
 | F.5 | **Calculator face proof** | S-M | A second small face built only on the core. If it needs anything from the old screen, the split is not finished. **Done in 0.7.6.0:** it needed only the engine, the drawing code (now `core/fdip_draw.js`) and the run summary part |
 
@@ -131,7 +131,7 @@ Face = which parts go where
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
-| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Done in 0.7.17.0 without the link, which waits for the Studio. Since 0.7.27.0 it turns, mirrors, stretches and copies whole shapes, and draws container, areas and unit in one window; layers, brush and lasso stay with the Studio (U.15). The Studio builds on its drawing module (`core/fdip_board.js`), so nothing is built twice |
+| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Done in 0.7.17.0 without the link, which waits for the Studio. Since 0.7.27.0 it turns, mirrors, stretches and copies whole shapes, and draws container, areas and unit in one window; layers, brush and lasso stay with the Studio (U.15). Asked for by Zeflrur on 2026-12-26, brush, lasso and "Reverse" came here in 0.7.33.0, and every tool and panel is a part (contract 35); layers stay with the Studio, which can take the same parts. The Studio builds on its drawing module (`core/fdip_board.js`), so nothing is built twice |
 | U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
 | U.21 | ✦ **Live yield strip:** count, yield, waste, Fit, ceiling and headroom, cut length, narrowest web; a one-number mode | M | Every figure is labelled ceiling, preview or receipt (IDEAS 12.1). Needs the layout checker (W.4) and units (U.6); also shown in the small canvas (U.19) once both exist |
 | U.22 | ✦ **Ghost-packing overlay:** formula ghosts, next-unit ghost, void map, anchored ghosts | M | Switchable layers over the sketch; previews are cached by sketch hash |

@@ -166,7 +166,7 @@ class ZonesPageTest(test_run_history.HistoryPageTest):
         from tests.test_board import png
         page = self.page
         self.open(".border-maker")
-        page.click("#boardWindow summary")
+        page.click("#boardTool-picture")
         inside = lambda x, y: ((x - 150) / 100) ** 2 + ((y - 100) / 70) ** 2 < 1 and (x - 120) ** 2 + (y - 100) ** 2 > 15 ** 2 and (abs(x - 200) > 12 or abs(y - 90) > 12)
         page.set_input_files("#boardFile", {"name": "scrap.png", "mimeType": "image/png", "buffer": png(300, 200, lambda x, y: (150, 90, 40) if inside(x, y) else (240, 238, 230))})
         page.wait_for_selector("#boardTool-find")

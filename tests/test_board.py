@@ -190,6 +190,7 @@ class BoardPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(page.evaluate("FDIP.getSettings().shape"), "circle", "closing changes nothing")
         self.again()
         self.open()
+        page.click("#boardTool-shapes")
         page.click("#boardLast")
         self.assertIn("52 corners", self.say())
         page.click("#boardUse")
@@ -203,7 +204,7 @@ class BoardPageTest(test_run_history.HistoryPageTest):
             with open(path, "wb") as f:
                 f.write(png(300, 200, lambda x, y: (150, 90, 40) if ((x - 150) / 100) ** 2 + ((y - 100) / 60) ** 2 < 1 else (240, 238, 230)))
             self.open()
-            page.click("#boardWindow summary")
+            page.click("#boardTool-picture")
             page.set_input_files("#boardFile", path)
             page.wait_for_selector("#boardTool-find")
             page.wait_for_timeout(150)
@@ -242,8 +243,10 @@ class BoardPageTest(test_run_history.HistoryPageTest):
     def test_the_whole_shape_by_mouse_and_by_key(self):
         page = self.page
         self.open()
+        page.click("#boardTool-shapes")
         page.click("#boardStart-rectangle")
-        page.click("#boardTool-whole")
+        self.assertEqual(page.get_attribute("#boardTool-whole", "aria-pressed"), "true", "a new shape can be moved and turned at once")
+        self.assertFalse(page.locator("#boardStart-rectangle").is_visible(), "the choice of shapes folds away")
         for box, value in (("#boardWide", 300), ("#boardHigh", 200)):
             page.fill(box, str(value))
             page.press(box, "Tab")
@@ -266,6 +269,7 @@ class BoardPageTest(test_run_history.HistoryPageTest):
         self.assertIn("353.553 by 353.553", self.say())                  # 45 degrees: (300 + 200) / the root of 2
         page.click("#boardLevel")
         self.assertIn("300 by 200", self.say())
+        page.click("#boardTool-shapes")
         page.click("#boardStart-l")
         before = page.evaluate("JSON.parse(localStorage.playced_drawing_v1).points")
         page.click("#boardFlipAcross")
@@ -277,6 +281,7 @@ class BoardPageTest(test_run_history.HistoryPageTest):
         page = self.page
         page.evaluate(SET, ["shapeSelect", "rectangle"])
         self.open()
+        page.click("#boardTool-shapes")
         page.click("#boardStart-own")                                      # the sheet as corners, turned
         self.assertIn("320 by 200, 4 corners", self.say())
         page.click("#boardKind-zones")                                     # it is still the sheet of the main screen, so only areas are drawn
@@ -290,6 +295,8 @@ class BoardPageTest(test_run_history.HistoryPageTest):
         self.assertIn("1 area kept free", self.say())
         page.click("#boardKind-border")
         page.click("#boardFlipUp")                                         # the area goes along
+        self.assertIn("circles, 32 across", page.inner_text("[data-part=filled] summary"), "folded, it says what it holds")
+        page.click("[data-part=filled] summary")
         page.select_option("#boardFillUnit", "hexagon")
         self.assertIn("hexagons", self.say())
         page.select_option("#boardUnit", "cm")
@@ -297,6 +304,7 @@ class BoardPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(page.evaluate("[FDIP.getSettings().unit, FDIP.getSettings().shape, FDIP.getUnit()]"), ["circle", "rectangle", "cm"], "only how sizes are shown has changed")
         page.click("#boardCopy")
         page.click("#boardKind-unit")
+        page.click("#boardTool-shapes")
         page.click("#boardStart-t")
         self.assertIn("The border you drew is used with it", self.say())
         page.click("#boardTurnRight")

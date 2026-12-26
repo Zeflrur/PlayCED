@@ -56,7 +56,10 @@ class MenuPageTest(test_run_history.HistoryPageTest):
         page = self.page
         page.click(".border-maker")
         page.wait_for_selector("#boardCanvas")
+        page.click("#boardTool-shapes")
         page.click("#boardStart-rectangle")
+        page.click("#boardTool-corners")
+        page.click("#boardFit")
         page.wait_for_timeout(130)
         box = page.locator("#boardCanvas").bounding_box()
         scale = min((box["width"] - 90) / 320, (box["height"] - 70) / 320)
