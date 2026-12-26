@@ -48,6 +48,22 @@ class DocsTest(unittest.TestCase):
         if since >= 12 or max(int(p) for p in versions[0].split(".")) >= 100:
             warnings.warn("Time to publish a GitHub Release: %d numbered changes since the last tier release" % since)
 
+    def test_every_source_is_named_in_one_place(self):
+        """A link or data file in the code that points to someone else's work is also in SOURCES.md."""
+        sources, ours = read("SOURCES.md"), ("https://github.com/Zeflrur/PlayCED", "http://www.w3.org/2000/svg", "https://www.w3.org/2000/svg")
+        for folder in ("core", "data", "experiments"):
+            for path in sorted(Path(ROOT, folder).rglob("*")):
+                if path.suffix not in (".js", ".py", ".json"):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                for link in re.findall(r"https?://[^\s\"'`)<>\\]+", text) + ["https://arxiv.org/abs/" + n for n in re.findall(r"arXiv:(\d{4}\.\d{4,5})", text)]:
+                    if not link.startswith(ours):
+                        self.assertIn(link.rstrip(".,"), sources, "%s names a source that SOURCES.md does not" % path.name)
+                if folder == "data":
+                    self.assertIn(path.name, sources)
+        for name in re.findall(r"`((?:core|data|experiments|tools)/[\w./]+|fdip_host\.py)`", sources):
+            self.assertTrue(Path(ROOT, name).exists(), name + " is named in SOURCES.md but is not there")
+
     def test_formatting_status_and_kept_ideas(self):
         self.assertEqual(check_docs.check_content(ROOT), [])
 

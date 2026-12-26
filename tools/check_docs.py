@@ -179,7 +179,7 @@ def check_docs(root):
 STATUS = re.compile(r"<!-- status:start.*?<!-- status:end -->", re.S)
 STATUS_COPIES = ("README.md", "IDEAS.md")
 KEPT = "docs/KEPT_IDEAS.txt"
-FORMATTED = ("README.md", "ROADMAP.md", "IDEAS.md", "FEATURES.md", "KNOWN_ISSUES.md", "CONTRIBUTING.md", "HANDOFF_PASSOFF.md")
+FORMATTED = ("README.md", "ROADMAP.md", "IDEAS.md", "FEATURES.md", "KNOWN_ISSUES.md", "CONTRIBUTING.md", "HANDOFF_PASSOFF.md", "SOURCES.md")
 _CHAT = re.compile(r"\b(Here is an? .*you can|Here are some|Certainly[,!]|As requested|Let me know if|Hope this helps|as an AI|un-sanitized)\b|\(yours\)", re.I)
 _TEX = re.compile(r"\\(eta|epsilon|vert|delta|hat|frac|theta|cdot|times)\b|\\%")
 

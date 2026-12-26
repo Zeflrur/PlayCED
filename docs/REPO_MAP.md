@@ -278,7 +278,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3375 lines)
+## fdip_host.py (3376 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()

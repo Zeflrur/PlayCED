@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.18.1 - 2026-12-25 - Docs, tests
+
+### Added
+- **[SOURCES.md](SOURCES.md)** names everyone whose work PlayCED uses: the tables and proofs behind the numbers, the methods, and the file formats, each with a link and where it is used. The About window links to it. Until now the sources stood in code comments, a data file and this changelog only.
+- A test keeps it complete: a link in `core/`, `data/` or `experiments/` that is not in it fails.
+
+### Changed
+- "Where it is going" in the README says what is next today.
+
 ## 0.7.18.0 - 2026-12-25 - Keep areas free
 
 ### Added

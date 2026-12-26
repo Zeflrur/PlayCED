@@ -96,6 +96,7 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `docs/KERNEL_CONTRACTS.md`, `docs/PLUGINS.md`, `API_SURFACE.md` | Engine and plugin interfaces | an interface changes |
 | `docs/KEPT_IDEAS.txt` | The size of each section of `IDEAS.md` (generated) | a section is added or grows: run `python3 tools/check_docs.py --write` |
 | `docs/REPO_MAP.md` | Every function, one line each (generated) | code changes: run `python3 tools/make_repo_map.py` |
+| `SOURCES.md` | Whose work PlayCED uses: numbers, proofs, methods, formats | a number, table or method from someone else is added |
 | `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
 ### Every patch

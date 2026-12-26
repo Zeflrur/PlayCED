@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles packed into a circle, square, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.18.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.18.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -97,16 +97,16 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **Separate core and face:** the math runs on its own, and the screen is built from small parts you can swap.
-2. **Better results:** solve-mode summaries, a larger results window, comparing runs, and SVG/DXF cut files in real units.
-3. **Shapes and showcases:** custom borders and unit shapes, then laser nesting, turbine arrays, 3D slices and more.
-4. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
+1. **Units of any shape:** squares, hexagons and shapes you draw, beside today's circles.
+2. **Showcases:** laser nesting, turbine arrays, 3D slices and more.
+3. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
 ## Documentation
 
 | Read | For |
 |---|---|
 | [FEATURES.md](FEATURES.md) | What works today |
+| [SOURCES.md](SOURCES.md) | Whose work PlayCED builds on: numbers, proofs, methods |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits, with steps and pictures |
 | [IDEAS.md](IDEAS.md) | Design notes and brainstorming behind roadmap items; nothing there is promised |
 | [ROADMAP.md](ROADMAP.md) | The work queue, planned items and wishes |

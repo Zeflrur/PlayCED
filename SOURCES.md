@@ -1,0 +1,64 @@
+# PlayCED - An FDIP Engine: Sources
+
+What PlayCED takes from other people's work, and where it is used. The code around it is our own. Every reference was looked up
+on 2026-12-25 unless a line says otherwise. If a credit is missing or wrong, please [open an issue](https://github.com/Zeflrur/PlayCED/issues).
+
+**Three kinds of numbers.** *Proven* means someone published a proof. *Best known* means nobody has published anything better; it can still be beaten.
+*Worked out here* means PlayCED computed it, and the tests check it.
+
+## Numbers we show
+
+| What | Kind | Source | Used in |
+|---|---|---|---|
+| Best layouts of 1 to 100 circles in a circle | Best known | Eckard Specht, [Packomania](https://www.packomania.com/cci/cci.html) ([ratios](https://www.packomania.com/cci/txt/ratio.txt), [densities](https://www.packomania.com/cci/txt/density.txt)) | `data/circles_in_circle.json`, "How good is it?" |
+| The most units a container can ever hold | Proven | N. Oler, "An inequality in the geometry of numbers", *Acta Mathematica* 105 (1961) 19-48, [doi:10.1007/BF02559533](https://doi.org/10.1007/BF02559533). Also J. H. Folkman and R. L. Graham, "A packing inequality for compact convex subsets of the plane", *Canadian Mathematical Bulletin* 12 (1969) 745-752, [doi:10.4153/CMB-1969-096-7](https://doi.org/10.4153/CMB-1969-096-7) | `core/fdip_limits.js` |
+| Equal circles cover at most 90.69% of an endless plane | Proven | A. Thue (1910) and L. Fejes Tóth (1942). A short modern proof: H.-C. Chang and L.-C. Wang, "A Simple Proof of Thue's Theorem on Circle Packing", [arXiv:1009.4322](https://arxiv.org/abs/1009.4322) | The graph, `core/fdip_limits.js` |
+| With small fillers, 95.03% | Proven | N. Bédaride and T. Fernique, "Density of Binary Disc Packings: The 9 Compact Packings", [arXiv:2002.07168](https://arxiv.org/abs/2002.07168). This ratio was settled before them; they cite A. Heppes (2000, 2003) and T. Kennedy, [arXiv:math/0412418](https://arxiv.org/abs/math/0412418) | The graph, `core/fdip_limits.js` |
+
+The smallest circle around 2 to 14 and 19 circles is proven, by these people:
+
+| Circles | Source |
+|---|---|
+| Up to 7 | R. L. Graham, "Sets of points with given minimum separation (Solution to Problem E1921)", *American Mathematical Monthly* 75 (1968) 192-193 |
+| 8, 9, 10 | U. Pirl, "Der Mindestabstand von n in der Einheitskreisscheibe gelegenen Punkten", *Mathematische Nachrichten* 40 (1969) 111-124 |
+| 11 | H. Melissen, "Densest packings of eleven congruent circles in a circle", *Geometriae Dedicata* 50 (1994) 15-25 |
+| 12, 13, 19 | F. Fodor, "The Densest Packing of 12 Congruent Circles in a Circle", *Beiträge zur Algebra und Geometrie* 41 (2000) 401-409; "... 13 ...", the same journal 44 (2003) 431-440; "... 19 ...", *Geometriae Dedicata* 74 (1999) 139-145 |
+| 14 | D. Ekanayake and D. LaFountain, "[Tight partitions for packing circles in a circle](https://ijpam.uniud.it/online_issue/202451/10%20Ekanayake-LaFountain.pdf)", *Italian Journal of Pure and Applied Mathematics* 51 (2024) 115-136 |
+
+## Methods we use
+
+| What | Source | Used in |
+|---|---|---|
+| The swirl: unit n at distance √n, turned by the golden angle | H. Vogel, "A better way to construct the sunflower head", *Mathematical Biosciences* 44 (1979) 179-189, [doi:10.1016/0025-5564(79)90080-4](https://doi.org/10.1016/0025-5564%2879%2990080-4) | The "Swirl" formula. Snapping, gap filling and clumping are our own |
+| Shifts that spread evenly when rows try other places | M. Roberts, "[The Unreasonable Effectiveness of Quasirandom Sequences](https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/)" (2018) | `rowArrangement` in `core/fdip_kernel.js` |
+| Smallest circle around a layout | E. Welzl, "Smallest enclosing disks (balls and ellipsoids)", *Lecture Notes in Computer Science* 555 (1991) 359-370, [doi:10.1007/BFb0038202](https://doi.org/10.1007/BFb0038202) | `circleAround` in `fdip_host.py` |
+| Hull around a drawn border | A. M. Andrew, "Another efficient algorithm for convex hulls in two dimensions", *Information Processing Letters* 9 (1979) 216-219 | `core/fdip_limits.js` |
+| Fewer corners on a line drawn by hand or found in a picture | U. Ramer, *Computer Graphics and Image Processing* 1 (1972) 244-256, [doi:10.1016/S0146-664X(72)80017-0](https://doi.org/10.1016/S0146-664X%2872%2980017-0); D. H. Douglas and T. K. Peucker, *Cartographica* 10 (1973) 112-122, [doi:10.3138/FM57-6770-U75U-7727](https://doi.org/10.3138/FM57-6770-U75U-7727) | `core/fdip_board.js` |
+| Random numbers that can be repeated | Tommy Ettinger, [mulberry32](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c) | `core/fdip_kernel.js` |
+| Simulated annealing | S. Kirkpatrick, C. D. Gelatt and M. P. Vecchi, "Optimization by Simulated Annealing", *Science* 220 (1983) 671-680, [doi:10.1126/science.220.4598.671](https://doi.org/10.1126/science.220.4598.671) | `experiments/qubo_ref/qubo_ref.py` |
+
+## Standards and file formats
+
+| What | Source | Used in |
+|---|---|---|
+| One exact way to write JSON, so files can be compared | [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), JSON Canonicalization Scheme | `core/fdip_kernel.js`, `tools/canonical.py` |
+| SHA-256 checksums | NIST, [FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final) | `core/fdip_kernel.js` |
+| DXF, the format of AutoCAD release 12 | Autodesk's [DXF reference](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/index.htm) for later releases, and files read back with [ezdxf](https://ezdxf.readthedocs.io/) | `core/fdip_cut.js` |
+| SVG | W3C, [Scalable Vector Graphics](https://www.w3.org/TR/SVG11/) | `core/fdip_cut.js` |
+
+## Ideas in the experiments
+
+| What | Source | Used in |
+|---|---|---|
+| The MIU puzzle | Douglas R. Hofstadter, *Gödel, Escher, Bach* (1979). From memory, not looked up | `experiments/systems/miu.py` |
+| Radiation in quantum chips | Seven papers, listed in [IDEAS 19.7](IDEAS.md#197-references-looked-up-2026-12-21) | `experiments/shielding/`, a toy model |
+
+## Tools
+
+PlayCED itself needs only Python and a browser. Development also uses [Playwright](https://playwright.dev/), [Pillow](https://python-pillow.github.io/) and [Node.js](https://nodejs.org/),
+to test it and to take the pictures. Who helped to build it is in the About window and in [IDEAS.md](IDEAS.md).
+
+## Adding a source
+
+Whoever adds a number, a table or a method from someone else adds a line here in the same change: who, what, when, a link, and where it is used.
+Say whether it is proven or best known. Data files name their source inside as well. A test checks that every link in `core/` and `data/` is also here.
