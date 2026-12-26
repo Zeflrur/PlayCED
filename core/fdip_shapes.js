@@ -258,6 +258,22 @@ const PLAYCED_SHAPES = function (K) {
     return best === -Infinity ? null : best;
   }
   const deepIn = (list, round, x, y, by) => list.some(m => Math.hypot(m.x - x, m.y - y) < m.R + round && (m.sides.length > 2 && m.sides.every(q => q[0] * x + q[1] * y < q[2] - by) || round > by && m.v.some(p => Math.hypot(p[0] - x, p[1] - y) < round - by)));      // surely not allowed; a little less than all of it
+  // Is a point less than `round` away from what is not allowed? With a round below 0: is it that deep inside.
+  function tooNear(list, round, x, y) {
+    for (const m of list) {
+      const wx = m.x - x, wy = m.y - y, R = m.R + Math.max(0, round); if (wx * wx + wy * wy >= R * R) continue;
+      if (m.sides.length < 3) { if (m.v.length === 1 ? Math.hypot(wx, wy) < round : m.sides.some(q => { const u = Math.max(0, Math.min(q[5], (x - q[3]) * -q[1] + (y - q[4]) * q[0])); return Math.hypot(q[3] - q[1] * u - x, q[4] + q[0] * u - y) < round; })) return true; continue; }
+      let top = -Infinity; for (const q of m.sides) { const d = q[0] * x + q[1] * y - q[2]; if (d > top) { top = d; if (top >= round) break; } } if (top >= round) continue; if (top <= 0) return true;
+      if (m.sides.some(q => { const u = Math.max(0, Math.min(q[5], (x - q[3]) * -q[1] + (y - q[4]) * q[0])); return Math.hypot(q[3] - q[1] * u - x, q[4] + q[0] * u - y) < round; })) return true;
+    }
+    return false;
+  }
+  // What two units of one form may not do, for the ways they stand. Only a few ways turn up in one layout, so each is worked out once.
+  const pairs = new WeakMap();
+  function pairOf(form, a, b) {
+    let m = pairs.get(form); if (!m) pairs.set(form, m = new Map()); const key = a + "|" + b, had = m.get(key); if (had) return had; if (m.size > 800) m.clear();
+    const A = { x: 0, y: 0, pieces: placed(form, 0, 0, a) }, made = { list: noGo(A.pieces.map(q => q.v), placed(form, 0, 0, b).map(q => q.v)), ways: form.outline.length > 1 ? waysRound(A, form, b).map(w => (w + TAU) % TAU) : [] }; m.set(key, made); return made;
+  }
   // B comes from far away towards A, along the line through A's middle + (sx, sy) with direction (dx, dy). Returns how far along
   // that line it stops, `need` apart from A, or null when it passes by.
   function stopper(A, form, angle, need) { const list = noGo(A.pieces.map(q => q.v.map(p => [p[0] - A.x, p[1] - A.y])), placed(form, 0, 0, angle).map(q => q.v)), round = A.round + form.round + need; return (sx, sy, dx, dy) => reachOut(list, round, sx, sy, dx, dy); }
@@ -354,6 +370,44 @@ const PLAYCED_SHAPES = function (K) {
   // Returns { places: [{ x, y, turn }], tags, cover }, row by row from the top.
   // ------------------------------------------------------------------------------------------
   const SHIFTS = 24, BUDGET = 120000;
+  // A pattern stops at the first place where a whole unit does not fit: at a border that runs askew, beside an area kept free. This
+  // looks for room that is left there, one unit at a time, each where it touches two others or one and the border. It counts its
+  // tries, not the time, so the same question gives the same answer. places: what lies there; turns: the ways a unit may stand.
+  // Ways to stand that really differ: one that is the same shape again is left out. And ways to lie with a side along the border.
+  const only2 = (list) => { const out = []; for (const t of list) { const v = ((t % TAU) + TAU) % TAU; if (!out.some(q => Math.abs(Math.sin((q - v) / 2)) < 1e-9)) out.push(v); } return out.slice(0, 8); };
+  const sidesAlong = (w, form) => w.R !== undefined || form.outline.length < 2 ? [] : w.sides.slice(0, 4).map(q => { const p = form.outline, long = p.map((a, i) => { const b = p[(i + 1) % p.length]; return [Math.hypot(b[0] - a[0], b[1] - a[1]), Math.atan2(b[1] - a[1], b[0] - a[0])]; }).sort((x, y) => y[0] - x[0])[0][1]; return Math.atan2(q[1], q[0]) + TAU / 4 - long; });
+  function fillUp(places, form, c, need, turns, most) {
+    const cell = 2 * form.reach + need, grid = new Map(), key = (x, y) => Math.floor(x / cell) + "," + Math.floor(y / cell), out = [], all = [], found = []; let tries = 0;
+    const lay = (p) => { const b = { x: p.x, y: p.y, turn: p.turn, pieces: placed(form, p.x, p.y, p.turn), round: form.round }, k = key(p.x, p.y); if (grid.has(k)) grid.get(k).push(b); else grid.set(k, [b]); all.push(b); return b; };
+    const around = (x, y) => { const i = Math.floor(x / cell), j = Math.floor(y / cell), list = []; for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const q of grid.get(a + "," + b) || []) if (Math.hypot(q.x - x, q.y - y) < cell) list.push(q); return list; };
+    const close = 2 * form.round + need - EPS.pair * 0.5, clash = (a, b) => { const d = Math.hypot(a.x - b.x, a.y - b.y); return d < cell && (d < 2 * form.inner || tooNear(pairOf(form, a.turn, b.turn).list, close, b.x - a.x, b.y - a.y)); };
+    const look = (A) => {
+      const wide = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of around(A.x + i * cell, A.y + j * cell)) if (q !== A && !wide.includes(q) && Math.hypot(q.x - A.x, q.y - A.y) < 2 * cell) wide.push(q);
+      for (const turn of turns) {
+        const pair = pairOf(form, A.turn, turn), ways = Array.from({ length: 36 }, (_, i) => i * TAU / 36).concat(pair.ways).sort((p, q) => p - q);
+        const spot = (w) => {
+          const dx = Math.cos(w), dy = Math.sin(w), t0 = 2 * form.inner + need, t1 = cell; if (wide.some(q => Math.hypot(A.x + t0 * dx - q.x, A.y + t0 * dy - q.y) < 2 * form.inner && Math.hypot(A.x + t1 * dx - q.x, A.y + t1 * dy - q.y) < 2 * form.inner)) return null;
+          const t = reachOut(pair.list, 2 * form.round + need, 0, 0, dx, dy); if (t === null) return null; const s = { x: A.x + t * dx, y: A.y + t * dy, turn, round: form.round }; tries++; if (wide.some(q => clash(q, s))) return null;
+          s.pieces = placed(form, s.x, s.y, turn); return room(s, c) < -EPS.container * 0.5 ? null : s;
+        };
+        const got = ways.map(spot); got.forEach((s, i) => {
+          if (s) found.push(s); const k = (i + 1) % ways.length, z = got[k]; if (!s === !z) return; let free = s ? ways[i] : ways[k], shut = s ? ways[k] : ways[i], best = null; if (k === 0) { if (s) shut += TAU; else shut -= TAU; }
+          for (let n = 0; n < 16 && Math.abs(free - shut) > 1e-6; n++) { const m = (free + shut) / 2, q = spot(m); if (q) { free = m; best = q; } else shut = m; } if (best) found.push(best);
+        });
+        if (tries > 60000) return;
+      }
+    };
+    places.map(lay).forEach(A => { if (tries <= 60000) look(A); });
+    // Of all spots the one with the least room round it goes first, so that little is lost beside it.
+    const loose = (s) => { const near = around(s.x, s.y).map(q => Math.max(0, between(q, s, Infinity) - need)).sort((p, q) => p - q), wall = Math.max(0, room(s, c)); const g = near.concat(wall).sort((p, q) => p - q); return (g[0] || 0) + (g[1] === undefined ? form.reach : g[1]) + 0.5 * (g[2] === undefined ? form.reach : Math.min(form.reach, g[2])); };
+    found.forEach(s => { s.loose = loose(s); });
+    while (found.length && all.length < most) {
+      let k = 0; for (let i = 1; i < found.length; i++) if (found[i].loose < found[k].loose - 1e-9 || Math.abs(found[i].loose - found[k].loose) <= 1e-9 && (found[i].y > found[k].y + 1e-9 || Math.abs(found[i].y - found[k].y) <= 1e-9 && found[i].x < found[k].x)) k = i;
+      const s = found[k], b = lay(s); out.push({ x: s.x, y: s.y, turn: s.turn }); let n = 0; for (const q of found) if (q !== s && !clash(b, q)) { if (Math.hypot(q.x - b.x, q.y - b.y) < 2 * cell) q.loose = loose(q); found[n++] = q; } found.length = n;
+      if (tries <= 60000) { const from = found.length; look(b); for (let i = from; i < found.length; i++) found[i].loose = loose(found[i]); }
+    }
+    return out;
+  }
   function arrange(o) {
     const form = formOf(o.shape, o.params), same = o.how === "same", need = Math.max(0, o.need || 0), pat = o.pattern || pattern(o.shape, o.params, need, same), c = o.container || null, want = Number.isInteger(o.want) ? o.want : null, most = Number.isInteger(o.maxUnits) ? o.maxUnits : 20000;
     const spin = (p, t) => { const k = Math.cos(t), z = Math.sin(t); return [p[0] * k - p[1] * z, p[0] * z + p[1] * k]; }, tags = ["rows", pat.units.length > 1 ? "paired" : "lattice"], none = { places: [], tags, cover: pat.cover }, roomEach = Math.abs(pat.a[0] * pat.b[1] - pat.a[1] * pat.b[0]) / pat.units.length;
@@ -373,7 +427,7 @@ const PLAYCED_SHAPES = function (K) {
       turns = w.R !== undefined ? [0] : only(sides.flatMap(x => lines.map(y => x - y))).slice(0, 16);
     }
     const shifts = o.quick || cells * turns.length * (SHIFTS + 6) > BUDGET ? Math.max(0, Math.min(SHIFTS, Math.floor(BUDGET / (cells * turns.length)) - 6)) : SHIFTS; if (o.quick) turns = turns.slice(0, 4);
-    let best = null; const good = () => best && (want !== null && best.length >= want || best.length >= cap);
+    let best = null; const runners = [], good = () => best && (want !== null && best.length >= want || best.length >= cap);
     const lay = (t, A, B, units, T) => {
       const det = A[0] * B[1] - A[1] * B[0], list = []; let i0 = Infinity, i1 = -Infinity, j0 = Infinity, j1 = -Infinity;
       for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) { const dx = x - T[0], dy = y - T[1], i = (dx * B[1] - dy * B[0]) / det, j = (A[0] * dy - A[1] * dx) / det; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); }
@@ -383,15 +437,23 @@ const PLAYCED_SHAPES = function (K) {
       }
       return list;
     };
-    const consider = (list) => { if (!best || list.length > best.length) best = list; return good(); };
+    const consider = (list, t) => { if (!best || list.length > best.length) best = list; if (o.more) { runners.push({ list, t }); if (runners.length > 60) { runners.sort((p, q) => q.list.length - p.list.length); runners.length = 12; } } return good(); };
     search: for (const t of turns) {
       const A = spin(pat.a, t), B = spin(pat.b, t), units = pat.units.map(u => { const pieces = placed(form, 0, 0, u.turn + t); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of pieces) for (const z of q.v) { x0 = Math.min(x0, z[0]); x1 = Math.max(x1, z[0]); y0 = Math.min(y0, z[1]); y1 = Math.max(y1, z[1]); } return { p: spin(u.at, t), turn: u.turn + t, pieces, box: [x0 - form.round, y0 - form.round, x1 + form.round, y1 + form.round] }; });
       const from = []; for (const u of units) for (const [i, j] of [[0, 1], [0, 0], [1, 1], [1, 0]]) from.push([(i ? hi[0] - u.box[2] : lo[0] - u.box[0]) - u.p[0], (j ? hi[1] - u.box[3] : lo[1] - u.box[1]) - u.p[1]]);
       from.push([mid[0] - units[0].p[0], mid[1] - units[0].p[1]], [mid[0] - units[0].p[0] - (A[0] + B[0]) / 2, mid[1] - units[0].p[1] - (A[1] + B[1]) / 2]);
       for (let k = 0; k < shifts; k++) { const z = (o.offset || 0) + k + 1, x = ((z * 0.7548776662466927) % 1 + 1) % 1, y = ((z * 0.5698402909980532) % 1 + 1) % 1; from.push([mid[0] + x * A[0] + y * B[0], mid[1] + x * A[1] + y * B[1]]); }
-      for (const T of from) if (consider(lay(t, A, B, units, T))) break search;
+      for (const T of from) if (consider(lay(t, A, B, units, T), t)) break search;
     }
-    return best ? { places: order(best), tags, cover: pat.cover } : none;
+    if (!best) return none; const full = want !== null && (best.length >= want || o.fit && best.length < 0.8 * want) || best.length >= cap; if (!o.more || full) return { places: order(best), tags, cover: pat.cover };
+    // The best few are filled up, and the one that then holds the most wins.
+    let won = { list: best, extra: [] }; runners.sort((p, q) => q.list.length - p.list.length);
+    for (const { list, t } of runners.slice(0, o.quick || o.fit ? 1 : 3)) {
+      if (list.length < best.length - 3) break; const own = pat.units.map(u => u.turn + t), ways = same ? own : only2(own.concat(own.map(v => v + TAU / 4), own.map(v => v + TAU / 2), own.map(v => v + 3 * TAU / 4), sidesAlong(w, form)));
+      const extra = fillUp(list, form, c, need, ways, Math.min(cap, want === null ? most : want)); if (list.length + extra.length > won.list.length + won.extra.length) won = { list, extra };
+      if (want !== null && won.list.length + won.extra.length >= want) break;
+    }
+    return { places: order(won.list).concat(won.extra), tags: won.extra.length ? tags.concat("more") : tags, cover: pat.cover };
   }
 
   // ------------------------------------------------------------------------------------------
@@ -403,7 +465,7 @@ const PLAYCED_SHAPES = function (K) {
   const patch = (ops) => ({ schemaVersion: 1, ops }), plans = new WeakMap();
   function plan(view) {
     const had = plans.get(view.config); if (had) return had; const L = view.config.legacy, U = L.unit;
-    const p = arrange({ container: L.bounded ? view.container : null, shape: U.shape, params: U.params, need: view.config.tolerance || 0, how: U.how === "same" ? "same" : "free", by: U.by || 0, pattern: L.pattern, want: Number.isInteger(L.rowsWant) ? L.rowsWant : null, offset: L.offset, maxUnits: view.limits && view.limits.maxUnits });
+    const p = arrange({ container: L.bounded ? view.container : null, shape: U.shape, params: U.params, need: view.config.tolerance || 0, how: U.how === "same" ? "same" : "free", by: U.by || 0, pattern: L.pattern, want: Number.isInteger(L.rowsWant) ? L.rowsWant : null, offset: L.offset, more: L.rowsMore === true, fit: view.config.solveMode === "fit", maxUnits: view.limits && view.limits.maxUnits });
     plans.set(view.config, p); return p;
   }
   function seed(view) {
@@ -444,19 +506,19 @@ const PLAYCED_SHAPES = function (K) {
     const L = view.config.legacy, U = L.unit, need = view.config.tolerance || 0, cand = view.candidate, form = formOf(U.shape, U.params), tx = cand.unit.coords[0], ty = cand.unit.coords[1], own = angleOf(cand.unit), none = patch([{ op: "remove", id: cand.id }]);
     const recent = view.recent(14), all = view.count; if (!recent.length) return none; let memo = spotsOf.get(view.config); if (!memo) spotsOf.set(view.config, memo = { spots: new Map(), bodies: new Map() });
     const bodyOf = (id) => { let b = memo.bodies.get(id); if (!b) { b = body(view.unit(id)); memo.bodies.set(id, b); } return b; }, free = U.how === "free" && form.outline.length > 1, wide = 2 * form.reach + need + EPS.pair;
-    const clash = (o, s) => { const d = Math.hypot(o.x - s.x, o.y - s.y); return d < o.reach + form.reach + need && (d < o.form.inner + form.inner || between(o, s, need) < need - EPS.pair * 0.5); };
+    const close = 2 * form.round + need - EPS.pair * 0.5, clash = (o, s) => { const d = Math.hypot(o.x - s.x, o.y - s.y); return d < o.reach + form.reach + need && (d < o.form.inner + form.inner || (o.form === form ? tooNear(pairOf(form, o.a, s.turn).list, close, s.x - o.x, s.y - o.y) : between(o, s, need) < need - EPS.pair * 0.5)); };
     const spots = (id, turn) => {
       const key = id + "|" + turn, had = memo.spots.get(key); if (had && had.count === all) return had.list;
       const A = bodyOf(id), touch = A.reach + 2 * form.reach * 2 + 2 * need;                  // nobody farther off can change these spots
       if (had && !view.recent(all - had.count).map(bodyOf).some(o => Math.hypot(o.x - A.x, o.y - A.y) < touch)) { had.count = all; return had.list; }
       if (had && !had.list.length) { had.count = all; return had.list; }                      // full stays full
-      const near = view.neighbors(view.unit(id), wide).filter(k => k !== id).map(bodyOf), stop = stopper(A, form, turn, need), flat = form.inner + A.form.inner, list = [];
-      const ways = Array.from({ length: WAYS }, (_, i) => i * TAU / WAYS); if (form.outline.length > 1) waysRound(A, form, turn).forEach(w => ways.push((w + TAU) % TAU)); ways.sort((p, q) => p - q);
+      const near = view.neighbors(view.unit(id), wide).filter(k => k !== id).map(bodyOf), pair = A.form === form ? pairOf(form, A.a, turn) : null, stop = pair ? (sx, sy, dx, dy) => reachOut(pair.list, 2 * form.round + need, sx, sy, dx, dy) : stopper(A, form, turn, need), flat = form.inner + A.form.inner, list = [];
+      const ways = Array.from({ length: WAYS }, (_, i) => i * TAU / WAYS); ways.push(...(pair ? pair.ways : waysRound(A, form, turn).map(w => (w + TAU) % TAU))); ways.sort((p, q) => p - q);
       const spot = (w) => {
         const dx = Math.cos(w), dy = Math.sin(w), t0 = Math.max(0, flat + need), t1 = A.reach + form.reach + need;      // it stops somewhere between these two; a neighbour that covers the whole stretch rules it out
         if (near.some(o => { const r = o.form.inner + form.inner; return Math.hypot(A.x + t0 * dx - o.x, A.y + t0 * dy - o.y) < r && Math.hypot(A.x + t1 * dx - o.x, A.y + t1 * dy - o.y) < r; })) return null;
-        const t = stop(0, 0, dx, dy); if (t === null) return null; const x = A.x + t * dx, y = A.y + t * dy, s = { x, y, pieces: placed(form, x, y, turn), round: form.round };
-        return view.container && room(s, view.container) < -EPS.container * 0.5 || near.some(o => clash(o, s)) ? null : s;
+        const t = stop(0, 0, dx, dy); if (t === null) return null; const x = A.x + t * dx, y = A.y + t * dy, s = { x, y, turn, round: form.round }; if (near.some(o => clash(o, s))) return null; s.pieces = placed(form, x, y, turn);
+        return view.container && room(s, view.container) < -EPS.container * 0.5 ? null : s;
       };
       const found = ways.map(spot);
       found.forEach((s, i) => {

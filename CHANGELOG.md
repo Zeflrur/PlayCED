@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.7.21.0 - 2026-12-25 - Examples
+
+### Added
+- **Examples** (roadmap K5.1, K5.2, [features](FEATURES.md#try-an-example)) Six real questions with all their settings, ready to run: brackets from a scrap sheet, quarters on a tray, the head of a sunflower, a wind farm at sea, the pentagon puzzle and 37 cables in one pipe. Each says what to look at, and names the source of every number that is not ours.
+- Your own settings wait while you try one, and come back with one press. Whoever opens PlayCED for the first time is shown the way there.
+- **Rows fill up what is left.** With units of other shapes, "In Rows" now looks for room that the pattern leaves at a slanted border or beside an area kept free, and puts more units there, each touching two others or one and the border. In the bracket example that gives 29 in place of 26.
+- For developers: plugins can bring examples with `registerExample` ([contract 27](docs/KERNEL_CONTRACTS.md#27-examples)).
+
+### Changed
+- Placing shapes with many corners takes about a third of the time.
+
 ## 0.7.20.0 - 2026-12-25 - Your own units
 
 ### Added

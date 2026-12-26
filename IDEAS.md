@@ -26,15 +26,15 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
 - 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
-- 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 
 **What's next**
 
-- A first showcase: nesting parts on a real sheet, from the drawing to the cut file (queue row 12).
+- The showcases that need three dimensions or more, and before that a way to place units there (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 

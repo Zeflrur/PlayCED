@@ -167,6 +167,13 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "unit-shapes.png")
 
     pg = fresh()
+    if not ONLY or "examples.png" in ONLY:
+        pg.click("#examplesBtn")
+        pg.wait_for_selector("#example-cables")
+        pg.wait_for_timeout(5000)
+    shot(pg, "examples.png")
+
+    pg = fresh()
     if not ONLY or "drawing-unit.png" in ONLY:
         pg.evaluate("() => { document.getElementById('unitSelect').value = 'mm'; document.getElementById('unitSelect').dispatchEvent(new Event('change', { bubbles: true })); }")
         pg.select_option("#unitShapeSelect", "custom")

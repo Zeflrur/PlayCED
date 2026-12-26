@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.20.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.21.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,15 +18,15 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
 - 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
-- 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 
 **What's next**
 
-- A first showcase: nesting parts on a real sheet, from the drawing to the cut file (queue row 12).
+- The showcases that need three dimensions or more, and before that a way to place units there (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -63,7 +63,10 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 
 ## Features
 
-- Manual, Fill and Fit sweeps in circles, squares, hexagons and shapes you draw or trace, with replay and comparison.
+- Manual, Fill and Fit sweeps in circles, sheets, hexagons and shapes you draw or trace, with replay and comparison.
+- Units of any flat shape: circles, squares, capsules, or a part you draw yourself.
+- Real sizes, areas to keep free, and cut files for laser cutters and CNC machines.
+- Six examples to start from: press "Examples".
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
 - A calculator for quick answers, and a playground for formulas and rules of your own.
 - Finished runs can be saved to a file, opened again and checked by replaying them.
@@ -97,7 +100,7 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **Showcases:** first nesting real parts on a real sheet, from the drawing to the cut file; then turbine arrays, 3D slices and more.
+1. **Three dimensions and more:** placing balls in a box, with slices to look inside, and the showcases that need it.
 2. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
 ## Documentation

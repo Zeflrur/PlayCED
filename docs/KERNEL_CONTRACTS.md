@@ -1298,6 +1298,14 @@ Added in 0.7.19.0, additive. `core/fdip_shapes.js` registers the geometry `flat_
 - `positionsTable` adds the columns `shape` and `turned_degrees` when a run has other shapes; `radius` then reaches the farthest corner. `summarizeRun(record).unit` is null for circles.
 - `yardsticks` and `previews(container, r, tolerance, unit)` use the free area divided by the area of a unit as the limit, and `arrange` for the rows. `known` is null.
 
+## 27. Examples
+
+Added in 0.7.21.0, additive. An example is data: `FDIP.registerExample({ id, apiVersion: 1, name, about, settings, look, sources })`. `settings` holds any of the settings of contract 20; the others get their start value. `look` is a list of texts, `sources` a list of `[name, web address]`. A number that belongs to somebody else's product or study must have one. `FDIP.getExamples()` lists them, `FDIP.tryExample(id)` puts one in place and runs it, or gives false while something else runs. The page keeps the person's own settings until they ask for them back or keep the example's.
+
+`FDIP.registerExampleWindow(open)` brings the window that shows them; `open(id?)` may be asked to point at one. The last one registered is used.
+
+Rows with other shapes (section 26) have `config.legacy.rowsMore: true` since this version: `arrange` is asked for `more`, and `tags` then ends in `"more"` when it added units beside the pattern. A saved run without it is worked out as before. `FDIP.layoutOf(record)` gives a finished run as `renderLayout` wants it.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

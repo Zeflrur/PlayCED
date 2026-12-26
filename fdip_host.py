@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.20.0"
+VERSION = "0.7.21.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -387,6 +387,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
     <button id="openLogBtn" title="Every sweep you did. See one again, bring its settings back, or compare two">Run history</button>
     <button type="button" id="openRunBtn">Open run</button>
+    <button type="button" id="examplesBtn" style="grid-column:1 / -1;" title="Real questions with all their settings, ready to run" hidden>Examples</button>
     <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
   </div>
 </div>
@@ -423,11 +424,18 @@ HTML_APP = r"""<!DOCTYPE html>
       <span id="staleNote" style="font-size:13px;"></span>
       <button type="button" id="pauseBtn" hidden>Pause</button>
       <button type="button" id="showLastBtn" hidden>Show last run</button>
+      <button type="button" id="firstExampleBtn" hidden>See examples</button>
       <button type="button" id="rerunCheckBtn" hidden>Rerun to check</button>
       <button type="button" id="useSettingsBtn" title="Put this run's settings in the sidebar" hidden>Use its settings</button>
       <button type="button" id="saveRunBtn">Save run</button>
       <button type="button" id="compareRunBtn">Compare</button>
       <button type="button" id="clearResultsBtn">Clear sweep results</button>
+    </div>
+    <div id="exampleBar" style="display:none; gap:8px 10px; align-items:center; flex-wrap:wrap; margin:8px 12px 0; padding:8px 12px; border:1px solid #1e4e6b; border-radius:8px; background:#0c2436; font-size:13px;">
+      <span id="exampleSays" style="flex:1 1 260px;"></span>
+      <button type="button" id="exampleAbout">What to look at</button>
+      <button type="button" id="exampleBack">Back to my settings</button>
+      <button type="button" id="exampleKeep" title="Go on from here with the settings of the example">Keep these</button>
     </div>
     <div id="viewportGrid"></div>
 </div>
@@ -698,15 +706,15 @@ let runRecord = null;                        // { settings, asked, opened?, usab
 const shown = () => runRecord ? runRecord.settings : readSettings();
 const settingsNow = () => window.FDIP.kernel.canonicalJson(rawSettings());
 function refreshRunBar() {
-  const opened = runRecord && runRecord.opened, last = !runRecord && !running && lastKept();
-  document.getElementById("runBar").style.display = runRecord || last ? "flex" : "none";
+  const opened = runRecord && runRecord.opened, last = !runRecord && !running && lastKept(), first = !runRecord && !running && !last && !!exampleWindow && !byId("examplesBtn").hidden;
+  document.getElementById("runBar").style.display = runRecord || last || first ? "flex" : "none"; document.getElementById("firstExampleBtn").hidden = !first;
   document.getElementById("pauseBtn").hidden = !running || !!fitHandle; document.getElementById("pauseBtn").textContent = paused ? "Continue" : "Pause";
   document.getElementById("clearResultsBtn").hidden = !runRecord; document.getElementById("showLastBtn").hidden = !last;
   document.getElementById("useSettingsBtn").hidden = !(runRecord && runRecord.usable);
   document.getElementById("rerunCheckBtn").hidden = !opened;
   document.getElementById("saveRunBtn").hidden = document.getElementById("compareRunBtn").hidden = !window.FDIP.kernel.getLastBlueprint();
-  document.getElementById("staleNote").style.color = last ? "#a3b3c9" : "#f59e0b";
-  document.getElementById("staleNote").textContent = last ? "Your last run is kept: " + runTime(last) + "." : opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
+  document.getElementById("staleNote").style.color = last || first ? "#a3b3c9" : "#f59e0b";
+  document.getElementById("staleNote").textContent = first ? "New here? Start with a real question." : last ? "Your last run is kept: " + runTime(last) + "." : opened ? opened : runRecord && runRecord.asked !== settingsNow() ? "Showing last run. Settings changed." : "";
 }
 function clearResults(message) {
   if (fileCheck) fileCheck.stop = true;
@@ -1847,6 +1855,20 @@ function useUnit(points) {
   const u = PLAYCED_BOARD.asUnit(points), bad = window.FDIP.kernel.getGeometry("flat_shapes").validateUnit({ id: 0, coords: [0, 0], orientation: null, shape: "drawn", params: { corners: u.points } }); if (bad.length) throw new Error("This shape cannot be used as a unit.");
   setSetting("unitCorners", u.points); setSetting("unit", "custom"); closeAsk(); document.getElementById("statusBanner").textContent = "Your shape is in place. Start a sweep to place it."; return u.moved;
 }
+
+// --- Examples (contract 27): questions with all their settings, ready to run. Plugins bring them, and one plugin shows them.
+const examples = new Map();
+let exampleWindow = null, exampleNow = null, beforeExample = null;      // beforeExample: the person's own settings, which come back
+function drawExample() {
+  const old = window.FDIP.kernel.getEngine() !== "v2"; byId("examplesBtn").hidden = !exampleWindow || !examples.size || old;
+  byId("exampleBar").style.display = exampleNow ? "flex" : "none"; if (exampleNow) byId("exampleSays").replaceChildren(Object.assign(document.createElement("strong"), { textContent: "Example: " + exampleNow.name + ". " }), exampleNow.about); byId("exampleAbout").hidden = !exampleWindow; refreshRunBar();
+}
+function tryExample(id) {
+  const K = window.FDIP.kernel, e = examples.get(id); if (!e) throw new Error("There is no example called " + id + "."); if (busyWork() || K.getEngine() !== "v2") return false;
+  const mine = exampleNow ? beforeExample : Object.assign(readSettings(), { params: jsonCopy(forceParams()) }), want = K.cleanSettings(jsonCopy(e.settings)); Object.keys(want.params).forEach(k => { if (!forceControls.has(k)) delete want.params[k]; });
+  exampleNow = e; beforeExample = mine; if (!takeSettings(want, null, () => document.getElementById("toggleRunBtn").click())) { exampleNow = beforeExample = null; return false; } drawExample(); return true;
+}
+function leaveExample(back) { const mine = beforeExample; if (back && busyWork()) return ask("Stop the sweep first.", []); exampleNow = beforeExample = null; if (back && mine) takeSettings(mine); drawExample(); }
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 const roomIn = s => { const K = window.FDIP.kernel, c = K.containerOf(Object.assign({}, s, { bounded: true })); return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free
@@ -2076,6 +2098,20 @@ window.FDIP = {
     parts.set(part.id, part); fillPlaces();
     onPluginUnload(() => { if (parts.get(part.id) === part) { parts.delete(part.id); fillPlaces(); } });
   },
+  // A question ready to run: { id, apiVersion: 1, name, about, settings, look: [text], sources: [[name, url]] }. Contract 27
+  registerExample: (e) => {
+    const texts = v => Array.isArray(v) && v.every(t => typeof t === "string"), K = window.FDIP.kernel;
+    if (!e || typeof e.id !== "string" || !/^[\w-]{1,60}$/.test(e.id) || e.apiVersion !== 1 || typeof e.name !== "string" || typeof e.about !== "string" || !e.settings || typeof e.settings !== "object") throw new Error("An example needs id (letters, digits, - and _), apiVersion 1, name, about and settings.");
+    if (e.look !== undefined && !texts(e.look) || e.sources !== undefined && !(Array.isArray(e.sources) && e.sources.every(s => texts(s) && s.length === 2 && /^https?:\/\//.test(s[1])))) throw new Error("look is a list of texts, and sources a list of [name, web address].");
+    Object.keys(e.settings).forEach(k => { const d = K.SETTINGS.find(x => x.key === k || x.key.startsWith(k + ".")); if (!d) throw new Error("There is no setting called " + k); });
+    own("example", e.id); if (examples.has(e.id)) throw new Error("There is already an example called " + e.id + ".");
+    const kept = deepFreeze(JSON.parse(JSON.stringify({ id: e.id, name: e.name, about: e.about, settings: e.settings, look: e.look || [], sources: e.sources || [] }))); examples.set(e.id, kept); drawExample();
+    onPluginUnload(() => { if (examples.get(e.id) === kept) { examples.delete(e.id); drawExample(); } });
+  },
+  getExamples: () => Array.from(examples.values()),
+  tryExample: (id) => tryExample(id),                 // puts its settings in the sidebar and runs them; false when it cannot now
+  // The window that shows them: open(id?) is called with the example to point at. The last one registered is used.
+  registerExampleWindow: (open) => { if (typeof open !== "function") throw new Error("An example window is a function."); const before = exampleWindow; exampleWindow = open; drawExample(); onPluginUnload(() => { if (exampleWindow === open) { exampleWindow = before === open ? null : before; drawExample(); } }); },
   // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), zones (true when it
   // also draws areas to keep free), units (true when it also draws a unit), open(desk) }. desk: { border, zones, start, settings, unit,
   // use(corners, zones) }. With start "unit" the border is that of one unit. Contract 24
@@ -2113,6 +2149,7 @@ window.FDIP = {
   // Rendering helpers shared with plugins (see renderLayout above).
   getContainerOutline: () => getContainerOutline(),
   renderLayout: (cvs, layout, opts) => renderLayout(cvs, layout, opts),
+  layoutOf: (record) => PLAYCED_DRAW.fromRun(record),      // a finished run as renderLayout wants it; null when it is not flat
   fitCanvas: (cvs) => fitCanvasToCss(cvs),
   unitPath: (ctx, unit, least) => PLAYCED_DRAW.unitPath(ctx, unit, least),      // the outline of one unit, whatever its shape
   watchCanvas: (cvs, fn) => watchCanvas(cvs, fn),
@@ -2312,6 +2349,8 @@ document.getElementById("shapeSelect").addEventListener("change", () => { sizeHi
 ["unitShapeSelect", "unitWidthNum", "unitHeightNum", "unitRoundNum", "turnSelect", "innerRNum"].forEach(id => ["input", "change"].forEach(e => document.getElementById(id).addEventListener(e, () => sizeHint())));
 ["widthNum", "heightNum"].forEach(id => document.getElementById(id).addEventListener("input", renderAllViewports));
 document.getElementById("enforceBoundaryCheck").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
+document.getElementById("examplesBtn").addEventListener("click", () => exampleWindow && exampleWindow()); document.getElementById("firstExampleBtn").addEventListener("click", () => exampleWindow && exampleWindow());
+document.getElementById("exampleAbout").addEventListener("click", () => exampleWindow && exampleNow && exampleWindow(exampleNow.id)); document.getElementById("exampleBack").addEventListener("click", () => leaveExample(true)); document.getElementById("exampleKeep").addEventListener("click", () => leaveExample(false));
 document.getElementById("unitDrawBtn").addEventListener("click", () => { if (unitMaker()) openBorder(unitMaker(), "unit"); });
 document.getElementById("zonesBtn").addEventListener("click", () => { const m = Array.from(borderMakers.values()).find(x => x.zones); if (m) openBorder(m, "zones"); else setSetting("zones", []); });
 ["input", "change"].forEach(e => document.getElementById("sidebar").addEventListener(e, refreshAsked));

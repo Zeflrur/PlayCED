@@ -11,15 +11,15 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
 - 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
 - 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
-- 0.7.16.0: how good is it? Every layout beside plain rows, the best known one and a proven limit ([picture](FEATURES.md#how-good-is-it)).
 
 **What's next**
 
-- A first showcase: nesting parts on a real sheet, from the drawing to the cut file (queue row 12).
+- The showcases that need three dimensions or more, and before that a way to place units there (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -67,7 +67,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 9 | Run files, reload, compare | U.5, U.14 | 0.6.5 to 0.7.11 | Done |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
-| 12 | Showcase examples | K5 | next | **Next** |
+| 12 | Showcase examples | K5 | 0.7.21, next | K5.1 and K5.2 done. **Next:** K5.3 to K5.5 |
 | 13 | Themes, accessibility, Deck ergonomics | U.8 | next | Planned |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | next | Planned |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | next | Planned |
@@ -256,8 +256,8 @@ Prepackaged presets that prove the contracts with real-world-shaped problems. Ea
 
 | # | Item | Size | Deliverable |
 |---|---|---|---|
-| K5.1 | **Laser scrap nesting with keep-out holes** | M | 2D polygon geometry (convex shapes, a discrete rotation set) and a sheet container with `holes` (defects, bolt holes) and `inset` (edge margin); kerf as a positive tolerance; Fill mode; metrics: sheet utilisation and units placed; DXF export (3.6) as a stretch goal. Test: no overlaps, no unit touches a hole or margin, golden blueprint hash. Absorbs 3.8 and the scrap-sheet part of 3.16 |
-| K5.2 | **Anisotropic turbine wake arrays** | M | 2D wake-ellipse geometry: required spacing is larger along the wind axis than across it, with wind direction taken from `orientation`; asymmetric physics resolved conservatively (`min` of both directions); lease polygon with exclusion holes; Fill mode; metric: turbines placed and spacing efficiency. No yield or wake-deficit model, and spacing multiples are cited preset parameters |
+| K5.1 | **Laser scrap nesting with keep-out holes** | M | 2D polygon geometry (convex shapes, a discrete rotation set) and a sheet container with `holes` (defects, bolt holes) and `inset` (edge margin); kerf as a positive tolerance; Fill mode; metrics: sheet utilisation and units placed; DXF export (3.6) as a stretch goal. Test: no overlaps, no unit touches a hole or margin, golden blueprint hash. Absorbs 3.8 and the scrap-sheet part of 3.16. **Done in 0.7.21.0** as the example "Brackets from a scrap sheet": it needs no code of its own, only settings, so it is an entry in `plugins/examples.js` and not a folder. The test checks the layout, the replay and the cut in place of a hash |
+| K5.2 | **Anisotropic turbine wake arrays** | M | 2D wake-ellipse geometry: required spacing is larger along the wind axis than across it, with wind direction taken from `orientation`; asymmetric physics resolved conservatively (`min` of both directions); lease polygon with exclusion holes; Fill mode; metric: turbines placed and spacing efficiency. No yield or wake-deficit model, and spacing multiples are cited preset parameters. **Done in 0.7.21.0** as the example "A wind farm at sea": the room of one turbine is a drawn ellipse, half as long and wide as the spacing asks on each side, so no new geometry is needed |
 | K5.3 | **3D sintering Z-slices** | M | 3D geometry (balls, optionally ellipsoids) in a cylinder or box build volume with a floor and a directional settle (gravity-style Adjust plugin until 3.2 lands); a `z-slice` `ViewProjector` with a slider using `geometry.section`, a top-down `shadow` view, and a declarative chart of density per slice. Compare against sourced reference densities |
 | K5.4 | **4D space-time drone corridors** | M | 4D geometry `[x, y, z, t]`; units are reservation bubbles with spatial and temporal separation, the temporal axis weighted to length-equivalents; corridor container with space-time `holes` (no-fly zones with time windows); `time-slice` and `x-t` projectors; Fill mode counts conflict-free reservations. A slot-allocation demo, not flight dynamics Stretch, not required: a closest-approach table for pairs of movers (IDEAS 12.3). |
 | K5.5 | **N-D quasicrystal codebooks** | M | Dimensions 5 to 12 (cap 32), ball-in-box or torus container, a quasi-periodic Weyl-style seed formula versus random and lattice baselines; `logMeasure` for density at high `d`; metrics: minimum distance, density, neighbour counts. Showcases `PackBuffer` and `BatchExecutor` for the O(N squared) checks. Reference values from a sourced data file; makes no claim of beating known codes |

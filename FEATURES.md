@@ -4,6 +4,15 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 [known issues](KNOWN_ISSUES.md), history in the [changelog](CHANGELOG.md). Missing pictures are listed in the
 [screenshot backlog](docs/SCREENSHOTS.md).
 
+## Try an example
+**Use it to** see what PlayCED can do before you type anything.
+**Steps:** press "Examples" under Start Sweep and choose one. It puts its settings in place and runs. "Back to my settings" brings yours back.
+
+![The window with the examples](docs/images/examples.png)
+
+- "What to look at" says what is special about it, and what to change next.
+- Sizes and rules that come from someone else name their source there and in [SOURCES.md](SOURCES.md).
+
 ## Run a sweep
 **Use it to** pack a space and see which attempt does best.
 **Steps:** pick a shape and sizes, set the target count, press Start Sweep. Attempts run in turn or side by side.
@@ -69,6 +78,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 - "How Units Stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
 - "In Rows, No Formula" finds the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them.
+- Where a border runs askew or an area is kept free, rows leave room. More units go there, if they fit.
 - The formulas work too: each unit goes to the nearest free place where it touches others, if possible two at once, turned to lie against them.
 - These units never overlap. They can touch or keep a gap.
 - "How good is it?" shows a limit by area only: no table of best layouts exists for them here.
@@ -325,6 +335,7 @@ The plugins that come with PlayCED:
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
 | **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
 | **Efficiency graph** (`step2b_graph.js`) | Draws the efficiency of every attempt. Marks the winner and the median; Shows how dense the best endless patterns are. |
+| **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |

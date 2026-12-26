@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.20.0"
+VERSION = "0.7.21.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -211,8 +211,9 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     // Rendering helpers (simplified for the mock host; the real host draws the actual layout)
     layoutPrefs: { showRTheo: false },
     addNote: () => {},
+    registerExample: () => {}, getExamples: () => [], tryExample: () => true, registerExampleWindow: () => {}, layoutOf: () => null,
     unitPath: (ctx, u) => { ctx.beginPath(); ctx.arc(u.x, -u.y, u.r, 0, 2 * Math.PI); },
-    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
+    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), asUnit: (points) => ({ points, R: 1, middle: [0, 0], moved: 0 }), roundCorners: (points) => points, STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
     getContainerOutline: () => ({ shape: "circle", R: 150, bounded: true, vertices: null, extent: 150, area: Math.PI * 150 * 150 }),
     fitCanvas: (cvs) => ({ w: cvs.width, h: cvs.height, dpr: 1 }),
     watchCanvas: (cvs, fn) => { cvs._fdipRedraw = fn; try { fn(); } catch (e) { onRuntimeErr(e); } },

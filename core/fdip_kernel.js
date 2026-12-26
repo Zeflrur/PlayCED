@@ -2981,7 +2981,7 @@ window.FDIP.kernel = (function () {
   // How the winner's rows lie, in words, or null when a formula placed the units.
   function rowsText(bp) {
     if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows") return null;
-    if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return "A pattern that repeats" + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : ""); }
+    if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return "A pattern that repeats" + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : "") + (Array.isArray(t) && t.includes("more") ? ", and more units where it left room" : ""); }
     const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
@@ -3817,6 +3817,7 @@ window.FDIP.kernel = (function () {
     config.unitDefaults = { shape: one.shape, params: one.params };
     Object.assign(config.legacy, { rStep: 2 * Math.sqrt(g.measure(one) / Math.PI) + gap,             // a circle of the same area would be this wide
       stages: { seed: "shape_seed", propose: "shape_propose", snap: "shape_snap", fill: "shape_fill" }, unit: { shape: one.shape, params: one.params, how: s.turn, by: zeroFix(s.turnBy * Math.PI / 180) } });
+    if (s.mode === "rows") config.legacy.rowsMore = true;                                            // and more units where the pattern leaves room
     if (s.mode === "rows") config.legacy.pattern = g.pattern(one.shape, one.params, gap, s.turn === "same");      // saved with the run, so nobody has to find it again
     return { solverMode: s.solveMode, geometry: "flat_shapes", stack: "legacy", container, config, stageParams: s.params };
   }

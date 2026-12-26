@@ -116,6 +116,17 @@ class ShapesTest(unittest.TestCase):
           }
         ''')
 
+    def test_rows_fill_up_what_is_left(self):
+        self.node(r'''
+          let more = 0; for (const [k, unit] of ["custom", "hexagon", "triangle", "capsule", "custom", "octagon"].entries()) {
+            const s = { unit, unitCorners: ELL, mode: "rows", solveMode: "fill", stepDown: false, turn: k === 4 ? "same" : "free", shape: ["rectangle", "circle", "hexagon"][k % 3], R: 130, width: 280, height: 190, margin: k % 2 ? 3 : 0, overlap: { mode: "units", value: k % 2 ? -1 : 0 }, zones: [{ at: [35, 15], r: 28 }, { corners: [[-90, -60], [-60, -80], [-50, -40]] }] }, req = K.requestFrom(Object.assign({ attempts: 2, maxSteps: 400 }, s)); assert.strictEqual(req.config.legacy.rowsMore, true);
+            const old = JSON.parse(JSON.stringify(req)); delete old.config.legacy.rowsMore; const a = (await K.runPipeline(old).result).blueprint, b = (await K.runPipeline(req).result).blueprint, n = K.summarizeRun(a).units.placed, m = K.summarizeRun(b).units.placed; assert(m >= n, unit); more += m - n;
+            for (const bp of [a, b]) { assert.strictEqual(K.checkLayout(bp).ok, true, unit); assert.strictEqual(K.verifyBlueprint(bp, { mode: "recompute" }).ok, true, unit); } if (m > n) assert(/more units where it left room/.test(K.summarizeRun(b).rows), K.summarizeRun(b).rows); assert(!/more units/.test(K.summarizeRun(a).rows));
+            if (k === 4) assert.strictEqual(new Set(b.finalUnits.map(u => JSON.stringify(u.orientation))).size, 1, "all the same way, the added ones too");
+          }
+          assert(more >= 2, "it finds room now and then: " + more);
+        ''')
+
     def test_cut_files(self):
         self.node(r'''
           const C = PLAYCED_CUT, record = units => ({ geometry: { id: "flat_shapes" }, config: { length: "mm" }, container: null, finalUnits: units.map((u, i) => Object.assign(u, { id: i })), unitMeta: units.map((u, i) => ({ id: i, role: "free" })) }), box = (x, y, w = 10, h = 10) => ({ coords: [x, y], orientation: null, shape: "box", params: { w, h } });

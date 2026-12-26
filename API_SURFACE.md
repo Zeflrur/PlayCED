@@ -16,6 +16,7 @@
 | FDIP.getCheckpoints | Yes | Yes |
 | FDIP.getContainerOutline | Yes | Yes |
 | FDIP.renderLayout | Yes | Yes |
+| FDIP.layoutOf | Yes | Yes |
 | FDIP.unitPath | Yes | Yes |
 | FDIP.fitCanvas | Yes | Yes |
 | FDIP.watchCanvas | Yes | Yes |
@@ -38,6 +39,10 @@
 | FDIP.getPlugins | Yes | Yes |
 | FDIP.registerPart | Yes | Yes |
 | FDIP.registerBorderMaker | Yes | Yes |
+| FDIP.registerExample | Yes | Yes |
+| FDIP.getExamples | Yes | Yes |
+| FDIP.tryExample | Yes | Yes |
+| FDIP.registerExampleWindow | Yes | Yes |
 | FDIP.getFace | Yes | Yes |
 | FDIP.showPart | Yes | Yes |
 | FDIP.onCleanup | Yes | Yes |

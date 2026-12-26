@@ -173,6 +173,9 @@ A shape sent from the studio to the placer keeps its scale, units, role and no-g
 
 ## 12. Showcase examples (K5)
 
+- **Done in 0.7.21.0:** K5.1 and K5.2 as examples, which are settings with a text and sources (contract 27).
+- **Left:** K5.3 to K5.5. They need a stage that places units in three dimensions and more, and views of slices.
+
 K5.4 may add a closest-approach table as a stretch. K5.6 to K5.8 are post-1.0.
 
 Specified in the roadmap under Phase K5. Needs row 11, and an N-D placement stage for K5.3 to K5.5.

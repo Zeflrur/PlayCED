@@ -71,7 +71,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3986 lines)
+## core/fdip_kernel.js (3987 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -253,7 +253,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js shapeSticks(bp, s, c)
 - js leastCircle(n, r, space)
 
-## core/fdip_shapes.js (534 lines)
+## core/fdip_shapes.js (596 lines)
 - js piece(v)
 - js gap(A, B, enough)
 - js convexPieces(corners)
@@ -266,10 +266,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js room(B, c)
 - js noGo(As, Bs)
 - js reachOut(list, round, sx, sy, dx, dy)
+- js tooNear(list, round, x, y)
+- js pairOf(form, a, b)
 - js stopper(A, form, angle, need)
 - js pattern(shape, params, need, sameWay)
 - js searchPattern(form, need, sameWay)
 - js measure(f, at, share)
+- js fillUp(places, form, c, need, turns, most)
 - js arrange(o)
 - js plan(view)
 - js seed(view)
@@ -322,7 +325,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3434 lines)
+## fdip_host.py (3473 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -434,6 +437,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js openBorder(m, start)
 - js useBorder(points, zones)
 - js useUnit(points)
+- js drawExample()
+- js tryExample(id)
+- js leaveExample(back)
 - js sweepReady()
 - js solveUnitSize(n, done)
 - js askAboutRun(out)
@@ -540,7 +546,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (693 lines)
+## fdip_sandbox.py (694 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -574,6 +580,9 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - (no functions)
 
 ## plugins/drawing_board.js (326 lines)
+- (no functions)
+
+## plugins/examples.js (88 lines)
 - (no functions)
 
 ## plugins/hot_reload_plugins.js (69 lines)
@@ -696,7 +705,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (467 lines)
+## tools/make_screenshots.py (474 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)
