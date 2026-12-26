@@ -2,12 +2,13 @@
   "rooms": [
     { "id": "placer", "name": "Placer", "says": "The main screen, to place units", "path": "/", "takes": true },
     { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
-    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
+    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" },
+    { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
   ],
-  "planned": ["Block coder", "Studio", "Classroom"],
+  "planned": ["Block coder", "Studio and classroom"],
   "workshop": [
     { "id": "sandbox", "name": "Sandbox", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },
     { "id": "control", "name": "Control Center", "says": "Safe mode, the bundler and stopping PlayCED", "go": "/" }

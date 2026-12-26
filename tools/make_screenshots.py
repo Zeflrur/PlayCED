@@ -391,6 +391,17 @@ def feature_and_issue_shots(browser, Image, host_url):
     save_picture(Image, pg.screenshot(), "colors.webp", true_colors=True)
     pg.close()
 
+    pg = fresh("space")
+    pg.set_viewport_size({"width": 1280, "height": 860})
+    pg.wait_for_function("document.getElementById('result').hidden === false")
+    pg.click("input[value=fill]")
+    pg.fill("#s-r0", "10")
+    pg.fill("#s-gap", "0")
+    pg.click("#go")
+    pg.wait_for_function("/^\\d{3} balls fit/.test(document.getElementById('headline').textContent)", timeout=60000)
+    pg.evaluate("const c = document.getElementById('cut'); c.value = 640; c.dispatchEvent(new Event('input'))")
+    shot(pg, "space.webp")
+
     pg = fresh("citations")
     shot(pg, "citations.webp")
 

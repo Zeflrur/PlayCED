@@ -1457,6 +1457,18 @@ Added in 0.7.39.0, additive to section 34.
 - The choice in `playced_look_v1` becomes `{ look: "own", mine: LOOK, safe, text }`. It travels to the sandbox and the Control Center in the same message as before. `PLAYCED_LOOK.look` still gives `dark`, `light` or `contrast`: the look it came from. Saved looks are a list in `playced_own_looks_v1` (`PLAYCED_LOOK.own`: `list`, `read`, `save`, `drop`).
 - `PLAYCED_PALETTE` (`core/fdip_palette.js`): `LAYERS` says what each color is and touches; whoever adds a name to `face.css` adds it there, and a test compares the two. `hardToRead(colors)`, `hardToTell(colors)` and `mend(colors, name)` do the sums of `tests/test_look.py` in the page.
 
+## 40. Balls in three dimensions
+
+Added in 0.8.0.0, additive. `PLAYCED_SPACE(K)` (`core/fdip_space.js`) has no screen; `faces/space.html` (`/space`) is one. No engine code changed.
+
+- **The question** is plain data, described by `SETTINGS` like section 20: `goal` (`manual`, `fill`, `fit`), `targetN`, `r0`, `gap`, `shape` (`box`, `tube`, `ball`), `width`, `depth`, `height`, `R`, `grow` (`height` or `all`, for `fit`), `way`, `attempts`, `seed`, `turn`, `rise`, `length`. `clean(raw)` makes it usable, `lacking(raw)` says what is missing.
+- **The container** is one of the engine's own: `hyperbox`, `prism` with axis 2, or `hyperball`. Its middle is at 0, heights are shown from its floor. `size` scales it; for a box or tube that only grows upward it is the height.
+- **A way** is `{ id, label, says, chance, places }`. `*places(job)` yields `{ done, balls }` now and then and returns `{ places: [[x, y, z]], words }`, or `{ count }` when `job.quick`. `job` is `{ q, o, d, want, attempt, open?, quick? }`: `o` is where middles may be, `d` the least distance of two. `addWay` adds one. A way only names places: the stage `space_places` hands them to the engine one by one, and what overlaps or sticks out is refused.
+- **`prepare(question)`** is a generator, so a page stays awake: it returns `{ q, size, request, words }`, and `request` goes to `runPipeline`. The Blueprint keeps the question in `config.legacy.space` as `{ question, size }`. `fits(blueprint)` gives the `summary` of a run from a file, or `null` when its question, container and balls do not belong together.
+- **Looking inside:** `slice(units, container, z)` returns `{ circles, share }`; the circles are primitives of section 4.2 (`{ kind: "circle", at, r, role: "unit", unitId }`). `profile(units, container, steps)` cuts the container into flat layers and gives the exact share of each.
+- **Limits that are shown** (`never`): copies of a box fill space, so no box is fuller than the densest packing, π/√18. Tubes side by side fill π/√12 of space at best, so no tube is fuller than their quotient, 81.65%. Both count half the gap around each ball and each wall. A ball has no such simple limit.
+- The same question gives the same layout. Chance comes from `makeRng(seed, attempt, 0, "poured")`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

@@ -26,7 +26,7 @@ const PLAYCED_NEWS = (function () {
   }
   // For the home screen: the newest entry, whether this person has seen it, and the version they had before.
   function latest() {
-    const was = read(), entry = entries.find(e => !newer(e.version, about.version)) || entries[0] || null, since = was && was.app && was.app !== about.version ? was.app : null;
+    const was = read(), entry = entries.find(e => !newer(e.version, about.version)) || entries[0] || null, since = was && was.app && was.app !== about.version ? was.app : null; if (!was) keep({ app: about.version, plugins: null, seen: null });      // a first visit is no update, on no other screen either
     return { entry, since, fresh: !!entry && !(was && was.seen === entry.version), seen: () => { const now = read(); keep({ app: about.version, plugins: now && now.plugins, seen: entry && entry.version }); } };
   }
   // On a main screen that stands alone: after an update, once. Somebody who is here for the first time has no update to hear about.

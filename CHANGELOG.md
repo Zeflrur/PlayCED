@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.8.0.0 - 2026-12-26 - Tier: Three dimensions
+
+This is the first number that is also a GitHub Release, marked as a pre-release.
+
+### Added
+- **Space**, a new room at home ([picture](FEATURES.md#three-dimensions)): balls in a box, a tube or a ball. Place a number of them, fill the container, or find the smallest one, also when only its height may change.
+- **Three ways to place them.** In neat layers, tried in every direction, and in a box pulled apart until they reach the walls. Poured in, where each ball falls and rolls until it lies still. By a formula of yours, which says from where each ball comes on its way to the middle. "Try the other ways too" puts all three beside each other.
+- **Look inside:** a picture you can turn, a cut at any height seen from above, and how full each height is. Press a ball to see where it lies and which ones it touches.
+- **How good it is:** beside what poured and shaken balls reach, the densest there is, and how many balls can never fit. All with their sources.
+- Positions for a spreadsheet, the picture, and the whole run as a file that is checked again when it is opened. The main screen says where such a run belongs.
+- The engine needed no change for this: it checks every ball by the same rules as every unit on the plane.
+
 ## 0.7.39.0 - 2026-12-26 - Your own colors
 
 ### Added

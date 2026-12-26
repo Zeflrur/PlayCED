@@ -12,10 +12,6 @@
   main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
   form, #answer, #tape li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
   form { padding: 16px; }
-  fieldset { border: 0; margin: 0 0 14px; padding: 0; } legend { padding: 0; margin-bottom: 6px; color: var(--soft); }
-  .goal { display: block; border: 1px solid var(--line); padding: 9px 12px; cursor: pointer; } .goal + .goal { border-top: 0; }
-  .goal:first-of-type { border-radius: 9px 9px 0 0; } .goal:last-of-type { border-radius: 0 0 9px 9px; }
-  .goal:has(:checked) { background: var(--chosen); border-color: var(--sky); } .goal input { accent-color: var(--sky); margin: 0 8px 0 0; }
   #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; font-size: 16px; } #go.busy { background: var(--wrong-edge); border-color: var(--wrong-edge); color: var(--on-wrong); }
   #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   #answer { padding: 18px 20px; } h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.15; margin: 0 0 14px; } #asked { margin: -8px 0 14px; color: var(--soft); }

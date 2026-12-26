@@ -450,6 +450,21 @@ run you want to keep for good to a file. Untick "Keep my runs in this browser" t
 **Technical notes** sit under the runs: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
+## Three dimensions
+**Use it to** see how many balls fit into a box, a tube or a ball, and how they lie.
+**Steps:** press "Space" on the home screen. Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
+
+![Balls in a box, cut open, with the slice from above and how full each height is](docs/images/space.webp)
+
+- **What you can ask:** place this many, fill the container, or find the smallest one. For a box and a tube the smallest can also mean "only its height": how high has it to be?
+- **How they go in:** in neat layers, poured in like real balls, or by a formula of yours. "Try the other ways too" shows all three beside each other.
+- **Press a ball** to see where it lies and which ones it touches.
+- **"How good is it?"** holds the layout against poured and shaken balls, the densest there is, and the number that can never be passed.
+- **Take it along:** positions for a spreadsheet, the picture, or the run as a file. "Open run" checks every ball again.
+
+Every ball is checked by the engine: no overlaps, all inside. The smallest container is the smallest that was found; for 2, 3, 4, 8, 9, 13, 14, 27 and 32 balls in a cube it is as small as the best that is published.
+It places balls of one size, up to 20,000. Other shapes and more dimensions come later.
+
 ## Calculator
 **Use it to** get a quick answer without the main screen: does this many fit, how many fit, how small can the container be, how large can a unit be.
 **Steps:** press "Calculator" on the home screen, or under the title of the main screen. Pick a question, fill in what you know, press Calculate.

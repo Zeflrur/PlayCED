@@ -26,15 +26,15 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 - 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 - 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
-- 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 
 **What's next**
 
-- The showcases that need three dimensions or more, and before that a way to place units there (queue row 12).
+- The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 

@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.7.39.0",
+ "version": "0.8.0.0",
  "released": "2026-12-26",
- "releases": 83,
+ "releases": 84,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.7.39.0",
-     "releases": 52
+     "to": "0.8.0.0",
+     "releases": 53
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -68,14 +68,19 @@
     "Fodor, F. (2000). The densest packing of 12 congruent circles in a circle. *Beiträge zur Algebra und Geometrie, 41*, 401–409.",
     "Fodor, F. (2003). The densest packing of 13 congruent circles in a circle. *Beiträge zur Algebra und Geometrie, 44*, 431–440.",
     "Folkman, J. H., & Graham, R. L. (1969). A packing inequality for compact convex subsets of the plane. *Canadian Mathematical Bulletin, 12*, 745–752. [https://doi.org/10.4153/CMB-1969-096-7](https://doi.org/10.4153/CMB-1969-096-7)",
+    "Gensane, T. (2004). Dense packings of equal spheres in a cube. *Electronic Journal of Combinatorics, 11*, R33. [https://doi.org/10.37236/1786](https://doi.org/10.37236/1786)",
     "Graham, R. L. (1968). Sets of points with given minimum separation (Solution to Problem E1921). *American Mathematical Monthly, 75*, 192–193.",
     "Hales, T., & Kusner, W. (2016). *Packings of regular pentagons in the plane*. [arXiv:1602.07220](https://arxiv.org/abs/1602.07220)",
+    "Hales, T., Adams, M., Bauer, G., et al. (2017). A formal proof of the Kepler conjecture. *Forum of Mathematics, Pi, 5*, e2. [https://doi.org/10.1017/fmp.2017.1](https://doi.org/10.1017/fmp.2017.1)",
     "Heppes, A. (2000, 2003). Two papers on packings with two sizes of discs, as cited by Bédaride and Fernique (2020).",
     "Kennedy, T. (2004). *A densest compact planar packing with two sizes of discs*. [arXiv:math/0412418](https://arxiv.org/abs/math/0412418)",
     "Melissen, H. (1994). Densest packings of eleven congruent circles in a circle. *Geometriae Dedicata, 50*, 15–25.",
     "Oler, N. (1961). An inequality in the geometry of numbers. *Acta Mathematica, 105*, 19–48. [https://doi.org/10.1007/BF02559533](https://doi.org/10.1007/BF02559533)",
     "Pirl, U. (1969). Der Mindestabstand von *n* in der Einheitskreisscheibe gelegenen Punkten. *Mathematische Nachrichten, 40*, 111–124.",
+    "Radin, C. (2007). *Random close packing of granular matter*. [arXiv:0710.2463](https://arxiv.org/abs/0710.2463)",
     "Rogers, C. A. (1951). The closest packing of convex two-dimensional domains. *Acta Mathematica, 86*, 309–321.",
+    "Schütte, K., & van der Waerden, B. L. (1953). Das Problem der dreizehn Kugeln. *Mathematische Annalen, 125*, 325–334. [https://doi.org/10.1007/BF01343127](https://doi.org/10.1007/BF01343127)",
+    "Scott, G. D., & Kilgour, D. M. (1969). The density of random close packing of spheres. *Journal of Physics D, 2*, 863–866. [https://doi.org/10.1088/0022-3727/2/6/311](https://doi.org/10.1088/0022-3727/2/6/311)",
     "Specht, E. (n.d.). *Packomania: Circles in a circle*. [packomania.com](https://www.packomania.com/cci/cci.html)",
     "Stevens, R. J. A. M. (2016). Dependence of optimal wind turbine spacing on wind farm length. *Wind Energy, 19*, 651–663. [arXiv:1707.01808](https://arxiv.org/abs/1707.01808)",
     "Thue, A. (1910). Proof on the densest packing of circles, as given by Chang and Wang (2010).",
@@ -98,6 +103,7 @@
     "Okabe, M., & Ito, K. (2008). *Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people*. [jfly.uni-koeln.de/color](https://jfly.uni-koeln.de/color/)",
     "Ramer, U. (1972). An iterative procedure for the polygonal approximation of plane curves. *Computer Graphics and Image Processing, 1*, 244–256. [https://doi.org/10.1016/S0146-664X(72)80017-0](https://doi.org/10.1016/S0146-664X%2872%2980017-0)",
     "Roberts, M. (2018). *The unreasonable effectiveness of quasirandom sequences*. [extremelearning.com.au](https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/)",
+    "Visscher, W. M., & Bolsterli, M. (1972). Random packing of equal and unequal spheres in two and three dimensions. *Nature, 239*, 504–507. [https://doi.org/10.1038/239504a0](https://doi.org/10.1038/239504a0)",
     "Vogel, H. (1979). A better way to construct the sunflower head. *Mathematical Biosciences, 44*, 179–189. [https://doi.org/10.1016/0025-5564(79)90080-4](https://doi.org/10.1016/0025-5564%2879%2990080-4)",
     "Welzl, E. (1991). Smallest enclosing disks (balls and ellipsoids). *Lecture Notes in Computer Science, 555*, 359–370. [https://doi.org/10.1007/BFb0038202](https://doi.org/10.1007/BFb0038202)"
    ]

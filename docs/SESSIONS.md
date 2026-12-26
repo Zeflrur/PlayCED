@@ -174,11 +174,12 @@ A shape sent from the studio to the placer keeps its scale, units, role and no-g
 ## 12. Showcase examples (K5)
 
 - **Done in 0.7.21.0:** K5.1 and K5.2 as examples, which are settings with a text and sources (contract 27).
-- **Left:** K5.3 to K5.5. They need a stage that places units in three dimensions and more, and views of slices.
+- **Done in 0.8.0.0:** K5.3 as a room of its own, "Space" (contract 40), with three ways to place balls, slices and known densities.
+- **Left:** K5.4 and K5.5. Each needs a way to place units in its dimensions; the engine checks them already. Space also waits for balls of several sizes and for ways that plugins bring (K4).
 
 K5.4 may add a closest-approach table as a stretch. K5.6 to K5.8 are post-1.0.
 
-Specified in the roadmap under Phase K5. Needs row 11, and an N-D placement stage for K5.3 to K5.5.
+Specified in the roadmap under Phase K5. Needs row 11.
 
 ## 13. Themes, accessibility, Deck ergonomics (U.8)
 

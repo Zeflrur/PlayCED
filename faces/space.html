@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Space: balls in a box, a tube or a ball, in three dimensions. The question, the ways to place them and the slices come from
+     core/fdip_space.js; the engine checks every ball. This page asks, draws and explains (contract 40). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Space</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1280px; margin: 0 auto; align-items: start; } header { max-width: 1280px; }
+  form, #answer { background: var(--card); border: 1px solid var(--line); border-radius: 12px; } form { padding: 16px; } #answer { padding: 16px 18px; }
+  #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; font-size: 16px; } #go.busy { background: var(--wrong-edge); border-color: var(--wrong-edge); color: var(--on-wrong); }
+  #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #wayNote { margin: -4px 0 8px; color: var(--soft); font-size: 12.5px; line-height: 1.35; }
+  h2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.15; margin: 0 0 6px; } #asked { margin: 0 0 4px; color: var(--soft); } #verdict { margin: 0 0 12px; font-size: 13.5px; } h3 { font-size: 15px; margin: 0 0 6px; } canvas { display: block; width: 100%; border-radius: 10px; background: var(--paper); }
+  .views { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; } #picture { aspect-ratio: 1; max-height: 66vh; cursor: grab; touch-action: pan-y; } #picture:active { cursor: grabbing; } #slice { aspect-ratio: 1; max-height: 31vh; } #levels { height: 25vh; min-height: 150px; cursor: row-resize; touch-action: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13.5px; } .row button { padding: 5px 12px; font-size: 13.5px; } #picked { min-height: 1.5em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
+  .cut { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 0 0 10px; font-size: 13.5px; } .cut input { padding: 0 !important; accent-color: var(--mark); } #sliceSays { margin: 4px 0 0; color: var(--soft); font-size: 13px; } .side h3 { margin-top: 12px; } .side h3:first-child { margin-top: 0; }
+  #good { margin-top: 20px; } .bar { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 4.5rem; gap: 4px 12px; align-items: center; margin: 5px 0; font-size: 14px; } .bar i { display: block; height: 14px; border-radius: 0 4px 4px 0; background: var(--grid); opacity: .55; min-width: 2px; } .bar.mine i { background: var(--unit); opacity: 1; } .bar b { text-align: right; font-variant-numeric: tabular-nums; } .bar small { display: block; color: var(--soft); } #facts { margin: 12px 0 0; padding-left: 18px; color: var(--pale); font-size: 14px; } #facts li { margin: 3px 0; }
+  #ways button { padding: 1px 9px; font-size: 12.5px; margin-left: 8px; }
+  @media (max-width: 980px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } } @media (max-width: 640px) { .views { grid-template-columns: minmax(0, 1fr); } .bar { grid-template-columns: minmax(0, 1fr) 4.5rem; } .bar i { grid-row: 2; grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Space</h1>
+  <p>Balls in three dimensions: how many fit into a box, a tube or a ball, and where.</p>
+  <a id="wayHome" href="/home#open=space" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <form id="ask" novalidate>
+    <fieldset id="goals"><legend>What do you want to know?</legend></fieldset>
+    <div id="fields"></div>
+    <button type="submit" id="go">Place the balls</button>
+    <p id="say" role="status" aria-live="polite"></p>
+    <details id="more"><summary>More settings</summary><div id="moreFields"></div></details>
+  </form>
+  <section id="answer">
+    <h2 id="headline" aria-live="polite">Fill in what you know, then press "Place the balls"</h2>
+    <p id="asked"></p><p id="verdict"></p>
+    <div id="result" hidden>
+      <div class="views">
+        <div>
+          <canvas id="picture" role="img" tabindex="0"></canvas>
+          <p id="picked" role="status">Drag to turn it. Press a ball to see where it lies and which ones it touches.</p>
+          <div class="row"><button type="button" id="front">From the front</button><button type="button" id="above">From above</button><button type="button" id="corner">From a corner</button></div>
+        </div>
+        <div class="side">
+          <h3>Look inside</h3>
+          <label class="cut"><span>Cut at height</span><input type="range" id="cut" min="0" max="1000" value="1000" /><b id="cutSays"></b></label>
+          <canvas id="slice" role="img"></canvas>
+          <p id="sliceSays"></p>
+          <h3>How full each height is</h3>
+          <canvas id="levels" role="img"></canvas>
+        </div>
+      </div>
+      <div id="good"><h3>How good is it?</h3><div id="bars"></div><div id="ways"></div><ul id="facts"></ul></div>
+      <div class="row"><button type="button" id="others">Try the other ways too</button><button type="button" id="savePicture">Save the picture</button><button type="button" id="savePlaces">Save the positions</button><button type="button" id="saveRun">Save run</button><button type="button" id="openRun">Open run</button><input type="file" id="runFile" accept=".json,application/json" hidden /></div>
+    </div>
+  </section>
+</main>
+<script>
+window.FDIP = {}; const C = PLAYCED_LOOK.color;
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+// file: core/fdip_kernel.js
+/*__FDIP_KERNEL__*/
+/*__FDIP_SPACE__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const K = window.FDIP.kernel, S = window.FDIP.space = PLAYCED_SPACE(K), $ = id => document.getElementById(id), KEEP = "playced_space_v1", UNIT_KEY = "playced_unit_v1";
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
+const count = n => n.toLocaleString("en-US") + (n === 1 ? " ball" : " balls"), percent = v => (v * 100).toFixed(1) + "%";
+
+// --- The question. Every control is made from the table in core/fdip_space.js. Sizes count in millimetres inside and show in your unit.
+const controls = new Map(); let unit = null; const per = () => unit ? K.LENGTH_UNITS[unit].per : 1, size = v => K.lengthText(v, unit ? "mm" : "none", unit, 2);
+const unitRow = make("div", undefined, "field"), unitPick = make("select"), unitLabel = make("label", "Sizes in"); unitPick.id = "unit"; unitLabel.htmlFor = "unit"; unitRow.append(unitLabel, unitPick); unitRow.style.gridTemplateColumns = "minmax(0, 1fr) 158px"; [["none", "Plain numbers"]].concat(Object.entries(K.LENGTH_UNITS).map(([k, u]) => [k, u.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; unitPick.append(o); });
+unitPick.addEventListener("change", () => { const raw = read(); unit = unitPick.value === "none" ? null : unitPick.value; try { localStorage.setItem(UNIT_KEY, unitPick.value); } catch (e) {} fill(raw); if (shown) show(shown); });
+S.SETTINGS.forEach(d => {
+  if (d.key === "goal") { d.choices.forEach((c, i) => { const l = make("label", undefined, "goal"), r = make("input"); r.type = "radio"; r.name = "goal"; r.value = c.value; r.checked = !i; r.addEventListener("change", refresh); l.append(r, c.label); $("goals").append(l); }); $("fields").append(unitRow); return; }
+  const row = make("div", undefined, "field" + (d.kind === "formula" || d.kind === "way" || (d.choices || []).some(c => c.label.length > 14) ? " wide" : "")), label = make("label", d.label), input = make(d.kind === "choice" || d.kind === "way" ? "select" : "input"), lack = make("small", "", "lack"); input.id = "s-" + d.key; label.htmlFor = input.id; lack.hidden = true; lack.id = input.id + "-lack"; input.setAttribute("aria-describedby", lack.id);
+  (d.kind === "way" ? [...S.ways.values()].map(w => ({ value: w.id, label: w.label })) : d.choices || []).forEach(c => { const o = make("option", c.label); o.value = c.value; input.append(o); }); if (d.kind === "formula") { input.type = "text"; input.spellcheck = false; } else if (d.kind === "number" || d.kind === "whole") { input.type = "number"; input.step = d.kind === "whole" ? "1" : "any"; input.inputMode = "decimal"; }
+  row.append(label, input); if (d.help) row.append(make("small", d.help)); row.append(lack); input.addEventListener("input", refresh); controls.set(d.key, { d, row, input, lack, label }); $(d.main ? "fields" : "moreFields").append(row);
+}); const wayNote = make("p", ""); wayNote.id = "wayNote"; controls.get("way").row.after(wayNote);
+const goal = () => document.querySelector('input[name="goal"]:checked').value;
+function read() { const q = { goal: goal(), length: unit ? "mm" : "none" }; controls.forEach(({ d, input, exact }) => { let v = input.value; if (d.kind === "number" || d.kind === "whole") { v = parseFloat(v); if (d.length && isFinite(v)) v = exact && exact.shown === input.value ? exact.value : +(v * per()).toFixed(9); if (!isFinite(v)) v = null; } q[d.key] = v; }); return q; }
+function fill(q) { document.querySelectorAll('input[name="goal"]').forEach(r => { r.checked = r.value === q.goal; }); unitPick.value = unit || "none"; controls.forEach(c => { const v = q[c.d.key]; c.input.value = v === null || v === undefined ? "" : c.d.length && unit ? String(+(v / per()).toFixed(K.LENGTH_UNITS[unit].digits + 1)) : String(v); c.exact = c.d.length ? { shown: c.input.value, value: v } : null; }); refresh(); }
+function refresh() { const q = read(); controls.forEach(({ d, row, lack, label }) => { row.hidden = !S.matters(d, q); lack.hidden = true; label.textContent = d.label + (d.length && unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : ""); }); const w = S.ways.get(q.way); wayNote.textContent = w ? w.says || "" : ""; $("more").hidden = ![...$("moreFields").children].some(r => !r.hidden); try { localStorage.setItem(KEEP, JSON.stringify(q)); } catch (e) {} }
+
+// --- The answer. The long work goes in small steps, so the page stays awake and can be stopped.
+let work = null, shown = null, runs = []; const say = t => { $("say").textContent = t; }, pause = () => new Promise(r => setTimeout(r, 0));
+async function solve(q, mine) {
+  const it = S.prepare(q); let r = it.next(), since = performance.now();
+  while (!r.done) { if (performance.now() - since > 30) { const v = r.value || {}; say(v.size ? "Trying " + (q.grow === "height" && q.shape !== "ball" ? "a height of " + size(v.size) : percent(v.size) + " of the size") : v.balls ? "Placing ball " + v.balls.toLocaleString("en-US") : "Looking for the best layers"); await pause(); if (mine.stop) return null; since = performance.now(); } r = it.next(); }
+  if (!r.value.request) return { q, none: true }; say("The engine checks every ball"); const run = mine.handle = K.runPipeline(Object.assign(r.value.request, { background: true })), out = await run.result; if (mine.stop || out.status === "cancelled") return null;
+  return { q, bp: out.blueprint, sum: S.summary(out.blueprint), words: r.value.words(out.blueprint.winner ? out.blueprint.winner.attemptIndex : 1), check: K.checkLayout(out.blueprint) };
+}
+async function start() {
+  if (work) { work.stop = true; if (work.handle) work.handle.cancel(); return; } refresh(); const raw = read(), lack = S.lacking(raw);
+  if (lack.length) { lack.forEach(x => { const c = controls.get(x.key); c.lack.textContent = x.message; c.lack.hidden = false; if (!c.d.main) $("more").open = true; }); controls.get(lack[0].key).input.focus(); return say(lack.length === 1 ? "One value does not work yet." : lack.length + " values do not work yet."); }
+  await busy(async mine => { const t = await solve(S.clean(raw), mine); if (!t) return say("Stopped."); if (t.none) return say("No container was found that holds them. Try another way or another shape."); runs = [t]; cutAt = 1; show(t); say(""); });
+}
+async function busy(fn) { const mine = work = { stop: false, handle: null }; $("go").textContent = "Stop"; $("go").classList.add("busy"); say("Starting"); try { await fn(mine); } catch (e) { console.error(e); say("It did not work: " + (e && e.message || e)); } finally { work = null; $("go").textContent = "Place the balls"; $("go").classList.remove("busy"); } }
+const boxWords = m => m.shape === "box" ? "box of " + size(2 * m.X) + " by " + size(2 * m.Y) + ", " + size(2 * m.top) + " high" : m.shape === "tube" ? "tube of radius " + size(m.R) + ", " + size(2 * m.top) + " high" : "ball of radius " + size(m.R);
+function headline({ q, sum: s }) { if (!s.count) return "Not even one ball fits"; if (q.goal === "fit") return "A " + boxWords(s.inside) + " holds " + count(s.count); if (q.goal === "fill" && s.count >= S.MOST) return count(s.count) + " fit, and more would"; if (q.goal === "fill") return count(s.count) + (s.count === 1 ? " fits" : " fit"); return s.missing ? s.count.toLocaleString("en-US") + " of " + count(q.targetN) + " fit" : "All " + count(s.count) + " fit"; }
+function show(t) {
+  shown = t; const { q, sum: s } = t, m = s.inside; $("result").hidden = false; $("headline").textContent = headline(t); $("asked").textContent = "Balls of radius " + size(q.r0) + (q.gap ? " with gaps of " + size(q.gap) : "") + ", " + (q.goal === "fit" ? "as tight as found; a smaller one may exist. " : "in a " + boxWords(m) + ". ") + (t.words ? t.words[0].toUpperCase() + t.words.slice(1) + "." : "");
+  const ok = t.check && t.check.ok; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" + (s.count && s.reach < 2 * m.top - 0.01 * m.top && q.goal === "manual" ? ". They fill it up to " + size(s.reach) + "." : "") : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink");
+  picked = null; $("picked").textContent = "Drag to turn it. Press a ball to see where it lies and which ones it touches."; levels = S.profile(t.bp.finalUnits, s.box, 160); near = null; good(t); redraw(); $("others").hidden = S.ways.size < 2 || runs.length >= S.ways.size;
+}
+// How good it is: this layout beside what is proven and what was measured. Sources: SOURCES.md.
+function good({ q, sum: s }) {
+  const bar = (label, note, v, mine) => { const b = make("div", undefined, "bar" + (mine ? " mine" : "")), l = make("span", label), i = make("i"); if (note) l.append(make("small", note)); i.style.width = Math.min(100, v * 100) + "%"; b.append(l, i, make("b", percent(v))); return b; };
+  $("bars").replaceChildren(bar("This layout", "Share of the container that is ball", s.share, true), ...(q.way === "poured" ? [bar("Balls poured in, not shaken", "Measured", S.KNOWN.loose)] : []), bar("Balls poured in and shaken", "Measured", S.KNOWN.shaken), bar("Densest there is, without walls", "Proven", S.KNOWN.densest)); $("bars").setAttribute("role", "img"); $("bars").setAttribute("aria-label", "This layout is " + percent(s.share) + " full. Poured and shaken balls reach " + percent(S.KNOWN.shaken) + ", the densest there is " + percent(S.KNOWN.densest) + ".");
+  const facts = []; if (s.count >= S.MOST) facts.push("This page places at most " + count(S.MOST) + ". Make them larger, or the container smaller, to see it full."); facts.push(s.never !== null ? "No more than " + count(Math.max(s.never, s.count)) + " can ever fit into this " + (s.inside.shape === "box" ? "box" : "tube") + ". That is proven; whether as many do fit is another question." : "For a round container there is no simple proven limit. Near a curved wall much stays empty."); if (s.share > 0 && s.share < S.KNOWN.densest) facts.push("Walls cost room: the smaller the container beside the ball, the less full it gets."); facts.push("On average a ball touches " + s.touch.toFixed(1) + " others, at most " + s.most + ". More than " + S.KNOWN.most + " is impossible, which is proven too.");
+  $("facts").replaceChildren(...facts.map(f => make("li", f))); $("ways").replaceChildren(...(runs.length > 1 ? [make("h3", "The ways beside each other")].concat(runs.map(r => { const b = bar(S.ways.get(r.q.way) ? S.ways.get(r.q.way).label : r.q.way, r.none ? "Found none" : headline(r), r.none ? 0 : r.sum.share, r === shown); if (r !== shown && !r.none) { const go = make("button", "Show"); go.addEventListener("click", () => show(r)); b.firstChild.append(go); } return b; })) : [])); $("ways").style.marginTop = runs.length > 1 ? "14px" : "0";
+}
+$("others").addEventListener("click", () => busy(async mine => { const base = shown; for (const w of S.ways.values()) { if (runs.some(r => r.q.way === w.id)) continue; const t = await solve(S.clean(Object.assign({}, base.q, { way: w.id })), mine); if (!t) return say("Stopped."); runs.push(t); good(shown); } $("others").hidden = true; say(""); }));
+
+// --- The picture. Seen from far away, without perspective: then the ball that is nearer always covers the one behind it, and nothing is drawn wrong.
+let turn = 0.6, tilt = 0.42, cutAt = 1, picked = null, near = null, levels = [], spots = []; const pic = $("picture"), slim = $("slice"), chart = $("levels"), floorOf = m => -m.top, cutZ = m => -m.top + 2 * m.top * cutAt;
+function ballPicture(r, color, dark) {      // one ball, drawn once and stamped many times
+  const c = make("canvas"), w = Math.max(3, Math.ceil(2 * r + 3)); c.width = c.height = w; const g = c.getContext("2d"), o = w / 2, light = PLAYCED_LOOK.look === "light" ? C("paper") : C("ink"); g.beginPath(); g.arc(o, o, r, 0, TAU); g.fillStyle = C(color).slice(0, 7); g.fill();
+  const s = g.createRadialGradient(o - r * 0.4, o - r * 0.45, r * 0.05, o, o, r); s.addColorStop(0, light.slice(0, 7) + "b0"); s.addColorStop(0.35, light.slice(0, 7) + "20"); s.addColorStop(0.7, "#00000022"); s.addColorStop(1, "#00000088"); g.fillStyle = s; g.fill(); if (dark) { g.globalAlpha = dark; g.fillStyle = "#000000ff"; g.fill(); g.globalAlpha = 1; } g.lineWidth = Math.max(0.5, r * 0.04); g.strokeStyle = C("unit-edge", 0.5); g.stroke(); return c;
+}
+function drawPicture() {
+  const { g, w, h } = fit(pic), { sum: s, bp } = shown, m = s.inside, ca = Math.cos(turn), sa = Math.sin(turn), cp = Math.cos(tilt), sp = Math.sin(tilt); g.fillStyle = C("paper"); g.fillRect(0, 0, w, h);
+  const wide = m.shape === "box" ? Math.hypot(m.X, m.Y) : m.R, tall = m.shape === "ball" ? m.R : m.top * cp + wide * sp, k = Math.min(w / 2 / (wide * 1.06), h / 2 / (tall * 1.06)), at = (x, y, z) => { const f = -x * sa + y * ca; return [w / 2 + (x * ca + y * sa) * k, h / 2 - (z * cp + f * sp) * k, z * sp - f * cp]; };
+  const line = (pts, fade, wd) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = C("best", fade); g.lineWidth = wd || 1.5; g.stroke(); }, ring = (r, z) => Array.from({ length: 73 }, (_, i) => at(r * Math.cos(i * TAU / 72), r * Math.sin(i * TAU / 72), z)), z = cutZ(m);
+  const rims = (zz) => m.shape === "box" ? [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => at(a * m.X, b * m.Y, zz)) : ring(m.shape === "tube" ? m.R : Math.sqrt(Math.max(0, m.R * m.R - zz * zz)), zz), corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const edges = front => { if (m.shape === "ball") { if (!front) { g.beginPath(); g.arc(w / 2, h / 2, m.R * k, 0, TAU); g.strokeStyle = C("best", 0.9); g.lineWidth = 2; g.stroke(); } return; } if (!front) line(rims(-m.top), 0.9, 2); if (front) line(rims(m.top), 0.55); if (m.shape === "tube") { if (!front) [-1, 1].forEach(i => line([at(i * m.R * ca, i * m.R * sa, -m.top), at(i * m.R * ca, i * m.R * sa, m.top)], 0.9, 2)); return; } const deep = corners.map(([a, b]) => at(a * m.X, b * m.Y, 0)[2]), nearest = deep.indexOf(Math.max(...deep)); corners.forEach(([a, b], i) => { if ((i === nearest) === front) line([at(a * m.X, b * m.Y, -m.top), at(a * m.X, b * m.Y, m.top)], front ? 0.55 : 0.9, front ? 1.5 : 2); }); };
+  edges(false); spots = bp.finalUnits.filter(u => cutAt >= 1 || u.coords[2] <= z + 1e-9).map(u => { const p = at(...u.coords); return { u, x: p[0], y: p[1], d: p[2] }; }).sort((a, b) => a.d - b.d); const r = shown.q.r0 * k, d0 = spots.length ? spots[0].d : 0, dd = spots.length ? spots[spots.length - 1].d - d0 || 1 : 1, stamps = {}, stamp = (c, i) => stamps[c + i] || (stamps[c + i] = ballPicture(r, c, 0.34 * (1 - i / 5)));
+  const mates = picked ? touchers(picked) : null; spots.forEach(q => { const c = picked && q.u.id === picked ? "mark" : mates && mates.has(q.u.id) ? "best" : "unit", t = stamp(c, Math.round((q.d - d0) / dd * 5)); g.drawImage(t, q.x - t.width / 2, q.y - t.height / 2); }); if (cutAt < 1) { g.beginPath(); rims(z).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = C("mark"); g.lineWidth = 1.5; g.setLineDash([6, 4]); g.stroke(); g.setLineDash([]); } edges(true);
+  pic.setAttribute("aria-label", headline(shown) + ". Seen from " + (tilt > 1.2 ? "above" : "the side") + (cutAt < 1 ? ", cut at a height of " + size(z + m.top) : "") + ". The arrow keys turn it.");
+}
+function touchers(id) { const all = shown.bp.finalUnits, me = all.find(u => u.id === id), reach = (2 * shown.q.r0 + shown.q.gap) * (1 + 1e-6); return new Set(me ? all.filter(u => u !== me && Math.hypot(...u.coords.map((v, i) => v - me.coords[i])) <= reach).map(u => u.id) : []); }
+function fit(c) { const k = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); return { g, w, h }; }
+const fullest = () => levels.reduce((a, p) => p.share > a.share + 1e-9 ? p : a, { z: 0, share: 0 }).z;
+function drawSlice() {
+  const { g, w, h } = fit(slim), { sum: s, bp } = shown, m = s.inside, z = cutAt < 1 ? cutZ(m) : fullest(), cut = S.slice(bp.finalUnits, s.box, z), X = m.shape === "box" ? m.X : m.R, Y = m.shape === "box" ? m.Y : m.R, k = Math.min(w / 2 / (X * 1.06), h / 2 / (Y * 1.06)); g.fillStyle = C("paper"); g.fillRect(0, 0, w, h); g.strokeStyle = C("best"); g.lineWidth = 2; g.beginPath();
+  if (m.shape === "box") g.rect(w / 2 - X * k, h / 2 - Y * k, 2 * X * k, 2 * Y * k); else g.arc(w / 2, h / 2, (m.shape === "ball" ? Math.sqrt(Math.max(0, m.R * m.R - z * z)) : m.R) * k, 0, TAU); g.stroke(); cut.circles.forEach(c => { g.beginPath(); g.arc(w / 2 + c.at[0] * k, h / 2 - c.at[1] * k, c.r * k, 0, TAU); g.fillStyle = C(picked === c.unitId ? "mark" : "unit", 0.75); g.fill(); g.lineWidth = 1; g.strokeStyle = C("unit-edge"); g.stroke(); });
+  const words = (cutAt < 1 ? "Cut at " : "The fullest height, ") + size(z + m.top) + ": " + (cut.share === null ? "nothing" : percent(cut.share) + " is ball"); $("cutSays").textContent = cutAt >= 1 ? "not cut" : size(z + m.top); $("sliceSays").textContent = words; slim.setAttribute("aria-label", "Seen from above. " + words); return cut.share;
+}
+function drawLevels(share) {      // one line of share over height; the height runs upward, as in the picture
+  const { g, w, h } = fit(chart), m = shown.sum.inside, L = 46, R = 20, T = 10, B = 24, x = v => L + v * (w - L - R), y = z => h - B - (z + m.top) / (2 * m.top) * (h - T - B), text = (t, a, b, al, c) => { g.textAlign = al || "left"; g.save(); g.setLineDash([]); g.strokeStyle = C("paper"); g.lineWidth = 4; g.lineJoin = "round"; g.strokeText(t, a, b); g.restore(); g.fillStyle = C(c || "soft"); g.fillText(t, a, b); }; g.fillStyle = C("paper"); g.fillRect(0, 0, w, h); g.font = "11.5px system-ui, sans-serif"; g.textBaseline = "middle"; g.lineWidth = 1;
+  [0, 0.25, 0.5, 0.75, 1].forEach(v => { g.strokeStyle = C("grid", 0.25); g.beginPath(); g.moveTo(x(v), T); g.lineTo(x(v), h - B); g.stroke(); text(v * 100 + "%", x(v), h - B + 12, "center"); }); [0, 0.5, 1].forEach(v => text(size(2 * m.top * v), L - 6, y(-m.top + 2 * m.top * v), "right"));
+  g.beginPath(); g.moveTo(x(0), y(-m.top)); levels.forEach(p => g.lineTo(x(p.share), y(p.z))); g.lineTo(x(0), y(m.top)); g.closePath(); g.fillStyle = C("unit", 0.28); g.fill(); g.beginPath(); levels.forEach((p, i) => i ? g.lineTo(x(p.share), y(p.z)) : g.moveTo(x(p.share), y(p.z))); g.strokeStyle = C("unit"); g.lineWidth = 2; g.stroke();
+  const mean = shown.sum.share; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.strokeStyle = C("ink", 0.75); g.beginPath(); g.moveTo(x(mean), T); g.lineTo(x(mean), h - B); g.stroke(); g.setLineDash([]); if (cutAt < 1) { const z = cutZ(m); g.strokeStyle = C("mark"); g.beginPath(); g.moveTo(L, y(z)); g.lineTo(w - R, y(z)); g.stroke(); if (share !== null) { g.fillStyle = C("mark"); g.beginPath(); g.arc(x(share), y(z), 4.5, 0, TAU); g.fill(); const t = percent(share), left = x(share) > w - 60; text(t, x(share) + (left ? -9 : 9), y(z) + (y(z) < 24 ? 11 : -10), left ? "right" : "left", "ink"); } } text("average " + percent(mean), x(mean) > w - 110 ? x(mean) - 6 : x(mean) + 6, T + 5, x(mean) > w - 110 ? "right" : "left", "pale");
+  chart.setAttribute("aria-label", "How full each height is, from 0% to " + percent(Math.max(...levels.map(p => p.share))) + ", on average " + percent(mean) + ". Press or drag to cut there.");
+}
+function redraw() { if (!shown || $("result").hidden) return; $("cut").value = String(Math.round(cutAt * 1000)); drawPicture(); drawLevels(drawSlice()); } let waiting = 0; const soon = () => { if (!waiting) waiting = requestAnimationFrame(() => { waiting = 0; redraw(); }); };
+[pic, slim, chart].forEach(c => { c._fdipRedraw = soon; new ResizeObserver(soon).observe(c); }); $("cut").addEventListener("input", () => { cutAt = +$("cut").value / 1000; soon(); });
+{ const at = e => { const b = chart.getBoundingClientRect(); cutAt = Math.max(0, Math.min(1, (b.bottom - 24 - e.clientY) / (b.height - 34))); soon(); }; chart.addEventListener("pointerdown", e => { chart.setPointerCapture(e.pointerId); at(e); }); chart.addEventListener("pointermove", e => { if (chart.hasPointerCapture(e.pointerId)) at(e); }); }
+let grab = null; const look = (a, b) => { turn = a; tilt = b; soon(); };
+pic.addEventListener("pointerdown", e => { grab = { x: e.clientX, y: e.clientY, turn, tilt, far: 0 }; pic.setPointerCapture(e.pointerId); });
+pic.addEventListener("pointermove", e => { if (!grab) return; const x = e.clientX - grab.x, y = e.clientY - grab.y; grab.far = Math.max(grab.far, Math.hypot(x, y)); if (grab.far > 4) look(grab.turn - x * 0.008, Math.max(-0.2, Math.min(Math.PI / 2, grab.tilt + y * 0.008))); });
+pic.addEventListener("pointerup", e => { const g = grab; grab = null; if (!g || g.far > 4 || !shown) return; const b = pic.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, r = shown.q.r0 * scaleOf(); const hit = spots.slice().reverse().find(q => Math.hypot(q.x - x, q.y - y) <= r); picked = hit ? hit.u.id : null; tellPicked(); soon(); }); pic.addEventListener("pointercancel", () => { grab = null; });
+function scaleOf() { const m = shown.sum.inside, wide = m.shape === "box" ? Math.hypot(m.X, m.Y) : m.R, tall = m.shape === "ball" ? m.R : m.top * Math.cos(tilt) + wide * Math.sin(tilt); return Math.min(pic.clientWidth / 2 / (wide * 1.06), pic.clientHeight / 2 / (tall * 1.06)); }
+function tellPicked() { if (!picked) { $("picked").textContent = "Drag to turn it. Press a ball to see where it lies and which ones it touches."; return; } const all = shown.bp.finalUnits, i = all.findIndex(u => u.id === picked), u = all[i], n = touchers(picked).size; $("picked").textContent = "Ball " + (i + 1) + ": its middle is " + size(u.coords[2] + shown.sum.inside.top) + " high, " + size(u.coords[0]) + " and " + size(u.coords[1]) + " from the middle. It touches " + (n === 1 ? "1 other." : n + " others."); }
+pic.addEventListener("keydown", e => { const d = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key]; if (d) { e.preventDefault(); look(turn + d[0], Math.max(-0.2, Math.min(Math.PI / 2, tilt + d[1]))); } });
+$("front").addEventListener("click", () => look(0, 0)); $("above").addEventListener("click", () => look(0, Math.PI / 2)); $("corner").addEventListener("click", () => look(0.6, 0.42));
+
+// --- Taking it along.
+const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+$("savePicture").addEventListener("click", () => pic.toBlob(b => save(b, "playced-space.png"))); $("savePlaces").addEventListener("click", () => save(new Blob([S.table(shown.bp, per(), unit ? K.LENGTH_UNITS[unit].label : "")], { type: "text/csv" }), "playced-space-positions.csv")); $("saveRun").addEventListener("click", () => save(new Blob([K.exportBlueprint(shown.bp)], { type: "application/json" }), "playced-space-run.json"));
+$("openRun").addEventListener("click", () => $("runFile").click()); $("runFile").addEventListener("change", async () => { const f = $("runFile").files[0]; $("runFile").value = ""; if (f) openText(await f.text()); });
+function openText(text) { const got = K.importBlueprint(text), bp = got.blueprint, sum = got.ok ? S.fits(bp) : null; if (!sum) return say("This is no run made in Space, or it was changed since."); unit = bp.config.length === "mm" ? unit || "mm" : null; fill(sum.q); const t = { q: sum.q, bp, sum, words: "", check: K.checkLayout(bp) }; runs = [t]; cutAt = 1; show(t); say("Opened. Every ball was checked again."); }
+PLAYCED_MENU.add({ id: "space", where: "#picture", items: () => [PLAYCED_MENU.press($("front")), PLAYCED_MENU.press($("above")), PLAYCED_MENU.press($("corner")), "-", PLAYCED_MENU.press($("savePicture")), PLAYCED_MENU.press($("savePlaces")), PLAYCED_MENU.press($("saveRun"))] });
+
+PLAYCED_LOOK.onChange(() => { if (shown) show(shown); }); $("ask").addEventListener("submit", e => { e.preventDefault(); start(); });
+try { const u = localStorage.getItem(UNIT_KEY); if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) unit = u; } catch (e) {} let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {} fill(S.clean(was)); if (!was) start();      // the first time an answer stands there at once
+}
+</script>
+</body>
+</html>

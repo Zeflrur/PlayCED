@@ -107,7 +107,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertTrue(page.is_visible('[data-room="placer"]'), "nothing has to be pressed first")
         self.assertTrue(page.is_disabled("#seed"), "there is nothing to close yet")
         self.assertIn("start PlayCED with fdip_launcher.py", page.inner_text("#workshop"), "this server was started alone")
-        self.assertEqual(page.evaluate("() => [...document.querySelectorAll('.petal:not(#newsGo)')].map(e => e.firstChild.textContent)"), ["PlayCED", "Placer", "Calculator", "Playground", "Block coder", "Studio", "Classroom"])
+        self.assertEqual(page.evaluate("() => [...document.querySelectorAll('.petal:not(#newsGo)')].map(e => e.firstChild.textContent)"), ["PlayCED", "Placer", "Calculator", "Playground", "Space", "Block coder", "Studio and classroom"])
         self.assertEqual(page.locator("button.planned").count(), 0, "what is only planned cannot be pressed")
         circles = page.evaluate("() => [...document.querySelectorAll('.petal:not(#newsGo)')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width]; })")
         for i, a in enumerate(circles):

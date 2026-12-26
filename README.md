@@ -6,9 +6,9 @@
 
 Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and watch the layouts compete on packing efficiency. Then replay how the winner was built.
 
-**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
+**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube or a ball. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
 
-> **Status: pre-release (v0.7.39.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.8.0.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,15 +18,15 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 - 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 - 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
-- 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 
 **What's next**
 
-- The showcases that need three dimensions or more, and before that a way to place units there (queue row 12).
+- The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 
 **Not yet approved** (waiting for the maintainer)
 
@@ -73,6 +73,8 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - Real sizes, areas to keep free, and cut files for laser cutters and CNC machines.
 - Six examples to start from: press "Examples".
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
+- Three dimensions: balls in neat layers, poured in, or by a formula, with slices to look inside.
+- Light, dark, high contrast, or colors of your own.
 - A calculator for quick answers, and a playground for formulas and rules of your own.
 - Finished runs can be saved to a file, opened again and checked by replaying them.
 - A plugin system, a plugin test bench, a single-file bundler and a Control Center.
@@ -82,6 +84,8 @@ The full list is in [FEATURES.md](FEATURES.md).
 A backup of the older engine is at `?engine=v1`.
 
 ## Screenshots
+
+![Balls in a box in three dimensions, cut open to look inside](docs/images/space.webp)
 
 ![Two viewports racing in a multi-viewport sweep; the leader is outlined in green](docs/images/host-sweep.webp)
 
@@ -105,8 +109,8 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **Three dimensions and more:** placing balls in a box, with slices to look inside, and the showcases that need it.
-2. **Toward 1.0:** themes and accessibility, isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
+1. **More dimensions:** drones that share a corridor in space and time, and patterns in 5 to 12 dimensions.
+2. **Toward 1.0:** isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
 ## Documentation
 
@@ -114,7 +118,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 |---|---|
 | [FEATURES.md](FEATURES.md) | What works today |
 | [SOURCES.md](SOURCES.md) | Whose work PlayCED builds on: numbers, proofs, methods |
-| [CITATION.cff](CITATION.cff) | How to cite PlayCED; GitHub shows it under "Cite this repository" |
+| [CITATION.cff](CITATION.cff) | How to cite PlayCED; GitHub shows it under "Cite this repository". The whole citation page is in PlayCED: Home, "Citations" |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits, with steps and pictures |
 | [IDEAS.md](IDEAS.md) | Design notes and brainstorming behind roadmap items; nothing there is promised |
 | [ROADMAP.md](ROADMAP.md) | The work queue, planned items and wishes |

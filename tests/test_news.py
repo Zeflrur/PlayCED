@@ -77,6 +77,12 @@ class NewsPageTest(unittest.TestCase):
         round_ones = page.evaluate("""() => { const at = e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width / 2]; }, n = at(document.getElementById('newsGo'));
             return Math.min(...[...document.querySelectorAll('.petal:not(#newsGo)')].map(e => { const p = at(e); return Math.hypot(p[0] - n[0], p[1] - n[1]) - p[2] - n[2]; })); }""")
         self.assertGreater(round_ones, 0, "the small circle lies in the gap and covers no door")
+        other = self.context.new_page()
+        other.goto(self.root + "/")
+        other.wait_for_function("() => fetchAndLoadPlugins.done")
+        other.wait_for_timeout(400)
+        self.assertEqual(other.locator("#playcedNews").count(), 0, "the first visit is no update on the main screen either")
+        other.close()
         card.locator("button:text-is('Make it small')").click()
         card.wait_for(state="hidden")
         page.reload()

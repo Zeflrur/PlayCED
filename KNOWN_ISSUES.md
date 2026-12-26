@@ -25,6 +25,11 @@ The radius is up to 11% above the best known for 2 to 19 equal circles, also wit
 
 ![Backup engine with the goal greyed out](docs/images/backup-engine.webp)
 
+### KI-62 Space places balls of one size, and searching with poured balls is slow
+It places at most 20,000 balls, and plugins cannot bring a way of their own yet. The smallest container for 1,000 poured balls takes about half a minute, because each size is poured anew; layers need seconds.
+**Steps:** in Space, goal "Find the smallest container", 1000 balls of radius 1 in a box of 20 by 20, "Poured in", "Place the balls".
+**No picture:** only the waiting time.
+
 ### KI-18 Custom geometries are not checked for sound distances
 Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
 then be kept. No warning is given.

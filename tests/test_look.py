@@ -171,6 +171,7 @@ class LookPageTest(unittest.TestCase):
         page.click("#lookGo")
         page.click("#playcedLook button:has-text('Light')")
         self.assertEqual(page.get_attribute("html", "data-look"), "light")
+        page.wait_for_function("[...document.querySelectorAll('.pane iframe')].every(f => f.contentDocument.documentElement.dataset.look === 'light')", timeout=5000)      # the browser tells the panes a moment later
         self.assertEqual((inside("d.documentElement.dataset.look"), page.frame_locator('[data-pane="calculator"] iframe').locator("html").get_attribute("data-look")), ("light", "light"))
         self.assertEqual(inside(ground), "rgb(238, 242, 247)")
         page.click("#playcedLook button:has-text('Easy to tell apart')")
@@ -216,7 +217,8 @@ class LookPageTest(unittest.TestCase):
         page.click("#ownSave")
         ground = "getComputedStyle(document.body).backgroundColor"
         inside = "document.querySelector('[data-pane=calculator] iframe').contentWindow.getComputedStyle(document.querySelector('[data-pane=calculator] iframe').contentDocument.body).backgroundColor"
-        self.assertEqual((page.evaluate(ground), page.evaluate(inside)), ("rgb(243, 234, 215)",) * 2, "every pane wears it")
+        self.assertEqual(page.evaluate(ground), "rgb(243, 234, 215)")
+        page.wait_for_function(inside + " === 'rgb(243, 234, 215)'", timeout=5000)      # every pane wears it; the browser tells them a moment later
         page.reload()
         self.assertEqual(page.evaluate("[PLAYCED_LOOK.look, PLAYCED_LOOK.color('bg'), PLAYCED_LOOK.choice.mine.name]"), ["light", "#f3ead7", "Sand"])
         page.evaluate("PLAYCED_LOOK.open()")

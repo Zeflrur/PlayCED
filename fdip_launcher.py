@@ -23,7 +23,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.39.0"
+VERSION = "0.8.0.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -102,7 +102,7 @@ MANAGED_PROCS = {
 
 # The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
 WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"),
-        "playground": ("host", "/home#open=playground"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
+        "playground": ("host", "/home#open=playground"), "space": ("host", "/home#open=space"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
 
 
 def click_is_ours(headers):
@@ -596,7 +596,7 @@ OLDER_HTML = r"""<!DOCTYPE html>
 <title>@@PRODUCT_NAME@@: an older build</title>
 <style>
 /*__FDIP_FACE_CSS__*/
-  main { max-width: 62ch; margin: 12vh auto 0; padding: 0 20px; } h1 { font-size: 24px; } p { margin: 10px 0; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+  main { max-width: 62ch; margin: 12vh auto 0; padding: 0 20px; } h1 { font-size: 24px; } p { margin: 10px 0; } p a { color: var(--sky); } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
   .row a { padding: 9px 16px; border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); text-decoration: none; background: var(--button); } .row a.primary { background: var(--sky); color: var(--on-sky); border-color: transparent; font-weight: 700; }
 </style>
 </head>
