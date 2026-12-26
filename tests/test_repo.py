@@ -510,7 +510,7 @@ class TestBrowser(unittest.TestCase):
         pg = self.page()
         counts = []
         for _ in range(4):
-            pg.click("#pluginToolbar button:has-text('Results & Analysis')")
+            pg.click("#pluginToolbar button:has-text('Results')")
             pg.wait_for_timeout(300)
             counts.append(len(pg.query_selector_all("#pluginModalBody button")))
             pg.click("#resultsWindow button:has-text('Main screen')")
@@ -637,7 +637,7 @@ class TestBrowser(unittest.TestCase):
         pg = self.page()
         pg.select_option("#shapeSelect", "hexagon")
         self.run_small_sweep(pg)
-        pg.click("button:has-text('View Test Results')")
+        pg.click("#promptActions button:has-text('See the results')")
         pg.wait_for_timeout(900)
         pg.click("#replayStart")                              # few units on screen: outline fully visible
         pg.wait_for_timeout(250)
@@ -656,7 +656,7 @@ class TestBrowser(unittest.TestCase):
     def test_results_circle_ring_toggle_and_round_canvas(self):
         pg = self.page()
         self.run_small_sweep(pg)
-        pg.click("button:has-text('View Test Results')")
+        pg.click("#promptActions button:has-text('See the results')")
         pg.wait_for_timeout(900)
         pg.click("#replayStart")
         pg.wait_for_timeout(250)
@@ -673,7 +673,7 @@ class TestBrowser(unittest.TestCase):
 
     def test_sidebar_tab_stays_behind_open_popups(self):
         pg = self.page()
-        pg.click("#pluginToolbar button:has-text('Results & Analysis')")
+        pg.click("#pluginToolbar button:has-text('Results')")
         pg.wait_for_timeout(300)
         top_is_popup = pg.evaluate("""() => {
           const r = document.getElementById('fdipSidebarToggleHandle').getBoundingClientRect();

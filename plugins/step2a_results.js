@@ -65,7 +65,7 @@
         };
         const details = panel("summary", "", "", true), exports = panel("exports", "Exports"); exports.style.marginTop = "14px";
         left.append(panel("picture", "Finished layout", "finished"), details);
-        right.append(panel("formula", "Winning formula"), panel("yardstick", "How good is it?"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
+        right.append(panel("formula", "How they were placed"), panel("yardstick", "How good is it?"), panel("graph", "Efficiency by attempt"), panel("replay", "Replay", "replay"));
         grid.append(left, right); body.append(grid, exports); root.appendChild(body);
         function show(v) {
           root.dataset.view = v; all.hidden = !v;
@@ -82,7 +82,7 @@
         back.focus();
       }
       api.registerToolbarGroup("results");
-      api.addCompletionAction("View Test Results & Analysis", (ev) => open(ev && ev.currentTarget ? ev.currentTarget.dataset.view : ""), { opens: "results" });
+      api.addCompletionAction("See the results", (ev) => open(ev && ev.currentTarget ? ev.currentTarget.dataset.view : ""), { opens: "results" });
 
       // --- The finished layout
       api.registerPart({ id: "finished-layout", apiVersion: 1, name: "Finished layout", places: ["results.picture"], mount(box) {
@@ -118,7 +118,7 @@
         const w = winner(), cfg = api.getConfig(); if (!w) return;
         const line = (name, text) => { const d = make("div"); d.style.cssText = "font-family:monospace; font-size:13px; line-height:1.6; overflow-wrap:anywhere;"; d.append(make("b", name + " = "), text); return d; };
         const rows = part.record && part.summary().rows;
-        if (rows) box.append(make("div", rows + "."), make("div", "No formula was used. The rows hold as many units as any arrangement that was tried.", "rw-note")); else box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
+        if (rows) box.append(make("div", rows + "."), make("div", "Of all the rows that were tried, these hold the most units." + (part.record.config.legacy.mode === "rows" ? "" : " They did better than the formula."), "rw-note")); else box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
         if (!part.record) { const full = w.units.filter(u => !u.gen).length; box.appendChild(make("div", "Efficiency " + ((w.eta || 0) * 100).toFixed(2) + "%. " + full + " units and " + (w.units.length - full) + " small fillers.", "rw-note")); }
       } });
     }

@@ -118,7 +118,7 @@ class TestPluginReload(PageCase):
         disk["zz_demo"] = self.DEMO % {"v": "two"}
         self.assertEqual(pg.evaluate("FDIP.syncPlugins()"), {"changed": 1, "failed": []})
         pg.evaluate("pluginHooks.onSweepComplete.forEach(f => f(null, []))")
-        pg.click("#pluginToolbar button:has-text('Results & Analysis')")
+        pg.click("#pluginToolbar button:has-text('Results')")
         pg.click("#pluginModalBody button:has-text('Graph demo')")
         self.assertEqual(pg.evaluate("ran"), ["hook two", "button two"])
         ids = pg.evaluate("FDIP.kernel.listStages().adjust.map(s => s.id)")
@@ -170,7 +170,7 @@ class TestPluginReload(PageCase):
                          "FDIP.addToolbarButton('Card', () => { window.ran = 1; }, { group: 'sidebar', state: () => 'Set to 5' });"}
         pg = self.page(extra)
         shown = "[...document.querySelectorAll('#pluginToolbar button')].filter(b => b.offsetParent).map(b => b.textContent)"
-        self.assertEqual(pg.evaluate(shown), ["Results & Analysis", "System & Settings", "Lonely", "Old style"])
+        self.assertEqual(pg.evaluate(shown), ["Results", "System & Settings", "Lonely", "Old style"])
         pg.click("#pluginToolbar button:has-text('System & Settings')")
         self.assertIn("Mine", pg.inner_text("#menuBody"))
         pg.evaluate("FDIP.closePluginModal()")

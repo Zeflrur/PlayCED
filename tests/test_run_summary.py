@@ -56,14 +56,14 @@ class PartsPageTest(test_saved_runs.SavedRunPageTest):
     def test_every_screen_tells_the_same_story_and_leads_to_the_full_one(self):
         page = self.page
         self.sweep(innerRNum=20, targetNNum=18, maxAttemptsNum=2)
-        line = page.inner_text(self.LINE).replace("Full results", "").strip()
+        line = page.inner_text(self.LINE).replace("See the results", "").strip()
         self.assertIn("18 of 18 units", line)
         self.assertIn("No overlaps, all inside", line)
         self.assertFalse(page.locator(self.LINE + " button").is_visible(), "one button to the results at a time")
         page.click("#dismissPromptBtn")
         self.assertTrue(page.locator(self.LINE + " button").is_visible())
         page.click("#openLogBtn")
-        self.assertEqual(page.inner_text("[data-place=\"ledger.summary\"]").replace("Full results", "").strip(), line)
+        self.assertEqual(page.inner_text("[data-place=\"ledger.summary\"]").replace("See the results", "").strip(), line)
         page.click("[data-place=\"ledger.summary\"] button")
         full = page.inner_text("[data-place=\"results.summary\"]")
         self.assertFalse(page.locator("#logModal").is_visible())
@@ -114,7 +114,7 @@ class PartsPageTest(test_saved_runs.SavedRunPageTest):
         page.evaluate("unloadPlugin('run_summary')")              # no summary anywhere: the sweep and the results still work
         self.sweep(innerRNum=20, targetNNum=12, maxAttemptsNum=1)
         self.assertIn("Efficiency", page.inner_text("#promptSummaryText"))
-        page.click("button:has-text('View Test Results')")
+        page.click("#promptActions button:has-text('See the results')")
         page.wait_for_selector("#resultPicture")
         self.assertEqual([e for e in self.errors if "oops" not in e], [])
 

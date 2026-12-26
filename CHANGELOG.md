@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.7.22.0 - 2026-12-25 - A better first answer
+
+A sweep of 0.7.21.0 with the eyes of someone who sees it for the first time led to this release. Its findings were reproduced here first.
+
+### Added
+- **Fill and Fit try rows as well as your formula,** and the better one wins ([picture](FEATURES.md#choose-the-goal)). On a sheet of 300 by 200 with units of radius 12.5 that is 104 units instead of 79. In Fill, half of the attempts are in rows; their number stays what you asked for. "Try rows as well" switches it off.
+- **Fit is quicker and finds smaller containers.** Rows search first, then the formula has to beat them. Five of six questions that took 12 to 48 seconds here now take 1 to 5, and all six containers came out smaller.
+- **Start is always in sight,** with the small picture of what will run. It stays when you scroll the controls or hide them.
+- **PlayCED fits on a phone:** the picture first, the controls under it, Start at the bottom.
+
+### Changed
+- **One set of words.** The sidebar now says everything as the calculator does: "Container radius" for "Outer Reference Radius", "Goal" for "Solve Mode", "Placement" for "Overlap & Formula". The letters that formulas use stand behind them.
+- What your goal has no use for is hidden, such as the number of units when you fill a container.
+- Every way to the results is called "Results" or "See the results". The share that is covered is no longer said four times.
+- "Try it" stands under the name of each example, so it can be seen without scrolling.
+- When all attempts come out equally good, the summary says so. Print is 12 px or larger, and every box and slider has a name for screen readers.
+
+### Fixed
+- **Fill said that units "did not fit" or were "more than" a number (KI-52)** that Fill does not use.
+- **On a phone the picture was 25 px wide (KI-53),** and without the controls there was no Start.
+
 ## 0.7.21.1 - 2026-12-25 - Fixes from a third review
 
 Claude Sonnet 5.6 reviewed 0.7.21.0 by running it, with geometry code of its own. It found no overlap and nothing outside a container in about 1,800 layouts. Each of its findings was reproduced here before it was fixed. It is a model of the same family as the author, so this is a useful second look, not an independent audit.

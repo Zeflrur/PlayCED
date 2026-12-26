@@ -28,7 +28,7 @@
         return body;
       }
       api.registerToolbarGroup("system");
-      api.addToolbarButton("Results & Analysis", () => api.openResults());
+      api.addToolbarButton("Results", () => api.openResults());
       api.addToolbarButton("System & Settings", () => {
         const body = openMenu("System, Plugins & Workspace Settings", "#38bdf8"), list = make("div", undefined, "max-height:300px;overflow-y:auto;"), buttons = api.getToolbar("system");
         buttons.forEach((b, i) => {
@@ -72,11 +72,12 @@
       // --- The tab on the sidebar's edge. It is centred, so it never covers a control.
       const page = sidebar.parentElement, tab = make("button", "\u25C0", "position:fixed;top:50%;transform:translateY(-50%);z-index:40;width:16px;height:72px;padding:0;background:#1e293b;color:#38bdf8;" +
         "border:1px solid #38bdf8;border-left:none;border-radius:0 8px 8px 0;font-size:10px;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,0.45);");
-      let hidden = false, columns = "";
+      const bar = document.getElementById("startBar"), main = document.getElementById("main"); let hidden = false, columns = "", home = null;
       const place = () => { tab.style.left = (hidden ? 0 : Math.max(0, sidebar.getBoundingClientRect().right)) + "px"; };
       const setHidden = on => {
         if (on === hidden) return;
         hidden = on; sidebar.style.display = on ? "none" : "";
+        if (bar && main) { if (on) { home = [bar.parentNode, bar.nextSibling]; main.appendChild(bar); } else if (home) home[0].insertBefore(bar, home[1]); }      // Start stays in sight without the controls
         if (on) { columns = page.style.gridTemplateColumns; page.style.gridTemplateColumns = "1fr"; } else page.style.gridTemplateColumns = columns;
         tab.textContent = on ? "\u25B6" : "\u25C0"; tab.setAttribute("aria-expanded", String(!on)); place(); window.dispatchEvent(new Event("resize"));
       };

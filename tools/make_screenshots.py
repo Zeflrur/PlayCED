@@ -83,7 +83,8 @@ def open_run(pg, saved):
 def run_sweep(pg, shape="circle", units=40, viewports=2, size="16"):
     pg.select_option("#shapeSelect", shape)
     pg.fill("#viewportCountNum", str(viewports))
-    pg.fill("#targetNNum", str(units))
+    if pg.is_visible("#targetNNum"):                    # Fill asks for no number
+        pg.fill("#targetNNum", str(units))
     pg.fill("#innerRNum", size)
     pg.click("#toggleRunBtn")
     for _ in range(120):
@@ -190,7 +191,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg = fresh()
     pg.select_option("#solveModeSelect", "fit")
     run_sweep(pg, "circle", 5, 1)
-    pg.click("button:has-text('View Test Results')")
+    pg.click("#promptActions button:has-text('See the results')")
     pg.wait_for_timeout(900)
     pg.check("#showLimit")
     pg.eval_on_selector("#showLimit", "e => e.scrollIntoView({ block: 'end' })")
@@ -409,7 +410,7 @@ def main():
             save_png(Image, pg.screenshot(), "host-sweep.png")
 
             # 2. Results + analysis + slow-motion replay, circle container
-            pg.click("button:has-text('View Test Results')")
+            pg.click("#promptActions button:has-text('See the results')")
             pg.wait_for_timeout(900)
             save_png(Image, pg.screenshot(), "results-circle.png")
             pg.close()
@@ -419,7 +420,7 @@ def main():
             pg.goto(host_url)
             pg.wait_for_timeout(1500)
             run_sweep(pg, "hexagon", 30, 1)
-            pg.click("button:has-text('View Test Results')")
+            pg.click("#promptActions button:has-text('See the results')")
             pg.wait_for_timeout(900)
             save_png(Image, pg.screenshot(), "results-hexagon.png")
 

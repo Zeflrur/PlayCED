@@ -248,6 +248,8 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
             dict(solveMode="manual", targetN=30, bounded=False, mode="raw", unit="square", unitRound=3, r0=9, attempts=1),
             dict(solveMode="fill", unit="rectangle", unitWidth=40, unitHeight=22, unitRound=4, shape="hexagon", R=150, mode="rows", attempts=1, overlap=dict(mode="units", value=-4)),
             dict(solveMode="fit", targetN=9, shape="square", R=100, mode="rows", attempts=1),
+            dict(solveMode="fill", r0=24, rowsToo=True, attempts=4),
+            dict(solveMode="fit", targetN=8, unit="hexagon", rowsToo=True),
         ]
         seen = self.page.evaluate("""async runs => { const K = FDIP.kernel, used = new Set(), out = [];
           for (const s of runs) { const want = K.cleanSettings(s), bp = (await K.runPipeline(K.requestFrom(want)).result).blueprint; runRecord = null; await openRunFile(new File([K.exportBlueprint(bp)], 'x.json', { type: 'application/json' })); for (let i = 0; i < 600 && (fileCheck || !runRecord || !runRecord.usable); i++) await new Promise(r => setTimeout(r, 50));
@@ -317,7 +319,7 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         self.set(solveModeSelect="manual", targetNNum=20)
         self.set(innerRNum="")
         page.click("#toggleRunBtn")
-        self.assertIn("Middle to Corner", page.inner_text("#askText"))
+        self.assertIn("Middle to corner", page.inner_text("#askText"))
         self.assertEqual(self.errors, [])
 
 

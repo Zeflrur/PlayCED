@@ -23,7 +23,7 @@
 
       function unitsText(s) {
         const u = s.units;
-        if (u.asked === null || s.mode === "fill") return count(u.placed, "unit", "units") + (u.extra ? " (" + u.extra + " more than the " + u.asked + " in the settings)" : "");
+        if (u.asked === null) return count(u.placed, "unit", "units");
         return u.placed + " of " + count(u.asked, "unit", "units");
       }
       const unusableText = s => "The formula gave no usable position for " + s.steps.unusable + " of " + (s.steps.placed + s.steps.skipped) + " steps";
@@ -52,7 +52,7 @@
         if (s.steps && s.steps.unusable) row.appendChild(make("span", "! " + unusableText(s), "color:#fbbf24;"));
         row.appendChild(make("span", h.mark + " " + h.text, "color:" + h.color + ";"));
         if (part.openResults) {
-          const b = make("button", "Full results", "padding:2px 10px;font-size:12px;"); b.className = "to-results";
+          const b = make("button", "See the results", "padding:2px 10px;font-size:12px;"); b.className = "to-results";
           b.type = "button"; b.addEventListener("click", part.openResults); row.appendChild(b);
         }
         box.appendChild(row);
@@ -73,7 +73,7 @@
         if (s.rows) rows.push(["Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);
         if (s.steps && s.steps.unusable) rows.push(["Formula", unusableText(s)]);
         rows.push(["Farthest unit edge from the center", in_.len(s.reach, 2)]);
-        rows.push(["Winner", (s.winner === null ? "none" : "attempt #" + s.winner) + " of " + s.attempts + (s.offset === null ? "" : ", offset " + num(s.offset, 4)) + ". Mode: " + (MODES[s.mode] || s.mode)]);
+        rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + ". Mode: " + (MODES[s.mode] || s.mode)]);
         const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
         card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));
         rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });

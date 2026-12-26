@@ -1733,9 +1733,25 @@ window.FDIP.kernel = (function () {
   };
   registerSolverMode(manualMode);
 
+  // Fill and Fit can try rows beside the formula: `config.legacy.rowsToo` holds what rows need, and the attempt that uses them says
+  // `overrides.placement: "rows"`. In Fill the second half of the attempts are in rows, so their number stays what was asked for.
+  const hasRows = (config) => isPlain(config.legacy) && isPlain(config.legacy.rowsToo) && config.legacy.mode !== "rows";
+  function fillSpec(idx, config) {
+    const total = config.totalAttempts === undefined ? 1 : config.totalAttempts, own = hasRows(config) ? Math.ceil(total / 2) : total, spec = manualSpec(idx, config);
+    if (idx > own) { spec.label += ", in rows"; spec.overrides.offset = manualSpec(idx - own, config).overrides.offset; spec.overrides.placement = "rows"; }
+    return spec;
+  }
+  // The settings of one attempt: the run's own, with what this attempt does differently.
+  function attemptConfig(config, overrides) {
+    const o = overrides || {}, cfg = Object.assign({}, config, { overrides: o }); if (!cfg.legacy) return cfg;
+    if (isNum(o.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: o.offset });
+    if (isNum(o.scale)) cfg.legacy = Object.assign({}, cfg.legacy, { R: cfg.legacy.R * o.scale });
+    if (o.placement === "rows") cfg.legacy = Object.assign({}, cfg.legacy, isPlain(cfg.legacy.rowsToo) ? cfg.legacy.rowsToo : {}, { mode: "rows" });
+    return cfg;
+  }
   const fillMode = {
     id: "fill", apiVersion: KERNEL_API, name: "Fill Container", controls: [], free: "units", parallelism: "independent", capabilities: [],
-    begin(config, ctx) { return manualSpec(1, Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null })); },
+    begin(config, ctx) { return fillSpec(1, Object.assign({}, config, { container: config.container || (ctx && ctx.container) || null })); },
     shouldContinue(progress, ctx) {
       const c = ctx.config, lim = ctx.limits || DEFAULT_LIMITS;
       const patience = isInt(c.patience) && c.patience > 0 ? c.patience : 48;
@@ -1748,7 +1764,7 @@ window.FDIP.kernel = (function () {
     adjustTarget(result, history, ctx) {
       const total = ctx.config.totalAttempts === undefined ? 1 : ctx.config.totalAttempts;
       const idx = history.length + 1;
-      return idx > total ? null : manualSpec(idx, Object.assign({}, ctx.config, { container: ctx.config.container || (ctx && ctx.container) || null }));
+      return idx > total ? null : fillSpec(idx, Object.assign({}, ctx.config, { container: ctx.config.container || (ctx && ctx.container) || null }));
     },
     selectWinner(attempts) {
       const events = [];
@@ -1776,7 +1792,91 @@ window.FDIP.kernel = (function () {
     const scaled = ck.scale(base, scale);
     if (ck.freeMeasure(scaled) <= 0) throw new KernelError("EMPTY_FREE_SPACE", "scaled container has non-positive freeMeasure");
     return { label: "Fit s=" + scale.toFixed(4), container: scaled, countLimit: config.targetN,
-      overrides: { index: idx, scale: scale, offset: isNum(config.offset) ? config.offset : 0 } };
+      overrides: Object.assign({ index: idx, scale: scale, offset: isNum(config.offset) ? config.offset : 0 }, config.placement ? { placement: config.placement } : {}, config.giveUp ? { patience: config.giveUp } : {}) };
+  }
+  const fitStart = (g, cfg, more) => Object.assign({ lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg }, more);
+  function fitNextSize(result, history, ctx) {
+    const c = (ctx._fit && ctx._fit.cfg) || ctx.config, lim = ctx.limits || DEFAULT_LIMITS, st = ctx._fit;
+    if (!st || st.done) return null;
+    const idx = history.length + 1, targetN = c.targetN | 0, curS = result.spec.overrides.scale;
+    const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
+    const feas = result.status === "complete" && primaryCount(result) >= targetN;
+    const maxIters = (isInt(c.maxFitIters) ? c.maxFitIters : 24) + (st.before || 0);
+    if (st.known && !feas && history.length === st.before + 1) Object.assign(st, { phase: "coarse_scan", scanScales: [curS * 0.97, curS * 0.94] });      // it lost at the size to beat; a formula can still do better a little lower
+    const minScale = 1 / lim.maxScaleFactor;
+    const nextScanSpec = () => {
+      while (st.scanIndex < st.scanScales.length) {
+        if (idx > maxIters) return null;
+        const scanS = st.scanScales[st.scanIndex++];
+        if (scanS < minScale || scanS > lim.maxScaleFactor) continue;
+        try { return fitScaledSpec(idx, scanS, c, st.g); }
+        catch (e) { if (!e || e.code !== "EMPTY_FREE_SPACE") throw e; }
+      }
+      return null;
+    };
+    if (st.phase === "coarse_scan") return nextScanSpec();
+    const startScan = (v) => {
+      st.monotone = "violated";
+      st.phase = "coarse_scan";
+      st.scanScales = [];
+      for (let k = 1; k <= 12; k++) {
+        const scanS = v * Math.pow(1 - tol, k);
+        if (scanS < minScale) break;
+        st.scanScales.push(scanS);
+      }
+      st.scanIndex = 0;
+    };
+    if (st.phase === "refine") {
+      if (feas && curS <= st.lo) {
+        startScan(curS);
+        return nextScanSpec();
+      }
+      if (feas) st.hi = Math.min(st.hi, curS);
+      else st.lo = Math.max(st.lo, curS);
+      st.phase = "deep";
+      const deepS = st.hi * (1 - 2 * tol);
+      if (idx > maxIters || deepS < minScale || deepS > lim.maxScaleFactor) return null;
+      try { return fitScaledSpec(idx, deepS, c, st.g); }
+      catch (e) { if (e && e.code === "EMPTY_FREE_SPACE") return null; throw e; }
+    }
+    if (st.phase === "deep") {
+      if (feas) {
+        startScan(curS);
+        return nextScanSpec();
+      }
+      return null;
+    }
+    if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
+    if (idx > maxIters) return null;
+    let nextS = null;
+    if (st.phase === "bracket") {
+      if (st.dir === 0) st.dir = feas ? -1 : 1;
+      if (st.dir === -1 && feas) nextS = curS * (st.before ? 0.85 : 0.5);
+      else if (st.dir === 1 && !feas) nextS = curS * 2.0;
+      else { st.phase = "bisect"; nextS = 0.5 * (st.lo + st.hi); }
+    } else {
+      if ((st.hi - st.lo) / st.hi <= tol) {
+        st.phase = "refine";
+        nextS = st.hi * (1 - Math.max(1e-4, tol * 0.25));
+      } else { nextS = 0.5 * (st.lo + st.hi); }
+    }
+    if (nextS > lim.maxScaleFactor || nextS < minScale) return null;
+    for (;;) {                                  // an empty size is a lower bound: move up until one has room
+      try { return fitScaledSpec(idx, nextS, c, st.g); }
+      catch (e) {
+        if (e && e.code === "EMPTY_FREE_SPACE" && st.phase === "refine") {
+          st.phase = "deep";
+          const deepS = st.hi * (1 - 2 * tol);
+          if (deepS < minScale || deepS > lim.maxScaleFactor) return null;
+          try { return fitScaledSpec(idx, deepS, c, st.g); }
+          catch (deepError) { if (deepError && deepError.code === "EMPTY_FREE_SPACE") return null; throw deepError; }
+        }
+        if (!e || e.code !== "EMPTY_FREE_SPACE" || !Number.isFinite(st.hi)) throw e;
+        st.lo = Math.max(st.lo, nextS); st.phase = "bisect";
+        if ((st.hi - st.lo) / st.hi <= tol) return null;
+        nextS = 0.5 * (st.lo + st.hi);
+      }
+    }
   }
   const fitMode = {
     id: "fit", apiVersion: KERNEL_API, name: "Fit Units", controls: [], free: "containerScale", parallelism: "sequential", capabilities: ["container.scale"],
@@ -1788,97 +1888,27 @@ window.FDIP.kernel = (function () {
         ctx._fit = { g, cfg: cfgWithC, done: true };
         return { label: "Fit N=0", container: cfgWithC.container, countLimit: 0, overrides: { index: 1, scale: 1, offset: 0, empty: true } };
       }
-      ctx._fit = { lo: 0, hi: Infinity, bestScale: null, phase: "bracket", dir: 0, monotone: "ok", scanScales: [], scanIndex: 0, g, cfg: cfgWithC };
-      return fitScaledSpec(1, 1.0, cfgWithC, g);
+      const rows = hasRows(cfgWithC) ? Object.assign({}, cfgWithC, { placement: "rows", fitTolerance: 0.002 }) : null;      // rows are quick, so their search can be finer
+      ctx._fit = fitStart(g, rows || cfgWithC, rows ? { then: Object.assign({}, cfgWithC, { giveUp: isInt(cfgWithC.patience) && cfgWithC.patience > 0 ? cfgWithC.patience : 48 }) } : {});
+      return fitScaledSpec(1, 1.0, ctx._fit.cfg, g);
     },
     shouldContinue(progress, ctx) {
       const c = ctx.config;
       if (progress.terminal) return { continue: false, reason: progress.terminalMessage || "terminal", terminal: true };
       if (progress.count >= c.targetN) return { continue: false, reason: "Target Reached" };
       if (progress.n > c.maxSteps) return { continue: false, reason: "Step Cap Reached" };
+      if (c.overrides && isInt(c.overrides.patience) && progress.rejectedStreak >= c.overrides.patience) return { continue: false, reason: "Container Saturated" };      // the formula after rows, as in Fill
       return { continue: true, reason: null };
     },
+    // Rows search first, because they are quick and mostly better. Then the formula starts at the size they reached: when it fails
+    // there and a little below, it has lost, and nobody has to wait for the size it would have needed. It also gives up as Fill does,
+    // after as many steps in a row without a place.
     adjustTarget(result, history, ctx) {
-      const c = (ctx._fit && ctx._fit.cfg) || ctx.config, lim = ctx.limits || DEFAULT_LIMITS, st = ctx._fit;
-      if (!st || st.done) return null;
-      const idx = history.length + 1, targetN = c.targetN | 0, curS = result.spec.overrides.scale;
-      const tol = isNum(c.fitTolerance) && c.fitTolerance > 0 ? c.fitTolerance : 0.05;
-      const feas = result.status === "complete" && primaryCount(result) >= targetN;
-      const maxIters = isInt(c.maxFitIters) ? c.maxFitIters : 24;
-      const minScale = 1 / lim.maxScaleFactor;
-      const nextScanSpec = () => {
-        while (st.scanIndex < st.scanScales.length) {
-          if (idx > maxIters) return null;
-          const scanS = st.scanScales[st.scanIndex++];
-          if (scanS < minScale || scanS > lim.maxScaleFactor) continue;
-          try { return fitScaledSpec(idx, scanS, c, st.g); }
-          catch (e) { if (!e || e.code !== "EMPTY_FREE_SPACE") throw e; }
-        }
-        return null;
-      };
-      if (st.phase === "coarse_scan") return nextScanSpec();
-      const startScan = (v) => {
-        st.monotone = "violated";
-        st.phase = "coarse_scan";
-        st.scanScales = [];
-        for (let k = 1; k <= 12; k++) {
-          const scanS = v * Math.pow(1 - tol, k);
-          if (scanS < minScale) break;
-          st.scanScales.push(scanS);
-        }
-        st.scanIndex = 0;
-      };
-      if (st.phase === "refine") {
-        if (feas && curS <= st.lo) {
-          startScan(curS);
-          return nextScanSpec();
-        }
-        if (feas) st.hi = Math.min(st.hi, curS);
-        else st.lo = Math.max(st.lo, curS);
-        st.phase = "deep";
-        const deepS = st.hi * (1 - 2 * tol);
-        if (idx > maxIters || deepS < minScale || deepS > lim.maxScaleFactor) return null;
-        try { return fitScaledSpec(idx, deepS, c, st.g); }
-        catch (e) { if (e && e.code === "EMPTY_FREE_SPACE") return null; throw e; }
-      }
-      if (st.phase === "deep") {
-        if (feas) {
-          startScan(curS);
-          return nextScanSpec();
-        }
-        return null;
-      }
-      if (feas) { st.hi = Math.min(st.hi, curS); st.bestScale = st.hi; } else { st.lo = Math.max(st.lo, curS); }
-      if (idx > maxIters) return null;
-      let nextS = null;
-      if (st.phase === "bracket") {
-        if (st.dir === 0) st.dir = feas ? -1 : 1;
-        if (st.dir === -1 && feas) nextS = curS * 0.5;
-        else if (st.dir === 1 && !feas) nextS = curS * 2.0;
-        else { st.phase = "bisect"; nextS = 0.5 * (st.lo + st.hi); }
-      } else {
-        if ((st.hi - st.lo) / st.hi <= tol) {
-          st.phase = "refine";
-          nextS = st.hi * (1 - Math.max(1e-4, tol * 0.25));
-        } else { nextS = 0.5 * (st.lo + st.hi); }
-      }
-      if (nextS > lim.maxScaleFactor || nextS < minScale) return null;
-      for (;;) {                                  // an empty size is a lower bound: move up until one has room
-        try { return fitScaledSpec(idx, nextS, c, st.g); }
-        catch (e) {
-          if (e && e.code === "EMPTY_FREE_SPACE" && st.phase === "refine") {
-            st.phase = "deep";
-            const deepS = st.hi * (1 - 2 * tol);
-            if (deepS < minScale || deepS > lim.maxScaleFactor) return null;
-            try { return fitScaledSpec(idx, deepS, c, st.g); }
-            catch (deepError) { if (deepError && deepError.code === "EMPTY_FREE_SPACE") return null; throw deepError; }
-          }
-          if (!e || e.code !== "EMPTY_FREE_SPACE" || !Number.isFinite(st.hi)) throw e;
-          st.lo = Math.max(st.lo, nextS); st.phase = "bisect";
-          if ((st.hi - st.lo) / st.hi <= tol) return null;
-          nextS = 0.5 * (st.lo + st.hi);
-        }
-      }
+      const st = ctx._fit, next = fitNextSize(result, history, ctx);
+      if (next || !st || !st.then) return next;
+      const n = st.then.targetN | 0, sizes = history.filter(a => a.status === "complete" && primaryCount(a) >= n).map(a => a.spec.overrides.scale), known = sizes.length > 0;
+      ctx._fit = fitStart(st.g, st.then, { dir: known ? -1 : 0, before: history.length, known });
+      return fitScaledSpec(history.length + 1, known ? Math.min(...sizes) : 1, st.then, st.g);
     },
     selectWinner(attempts, ctx) {
       const targetN = (ctx && ctx.config && ctx.config.targetN) | 0;
@@ -1909,12 +1939,11 @@ window.FDIP.kernel = (function () {
   function* attemptSteps(recipe, spec, index, chunk) {
     const g = (recipe.geometry && typeof recipe.geometry === "object") ? recipe.geometry : getGeometry(recipe.geometry || "default_circle_geometry");
     const mode = (recipe.solverMode && typeof recipe.solverMode === "object") ? recipe.solverMode : getSolverMode(recipe.solverMode || "manual");
-    const cfg = Object.assign({}, recipe.config || {});
+    const cfg = attemptConfig(recipe.config || {}, spec.overrides), rows = spec.overrides.placement === "rows";
     if (spec.countLimit !== null && spec.countLimit !== undefined) cfg.targetN = spec.countLimit;
-    cfg.overrides = spec.overrides;
-    if (cfg.legacy && isNum(spec.overrides.offset)) cfg.legacy = Object.assign({}, cfg.legacy, { offset: spec.overrides.offset });
-    if (cfg.legacy && isNum(spec.overrides.scale)) cfg.legacy = Object.assign({}, cfg.legacy, { R: cfg.legacy.R * spec.overrides.scale });
-    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack: recipe.stack, limits: recipe.limits, stageParams: recipe.stageParams, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
+    // Rows have their places, so nothing snaps them. A saved run brings its stages as a list, which holds the formula's snap.
+    const own = cfg.legacy && isPlain(cfg.legacy.stages) && cfg.legacy.stages.snap || "legacy_circle_snap", stack = rows && isPlain(recipe.stack) ? Object.assign({}, recipe.stack, { adjust: (recipe.stack.adjust || []).filter(e => (isPlain(e) ? e.id : e) !== own) }) : recipe.stack;
+    const runner = createAttemptRunner({ geometry: g, container: spec.container, config: cfg, stack, limits: recipe.limits, stageParams: recipe.stageParams, attemptIndex: index, strict: recipe.strict, recordEvents: !!recipe.recordEvents, eventLevel: recipe.eventLevel });
     runner.seed();
     let status = "complete", reason = null, k = 0;
     for (;;) {
@@ -2980,11 +3009,14 @@ window.FDIP.kernel = (function () {
   }
   // How the winner's rows lie, in words, or null when a formula placed the units.
   function rowsText(bp) {
-    if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows") return null;
+    const win = bp.winner && bp.attempts.find(a => a.index === bp.winner.attemptIndex), own = win && isPlain(win.spec.overrides) && win.spec.overrides.placement === "rows";
+    if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows" && !own) return null;
     if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return "A pattern that repeats" + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : "") + (Array.isArray(t) && t.includes("more") ? ", and more units where it left room" : ""); }
     const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
+  // Two attempts that came out equally good: as many units, as much covered, the same container.
+  const alike = (a, b) => a === b || a.status === b.status && isPlain(a.metrics) && isPlain(b.metrics) && a.metrics.count === b.metrics.count && Math.abs(a.metrics.eta - b.metrics.eta) < 1e-9 && canonicalJson(a.spec.container) === canonicalJson(b.spec.container);
   // What a run achieved, as plain numbers from its record. Every screen that sums up a run reads this one answer.
   function summarizeRun(bp) {
     if (validateBlueprint(bp)) return null;
@@ -2998,9 +3030,9 @@ window.FDIP.kernel = (function () {
       if (role.get(u.id) === "filler") { fillers++; fillerUsed += isNum(m) ? m : NaN; }
       used += isNum(m) ? m : NaN;
     }
-    const num = (v) => isNum(v) ? v : null, start = area(bp.container), final = area(box), placed = bp.finalUnits.length - fillers, asked = bp.config.count;
+    const num = (v) => isNum(v) ? v : null, start = area(bp.container), final = area(box), placed = bp.finalUnits.length - fillers, asked = mode === "fill" ? null : bp.config.count;      // Fill asks for as many as fit, so no number was asked for
     const win = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
-    return { schemaVersion: 1, mode, status: bp.status, attempts: bp.attempts.length, winner: win ? win.index : null, offset: win ? num((win.spec.overrides || {}).offset) : null,
+    return { schemaVersion: 1, mode, status: bp.status, attempts: bp.attempts.length, winner: win ? win.index : null, equal: win ? bp.attempts.filter(a => alike(a, win)).length : 0, offset: win ? num((win.spec.overrides || {}).offset) : null,
       // How the winner's formula steps ended. unusable: the formula gave no position there, so it is no judgement of the packing.
       steps: win && isInt(win.placed) && isInt(win.skipped) ? { placed: win.placed, skipped: win.skipped, unusable: bp.skipped.filter(s => s.code === "BAD_UNIT").length } : null,
       units: { asked, placed, fillers, missing: isInt(asked) ? Math.max(0, asked - placed) : null, extra: isInt(asked) ? Math.max(0, placed - asked) : null },
@@ -3385,7 +3417,7 @@ window.FDIP.kernel = (function () {
       // req.ran: attempts the caller already stepped (the page's animated sweep). Record them, don't rerun.
       (req.ran || []).forEach(o => {
         const r = o.runner, fin = r.finalize();
-        attempts.push({ index: o.index, label: "attempt " + o.index, spec: { label: "attempt " + o.index, overrides: { offset: o.offset }, container: r.container },
+        attempts.push({ index: o.index, label: "attempt " + o.index, spec: { label: "attempt " + o.index, overrides: Object.assign({ offset: o.offset }, o.placement ? { placement: o.placement } : {}), container: r.container },
           status: "complete", outcome: o.outcome, placed: fin.progress.placed, skipped: fin.progress.skipped, count: fin.count, eta: fin.eta, rEff: fin.rEff,
           metrics: { eta: fin.eta, rEff: fin.rEff, count: fin.count }, units: fin.units, unitMeta: fin.unitMeta, unitsHash: fin.unitsHash, notes: fin.notes, skippedSteps: fin.skippedSteps, events: fin.events });
       });
@@ -3673,6 +3705,7 @@ window.FDIP.kernel = (function () {
     { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says"), pick("rows", "In rows, without a formula")] },
     { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r, when: { key: "mode", not: "rows" } },
     { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t, when: { key: "mode", not: "rows" } },
+    { key: "rowsToo", label: "Try rows as well", kind: "switch", start: false, when: { key: "mode", not: "rows" }, unusedIn: ["manual"], help: "Some attempts place the units in rows instead. Whatever is best wins." },
     { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true, when: { key: "mode", not: "rows" } },
     { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
     { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false, when: { key: "stepDown", is: true } },
@@ -3805,7 +3838,9 @@ window.FDIP.kernel = (function () {
     const config = { tolerance: -over, fillerTolerance: -(over * 0.15), targetN: s.targetN, maxSteps: s.maxSteps, validateSettle: false, totalAttempts: s.attempts, jitter: s.jitter,
       legacy: Object.assign({ R: s.R, r0, mode: s.mode, bounded: s.bounded, topSeedCheck: s.topSeedCheck, stepDown: s.stepDown, rExpr: s.rExpr, tExpr: s.tExpr, rStep: Math.max(0.5 * fineness(r0), 2 * r0 - over), offset: 0, breach: 1.45,
         settlePlugins: s.forces || true }, s.fillEach ? { fillAfter: "each" } : {}) };
-    if (s.mode === "rows") Object.assign(config.legacy, { rowsWant: s.solveMode === "fill" ? null : s.targetN });      // how many the rows have to hold; null for as many as they can
+    const both = s.rowsToo && s.mode !== "rows" && s.solveMode !== "manual" && container ? { } : null, rows = s.mode === "rows" ? config.legacy : both;      // where the settings of rows go, if there are any
+    if (rows) rows.rowsWant = s.solveMode === "fill" ? null : s.targetN;      // how many the rows have to hold; null for as many as they can
+    if (both) config.legacy.rowsToo = both;
     if (s.fullGap && over < 0) { config.fillerTolerance = -over; config.legacy.fullGap = true; }      // only for a gap, and only when asked
     if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
     if (s.mode === "rows" && s.solveMode === "fit") config.fitTolerance = 0.002;                     // rows are quick, so the search can be finer
@@ -3817,9 +3852,9 @@ window.FDIP.kernel = (function () {
     config.unitDefaults = { shape: one.shape, params: one.params };
     Object.assign(config.legacy, { rStep: 2 * Math.sqrt(g.measure(one) / Math.PI) + gap,             // a circle of the same area would be this wide
       stages: { seed: "shape_seed", propose: "shape_propose", snap: "shape_snap", fill: "shape_fill" }, unit: { shape: one.shape, params: one.params, how: s.turn, by: zeroFix(s.turnBy * Math.PI / 180) } });
-    if (s.mode === "rows") config.legacy.rowsMore = true;                                            // and more units where the pattern leaves room
+    if (rows) rows.rowsMore = true;                                            // and more units where the pattern leaves room
     if (one.shape === "drawn") config.legacy.patternBy = 2;                                              // patterns are searched from corner to corner too, since 0.7.21.1
-    if (s.mode === "rows") config.legacy.pattern = g.pattern(one.shape, one.params, gap, s.turn === "same");      // saved with the run, so nobody has to find it again
+    if (rows) rows.pattern = g.pattern(one.shape, one.params, gap, s.turn === "same");      // saved with the run, so nobody has to find it again
     return { solverMode: s.solveMode, geometry: "flat_shapes", stack: "legacy", container, config, stageParams: s.params };
   }
 
@@ -3866,7 +3901,7 @@ window.FDIP.kernel = (function () {
     if (s.zones.length && (s.bounded || s.solveMode !== "manual")) bits.push(zonesText(s.zones));
     if (s.margin && (s.bounded || s.solveMode !== "manual")) bits.push("edge margin " + lengthText(s.margin, s.length, shown));
     if (over !== "none") bits.push(over);
-    bits.push(s.mode === "rows" ? "in rows" : f ? formulaName(f) : "own formula");
+    bits.push(s.mode === "rows" ? "in rows" : (f ? formulaName(f) : "own formula") + (s.rowsToo && s.solveMode !== "manual" ? " or rows" : ""));
     return bits.join(", ");
   }
   // The winner's positions as a table for a spreadsheet: full precision, x to the right and y up from the middle of the container.
@@ -3886,7 +3921,7 @@ window.FDIP.kernel = (function () {
   function formulaText(bp) {
     const problem = validateBlueprint(bp); if (problem) throw new KernelError("BAD_BLUEPRINT", problem.reason);
     const kind = isPlain(bp.config.legacy) && isPlain(bp.config.legacy.unit) ? bp.config.legacy.unit : null, of = kind ? "The units are " + unitWords(kind, bp.config.length) + "." : "";
-    if (kind && rowsText(bp)) { const p = bp.config.legacy.pattern, at = (v) => "(" + v.map(x => lengthText(x, bp.config.length)).join(", ") + ")"; return ["A layout from PlayCED, without a formula", "", of, rowsText(bp) + "." + (isPlain(p) ? " It repeats every " + at(p.a) + " and every " + at(p.b) + " (x, y), before it was turned to fit." : ""), "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n"); }
+    if (kind && rowsText(bp)) { const p = bp.config.legacy.pattern || isPlain(bp.config.legacy.rowsToo) && bp.config.legacy.rowsToo.pattern, at = (v) => "(" + v.map(x => lengthText(x, bp.config.length)).join(", ") + ")"; return ["A layout from PlayCED, without a formula", "", of, rowsText(bp) + "." + (isPlain(p) ? " It repeats every " + at(p.a) + " and every " + at(p.b) + " (x, y), before it was turned to fit." : ""), "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n"); }
     if (rowsText(bp)) return ["A layout from PlayCED, without a formula", "", rowsText(bp) + ". Two units in a row are " + lengthText(2 * bp.config.unitDefaults.params.r + bp.config.tolerance, bp.config.length) + " apart, from middle to middle.", "", "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt.slice(0, 10), "https://github.com/Zeflrur/PlayCED", ""].join("\r\n");
     const term = (name) => String((bp.seedExpression.terms.find(t => t.name === name) || {}).source || ""), r = term("r"), t = term("theta"), l = isPlain(bp.config.legacy) ? bp.config.legacy : {}, sum = summarizeRun(bp), known = FORMULAS.find(f => f.r === r && f.t === t), size = sum && sum.container && sum.container.final.size;
     const say = (v) => lengthText(v, bp.config.length), units = (n, one) => n + " " + one + (n === 1 ? "" : "s"), names = [["n", "the number of the step: 0, 1, 2 and so on"], ["r_step", isNum(l.rStep) ? say(l.rStep) + ", " + (kind ? "how wide a circle as large as a unit would be" : "the distance between two touching units") : ""], ["r0", isNum(l.r0) ? say(l.r0) + (kind ? ", from the middle of a unit to its " + (kind.shape === "box" ? "farther side" : "farthest corner") : ", the unit radius") : ""],
@@ -3952,7 +3987,7 @@ window.FDIP.kernel = (function () {
     getEngine: () => engine, setEngine: (v) => { engine = (v === "v2") ? "v2" : "v1"; return engine; },
     registerGeometry, getGeometry, listGeometries: () => [...geometries.keys()],
     registerStage, unregisterStage, listStages, registerSolverMode, getSolverMode,
-    runPipeline, createAttemptRunner, runAttemptSync, InlineExecutor, verifyAttemptResult, validateBatchJob,
+    runPipeline, createAttemptRunner, attemptConfig, attemptSpec: fillSpec, runAttemptSync, InlineExecutor, verifyAttemptResult, validateBatchJob,
     pack, unpack, packLayout,
     validatePatch, validateVerdict, validateProgress, validateAttemptSpec,
     Overlay, RunState, GridIndex, computeEta, hash64, canonicalJson, sha256, hashCanonical, makeRng,

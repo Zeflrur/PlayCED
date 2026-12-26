@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.21.1"
+VERSION = "0.7.22.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -254,6 +254,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
           progress: { attempt: 1, status: "complete" },
           result: Promise.resolve({ status: "complete", attempts: [], winner: null, blueprint: null })
         }),
+        attemptSpec: (index) => ({ label: "Attempt #" + index, container: null, countLimit: null, overrides: { index, offset: 0 } }), attemptConfig: (config, overrides) => Object.assign({}, config, { overrides }),
         createAttemptRunner: () => ({
           seed: () => {}, step: () => ({ outcome: "placed" }), finish: () => ({ added: 0 }),
           finalize: () => ({ units: [], unitMeta: [], eta: 0, rEff: 0, progress: {}, notes: [], count: 0, unitsHash: "0000000000000000" }),

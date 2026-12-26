@@ -72,7 +72,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js drawRuler(ctx, scale, ruler, w, h)
 - js fromRun(bp)
 
-## core/fdip_kernel.js (3988 lines)
+## core/fdip_kernel.js (4023 lines)
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -161,7 +161,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js legacyInterstitial(view)
 - js legacyStack(L)
 - js manualSpec(idx, config)
+- js fillSpec(idx, config)
+- js attemptConfig(config, overrides)
 - js fitScaledSpec(idx, scale, config, g)
+- js fitNextSize(result, history, ctx)
 - js attemptSteps(recipe, spec, index, chunk)
 - js runAttemptSync(recipe, spec, index)
 - js checkTermGradient(term, g)
@@ -328,7 +331,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3478 lines)
+## fdip_host.py (3500 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -473,7 +476,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js snapToTangent(units, targetX, targetY, r0, overlapUnits)
 - js evalCustomFormula(expr, n, rStep, r0, R, offset)
 - js syncKernelUnitsMirror(sess)
-- js createAttemptSessionKernel(attemptIdx, offsetVal, r0)
+- js createAttemptSessionKernel(attemptIdx, r0)
 - js kernelAdvanceSession(sess, batchSize)
 - js recordSweep()
 - js kernelFinalizeLeader()
@@ -549,7 +552,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - default_data_dir(env=None, platform=None, home=None)
 - class RunLogStore: __init__, _safe_folder, _target, _line_bytes, _usage_unlocked, usage, set_enabled, _notice, save
 
-## fdip_sandbox.py (694 lines)
+## fdip_sandbox.py (695 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
@@ -576,7 +579,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - install_windows()
 - install_macos()
 
-## plugins/core_ui_layout.js (102 lines)
+## plugins/core_ui_layout.js (103 lines)
 - (no functions)
 
 ## plugins/cut_files.js (180 lines)
@@ -708,7 +711,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build()
 - main(argv)
 
-## tools/make_screenshots.py (474 lines)
+## tools/make_screenshots.py (475 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

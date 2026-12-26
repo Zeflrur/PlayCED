@@ -1152,7 +1152,7 @@ Added 2026-12-24, additive. Readouts are built. Controls, views and the shell ar
 - A part draws only in its box and reads no other part. A `mount` that throws leaves that part out and nothing else.
 - Parts are mounted again when the record changes and undone when the box or their plugin goes.
 - `FDIP.getFace()` lists places and parts. `FDIP.showPart(place, id, on)` switches one part in one place. A switched-off part stays registered.
-- `summarizeRun(bp)` returns `{ schemaVersion: 1, mode, status, attempts, winner, offset, units: { asked, placed, fillers, missing, extra }, container: { kind, shape, start: { size, area }, final: { size, area }, change } | null, material: { used, fillers, left, share }, reach, overlapAllowed }`, or `null` for something that is not a Blueprint. Unknown numbers are `null`.
+- `summarizeRun(bp)` returns `{ schemaVersion: 1, mode, status, attempts, winner, equal, offset, units: { asked, placed, fillers, missing, extra }, container: { kind, shape, start: { size, area }, final: { size, area }, change } | null, material: { used, fillers, left, share }, reach, overlapAllowed }`, or `null` for something that is not a Blueprint. Unknown numbers are `null`.
 - `checkLayout(bp)` returns `{ ok, units, invalid, outside, overlaps, first, checked[], notChecked[] }`. `ok` is `null` when it cannot judge. It counts every problem; `verifyBlueprint` uses the same code and stops at the first.
 - `diff` also lists `reach`, the farthest unit edge from the container's middle. `metrics.core.rEff` keeps its 0.3.1 meaning: the radius around the middle of the units.
 
@@ -1305,6 +1305,16 @@ Added in 0.7.21.0, additive. An example is data: `FDIP.registerExample({ id, api
 `FDIP.registerExampleWindow(open)` brings the window that shows them; `open(id?)` may be asked to point at one. The last one registered is used.
 
 Rows with other shapes (section 26) have `config.legacy.rowsMore: true` since this version: `arrange` is asked for `more`, and `tags` then ends in `"more"` when it added units beside the pattern. A saved run without it is worked out as before. `FDIP.layoutOf(record)` gives a finished run as `renderLayout` wants it.
+
+## 28. Rows beside the formula
+
+Added in 0.7.22.0, additive. The setting `rowsToo` (start value `false`; the main screen opens with it on) makes Fill and Fit try rows as well as the formula. It does nothing in Manual, without a container, or when the placement is rows already.
+
+- `config.legacy.rowsToo` holds what rows need: `{ rowsWant, rowsMore?, pattern? }`. An attempt in rows says `spec.overrides.placement: "rows"`. Runs without it are what they were.
+- Fill: of `n` attempts the first `ceil(n / 2)` use the formula, exactly as they would without rows. The others use rows, with the offsets of the first ones.
+- Fit: rows search first, to 0.2%. The formula starts at the smallest size they reached. If it fails there it gets two more tries, 3% and 6% lower; if it fits, its own search goes on from there. These attempts have `spec.overrides.patience` and stop after so many steps in a row without a place, as Fill does.
+- `attemptSpec(index, config)` is what an attempt does, `attemptConfig(config, overrides)` the settings it runs with. `runPipeline({ ran })` takes `placement` for attempts a caller stepped.
+- `summarizeRun(bp)` has `equal`: how many attempts came out as good as the winner, itself included. `units.asked`, `missing` and `extra` are `null` in Fill, which asks for no number.
 
 ## Integrated deltas
 

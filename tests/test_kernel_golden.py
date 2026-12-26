@@ -49,7 +49,8 @@ class TestGoldenBaseline(unittest.TestCase):
     def check_run(self, name):
         spec, res = self.replay(name)
         self.assertIsNone(res["error"])
-        self.assertEqual(res["banner"], spec["banner"])
+        # The words of the banner changed in 0.7.22.0: the winner stands in the line below it. Who won, and how well, is compared here.
+        self.assertEqual(res["banner"], "Sweep complete." if spec["banner"].startswith("Sweep Complete!") else spec["banner"])
         self.assertEqual(res["leaderId"], spec["leaderId"])
         self.assertEqual(res["order"], spec["order"])
         self.assertEqual(len(res["attempts"]), len(spec["attempts"]))

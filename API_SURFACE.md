@@ -80,6 +80,8 @@
 | FDIP.kernel.getSolverMode | Yes | Yes |
 | FDIP.kernel.runPipeline | Yes | Yes |
 | FDIP.kernel.createAttemptRunner | Yes | Yes |
+| FDIP.kernel.attemptConfig | Yes | Yes |
+| FDIP.kernel.attemptSpec | Yes | Yes |
 | FDIP.kernel.runAttemptSync | Yes | Yes |
 | FDIP.kernel.InlineExecutor | Yes | Yes |
 | FDIP.kernel.verifyAttemptResult | Yes | Yes |

@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.21.1"
+VERSION = "0.7.22.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -116,7 +116,7 @@ HTML_APP = r"""<!DOCTYPE html>
   }
   h1 { font-size: 16px; margin: 0 0 2px 0; color: var(--accent); }
   .card { background: #0f172a88; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
-  .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
+  .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
   label { font-size: 12px; color: var(--text); }
   select, input[type="text"], input[type="number"], textarea {
@@ -144,7 +144,7 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; gap: 10px;
   }
   #statusBanner { font-weight: 600; color: var(--accent); }
-  #metricsBanner { font-family: monospace; font-size: 11px; color: #e2e8f0; }
+  #metricsBanner { font-family: monospace; font-size: 12px; color: #e2e8f0; }
   #pluginToolbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   #completionPrompt {
     display: none; background: #052e16; border-bottom: 2px solid var(--green);
@@ -162,11 +162,11 @@ HTML_APP = r"""<!DOCTYPE html>
   .attempt-card.leader { border-color: var(--green); box-shadow: 0 0 14px rgba(34,197,94,0.35); }
   .attempt-card.overtaken { border-color: var(--red); box-shadow: 0 0 10px rgba(239,68,68,0.25); }
   .attempt-header {
-    background: #1e293b; padding: 5px 9px; font-size: 11px;
+    background: #1e293b; padding: 5px 9px; font-size: 12px;
     display: flex; justify-content: space-between; align-items: center;
   }
   #completionPrompt.show ~ #runBar .to-results { display: none; }   /* the green button already goes there */
-  .attempt-badge { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
+  .attempt-badge { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; }
   .badge-leader { background: #14532d; color: #86efac; }
   .badge-overtaken { background: #7f1d1d; color: #fca5a5; }
   .badge-testing { background: #1e3a8a; color: #93c5fd; }
@@ -185,66 +185,80 @@ HTML_APP = r"""<!DOCTYPE html>
     background: #090d16; border: 1px solid var(--border); border-radius: 6px;
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
   }
-  .hint { font-size: 11px; color: var(--muted); }
-  #askedFor { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.45; margin: 4px 0 8px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  /* What will run, and Start: always in sight, however far the controls are scrolled. */
+  #startBar { position: sticky; bottom: -12px; z-index: 5; margin: 0 -12px; padding: 8px 12px 12px; background: var(--panel); border-top: 1px solid var(--border); }
+  #startBar #toggleRunBtn { width: 100%; padding: 9px 10px; font-size: 14px; }
+  #main > #startBar { position: static; margin: 0; display: flex; gap: 14px; align-items: center; } #main > #startBar #toggleRunBtn { width: auto; min-width: 160px; margin-left: auto; } #main > #startBar #askedFor { margin: 0; }
+  #askedFor { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.45; margin: 0 0 8px; }
   #askedPicture { width: 64px; height: 64px; flex: none; border-radius: 6px; background: #090d16; }
   [hidden] { display: none !important; }
   .unit-tag { font-size: 12px; color: var(--muted); }
+  /* A phone: the picture first, the controls under it, Start at the bottom edge. */
+  @media (max-width: 760px) {
+    body { flex-direction: column; height: auto; min-height: 100vh; overflow: auto; padding-bottom: 104px; }
+    #main { overflow: visible; order: -1; flex: none; } #viewportGrid { overflow: visible; }
+    #sidebar { width: auto; border-right: none; border-top: 1px solid var(--border); overflow: visible; }
+    #topbar, #runBar { flex-wrap: wrap; } #fdipSidebarToggleHandle { display: none; }
+    #sidebar #startBar, #main > #startBar { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; z-index: 30; display: block; padding: 8px 12px; } #startBar #askedPicture { width: 32px; height: 32px; } #main > #startBar #toggleRunBtn { width: 100%; }
+    #startBar #askedFor { margin-bottom: 6px; }
+    button, select, input[type="text"], input[type="number"] { min-height: 36px; }
+  }
 </style>
 </head>
 <body>
 
 <div id="sidebar">
   <div>
-    <h1>@@PRODUCT_NAME@@ Modular Host</h1>
-    <div class="hint">Offline packing engine with live plugins</div>
+    <h1>@@PRODUCT_NAME@@</h1>
+    <div class="hint">How many fit, and where</div>
     <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a> · <a href="/calculator" target="_blank" title="A small screen for quick answers. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/playground" target="_blank" title="Try a formula and a rule of your own on an example" style="color:#38bdf8;text-decoration:none;">Playground</a></div>
   </div>
 
   <div class="card">
-    <div class="card-title">1. Multi-Viewport &amp; Execution</div>
+    <div class="card-title">1. Goal</div>
     <div class="row">
-      <label>Visible Viewports (N)</label>
-      <input type="number" id="viewportCountNum" value="1" min="1" max="16" step="1" />
-    </div>
-    <div class="row">
-      <label>Solve Mode</label>
+      <label for="solveModeSelect">Goal</label>
       <select id="solveModeSelect">
-        <option value="manual" selected>Manual (Fixed R, r0, N)</option>
-        <option value="fill">Fill Container (Max Units)</option>
-        <option value="fit">Fit Units (Smallest Container)</option>
+        <option value="manual" selected>Place this many units</option>
+        <option value="fill">Fill the container</option>
+        <option value="fit">Find the smallest container</option>
       </select>
     </div>
     <div class="row">
-      <label>Execution Mode</label>
-      <select id="execModeSelect">
-        <option value="sequential">Sequential (One After Another)</option>
-        <option value="parallel">Concurrent Batch (N Side-by-Side)</option>
-      </select>
-    </div>
-    <div class="row">
-      <label>Total Offset Attempts</label>
+      <label for="maxAttemptsNum" title="Each attempt starts the formula a little further on. The best one wins">Attempts</label>
       <input type="number" id="maxAttemptsNum" value="6" min="1" max="100" step="1" />
     </div>
     <div class="row">
-      <label>Offset Step Jitter</label>
+      <label for="offsetStepNum" title="How much further each attempt starts">Offset step</label>
       <input type="number" id="offsetStepNum" value="0.18" min="0.01" max="2.0" step="0.01" />
+    </div>
+    <div class="row">
+      <label for="viewportCountNum" title="How many attempts you see at once">Attempts on screen</label>
+      <input type="number" id="viewportCountNum" value="1" min="1" max="16" step="1" />
+    </div>
+    <div class="row">
+      <label for="execModeSelect">Work on them</label>
+      <select id="execModeSelect">
+        <option value="sequential">One after another</option>
+        <option value="parallel">All that are on screen at once</option>
+      </select>
     </div>
   </div>
 
   <div class="card">
     <div class="card-title">2. Container</div>
     <div class="row">
-      <label><input type="checkbox" id="enforceBoundaryCheck" checked /> Enforce Outer Boundary Clip</label>
+      <label><input type="checkbox" id="enforceBoundaryCheck" checked /> Keep inside the container</label>
     </div>
     <div class="row">
-      <label>Container Shape</label>
+      <label for="shapeSelect">Container</label>
       <select id="shapeSelect">
         <option value="circle">Circle</option>
         <option value="square">Square</option>
         <option value="hexagon">Hexagon</option>
         <option value="rectangle">Rectangle</option>
-        <option value="custom">Your Own Border</option>
+        <option value="custom">Drawn border</option>
       </select>
     </div>
     <div class="row" id="borderRow">
@@ -258,9 +272,9 @@ HTML_APP = r"""<!DOCTYPE html>
   </div>
 
   <div class="card">
-    <div class="card-title">3. Dimensions &amp; Auto-Scaling</div>
+    <div class="card-title">3. Sizes</div>
     <div class="row">
-      <label for="unitSelect">Sizes In</label>
+      <label for="unitSelect">Sizes in</label>
       <select id="unitSelect" title="Real sizes let you design in millimetres, centimetres or inches. Changing the unit never changes the layout, only how sizes are shown">
         <option value="none" selected>Plain numbers</option>
         <option value="mm">Millimetres (mm)</option>
@@ -269,17 +283,17 @@ HTML_APP = r"""<!DOCTYPE html>
       </select>
     </div>
     <div id="sheetRows" hidden>
-      <div class="row"><label for="widthNum">Sheet Width</label><span><input type="number" id="widthNum" value="320" min="0" step="any" /> <span class="unit-tag"></span></span></div>
-      <div class="row"><label for="heightNum">Sheet Height</label><span><input type="number" id="heightNum" value="200" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="widthNum">Width</label><span><input type="number" id="widthNum" value="320" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="heightNum">Height</label><span><input type="number" id="heightNum" value="200" min="0" step="any" /> <span class="unit-tag"></span></span></div>
     </div>
     <div class="row" id="outerRRow">
-      <label>Outer Reference Radius (R_out)</label>
+      <label for="outerRNum">Container radius (R)</label>
       <span><input type="number" id="outerRNum" value="160" step="1" /> <span class="unit-tag"></span></span>
     </div>
-    <input type="range" id="outerRSlider" min="40" max="400" step="1" value="160" />
+    <input type="range" id="outerRSlider" aria-label="Container radius" min="40" max="400" step="1" value="160" />
 
     <div class="row" style="margin-top:5px;">
-      <label for="unitShapeSelect">Unit Shape</label>
+      <label for="unitShapeSelect">Unit shape</label>
       <select id="unitShapeSelect">
         <option value="circle">Circle</option>
         <option value="square">Square</option>
@@ -288,8 +302,8 @@ HTML_APP = r"""<!DOCTYPE html>
         <option value="triangle">Triangle</option>
         <option value="pentagon">Pentagon</option>
         <option value="octagon">Octagon</option>
-        <option value="capsule">Capsule (Round Ends)</option>
-        <option value="custom">Your Own Shape</option>
+        <option value="capsule">Capsule (round ends)</option>
+        <option value="custom">Drawn shape</option>
       </select>
     </div>
     <div class="row" id="unitDrawRow" hidden>
@@ -297,97 +311,100 @@ HTML_APP = r"""<!DOCTYPE html>
       <button type="button" id="unitDrawBtn" style="padding:4px 10px;">Draw it</button>
     </div>
     <div id="unitSizeRows" hidden>
-      <div class="row"><label for="unitWidthNum">Unit Width</label><span><input type="number" id="unitWidthNum" value="40" min="0" step="any" /> <span class="unit-tag"></span></span></div>
-      <div class="row"><label for="unitHeightNum">Unit Height</label><span><input type="number" id="unitHeightNum" value="24" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="unitWidthNum">Unit width</label><span><input type="number" id="unitWidthNum" value="40" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+      <div class="row"><label for="unitHeightNum">Unit height</label><span><input type="number" id="unitHeightNum" value="24" min="0" step="any" /> <span class="unit-tag"></span></span></div>
     </div>
     <div class="row" id="innerRRow">
-      <label for="innerRNum" id="innerRLabel">Inner Unit Radius (r0)</label>
+      <label for="innerRNum" id="innerRLabel">Unit radius (r0)</label>
       <span><input type="number" id="innerRNum" value="16" step="0.5" /> <span class="unit-tag"></span></span>
     </div>
-    <input type="range" id="innerRSlider" min="3" max="80" step="0.5" value="16" />
-    <div class="row" id="unitRoundRow" hidden><label for="unitRoundNum">Corners Rounded By</label><span><input type="number" id="unitRoundNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span></div>
+    <input type="range" id="innerRSlider" aria-label="Unit size" min="3" max="80" step="0.5" value="16" />
+    <div class="row" id="unitRoundRow" hidden><label for="unitRoundNum">Corners rounded by</label><span><input type="number" id="unitRoundNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span></div>
     <div id="turnRows" hidden>
-      <div class="row"><label for="turnSelect">How Units Stand</label>
-        <select id="turnSelect"><option value="free">Turned as It Fits Best</option><option value="same">All the Same Way</option><option value="outward">Away From the Middle</option></select></div>
-      <div class="row" id="turnByRow"><label for="turnByNum">Turned By (Degrees)</label><input type="number" id="turnByNum" value="0" step="any" /></div>
+      <div class="row"><label for="turnSelect">How units stand</label>
+        <select id="turnSelect"><option value="free">Turned as it fits best</option><option value="same">All the same way</option><option value="outward">Away from the middle</option></select></div>
+      <div class="row" id="turnByRow"><label for="turnByNum">Turned by (degrees)</label><input type="number" id="turnByNum" value="0" step="any" /></div>
     </div>
 
     <div class="row" style="margin-top:5px;">
-      <label for="marginNum" title="Room to keep free between the units and the edge of the container">Edge Margin</label>
+      <label for="marginNum" title="Room to keep free between the units and the edge of the container">Edge margin</label>
       <span><input type="number" id="marginNum" value="0" min="0" step="any" /> <span class="unit-tag"></span></span>
     </div>
     <div id="sizeHint" class="hint"></div>
 
     <div class="row" style="margin-top:5px;">
-      <label>Target Inner Units (N)</label>
+      <label for="targetNNum">Units (N)</label>
       <input type="number" id="targetNNum" value="55" step="1" />
     </div>
     <div id="modeHint" class="hint"></div>
-    <input type="range" id="targetNSlider" min="1" max="300" step="1" value="55" />
+    <input type="range" id="targetNSlider" aria-label="Units" min="1" max="300" step="1" value="55" />
   </div>
 
   <div class="card">
-    <div class="card-title">4. Overlap &amp; Formula</div>
+    <div class="card-title">4. Placement</div>
     <div class="row">
-      <label><input type="checkbox" id="strictOverlap" checked /> Strict Tangent (0)</label>
+      <label><input type="checkbox" id="strictOverlap" checked /> Just touching</label>
       <div>
-        <select id="overlapMode" disabled>
-          <option value="ratio">ratio</option>
-          <option value="units">units</option>
+        <select id="overlapMode" aria-label="Overlap or gap" title="Overlap (+) or gap (-) between two units" disabled>
+          <option value="ratio">Part of the unit radius</option>
+          <option value="units">Fixed length</option>
         </select>
-        <input type="number" id="overlapNum" value="0" step="0.05" disabled style="width:58px;" />
+        <input type="number" id="overlapNum" aria-label="Overlap (+) or gap (-)" value="0" step="0.05" disabled style="width:58px;" />
       </div>
     </div>
-    <input type="range" id="overlapSlider" min="-1" max="1" step="0.05" value="0" disabled />
+    <input type="range" id="overlapSlider" aria-label="Overlap (+) or gap (-), slider" min="-1" max="1" step="0.05" value="0" disabled />
 
     <div class="row" style="margin-top:6px;">
-      <label>Placement Mode</label>
+      <label for="placementMode">Placement</label>
       <select id="placementMode">
-        <option value="tangent">Tangent-Contact Snap</option>
-        <option value="raw">Raw Formula Coordinates</option>
-        <option value="rows">In Rows, No Formula</option>
+        <option value="tangent">Snap to touch</option>
+        <option value="raw">Exactly where the formula says</option>
+        <option value="rows">In rows, without a formula</option>
       </select>
     </div>
     <div id="rowsHint" class="hint" hidden>Units stand in staggered or straight rows, whichever holds more. Each attempt tries other places for the rows.</div>
     <div id="formulaRows">
     <div class="row">
-      <label>Growth Pattern</label>
+      <label for="formulaPreset">Formula</label>
       <select id="formulaPreset">
       </select>
     </div>
-    <label>r(n) Expression</label>
+    <label for="rExprInput">Distance from the middle, r(n)</label>
     <input type="text" id="rExprInput" value="r_step * sqrt(n + offset)" style="margin-bottom:4px;" />
-    <label>theta(n) Expression</label>
+    <label for="thetaExprInput">Angle, theta(n)</label>
     <input type="text" id="thetaExprInput" value="n * tau / (phi ** 2) + offset * tau" />
+    <div class="row" id="rowsTooRow" style="margin-top:6px;"><label title="Some attempts place the units in rows instead of by the formula. Whatever is best wins"><input type="checkbox" id="rowsTooCheck" checked /> Try rows as well</label></div>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-title">5. Hardware Feed &amp; Options</div>
+    <div class="card-title">5. Speed and options</div>
     <div class="row">
-      <label>Hardware Preset</label>
+      <label for="hardwarePreset" title="How much work is done between two pictures, and how many steps an attempt may take">This computer</label>
       <select id="hardwarePreset">
-        <option value="mobile">Mobile / Low-Power</option>
-        <option value="laptop" selected>Laptop / Steam Deck</option>
-        <option value="workstation">Workstation / HPC</option>
+        <option value="mobile">Phone or slow computer</option>
+        <option value="laptop" selected>Laptop or Steam Deck</option>
+        <option value="workstation">Fast computer</option>
       </select>
     </div>
-    <div class="row"><label><input type="checkbox" id="topSeedCheck" checked /> Start Seed at Top (when Bounded)</label></div>
-    <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Gen-1 Interstitial Step-Down Fill</label></div>
-    <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill Gaps After Every Force</label></div>
-    <div class="row"><label title="A gap you ask for counts for 15% beside a small filler. Tick this to give small fillers the whole gap, as a cut file needs"><input type="checkbox" id="fullGapCheck" /> Small Fillers Keep the Whole Gap</label></div>
+    <div class="row"><label><input type="checkbox" id="topSeedCheck" checked /> First unit at the top</label></div>
+    <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Fill the gaps with small units</label></div>
+    <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill the gaps after every force</label></div>
+    <div class="row"><label title="A gap you ask for counts for 15% beside a small filler. Tick this to give small fillers the whole gap, as a cut file needs"><input type="checkbox" id="fullGapCheck" /> Small units keep the whole gap</label></div>
   </div>
 
-  <div id="askedFor">
-    <canvas id="askedPicture" role="img" aria-label="The container and one unit, at the same scale"></canvas>
-    <div id="askedWords"></div>
+  <div id="startBar">
+    <div id="askedFor">
+      <canvas id="askedPicture" role="img" aria-label="The container and one unit, at the same scale"></canvas>
+      <div id="askedWords"></div>
+    </div>
+    <button id="toggleRunBtn" class="primary">Start Sweep</button>
   </div>
   <div class="btn-grid">
-    <button id="toggleRunBtn" class="primary">Start Sweep</button>
     <button type="button" id="sweepSetBtn" title="Run many sweeps, changing one or two things, and compare them all">Sweep set</button>
     <button id="openLogBtn" title="Every sweep you did. See one again, bring its settings back, or compare two">Run history</button>
     <button type="button" id="openRunBtn">Open run</button>
-    <button type="button" id="examplesBtn" style="grid-column:1 / -1;" title="Real questions with all their settings, ready to run" hidden>Examples</button>
+    <button type="button" id="examplesBtn" title="Real questions with all their settings, ready to run" hidden>Examples</button>
     <input type="file" id="openRunFile" accept=".json,.zip" hidden aria-label="Saved run file" />
   </div>
 </div>
@@ -395,8 +412,8 @@ HTML_APP = r"""<!DOCTYPE html>
 <div id="main">
   <div id="topbar">
     <div>
-      <div id="statusBanner">Ready &mdash; Core Host Loaded.</div>
-      <div id="metricsBanner">Leader &eta;: 0.00% | Completed: 0/6</div>
+      <div id="statusBanner">Ready.</div>
+      <div id="metricsBanner"></div>
       <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:#fbbf24; border:1px solid #92400e;"></button>
     </div>
     <div id="pluginToolbar">
@@ -411,7 +428,7 @@ HTML_APP = r"""<!DOCTYPE html>
 
   <div id="completionPrompt">
     <div>
-      <strong id="promptHeadline" style="color:#86efac;">Sweep Complete!</strong>
+      <strong id="promptHeadline" style="color:#86efac;">Done.</strong>
       <span id="promptSummaryText" style="font-size:12px; margin-left:8px;"></span>
     </div>
     <div id="promptActions" style="display:flex; gap:8px;">
@@ -591,7 +608,7 @@ const pluginHooks = { onSweepComplete: [], onRunComplete: [] };
 // The controls on screen only show and change it. A setting whose control is not on the page keeps its last value.
 const byId = id => document.getElementById(id);
 const CONTROLS = { solveMode: "solveModeSelect", targetN: "targetNNum", r0: "innerRNum", R: "outerRNum", width: "widthNum", height: "heightNum", margin: "marginNum", length: "unitSelect", shape: "shapeSelect", bounded: "enforceBoundaryCheck", unit: "unitShapeSelect", unitWidth: "unitWidthNum", unitHeight: "unitHeightNum", unitRound: "unitRoundNum", turn: "turnSelect", turnBy: "turnByNum", "overlap.mode": "overlapMode", "overlap.value": "overlapNum",
-  mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", fullGap: "fullGapCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
+  mode: "placementMode", rExpr: "rExprInput", tExpr: "thetaExprInput", rowsToo: "rowsTooCheck", topSeedCheck: "topSeedCheck", stepDown: "stepDownCheck", fillEach: "fillEachCheck", fullGap: "fullGapCheck", attempts: "maxAttemptsNum", jitter: "offsetStepNum", maxSteps: "hardwarePreset" };
 let lastSettings = null;
 // The engine's numbers are millimetres when real sizes are on. The controls show them in the person's own unit; a control keeps
 // the exact number behind what it shows, so looking at a size in inches never rounds it.
@@ -644,8 +661,12 @@ function sizeHint() {
   if (byId("sheetRows")) byId("sheetRows").hidden = !sheet;
   const kind = (byId("unitShapeSelect") || {}).value || "circle", sized = ["rectangle", "capsule", "custom"].includes(kind), hide = (id, off) => { if (byId(id)) byId(id).hidden = off; };
   hide("unitSizeRows", !["rectangle", "capsule"].includes(kind)); hide("innerRRow", sized); hide("innerRSlider", sized); hide("unitRoundRow", !["square", "rectangle"].includes(kind)); hide("turnRows", kind === "circle"); hide("turnByRow", (byId("turnSelect") || {}).value === "free");
-  if (byId("innerRLabel")) byId("innerRLabel").textContent = kind === "circle" ? "Inner Unit Radius (r0)" : kind === "square" ? "Half Its Side (r0)" : "Middle to Corner (r0)";
+  if (byId("innerRLabel")) byId("innerRLabel").textContent = window.FDIP.kernel.settingLabel({ key: "r0", label: "Unit radius" }, { unit: kind }) + " (r0)";
   const rows = !!byId("placementMode") && byId("placementMode").value === "rows"; if (byId("rowsHint")) { byId("rowsHint").hidden = !rows; byId("formulaRows").hidden = rows; }
+  // What the goal has no use for is out of the way. The engine's table says what that is.
+  const K_ = window.FDIP.kernel, now_ = rawSettings();
+  ["targetN", "attempts", "jitter", "bounded", "rowsToo", "fillEach", "fullGap"].forEach(key => { const e = byId(CONTROLS[key]), row = e && e.closest(".row"); if (row) row.hidden = !K_.settingMatters(K_.SETTINGS.find(d => d.key === key), now_); });
+  if (byId("targetNSlider")) byId("targetNSlider").hidden = !!byId("targetNNum") && byId("targetNNum").closest(".row").hidden;
   const K = window.FDIP.kernel, s = readSettings(), drawn = s.shape === "custom" ? K.shapeVertices("custom", s.R, s.polygon) : null, wide = drawn && PLAYCED_BOARD.boxOf(drawn).size;
   ["outerRRow", "outerRSlider"].forEach(id => { if (byId(id)) byId(id).hidden = sheet || !!drawn; });      // these two bring their own size
   if (byId("borderSays")) { byId("borderSays").textContent = drawn ? sizeSays(wide[0], s) + " by " + sizeSays(wide[1], s) + ", " + drawn.length + " corners" : s.shape === "custom" ? "Nothing drawn yet." : ""; drawBorderMakers(s.shape === "custom", !!drawn); }
@@ -727,7 +748,7 @@ function clearResults(message) {
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   document.getElementById("completionPrompt").classList.remove("show");
   document.getElementById("statusBanner").textContent = message || "Results cleared. Ready.";
-  document.getElementById("metricsBanner").textContent = "Leader \u03b7: 0.00% | Completed: 0";
+  document.getElementById("metricsBanner").textContent = "";
   buildIdleViewports(); refreshRunBar(); recordChanged();
 }
 
@@ -1014,7 +1035,7 @@ function runFinished(bp, entry) {
 const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container\.holes/, "Areas kept free"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/^config\.legacy\.unit\.(how|by)$/, "How units stand"], [/^config\.legacy\.(unit|pattern|stages)\b|^config\.unitDefaults\.(shape|params\.(?!r$))|^geometry\./, "Unit shape"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
-  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
+  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.rowsToo/, "Rows tried too"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
   [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
 function settingName(path) {
   const hit = SETTING_NAMES.find(([re]) => re.test(path));
@@ -1153,7 +1174,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, zones: box.zones || [], length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
-    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, offset: bp.config.offsetStart || 0, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+    mode: legacy.mode, rowsToo: !!legacy.rowsToo, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, offset: bp.config.offsetStart || 0, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
   runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(Object.assign({}, own, start)), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };      // its settings are the ones it started with
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
@@ -1162,7 +1183,7 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
     const own = units.map(u => { const m = byId.get(u.id) || {}, o = Object.assign(K.flatUnit(u, bp.geometry.id) || { x: u.coords[0], y: u.coords[1], r: 0 }, { gen: Number(m.gen) || 0, step: Number(m.n) || 0 });
       if (m.formula && isFinite(m.formula.rad) && isFinite(m.formula.ang)) { o.rad = Number(m.formula.rad); o.ang = Number(m.formula.ang); } return o; });
     const eta = att && att.metrics ? Number(att.metrics.eta) || 0 : 0;
-    return { id, offset: att ? Number((att.spec.overrides || {}).offset) || 0 : 0, r0, done: true, settled: true, status: "testing", outcome: "Opened from a file", rExpr, thetaExpr,
+    return { id, offset: att ? Number((att.spec.overrides || {}).offset) || 0 : 0, placement: att && (att.spec.overrides || {}).placement === "rows" ? "rows" : undefined, r0, done: true, settled: true, status: "testing", outcome: "Opened from a file", rExpr, thetaExpr,
       stepK: att ? (Number(att.placed) || 0) + (Number(att.skipped) || 0) + 1 : own.length, eta, rEff: own.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0),
       units: own, _runner: { units: () => units, metas: () => metas }, _static: true };
   };
@@ -1177,10 +1198,10 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   K.setLastBlueprint(bp);
   rebuildViewportDOM(); refreshRunBar();
   const best = (sessions[0].eta * 100).toFixed(2);
-  document.getElementById("metricsBanner").textContent = "Leader \u03b7: " + best + "% | Attempts in this file: " + bp.attempts.length;
+  document.getElementById("metricsBanner").textContent = "Best: " + best + "% covered | Attempts in this file: " + bp.attempts.length;
   document.getElementById("promptHeadline").textContent = "Run opened";
   recordChanged();
-  document.getElementById("promptSummaryText").textContent = "Attempt #" + sessions[0].id + (sumPlaces().length ? " won." : " | Efficiency: " + best + "% | Units: " + bp.finalUnits.length);
+  document.getElementById("promptSummaryText").textContent = sumPlaces().length ? wonText(sessions[0]) : "Attempt #" + sessions[0].id + (" | Efficiency: " + best + "% | Units: " + bp.finalUnits.length);
   document.getElementById("completionPrompt").classList.add("show");
   status.textContent = "Opened " + fileName + ": " + verdict + ".";
   const loose = why.reason === "OVERLAP" ? "overlap more than this run's overlap setting allows (units " + why.ids.join(" and ") + ")" : "cross the edge of the container (unit " + why.id + ")";
@@ -1281,7 +1302,7 @@ function setAxes() {
   const formulas = Object.keys(PRESETS).filter(k => Array.isArray(PRESETS[k])).map(k => ({ label: String(presetNames[k] || k).replace(/ \(.*/, ""), value: PRESETS[k].slice(0, 2) }));
   if (!formulas.some(f => now.mode === "rows" || f.value[0] === now.rExpr && f.value[1] === now.tExpr)) formulas.unshift({ label: "Formula in the sidebar", value: [now.rExpr, now.tExpr] });
   const list = [
-    pick("formula", "Formula", formulas.concat({ label: "In rows", value: "rows" }), (s, v) => { if (v === "rows") { s.mode = "rows"; return; } s.rExpr = v[0]; s.tExpr = v[1]; if (s.mode === "rows") s.mode = "tangent"; }),
+    pick("formula", "Formula", formulas.concat({ label: "In rows", value: "rows" }), (s, v) => { s.rowsToo = false; if (v === "rows") { s.mode = "rows"; return; } s.rExpr = v[0]; s.tExpr = v[1]; if (s.mode === "rows") s.mode = "tangent"; }),
     range("targetN", "Target units", now.targetN, Math.max(1, now.targetN * 0.5), now.targetN * 1.5, (s, v) => { s.targetN = v; }, { whole: true, min: 1 }),
     pick("unit", "Unit shape", choices("unit").filter(o => o.value !== "custom" || now.unitCorners.length >= 3), (s, v) => { s.unit = v; }),
     ...(now.unit === "circle" ? [] : [pick("turn", "How units stand", choices("turn"), (s, v) => { s.turn = v; })]),
@@ -1293,7 +1314,7 @@ function setAxes() {
     range("jitter", "Offset step", now.jitter, 0.05, 0.5, (s, v) => { s.jitter = v; }, { min: 0.001 }),
     range("overlap", (now.unit === "circle" ? "Overlap (+) or gap (-)" : "Gap (-)") + ", as a part of the unit " + (now.unit === "circle" ? "radius" : "size"), now.overlap.mode === "ratio" ? now.overlap.value : 0, -0.2, now.unit === "circle" ? 0.2 : 0, (s, v) => { s.overlap = v ? { mode: "ratio", value: v } : { mode: "none", value: 0 }; }, { min: -2, max: now.unit === "circle" ? 1 : 0 }),
     pick("shape", "Container shape", choices("shape").filter(o => o.value !== "custom" || now.polygon.length >= 3), (s, v) => { s.shape = v; }),
-    pick("mode", "Placement", choices("mode"), (s, v) => { s.mode = v; }),
+    pick("mode", "Placement", choices("mode"), (s, v) => { s.mode = v; s.rowsToo = false; }),
     pick("fill", "Gap filling", [{ label: "None", value: "none" }, { label: "Before and after the forces", value: "end" }, { label: "After every force", value: "each" }], (s, v) => { s.stepDown = v !== "none"; s.fillEach = v === "each"; })
   ];
   if (forces.length) list.push(pick("forces", "Settling", [{ label: "None", value: [] }].concat(forces.map(id => ({ label: id === "tc_clump_settle" ? "Clumping" : id, value: [id] })), forces.length > 1 ? [{ label: "All", value: forces }] : []), (s, v) => { s.forces = v; }));
@@ -2210,7 +2231,7 @@ window.FDIP = {
   // The buttons of one group, or all: { label, group, note, state, press }.
   getToolbar: (group) => barButtons().filter(b => group === undefined || b.dataset.group === group).map(b => ({ label: b.textContent.trim(), group: b.dataset.group || null, note: b.title || "",
     state: () => { try { return buttonStates.has(b) ? String(buttonStates.get(b)()) : ""; } catch (e) { return ""; } }, press: () => b.click() })),
-  // options: { opens: "results", className }. The first one that opens the results is what every "Full results" button uses.
+  // options: { opens: "results", className }. The first one that opens the results is what every "See the results" button uses.
   addCompletionAction: (label, onClick, options) => {
     const o = barOptions(options);
     own("result button", label);
@@ -2526,9 +2547,9 @@ function syncKernelUnitsMirror(sess) {
   sess.eta = eta != null ? eta : 0;
 }
 
-function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
-  const K = window.FDIP.kernel, s = shown(), req = K.requestFrom(s);
-  const cfg = Object.assign(req.config, { solveMode: req.solverMode, container: req.container, legacy: Object.assign(req.config.legacy, { offset: offsetVal }) });
+function createAttemptSessionKernel(attemptIdx, r0) {
+  const K = window.FDIP.kernel, s = shown(), req = K.requestFrom(s), own = K.attemptSpec(attemptIdx, req.config).overrides, offsetVal = own.offset;      // the engine says what each attempt does
+  const cfg = K.attemptConfig(Object.assign(req.config, { solveMode: req.solverMode, container: req.container }), own); if (!own.placement) delete cfg.overrides;
   const runner = K.createAttemptRunner({
     geometry: req.geometry || "default_circle_geometry",
     container: req.container,
@@ -2552,6 +2573,7 @@ function createAttemptSessionKernel(attemptIdx, offsetVal, r0) {
     outcome: "Running...",
     rExpr: cfg.legacy.rExpr,
     thetaExpr: cfg.legacy.tExpr,
+    placement: own.placement,
     _runner: runner
   };
   syncKernelUnitsMirror(sess);
@@ -2601,7 +2623,7 @@ function recordSweep() {
   const cfg = ran[0]._runner.config, entry = nowRun;
   nowRun = null;                             // from here on it is a finished sweep, also when someone clears the screen before it is stored
   window.FDIP.kernel.runPipeline({ solverMode: cfg.solveMode, geometry: ran[0]._runner.geometry.id, stack: "legacy", config: cfg, container: ran[0]._runner.container,
-    ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, outcome: s.outcome })) })
+    ran: ran.map(s => ({ runner: s._runner, index: s.id, offset: s.offset, placement: s.placement, outcome: s.outcome })) })
     .result.then(out => { noteRunResult(out); askAboutRun(out); refreshRunBar(); runFinished(out.blueprint, entry); }).catch(e => { historyEnd(entry, "failed", "It could not be recorded"); console.error("Blueprint not written:", e); });
 }
 
@@ -2705,10 +2727,10 @@ function rebuildViewportDOM() {
     const card = document.createElement("div");
     card.className = "attempt-card " + (sess.status === "leader" ? "leader" : sess.status === "overtaken" ? "overtaken" : "");
     const badgeClass = sess.status === "leader" ? "badge-leader" : sess.status === "overtaken" ? "badge-overtaken" : "badge-testing";
-    const badgeText = sess.status === "leader" ? "LEADER" : sess.status === "overtaken" ? "OVERTAKEN" : "TESTING";
+    const badgeText = sess.outcome === "Idle" ? "Ready" : sess.status === "leader" ? running ? "Best so far" : "Best" : sess.status === "overtaken" ? "Overtaken" : sess.done ? "Tried" : "Running";
     const header = document.createElement("div");
     header.className = "attempt-header";
-    header.innerHTML = `<span><b>Attempt #${sess.id}</b> (off=${sess.offset.toFixed(2)}) &bull; \u03b7=${(sess.eta * 100).toFixed(2)}%</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
+    header.innerHTML = `<span><b>Attempt #${sess.id}</b>${sess.outcome === "Idle" ? "" : (sess.placement === "rows" ? ", in rows" : ", offset " + sess.offset.toFixed(2)) + ": " + (sess.eta * 100).toFixed(2) + "% covered"}</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
     const cvs = document.createElement("canvas");
     cvs.className = "attempt-canvas"; cvs._sess = sess;
     card.appendChild(header); card.appendChild(cvs); grid.appendChild(card);
@@ -2752,6 +2774,7 @@ function applyInterstitialStepDown(sess, r0, overlapUnits) {
   sess.eta = computeSessionEfficiency(sess.units);
 }
 
+const wonText = w => !w ? "" : w.placement === "rows" ? "Rows did better than the formula (attempt #" + w.id + ")." : "Attempt #" + w.id + " won.";
 function finishSweep(headline) {
   running = false;
   updateLeaderPromotion();
@@ -2762,14 +2785,14 @@ function finishSweep(headline) {
   btn.textContent = "Start Sweep"; btn.classList.remove("running");
   const winner = sessions[0];
   if (window.FDIP.kernel.getEngine() === "v1") historyEnd(nowRun, "done");
-  const bestPct = winner ? (winner.eta * 100).toFixed(2) : "0.00";
-  document.getElementById("statusBanner").textContent = headline || ("Sweep Complete! Leader: Attempt #" + (winner ? winner.id : 1) + " (" + bestPct + "%)");
-  document.getElementById("promptHeadline").textContent = "Sweep Complete!";
+  if (!headline) document.getElementById("metricsBanner").textContent = "";      // the summary below says how it went
+  document.getElementById("statusBanner").textContent = headline || ("Sweep complete.");
+  document.getElementById("promptHeadline").textContent = "Done.";
   document.getElementById("completionPrompt").classList.add("show");
   pluginHooks.onSweepComplete.forEach(fn => { try { fn(winner, sessions); } catch (e) { console.error(e); } });
   renderAllViewports();    // plugins may move units (clumping): draw the layout they left
   recordChanged();
-  if (sumPlaces().length) { document.getElementById("promptSummaryText").textContent = "Attempt #" + (winner ? winner.id : 1) + " won."; return; }
+  if (sumPlaces().length) { document.getElementById("promptSummaryText").textContent = wonText(winner); return; }
   // Without a summary part, or with the backup engine: written last, from the units themselves, so it matches the picture.
   const reach = winner ? winner.units.reduce((m, u) => Math.max(m, PLAYCED_DRAW.reachOf(u)), 0) : 0;
   document.getElementById("promptSummaryText").textContent = "Leader: Attempt #" + (winner ? winner.id : 1) +
@@ -2788,7 +2811,7 @@ function runFitSweep() {
     btn.textContent = "Start Sweep"; btn.classList.remove("running");
     clearResults(msg);
   };
-  if (!req.container) return stop("Fit mode needs Enforce Outer Boundary Clip.");
+  if (!req.container) return stop("The smallest container needs \"Keep inside the container\".");
   status.textContent = "Fitting the smallest container...";
   const handle = window.FDIP.kernel.runPipeline(req);
   fitHandle = handle;
@@ -2802,7 +2825,7 @@ function runFitSweep() {
     if (runRecord) runRecord.settings.R = +c.params.R.toFixed(3);   // the run keeps its fitted size
     const sides = window.FDIP.kernel.rectangleOf(c); if (runRecord && sides) Object.assign(runRecord.settings, sides, { R: c.params.R });
     if (runRecord && c.params.preset === "custom" && c.params.vertices) runRecord.settings.polygon = c.params.vertices.map(v => [v[0], v[1]]);
-    const sess = { id: win.index, offset: win.spec.overrides.offset || 0, r0: s.r0, done: true, status: "testing", outcome: "Fit Complete",
+    const sess = { id: win.index, offset: win.spec.overrides.offset || 0, placement: win.spec.overrides.placement, r0: s.r0, done: true, status: "testing", outcome: "Fit Complete",
       rExpr: s.rExpr, thetaExpr: s.tExpr, stepK: win.placed + win.skipped + 1,
       eta: win.eta, rEff: win.rEff != null ? win.rEff : s.r0,
       units: win.units.map((u, i) => {
@@ -2850,8 +2873,7 @@ function stepSweep() {
     const useV2 = window.FDIP.kernel.getEngine() === "v2";
     for (let i = 0; i < toSpawn; i++) {
       const idx = nextAttemptIdx++;
-      const off = runRecord.settings.offset + (idx - 1) * jitter;
-      sessions.push(useV2 ? createAttemptSessionKernel(idx, off, r0) : createAttemptSession(idx, off, r0));
+      sessions.push(useV2 ? createAttemptSessionKernel(idx, r0) : createAttemptSession(idx, runRecord.settings.offset + (idx - 1) * jitter, r0));
     }
   }
 
@@ -2918,8 +2940,8 @@ function stepSweep() {
   renderAllViewports();
   const completedCount = sessions.filter(s => s.done).length;
   const bestPct = sessions.length > 0 ? (sessions[0].eta * 100).toFixed(2) : "0.00";
-  document.getElementById("statusBanner").textContent = "Running (" + execMode + ")... Leader: Attempt #" + (sessions[0] ? sessions[0].id : 1);
-  document.getElementById("metricsBanner").textContent = "Leader \u03b7: " + bestPct + "% | Completed: " + completedCount + "/" + totalAttempts;
+  document.getElementById("statusBanner").textContent = "Running. Best so far: attempt #" + (sessions[0] ? sessions[0].id : 1);
+  document.getElementById("metricsBanner").textContent = "Best so far: " + bestPct + "% covered | " + completedCount + " of " + totalAttempts + " attempts done";
   timerId = setTimeout(stepSweep, hw.delayMs);
 }
 
@@ -2954,7 +2976,7 @@ document.getElementById("toggleRunBtn").addEventListener("click", () => {
 });
 
 function showModeHint() {
-  const say = { fill: "Fill ignores the target: it places as many units as fit.", fit: "Fit keeps the target and finds the smallest container. The radius above is only where it starts." };
+  const say = { fit: "The size above is only where the search starts." };
   document.getElementById("modeHint").textContent = say[document.getElementById("solveModeSelect").value] || "";
 }
 document.getElementById("solveModeSelect").addEventListener("change", showModeHint); showModeHint();

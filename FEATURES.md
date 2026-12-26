@@ -27,23 +27,28 @@ also appears when the formula gives no usable position.
 
 ![The app asking for a missing unit size](docs/images/ask-missing.png)
 
-## Choose what to solve for
-**Use it to** place a set count (Manual), fill until full (Fill) or find a small container (Fit).
-**Steps:** choose Solve Mode, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
-In Fill mode the attempt with the most full-size units wins, then the most efficient; small fillers do not count.
+## Choose the goal
+**Use it to** place a set number of units, fill a container (Fill) or find the smallest container (Fit).
+**Steps:** choose a Goal, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
+
+![Fill result: as many units as fit, in rows](docs/images/fill-mode.png)
+
+- Fill and Fit also try rows, and the better one wins. Untick "Try rows as well" under Placement to see what your formula does alone.
+- In Fill the attempt with the most full-size units wins, then the one that covers most; small fillers do not count.
+- In Fit, rows search first and the formula then has to beat them. A formula that has lost is not worked out to the end.
+- "Place this many units" always follows your formula.
 
 ![Fit result for five circles](docs/images/fit-five.png)
-![Fill result: as many units as fit](docs/images/fill-mode.png)
 
 ## Shape the container
 **Use it to** match a real outline: circle, square, hexagon, a rectangular sheet or a border you draw.
-**Steps:** choose Container Shape. A rectangle asks for its width and height. The small picture beside Start Sweep shows the container with one unit at the same scale.
+**Steps:** choose a Container. A rectangle asks for its width and height. The small picture beside Start Sweep shows the container with one unit at the same scale.
 
 ![A sheet of 300 by 200 mm, filled](docs/images/sheet.png)
 
 ## Draw your own border
 **Use it to** fill a shape of your own: a scrap of leather, an odd sheet, a room.
-**Steps:** press "Draw your own" under Container Shape, make the border, and press "Use this border".
+**Steps:** press "Draw your own" under Container, make the border, and press "Use this border".
 
 ![An L shape with rounded corners, 300 by 200 mm](docs/images/drawing-board.png)
 
@@ -61,7 +66,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 ## Keep areas free
 **Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
-**Steps:** press "Keep areas free" under Container Shape. Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
+**Steps:** press "Keep areas free" under Container. Hold at the middle of the area and drag outward, or press "+ Drawn area" and click its corners. Then press "Use these areas".
 
 ![A sheet with four bolt holes and a damaged spot kept free](docs/images/keep-free.png)
 
@@ -72,12 +77,12 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 ## Units of other shapes
 **Use it to** place squares, rectangles, hexagons, triangles, pentagons, octagons or capsules instead of circles.
-**Steps:** choose one under "Unit Shape" and give its size. Everything else works as with circles.
+**Steps:** choose one under "Unit shape" and give its size. Everything else works as with circles.
 
 ![Pentagons in rows, every second one upside down](docs/images/unit-shapes.png)
 
-- "How Units Stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
-- "In Rows, No Formula" looks for the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them. For a shape with dents there may be a tighter one that it misses.
+- "How units stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
+- "In rows, without a formula" looks for the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them. For a shape with dents there may be a tighter one that it misses.
 - Where a border runs askew or an area is kept free, rows leave room. More units go there, if they fit.
 - The formulas work too: each unit goes to the nearest free place where it touches others, if possible two at once, turned to lie against them.
 - These units never overlap. They can touch or keep a gap.
@@ -85,7 +90,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 ## Draw your own unit
 **Use it to** place parts of any shape, such as brackets, letters or leaves.
-**Steps:** choose "Your Own Shape" under "Unit Shape" and press "Draw it". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
+**Steps:** choose "Drawn shape" under "Unit shape" and press "Draw it". Draw as you would a [border](#draw-your-own-border), then press "Use this shape".
 
 ![A rounded bracket in the drawing window, with its neighbours around it](docs/images/drawing-unit.png)
 
@@ -96,7 +101,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
-**Steps:** choose "In Rows, No Formula" under "Placement Mode" and start a sweep. "Fill" gives the most.
+**Steps:** choose "In rows, without a formula" under "Placement" and start a sweep. The goal "Fill the container" gives the most.
 
 ![A sheet filled with staggered rows](docs/images/rows.png)
 
@@ -107,20 +112,20 @@ To put rows beside the formulas, press "Compare with other formulas" in the resu
 
 ## Work in real sizes
 **Use it to** design in millimetres, centimetres or inches instead of plain numbers.
-**Steps:** choose "Sizes In" under "Dimensions". Type sizes in that unit. The line below says how far things measure across.
+**Steps:** choose "Sizes in" under "Sizes". Type sizes in that unit. The line below says how far things measure across.
 
 ![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.png)
 
 Every screen then shows real lengths and areas, pictures get a small ruler, and the calculator uses the same unit. Changing the unit changes only how sizes are
 shown, never the layout: PlayCED counts in millimetres and a saved run says so, so it opens at the right size for someone who works in another unit.
 
-"Edge Margin" keeps a strip free along the edge of the container, also when you fill it or look for the smallest one.
+"Edge margin" keeps a strip free along the edge of the container, also when you fill it or look for the smallest one.
 
 ## Control growth and spacing
 **Use it to** change the pattern: editable `r(n)` and `θ(n)` with presets, overlap or a required gap, clumping and gap filling.
-**Steps:** open "Overlap & Formula" in the sidebar, change values, run.
+**Steps:** open "Placement" in the sidebar, change values, run.
 
-Small fillers go in first, clumping pulls everything inward, and the gaps that opens are filled again. "Fill Gaps After Every Force"
+Small fillers go in first, clumping pulls everything inward, and the gaps that opens are filled again. "Fill the gaps after every force"
 also fills between forces; it is off by default and only matters once two or more plugins move units.
 
 ![A sweep with a required gap between units](docs/images/spacing-gap.png)
@@ -136,7 +141,7 @@ The card at the end of the sidebar says how clumping is set and opens its window
 
 ## Read the results
 **Use it to** see the winner, its numbers, the efficiency of every attempt, and how the layout was built.
-**Steps:** press "Results & Analysis", or "View Test Results" after a sweep. "Wide view" makes the layout or the replay large. "Exports" at the top jumps to saving and
+**Steps:** press "Results", or "See the results" after a sweep. "Wide view" makes the layout or the replay large. "Exports" at the top jumps to saving and
 comparing. "Main screen", Esc or the browser's Back button lead back.
 
 ![Results for a circle](docs/images/results-circle.png)
@@ -204,7 +209,7 @@ DXF files cannot say their unit, so the file name does. Choose the same unit in 
 ## One summary everywhere
 **Use it to** see at a glance what a run achieved: units placed, small fillers, share covered, container size, area left over, and whether the
 layout is sound. In Fit it also says how much container was saved.
-**Steps:** run a sweep. The line above the picture is the short version. "Full results" opens the full one. The run history and the
+**Steps:** run a sweep. The line above the picture is the short version. "See the results" opens the full one. The run history and the
 Save window show the same line, from the same source.
 
 ![The short summary above a finished layout](docs/images/summary-line.png)
