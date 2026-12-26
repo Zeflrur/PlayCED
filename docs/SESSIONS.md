@@ -183,7 +183,7 @@ Specified in the roadmap under Phase K5. Needs row 11, and an N-D placement stag
 ## 13. Themes, accessibility, Deck ergonomics (U.8)
 
 - Dark (default), light and high contrast, following the system setting and remembered per user.
-- About 190 hard-coded colours across the host and plugins must become CSS variables, including canvas colours.
+- About 190 hard-coded colours across the host and plugins must become CSS variables, including canvas colours. (Since 0.7.30.0 everything the browser styles with a shared colour takes it by name from `faces/face.css`; the canvas colours and some single shades are left.)
 - Text and controls meet WCAG AA contrast.
 - Colour-blind-safe palette and large-text option; a text description of the layout for screen readers (K10.2 stage 1).
 - Plain-language tooltips for R_out, r0 and jitter; touch targets of at least 44 px on the Deck.

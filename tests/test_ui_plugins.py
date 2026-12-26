@@ -2,8 +2,10 @@
 import json
 import os
 import socketserver
+import tempfile
 import threading
 import unittest
+from unittest import mock
 
 import fdip_host
 import fdip_sandbox
@@ -187,6 +189,55 @@ class PluginControlsTest(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_the_sandbox_from_a_template_to_a_saved_plugin(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(fdip_sandbox, "HOST_PLUGIN_DIR", os.path.join(tmp, "plugins")), mock.patch.object(fdip_sandbox, "SANDBOX_PLUGIN_DIR", os.path.join(tmp, "upgrades")):
+            server, url = serve(fdip_sandbox.SandboxHandler)
+            try:
+                with sync_playwright() as p:
+                    browser = p.chromium.launch()
+                    page, errors = browser.new_page(), []
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.goto(url)
+                    self.assertTrue(page.is_disabled("#pushFdipHostBtn"), "nothing is saved without a test")
+                    page.click("#templateBtn")
+                    page.click("[data-template='0']")
+                    page.click("#testBtn")
+                    self.assertIn("PASS: my_feature 1.0.0", page.inner_text("#reportBox"), "its own template has to pass")
+                    page.click("#mountStage button")
+                    self.assertIn("83.5% is covered", page.inner_text("#mountStage"))
+                    page.click("#mountStage .sb-preview-modal button")
+                    self.assertEqual(page.locator(".sb-preview-modal").count(), 0, "the window it opened can be closed")
+                    page.click("#pushFdipHostBtn")
+                    page.wait_for_function("document.getElementById('reportBox').textContent.includes('Saved as plugins/my_feature.js')")
+                    page.fill("#codeArea", "// one line\n" * 300)
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollHeight - innerHeight"), 0, "a long plugin scrolls inside the editor")
+                    page.fill("#codeArea", "let a = 1;\nlet b = ;\n")
+                    self.assertTrue(page.is_disabled("#pushFdipHostBtn"), "changed code has to be tested again")
+                    page.click("#testBtn")
+                    page.wait_for_function("/Line 2: let b = ;/.test(document.getElementById('reportBox').textContent)")
+                    page.click("#clearEditorCodeBtn")
+                    page.click("#undoClearBtn")
+                    self.assertIn("let b", page.input_value("#codeArea"))
+                    page.click("#templateBtn")
+                    page.click("[data-template='1']")
+                    page.click("#testBtn")
+                    self.assertIn("PASS: my_tool", page.inner_text("#reportBox"))
+                    self.assertEqual(page.locator("#sandboxToolbar button:has-text('My tool')").count(), 0, "a test leaves the page as it was")
+                    page.click("#promoteSandboxBtn")
+                    page.wait_for_selector("#sandboxToolbar button:has-text('My tool')")
+                    page.click("#upgradesBtn")
+                    page.click("#panelBody button:has-text('Take out')")
+                    page.wait_for_function("document.getElementById('sbCount').textContent === '0' && !document.getElementById('panel').open")
+                    page.click("#testsBtn")
+                    self.assertEqual(page.locator("#panelBody li").count(), 3)
+                    self.assertEqual(errors, [])
+                    browser.close()
+                with open(os.path.join(tmp, "plugins", "my_feature.js"), encoding="utf-8") as f:
+                    self.assertTrue(f.read().startswith("// @visualTitle: My Feature\n// Plugin: my_feature.js"))
+            finally:
+                server.shutdown()
+                server.server_close()
 
     def test_the_sandbox_flags_a_name_that_is_taken(self):
         """Roadmap W.2. The app would refuse to start such a plugin; the sandbox says so first."""

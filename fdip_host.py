@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.29.0"
+VERSION = "0.7.30.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -106,11 +106,8 @@ HTML_APP = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>@@PRODUCT_FULL@@: Modular Host &amp; Software Updater</title>
 <style>
-  :root {
-    --bg: #0f172a; --panel: #1e293b; --border: #334155;
-    --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
-    --green: #22c55e; --purple: #a855f7; --red: #ef4444; --amber: #f59e0b;
-  }
+/*__FDIP_LOOK__*/
+  :root { --panel: var(--card); --border: var(--edge-soft); --text: var(--ink); --muted: var(--soft); --accent: var(--sky); --green: var(--leaf); --purple: #a855f7; --red: #ef4444; --amber: #f59e0b; }      /* older names, for plugins that use them */
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
   #sidebar {
@@ -118,12 +115,12 @@ HTML_APP = r"""<!DOCTYPE html>
     padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
   }
   h1 { font-size: 16px; margin: 0 0 2px 0; color: var(--accent); }
-  .card { background: #0f172a88; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
+  .card { background: #090d1688; border: 1px solid var(--border); border-radius: 8px; padding: 9px; }
   .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
   label { font-size: 12px; color: var(--text); }
   select, input[type="text"], input[type="number"], textarea {
-    background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
     border-radius: 5px; padding: 4px 7px; font-size: 12px;
   }
   input[type="number"] { width: 84px; text-align: right; color-scheme: dark; }
@@ -131,12 +128,12 @@ HTML_APP = r"""<!DOCTYPE html>
   input[type="text"], textarea { width: 100%; font-family: monospace; }
   input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
   button {
-    background: #334155; color: var(--text); border: 1px solid #475569;
+    background: var(--button); color: var(--text); border: 1px solid var(--edge);
     border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  button:hover { background: #475569; }
+  button:hover { background: var(--button); }
   button:disabled { opacity: 0.5; cursor: default; }
-  button.primary { background: var(--accent); color: #0f172a; border: none; }
+  button.primary { background: var(--accent); color: var(--bg); border: none; }
   button.primary.running { background: var(--red); color: #fff; }
   button.success { background: var(--green); color: #052e16; border: none; }
   button.amber { background: var(--amber); color: #1c1917; border: none; }
@@ -159,19 +156,19 @@ HTML_APP = r"""<!DOCTYPE html>
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-content: start;
   }
   .attempt-card {
-    background: #090d16; border: 2px solid var(--border); border-radius: 8px;
+    background: var(--bg); border: 2px solid var(--border); border-radius: 8px;
     display: flex; flex-direction: column; overflow: hidden;
   }
   .attempt-card.leader { border-color: var(--green); box-shadow: 0 0 14px rgba(34,197,94,0.35); }
   .attempt-card.overtaken { border-color: var(--red); box-shadow: 0 0 10px rgba(239,68,68,0.25); }
   .attempt-header {
-    background: #1e293b; padding: 5px 9px; font-size: 12px;
+    background: var(--card); padding: 5px 9px; font-size: 12px;
     display: flex; justify-content: space-between; align-items: center;
   }
   #completionPrompt.show ~ #runBar .to-results { display: none; }   /* the green button already goes there */
   .attempt-badge { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 12px; }
-  .badge-leader { background: #14532d; color: #86efac; }
-  .badge-overtaken { background: #7f1d1d; color: #fca5a5; }
+  .badge-leader { background: var(--good); color: #86efac; }
+  .badge-overtaken { background: var(--wrong); color: #fca5a5; }
   .badge-testing { background: #1e3a8a; color: #93c5fd; }
   .attempt-canvas { width: 100%; height: 240px; display: block; cursor: crosshair; }   /* height is refined by script */
   .modal-backdrop {
@@ -185,7 +182,7 @@ HTML_APP = r"""<!DOCTYPE html>
   }
   .modal.wide { width: 92vw; max-width: 1500px; height: 90vh; max-height: 90vh; padding: 0; }
   .modal pre {
-    background: #090d16; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
     padding: 10px; overflow: auto; max-height: 360px; font-size: 12px; color: #e2e8f0; margin: 0;
   }
   .hint { font-size: 12px; color: var(--muted); }
@@ -194,7 +191,7 @@ HTML_APP = r"""<!DOCTYPE html>
   #startBar #toggleRunBtn { width: 100%; padding: 9px 10px; font-size: 14px; }
   #main > #startBar { position: static; margin: 0; display: flex; gap: 14px; align-items: center; } #main > #startBar #toggleRunBtn { width: auto; min-width: 160px; margin-left: auto; } #main > #startBar #askedFor { margin: 0; }
   #askedFor { display: flex; gap: 10px; align-items: center; font-size: 12px; line-height: 1.45; margin: 0 0 8px; }
-  #askedPicture { width: 64px; height: 64px; flex: none; border-radius: 6px; background: #090d16; }
+  #askedPicture { width: 64px; height: 64px; flex: none; border-radius: 6px; background: var(--bg); }
   [hidden] { display: none !important; }
   .unit-tag { font-size: 12px; color: var(--muted); }
   /* A phone: the picture first, the controls under it, Start at the bottom edge. */
@@ -215,8 +212,8 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@</h1>
     <div class="hint">How many fit, and where</div>
-    <nav class="hint" aria-label="Other tools"><a href="/home#open=placer,doors" target="_top" title="All tools, beside each other or one by one" style="color:#38bdf8;text-decoration:none;">Home</a> · <a href="/home#open=placer,calculator" target="_top" title="A small screen for quick answers, beside this one. It uses the engine alone" style="color:#38bdf8;text-decoration:none;">Calculator</a> · <a href="/home#open=placer,playground" target="_top" title="Try a formula and a rule of your own on an example, beside this screen" style="color:#38bdf8;text-decoration:none;">Playground</a></nav>
-    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
+    <nav class="hint" aria-label="Other tools"><a href="/home#open=placer,doors" target="_top" title="All tools, beside each other or one by one" style="color:var(--sky);text-decoration:none;">Home</a> · <a href="/home#open=placer,calculator" target="_top" title="A small screen for quick answers, beside this one. It uses the engine alone" style="color:var(--sky);text-decoration:none;">Calculator</a> · <a href="/home#open=placer,playground" target="_top" title="Try a formula and a rule of your own on an example, beside this screen" style="color:var(--sky);text-decoration:none;">Playground</a></nav>
+    <div class="hint"><a id="fdipAboutLink" href="#about" style="color:var(--sky);text-decoration:none;">About</a></div>
   </div>
 
   <div class="card">
@@ -311,7 +308,7 @@ HTML_APP = r"""<!DOCTYPE html>
       </select>
     </div>
     <div class="row" id="unitDrawRow" hidden>
-      <span id="unitDrawSays" style="font-size:11px;color:#94a3b8;"></span>
+      <span id="unitDrawSays" style="font-size:11px;color:var(--soft);"></span>
       <button type="button" id="unitDrawBtn" style="padding:4px 10px;">Draw it</button>
     </div>
     <div id="unitSizeRows" hidden>
@@ -419,14 +416,14 @@ HTML_APP = r"""<!DOCTYPE html>
     <div>
       <div id="statusBanner">Ready.</div>
       <div id="metricsBanner"></div>
-      <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:#fbbf24; border:1px solid #92400e;"></button>
+      <button type="button" id="techNoteBar" title="Open the technical notes" style="display:none; margin-top:4px; padding:2px 8px; font-size:11px; text-align:left; background:transparent; color:var(--warn); border:1px solid #92400e;"></button>
     </div>
     <div id="pluginToolbar">
       <button id="openUpdaterBtn" class="amber" data-group="system" title="Install a plugin, or load the ones in the plugins folder">Software Updater / Plugins (<span id="pluginCount">0</span>)</button>
     </div>
   </div>
 
-  <div id="askBar" role="alert" style="display:none; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; background:#451a03; border-bottom:1px solid #f59e0b; font-size:13px;">
+  <div id="askBar" role="alert" style="display:none; gap:10px; align-items:center; flex-wrap:wrap; padding:10px 14px; background:#451a03; border-bottom:1px solid var(--warn); font-size:13px;">
     <span id="askText" style="flex:1 1 300px;"></span>
     <span id="askActions" style="display:flex; gap:8px; flex-wrap:wrap;"></span>
   </div>
@@ -480,7 +477,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <div data-place="ledger.summary"></div>
     <div id="historySay" role="status" class="hint"></div>
     <div id="historyList"></div>
-    <div class="row" style="margin-top:10px; font-size:12px;"><label title="Your runs stay on this computer, in this browser"><input type="checkbox" id="historyKeep" checked /> Keep my runs in this browser</label><span id="historySize" style="color:#94a3b8;"></span></div>
+    <div class="row" style="margin-top:10px; font-size:12px;"><label title="Your runs stay on this computer, in this browser"><input type="checkbox" id="historyKeep" checked /> Keep my runs in this browser</label><span id="historySize" style="color:var(--soft);"></span></div>
     <div class="row" style="margin-top:10px;">
       <strong style="font-size:13px;">Technical notes (<span id="techNoteCount">0</span>)</strong>
       <span><label style="font-size:12px;"><input type="checkbox" id="expertNotesToggle" /> Expert mode: also show these on the main screen</label>
@@ -545,7 +542,7 @@ HTML_APP = r"""<!DOCTYPE html>
       </div>
       <div id="setSummary" style="font-size:14px; margin:4px 0;"></div>
       <label>Show <select id="setMeasure"><option value="eff">Efficiency</option><option value="full">Full-size units</option><option value="fillers">Small fillers</option><option value="size">Container size</option></select></label>
-      <svg id="setChart" role="img" aria-label="The set's results; the table below holds the same numbers" style="width:100%; height:220px; margin-top:6px; background:#0f172a; border-radius:6px;"></svg>
+      <svg id="setChart" role="img" aria-label="The set's results; the table below holds the same numbers" style="width:100%; height:220px; margin-top:6px; background:var(--bg); border-radius:6px;"></svg>
       <div id="setLegend" style="display:flex; gap:4px 14px; flex-wrap:wrap; font-size:12px; margin-top:4px;"></div>
       <div class="row" style="justify-content:flex-start; margin:10px 0 4px;"><button type="button" id="setCompare" disabled>Tick two runs to compare them</button></div>
       <div id="setTable" style="overflow-x:auto;"></div>
@@ -1096,7 +1093,7 @@ function showComparison(before, now) {
   body.replaceChildren(el("p", say, "margin:4px 0; font-size:14px;"));
   const early = [before, now].map(r => ({ name: r.name, cut: stoppedEarly(r.bp) })).filter(r => r.cut);
   early.forEach(r => body.appendChild(el("p", r.name + " was stopped after " + r.cut.done + " of " + r.cut.of + " attempts, so it had fewer to choose from.", "margin:4px 0;")));
-  if (d.same.recipe && !d.same.result && !early.length) body.appendChild(el("p", "The settings match but the results do not. A plugin or formula may use its own random numbers, or one file was changed.", "margin:4px 0; color:#f59e0b;"));
+  if (d.same.recipe && !d.same.result && !early.length) body.appendChild(el("p", "The settings match but the results do not. A plugin or formula may use its own random numbers, or one file was changed.", "margin:4px 0; color:var(--warn);"));
   const boxA = drawableRun(before.bp), boxB = drawableRun(now.bp);
   if (boxA && boxB && !d.same.result) {
     const cvs = el("canvas", undefined, "width:100%; height:300px; display:block; margin-top:8px;");
@@ -1528,7 +1525,7 @@ function drawSetTable() {
     tick.addEventListener("change", () => { setPicked = tick.checked ? setPicked.concat(i).slice(-2) : setPicked.filter(x => x !== i); drawSetTable(); });
     first.appendChild(tick); tr.appendChild(first);
     setChoice(i).forEach((k, a) => tr.appendChild(el("td", axes[a].values[k].label, css + "left;")));
-    if (r.error) { const td = el("td", r.error, css + "left; color:#f59e0b;"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach((k, c) => { const td = el("td", setValue(r, k) + (r.unsure && c === 0 ? " ?" : ""), css + "right;"); if (r.remark && c === 0) { const m = el("span", " !", "color:#f59e0b; font-weight:700; cursor:help;"); m.title = r.remark; m.setAttribute("role", "img"); m.setAttribute("aria-label", r.remark); td.appendChild(m); } tr.appendChild(td); });
+    if (r.error) { const td = el("td", r.error, css + "left; color:var(--warn);"); td.colSpan = cols.length; tr.appendChild(td); } else cols.forEach((k, c) => { const td = el("td", setValue(r, k) + (r.unsure && c === 0 ? " ?" : ""), css + "right;"); if (r.remark && c === 0) { const m = el("span", " !", "color:var(--warn); font-weight:700; cursor:help;"); m.title = r.remark; m.setAttribute("role", "img"); m.setAttribute("aria-label", r.remark); td.appendChild(m); } tr.appendChild(td); });
     if (r.hash) { const b = el("button", "Show", "padding:2px 8px; font-size:11px;"); b.type = "button"; b.setAttribute("aria-label", "Show " + setName(i)); b.addEventListener("click", () => showSetRun(i)); last.appendChild(b); }
     tr.appendChild(last); t.appendChild(tr);
   });
@@ -1769,8 +1766,8 @@ function drawHistory() {
     tick.addEventListener("change", () => { historyPicked = historyPicked.filter(id => id !== e.id).concat(tick.checked ? [e.id] : []).slice(-2); drawHistory(); });
     star.style.cssText += "background:none; border:none; padding:0 4px; font-size:16px; color:" + (e.star ? "#fbbf24" : "#64748b") + ";"; star.setAttribute("aria-pressed", String(!!e.star));
     const bad = !e.figures || e.figures.error;
-    words.append(el("div", (e.name ? e.name + ": " : "") + outcomeText(e), "font-size:13px; font-weight:600; overflow-wrap:anywhere;" + (bad ? "color:#fbbf24;" : "")), el("div", runClock(e) + " \u00b7 " + changeText(e, all[i + 1]), "font-size:12px; color:#a3b3c9; overflow-wrap:anywhere;"));
-    if (e.figures && e.figures.remark) words.appendChild(el("div", "! " + e.figures.remark, "font-size:12px; color:#fbbf24;"));
+    words.append(el("div", (e.name ? e.name + ": " : "") + outcomeText(e), "font-size:13px; font-weight:600; overflow-wrap:anywhere;" + (bad ? "color:var(--warn);" : "")), el("div", runClock(e) + " \u00b7 " + changeText(e, all[i + 1]), "font-size:12px; color:var(--soft); overflow-wrap:anywhere;"));
+    if (e.figures && e.figures.remark) words.appendChild(el("div", "! " + e.figures.remark, "font-size:12px; color:var(--warn);"));
     if (e.packed) acts.appendChild(button("Show", "See this run again on the main screen", () => showKeptRun(e), "Show the run of " + when));
     if (e.end !== "running") acts.appendChild(button("Use settings", "Put its settings back in the sidebar", () => { if (takeSettings(e.settings, e)) closeHistory(); }, "Use the settings of " + when));
     acts.appendChild(button(historyOpen === e.id ? "Less" : "More", "", () => { historyOpen = historyOpen === e.id ? null : e.id; drawHistory(); }, "More about the run of " + when)); acts.lastChild.setAttribute("aria-expanded", String(historyOpen === e.id));
@@ -1780,23 +1777,23 @@ function drawHistory() {
     if (historyOpen === e.id) rows.push(runDetails(e, button));
   });
   if (sweepSet && setDone()) { const row = el("div", undefined, "display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 4px; border-top:1px solid var(--border); font-size:13px;"); row.append(el("span", (sweepSet.viewOnly ? "Sweep set from a file" : "Your sweep set") + ": " + sweepSet.axes.map(a => a.label).join(" and ") + ", " + setDone() + " of " + setTotal() + " runs"), button("Open", "", () => { closeHistory(); openSetWindow(); }, "Open the sweep set")); rows.unshift(row); }
-  if (!rows.length) rows.push(el("p", historyOn ? "Nothing here yet. Every sweep you start is kept here, also when you stop it." : "Runs are not being kept.", "font-size:13px; color:#a3b3c9;"));
+  if (!rows.length) rows.push(el("p", historyOn ? "Nothing here yet. Every sweep you start is kept here, also when you stop it." : "Runs are not being kept.", "font-size:13px; color:var(--soft);"));
   if (all.length > historyShown) rows.push(button("Show older runs (" + (all.length - historyShown) + ")", "", () => { historyShown += 40; drawHistory(); }));
-  if (gone.length) { const row = el("div", undefined, "display:flex; gap:8px; align-items:center; padding:8px 4px; border-top:1px solid var(--border); font-size:12px; color:#a3b3c9;"); row.append(el("span", unitsText(gone.length, "run") + " taken away."), button("Bring back", "", bringBack), button("Delete for good", "They cannot be brought back after this", forgetRemoved)); rows.push(row); }
+  if (gone.length) { const row = el("div", undefined, "display:flex; gap:8px; align-items:center; padding:8px 4px; border-top:1px solid var(--border); font-size:12px; color:var(--soft);"); row.append(el("span", unitsText(gone.length, "run") + " taken away."), button("Bring back", "", bringBack), button("Delete for good", "They cannot be brought back after this", forgetRemoved)); rows.push(row); }
   list.replaceChildren(...rows);
   document.getElementById("historyCompare").disabled = historyPicked.length !== 2;
   const bytes = history_.reduce((n, e) => n + (e.packed || 0), 0);
   document.getElementById("historySize").textContent = bytes ? unitsText(all.length, "run") + ", " + sizeText(bytes) + (historyStore.full ? ". This browser would not store every run: some stay only while this window is open, so save those to a file" : "") : "";
 }
 function runDetails(e, button) {
-  const box = el("div", undefined, "background:#0f172a; border:1px solid var(--border); border-radius:8px; padding:10px; margin:0 4px 10px; font-size:12px; line-height:1.6;"), acts = el("div", undefined, "display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;"), name = el("input"), label = el("label", "Name ");
+  const box = el("div", undefined, "background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px; margin:0 4px 10px; font-size:12px; line-height:1.6;"), acts = el("div", undefined, "display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;"), name = el("input"), label = el("label", "Name ");
   box.appendChild(el("div", window.FDIP.kernel.describeSettings(e.settings, [], unitPref()) + "."));
   if (e.attempts.length) {
     const wrap = el("div", undefined, "overflow:auto; max-height:200px; margin-top:6px;"), fit = e.attempts.some(a => a.size !== null && a.size !== undefined), listed = e.attempts.slice(0, ATTEMPTS_LISTED), all = e.tries || e.attempts.length;
     wrap.appendChild(compareTable("Attempts", ["Attempt", "Offset", "Units with fillers", "Covered"].concat(fit ? ["Size"] : [], ["Ended"]), listed.map(a => [String(a.n), String(+Number(a.offset).toFixed(4)), a.units === null ? "" : String(a.units), a.eff === null ? "" : pct2(a.eff)].concat(fit ? [a.size ? e.settings.length === "mm" ? sizeSays(a.size, e.settings) : a.size.toFixed(2) : ""] : [], [String(a.how)])))); box.appendChild(wrap);
-    if (all > listed.length) box.appendChild(el("div", "The first " + listed.length + " of " + all.toLocaleString("en-US") + " attempts." + (e.packed ? " The others are in the run itself." : ""), "color:#a3b3c9;"));
+    if (all > listed.length) box.appendChild(el("div", "The first " + listed.length + " of " + all.toLocaleString("en-US") + " attempts." + (e.packed ? " The others are in the run itself." : ""), "color:var(--soft);"));
   }
-  if (e.winnerOnly) box.appendChild(el("div", "Too large to keep whole: it holds the steps of the best attempt, and the results of the others.", "color:#a3b3c9;"));
+  if (e.winnerOnly) box.appendChild(el("div", "Too large to keep whole: it holds the steps of the best attempt, and the results of the others.", "color:var(--soft);"));
   name.type = "text"; name.maxLength = 80; name.value = e.name; name.placeholder = "Give it a name"; name.style.width = "180px"; name.addEventListener("change", async () => { await changeRun(e, { name: name.value.trim() }); refreshRunBar(); drawHistory(); }); label.appendChild(name);
   acts.appendChild(label);
   if (e.end !== "running") acts.appendChild(button(e.end === "done" ? "Run it again" : "Run it to the end", "Puts its settings back and starts. The same settings give the same run", () => runAgain(e)));
@@ -3323,7 +3320,7 @@ function updateEngineBadge() {
       badge = document.createElement("span");
       badge.id = "kernelEngineBadge";
       badge.textContent = "KERNEL v2";
-      badge.style.cssText = "margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:#0284c7;color:#f8fafc;vertical-align:middle;";
+      badge.style.cssText = "margin-left:6px;padding:1px 5px;font-size:10px;border-radius:4px;background:#0284c7;color:var(--ink);vertical-align:middle;";
       h1.appendChild(badge);
     } else if (!isV2 && badge) {
       badge.remove();
@@ -3375,11 +3372,12 @@ BOARD_JS = read_page_file("core/fdip_board.js").split("// ==== BOARD BEGIN ===="
 CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
 THINGS_JS = read_page_file("core/fdip_things.js").split("// ==== THINGS BEGIN ====", 1)[1]      # units, containers and questions carried between screens
 MENU_JS = read_page_file("core/fdip_menu.js").split("// ==== MENU BEGIN ====", 1)[1]      # the menu of a right-click
-FACE_CSS = read_page_file("faces/face.css")                                                # the look of the small faces
+FACE_CSS = read_page_file("faces/face.css")                                                # the look of every screen
+LOOK_CSS = FACE_CSS[FACE_CSS.index(":root"):FACE_CSS.index("}", FACE_CSS.index(":root")) + 1]      # its colors alone, for the main screen
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
 SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
-HTML_APP = HTML_APP.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
+HTML_APP = HTML_APP.replace("/*__FDIP_LOOK__*/", LOOK_CSS).replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
 CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
                    .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)

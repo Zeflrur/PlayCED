@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "hot_reload_plugins", version: "1.0.4",
+      name: "hot_reload_plugins", version: "1.0.5",
       title: "Plugin sync", summary: "Loads new and changed plugins without reloading the page.",
       features: ["Sync New Plugins button", "Auto-Sync checks every few seconds", "Keeps the version that worked if a new one cannot start"],
       requires: new Array("addToolbarButton", "syncPlugins")
@@ -28,7 +28,7 @@
           const { changed, failed } = await api.syncPlugins();
           if (!quiet) {
             const toast = document.createElement("div");
-            toast.style.cssText = "position:fixed;bottom:16px;right:16px;background:#14532d;color:#86efac;border:1px solid #22c55e;padding:8px 14px;border-radius:8px;font-size:12px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.4);";
+            toast.style.cssText = "position:fixed;bottom:16px;right:16px;background:var(--good);color:#86efac;border:1px solid var(--leaf);padding:8px 14px;border-radius:8px;font-size:12px;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.4);";
             toast.textContent = failed.length ? `Could not start: ${failed.join(", ")}. A version that worked before is kept.`
               : changed > 0 ? `Hot-loaded ${changed} new/updated plugin(s)!` : "Plugins up to date.";
             document.body.appendChild(toast);

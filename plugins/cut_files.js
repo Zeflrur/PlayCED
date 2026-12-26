@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "cut_files", version: "1.3.0",
+      name: "cut_files", version: "1.3.1",
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
       features: ["Cut out units of any shape, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
       requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut"]
@@ -84,7 +84,7 @@
         left.appendChild(cvs); cols.append(left, right); root.append(head, cols);
 
         // --- The questions
-        const group = title => { const f = make("fieldset", undefined, "border:1px solid #334155;border-radius:8px;padding:8px 10px;margin:0 0 10px;min-width:0;"); f.appendChild(make("legend", title, "font-weight:700;padding:0 4px;")); right.appendChild(f); return f; };
+        const group = title => { const f = make("fieldset", undefined, "border:1px solid var(--edge);border-radius:8px;padding:8px 10px;margin:0 0 10px;min-width:0;"); f.appendChild(make("legend", title, "font-weight:700;padding:0 4px;")); right.appendChild(f); return f; };
         const field = (box, id, label, note, value, set) => {      // a size in the unit of the file, or a plain number
           const row = make("div", undefined, "display:flex;align-items:center;gap:8px;margin:4px 0;"), l = make("label", label, "flex:1 1 auto;"), e = make("input", undefined, "width:88px;flex:none;");
           e.type = "number"; e.step = "any"; e.min = "0"; e.id = id; l.htmlFor = id; if (note) l.title = note;
@@ -102,7 +102,7 @@
         pick.id = "cutUnit"; unitLabel.htmlFor = "cutUnit"; [["mm", "Millimetres"], ["in", "Inches"]].forEach(([v, t]) => { const o = make("option", t); o.value = v; pick.appendChild(o); }); pick.value = unitNow();
         pick.addEventListener("change", () => { mine.unit = pick.value; remember(); open(record); }); unitRow.append(unitLabel, pick); size.appendChild(unitRow);
         if (!real) field(size, "cutScale", "This run is in plain numbers. 1 means, in " + api.cut.UNITS[unitNow()].label, "", shown(mine.scale), v => { mine.scale = v && v > 0 ? v * per() : null; });
-        const span = make("div", "", "color:#a3b3c9;"); size.appendChild(span);
+        const span = make("div", "", "color:var(--soft);"); size.appendChild(span);
         const cut = group("The cut"), label = api.cut.UNITS[unitNow()].label;
         field(cut, "cutKerf", "Width of the cut (kerf), " + label, "How wide a strip the tool burns or mills away", shown(mine.kerf), v => { mine.kerf = v === null || v < 0 ? null : v * per(); });
         const strip = field(cut, "cutBetween", "Leave at least this between cuts, " + label, "Thin strips burn, bend or break", shown(mine.between), v => { mine.between = v === null || v < 0 ? 0 : v * per(); });
@@ -115,9 +115,9 @@
         const money = group("What it costs (optional)"); field(money, "cutPrice", "Price of the whole sheet", "In any currency", mine.price, v => { mine.price = v !== null && v >= 0 ? v : null; });
 
         // --- The answer
-        const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), facts = make("div", undefined, "margin-bottom:10px;"), acts = make("div", undefined, "display:flex;flex-wrap:wrap;gap:8px;align-items:center;"), told = make("span", "", "color:#a3b3c9;");
+        const answer = make("div", undefined, "border-radius:8px;padding:10px;margin-bottom:10px;"), facts = make("div", undefined, "margin-bottom:10px;"), acts = make("div", undefined, "display:flex;flex-wrap:wrap;gap:8px;align-items:center;"), told = make("span", "", "color:var(--soft);");
         answer.id = "cutAnswer"; answer.setAttribute("role", "status"); facts.id = "cutFacts"; told.id = "cutTold";
-        const save = kind => { const b = make("button", "Save " + kind.toUpperCase(), "background:#22c55e;color:#052e16;border:none;"); b.id = "cutSave" + kind; b.addEventListener("click", () => {
+        const save = kind => { const b = make("button", "Save " + kind.toUpperCase(), "background:var(--leaf);color:#052e16;border:none;"); b.id = "cutSave" + kind; b.addEventListener("click", () => {
           const u = unitNow(), id = record.hashes.result.slice(0, 8), version = (window.FDIP_ABOUT || {}).version || "";
           try { const text = api.cut.write(plan, kind, u, "Cut file from PlayCED " + version + ", run " + id + "."); told.textContent = "Saved " + api.saveFile("playced-" + id + "-cut-" + (u === "in" ? "inches" : "mm") + "." + kind, text, kind === "svg" ? "image/svg+xml" : "application/dxf") + ". The file was read back and measured. If your program asks, choose " + (u === "in" ? "inches" : "millimetres") + "."; }
           catch (e) { told.textContent = e.message; }
@@ -146,10 +146,10 @@
           if (edge) { edge.disabled = mine.keep === "sheet"; edge.checked = mine.keep === "sheet" || mine.border; }
           const c = check(record, sound), good = c.good, missing = c.missing; plan = c.plan; const f = plan.figures;
           span.textContent = f ? (other ? K.unitWords(other, real ? "mm" : "none", unitNow()).replace(/^./, t => t.toUpperCase()) : "Circles " + len(f.across) + " across") + (f.span ? ", sheet " + len(f.span[0]) + " by " + len(f.span[1]) : "") + "." : "";
-          answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:#1e293b;border:1px solid #475569;" : "background:#450a0a66;border:1px solid #991b1b;";
+          answer.style.cssText += good ? "background:#052e1666;border:1px solid #166534;" : missing ? "background:var(--card);border:1px solid var(--edge);" : "background:#450a0a66;border:1px solid #991b1b;";
           answer.replaceChildren(make("strong", c.title), ...c.why.map(t => make("div", t)));
           if (good) answer.appendChild(make("div", "Measured here, apart from the engine: " + (f.leastGap === null ? "one " + one : mine.keep === "lines" ? "no " + one + "s overlap" : (mine.keep === "units" ? "the narrowest gap is " : "the thinnest strip between holes is ") + len(f.leastGap)) + (f.leastRoom === null ? "" : ", all inside the sheet" + (freeAreas ? " and outside the areas kept free" : "")) + "." + (replayed ? " Every step was replayed." : "")));
-          plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:#fbbf24;")));
+          plan.notes.forEach(p => answer.appendChild(make("div", "! " + WHY[p.code](p), "color:var(--warn);")));
           if (c.asksBetween) answer.appendChild(make("div", "Type how much to leave between the holes, then they can be placed again with that room."));
           else if (c.room) { const b = againButton(record, c, "window"); b.id = "cutAgain"; b.style.marginTop = "8px"; answer.appendChild(b); }
           buttons.forEach(b => { b.disabled = !good; b.style.opacity = good ? "1" : "0.45"; }); told.textContent = "";

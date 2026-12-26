@@ -1381,6 +1381,14 @@ Added in 0.7.28.0, additive. `core/fdip_menu.js` (`PLAYCED_MENU`) shows it on ev
 - An entry is a short way to something that also has a button or a key on the screen. Nothing is only in a menu (Tier F, rule 5).
 - The browser's own menu stays in text boxes, on links and on marked text, and wherever nobody has an entry. Shift + right-click always brings it.
 
+## 34. The look of the screens
+
+Added in 0.7.30.0, additive. `faces/face.css` holds the colors of every screen as names in its `:root` block, and the common look of the small screens below it.
+
+- Names: `--bg`, `--card`, `--deep` for grounds; `--ink`, `--soft` for text; `--line`, `--edge`, `--edge-soft` for lines; `--sky` for what can be pressed or is chosen; `--leaf`, `--good` for good; `--warn` for a warning; `--wrong` for bad; `--button`. A name keeps its meaning. A theme is another list of the same names (U.8).
+- The main screen takes the names only, because it has rules of its own for its narrow sidebar. Its older names (`--panel`, `--border`, `--text`, `--muted`, `--accent`, `--green`) still work and point to the shared ones.
+- Drawings on a canvas carry their colors as numbers, because a canvas cannot read names.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

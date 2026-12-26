@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "screen_parts", version: "1.0.2",
+    meta: { name: "screen_parts", version: "1.0.3",
       title: "Screen parts", summary: "Lets you choose which parts of the screen are shown where.",
       features: ["One tick per part and place", "Remembers your choice in this browser"],
       requires: ["getFace", "showPart", "addToolbarButton", "openPluginModal"] },
@@ -16,7 +16,7 @@
     mount(api) {
       api.addToolbarButton("Screen Parts", () => {
         api.openPluginModal(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;color:#38bdf8;font-size:15px;">Screen parts</h3><button onclick="FDIP.closePluginModal()">Close</button></div>
+          <h3 style="margin:0;color:var(--sky);font-size:15px;">Screen parts</h3><button onclick="FDIP.closePluginModal()">Close</button></div>
           <p style="font-size:13px;margin:0 0 10px;">Tick what you want to see in each place. Plugins can add parts beside the built-in ones. Your choice is kept in this browser.</p>
           <div id="screenPartsList" style="font-size:13px;line-height:1.7;"></div>`);
         const list = document.getElementById("screenPartsList");

@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "3.0.0",
+      name: "step2b_graph", version: "3.0.1",
       title: "Graph of all attempts", summary: "Shows every attempt as a point you can look at.",
       features: ["Point at an attempt to see its layout and numbers", "Click it to see it large, and go back to the winner", "Choose what each axis shows", "Lines for what is possible", "The same as a table"],
       requires: ["getLeader", "getSessions", "registerPart", "renderLayout"]
@@ -87,7 +87,7 @@
 
         const bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-bottom:6px;"), wrap = make("div", undefined, "position:relative;"), key = make("div", undefined, "display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;margin-top:6px;color:#cbd5e1;");
         const svg = draw("svg", { id: "attemptGraph", role: "group", "aria-label": "Every attempt as a point. Arrow keys go from one to the next, Enter shows its layout" }); svg.style.cssText = "display:block;width:100%;border-radius:6px;background:" + PAPER + ";touch-action:manipulation;";
-        const tip = make("div", undefined, "position:absolute;z-index:3;display:flex;gap:10px;pointer-events:none;max-width:min(330px,96%);padding:8px;background:#1e293b;border:1px solid #475569;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.5);font-size:12px;line-height:1.5;"), small = make("canvas", undefined, "width:104px;height:104px;flex:none;border-radius:5px;"), words = make("div");
+        const tip = make("div", undefined, "position:absolute;z-index:3;display:flex;gap:10px;pointer-events:none;max-width:min(330px,96%);padding:8px;background:var(--card);border:1px solid var(--edge);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.5);font-size:12px;line-height:1.5;"), small = make("canvas", undefined, "width:104px;height:104px;flex:none;border-radius:5px;"), words = make("div");
         tip.id = "attemptTip"; tip.setAttribute("role", "status"); tip.hidden = true; tip.append(small, words); wrap.append(svg, tip);
         const choose = (id, label, keys, which) => {
           const l = make("label", label + " "), s = make("select"); s.id = id; keys.forEach(k => { const o = make("option", MEASURES[k].name); o.value = k; s.appendChild(o); }); s.value = axis[which];
@@ -158,7 +158,7 @@
         // The same numbers for whoever would rather read them. It is filled when it is opened.
         const more = make("details", undefined, "font-size:12px;margin-top:6px;"), scroll = make("div", undefined, "overflow:auto;max-height:260px;margin-top:6px;"), cols = ["index", ...Object.keys(MEASURES).filter(k => k !== "index" && list.some(a => valueOf(k, a) !== null))]; more.append(make("summary", "As a table"), scroll); more.id = "graphTable";
         more.addEventListener("toggle", () => {
-          if (!more.open || scroll.firstChild) return; const t = make("table", undefined, "border-collapse:collapse;width:100%;"), cell = (tag, text, css) => make(tag, text, "padding:3px 8px;border-bottom:1px solid #334155;white-space:nowrap;text-align:right;" + (css || "")), top = make("tr"); cols.forEach(k => top.appendChild(cell("th", MEASURES[k].name, "color:" + QUIET + ";font-weight:600;"))); top.appendChild(cell("th", "Placed", "color:" + QUIET + ";font-weight:600;")); t.appendChild(top);
+          if (!more.open || scroll.firstChild) return; const t = make("table", undefined, "border-collapse:collapse;width:100%;"), cell = (tag, text, css) => make(tag, text, "padding:3px 8px;border-bottom:1px solid var(--edge);white-space:nowrap;text-align:right;" + (css || "")), top = make("tr"); cols.forEach(k => top.appendChild(cell("th", MEASURES[k].name, "color:" + QUIET + ";font-weight:600;"))); top.appendChild(cell("th", "Placed", "color:" + QUIET + ";font-weight:600;")); t.appendChild(top);
           list.forEach(a => { const row = make("tr", undefined, a.winner ? "font-weight:700;" : ""); cols.forEach(k => { const v = valueOf(k, a), td = cell("td", k === "index" ? "" : v === null ? "" : say(k, v)); if (k === "index") { const b = make("button", "#" + a.index + (a.winner ? " (winner)" : ""), "padding:1px 8px;font-size:12px;"); b.disabled = !a.whole || !api.showAttempt; b.addEventListener("click", () => api.showAttempt(a.index)); td.appendChild(b); } row.appendChild(td); }); row.appendChild(cell("td", a.placement === "rows" ? "in rows" : "by the formula")); t.appendChild(row); });
           scroll.appendChild(t);
         });

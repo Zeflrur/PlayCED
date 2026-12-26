@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.29.0"
+VERSION = "0.7.30.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -218,92 +218,70 @@ LAUNCHER_HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>@@PRODUCT_FULL@@: Control Center Launcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_FULL@@: Control Center</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-  .header { display: flex; justify-content: space-between; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 18px; }
-  h1 { margin: 0; font-size: 18px; color: #38bdf8; }
-  .sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .card-hdr { display: flex; justify-content: space-between; align-items: center; }
-  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 700; background: #334155; color: #cbd5e1; }
-  .pill.live { background: #14532d; color: #86efac; }
-  .desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  button { background: #334155; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  button.primary { background: #38bdf8; color: #0f172a; border: none; }
-  button.success { background: #22c55e; color: #052e16; border: none; }
-  button.amber { background: #f59e0b; color: #0f172a; border: none; }
-  button.danger { background: #991b1b; color: #fecaca; border: 1px solid #b91c1c; }
-  .console { background: #090d16; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 11px; color: #94a3b8; min-height: 100px; max-height: 160px; overflow-y: auto; white-space: pre-wrap; }
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 24px; display: grid; gap: 14px; } header .row { margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; } .card h2 { font-size: 15px; margin: 0; }
+  .card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .desc { font-size: 13px; color: var(--soft); flex: 1; }
+  .pill { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); white-space: nowrap; } .pill.live { background: var(--good); color: #86efac; }
+  .row { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; } .row label { font-size: 13px; color: var(--soft); } .row input[type=number] { width: 84px; padding: 5px 8px; } .row input[type=text] { flex: 1 1 200px; font: 13px ui-monospace, monospace; } .row input[type=checkbox] { vertical-align: -4px; }
+  .console { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--soft); min-height: 64px; max-height: 200px; overflow: auto; white-space: pre-wrap; } #gone { margin: 20vh auto; text-align: center; max-width: 46ch; }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h1>@@PRODUCT_NAME@@ Control Center</h1>
-      <div class="sub" id="envMeta">Scanning workspace...</div>
-      <div class="sub"><a id="fdipAboutLink" href="#about" style="color:#38bdf8;text-decoration:none;">About</a></div>
-    </div>
+  <header>
+    <h1>@@PRODUCT_NAME@@ Control Center</h1>
+    <p id="envMeta">Looking around...</p>
+    <a id="fdipAboutLink" href="#about">About</a>
     <div class="row">
-      <button id="refreshBtn">Refresh Status</button>
+      <button id="refreshBtn">Look again</button>
       <button id="quitBtn" title="Stops everything that was started here. Your settings and runs stay in this browser">Quit @@PRODUCT_NAME@@</button>
     </div>
-  </div>
-
+  </header>
+  <main>
   <div class="grid">
     <div class="card">
-      <div class="card-hdr">
-        <strong style="color:#22c55e;font-size:15px;">1. @@PRODUCT_NAME@@ Simulator Host</strong>
-        <span id="hostPill" class="pill">OFFLINE</span>
-      </div>
-      <div class="desc">Full multi-viewport adaptive packing workspace with all active plugins, results graphs, and slow-motion replay.</div>
+      <div class="card-hdr"><h2>@@PRODUCT_NAME@@</h2><span id="hostPill" class="pill">not running</span></div>
+      <div class="desc">All tools in this window: the main screen, the calculator and the playground.</div>
       <div class="row">
-        <button class="success" id="launchHostBtn" title="All tools in this window, as you left them">Open @@PRODUCT_NAME@@</button>
+        <button class="success" id="launchHostBtn" title="As you left it">Open @@PRODUCT_NAME@@</button>
         <button id="launchCalcBtn" title="A small screen for quick answers. It uses the engine alone">Calculator only</button>
-        <button id="launchSafeBtn" title="Starts the main screen without any plugin. The way back when a plugin breaks something">Safe Mode (Core Only)</button>
-        <button class="danger" id="stopHostBtn">Stop</button>
+        <button id="launchSafeBtn" title="Starts the main screen without any plugin. The way back when a plugin breaks something">Safe Mode (no plugins)</button>
+        <button id="stopHostBtn">Stop</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-hdr">
-        <strong style="color:#38bdf8;font-size:15px;">2. Lite Module Sandbox</strong>
-        <span id="sbPill" class="pill">OFFLINE</span>
-      </div>
-      <div class="desc">Isolated Tier-0 / Tier-1 validation bench for testing new formulas, custom forces, and UI modules before promoting.</div>
+      <div class="card-hdr"><h2>Sandbox</h2><span id="sbPill" class="pill">not running</span></div>
+      <div class="desc">Try a plugin before you use it.</div>
       <div class="row">
-        <button class="primary" id="launchSbBtn">Launch Sandbox</button>
-        <button class="danger" id="stopSbBtn">Stop</button>
+        <button class="primary" id="launchSbBtn">Open the sandbox</button>
+        <button id="stopSbBtn">Stop</button>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-hdr">
-        <strong style="color:#f59e0b;font-size:15px;">3. Standalone Release Bundler</strong>
-        <span id="bundlePill" class="pill">READY</span>
-      </div>
-      <div class="desc">Packages your core host and active plugins into version-stamped standalone releases (<code>fdip_host_V1.0N.py</code>).</div>
+      <div class="card-hdr"><h2>One-file build</h2></div>
+      <div class="desc">Puts the app and your plugins into single files (<code>fdip_standalone.py</code>, <code>fdip_host_V1.0N.py</code>) to pass on or keep.</div>
       <div class="row">
-        <button class="amber" id="runBundleBtn">Build Standalone V1.0N</button>
+        <button id="runBundleBtn">Build it</button>
       </div>
     </div>
   </div>
 
   <div class="card" id="launcherExtraStage">
-    <div class="card-hdr">
-      <strong style="color:#e2e8f0;font-size:13px;">Live Process &amp; Build Output Console</strong>
-      <span style="font-size:11px;color:#64748b;">Auto-polls every 2.5s</span>
-    </div>
-    <div class="console" id="logConsole">Ready. Click any launch button above to start.</div>
+    <div class="card-hdr"><h2>What the programs say</h2></div>
+    <div class="console" id="logConsole">Nothing yet.</div>
   </div>
+  </main>
 <script>
 const logConsole = document.getElementById("logConsole");
 
 function setConsole(text, color) {
-  logConsole.style.color = color || "#94a3b8";
+  logConsole.style.color = color || "";
   logConsole.textContent = text;
   logConsole.scrollTop = logConsole.scrollHeight;
 }
@@ -328,7 +306,7 @@ async function apiPost(endpoint, payload) {
   function createSelect(id) {
     const sel = document.createElement("select");
     sel.id = id;
-    sel.style.cssText = "background:#090d16;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:6px 8px;font-size:12px;width:100%;margin-bottom:4px;";
+    sel.title = "Which build to start"; sel.setAttribute("aria-label", "Which build to start");
     return sel;
   }
 
@@ -355,7 +333,7 @@ async function apiPost(endpoint, payload) {
     const prev = selEl.value;
     const key = list.join("|");
     if (selEl.dataset.buildKey === key) return;
-    selEl.dataset.buildKey = key;
+    selEl.dataset.buildKey = key; selEl.hidden = list.length < 2;      // with one build there is nothing to choose
     selEl.innerHTML = list.map(f => `<option value="${f}">${f}</option>`).join("");
     if (prev && list.includes(prev)) selEl.value = prev;
   }
@@ -382,28 +360,25 @@ async function apiPost(endpoint, payload) {
   hlCard.id = "headlessSolverCard";
   hlCard.className = "card";
   hlCard.innerHTML = `
-    <div class="card-hdr">
-      <strong style="color:#a855f7;font-size:15px;">4. Headless Batch Sweep &amp; Data Exporter (Zero-Browser CPU Mode)</strong>
-      <span class="pill" style="background:#3b0764;color:#e9d5ff;">PURE MATH</span>
-    </div>
-    <div class="desc">Run rapid &tau; = 2&pi; offset sweeps on the app's engine without drawing them, rank the top offsets, and export coordinates.</div>
+    <div class="card-hdr"><h2>Rank many starts without drawing them</h2></div>
+    <div class="desc">Runs the engine once for each start of a formula and lists the five fullest layouts. The best one can be saved.</div>
     <div class="row">
-      <label style="font-size:11px;color:#94a3b8;">Target N: <input id="hlN" type="number" value="42" min="2" max="5000" style="width:68px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
-      <label style="font-size:11px;color:#94a3b8;">Unit r0: <input id="hlR0" type="number" value="12" step="0.5" style="width:60px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
-      <label style="font-size:11px;color:#94a3b8;">Bound R: <input id="hlR" type="number" value="160" step="5" style="width:68px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
-      <label style="font-size:11px;color:#94a3b8;">Steps: <input id="hlSteps" type="number" value="40" min="1" max="500" style="width:64px;background:#090d16;color:#fff;border:1px solid #475569;border-radius:4px;padding:4px;" /></label>
-      <label style="font-size:11px;color:#94a3b8;"><input id="hlBounded" type="checkbox" checked /> Bounded</label>
+      <label>Units <input id="hlN" type="number" value="42" min="2" max="5000" /></label>
+      <label>Unit radius <input id="hlR0" type="number" value="12" step="0.5" /></label>
+      <label>Container radius <input id="hlR" type="number" value="160" step="5" /></label>
+      <label>Starts <input id="hlSteps" type="number" value="40" min="1" max="500" /></label>
+      <label><input id="hlBounded" type="checkbox" checked /> Keep inside the container</label>
     </div>
     <div class="row">
-      <input id="hlRExpr" value="r_step * sqrt(n + offset)" placeholder="r(n) formula" style="flex:1;min-width:180px;background:#090d16;color:#e2e8f0;border:1px solid #475569;border-radius:4px;padding:5px 8px;font-family:monospace;font-size:11px;" />
-      <input id="hlTExpr" value="n * tau / (phi ** 2)" placeholder="theta(n) formula" style="flex:1;min-width:180px;background:#090d16;color:#e2e8f0;border:1px solid #475569;border-radius:4px;padding:5px 8px;font-family:monospace;font-size:11px;" />
+      <input id="hlRExpr" type="text" value="r_step * sqrt(n + offset)" aria-label="Distance from the middle, r(n)" title="Distance from the middle, r(n)" />
+      <input id="hlTExpr" type="text" value="n * tau / (phi ** 2)" aria-label="Angle, theta(n)" title="Angle, theta(n)" />
     </div>
     <div class="row">
-      <button id="hlRunBtn" style="background:#9333ea;color:#fff;border:none;">Run Headless Sweep</button>
-      <button id="hlExportJsonBtn" disabled>Export Winner .JSON</button>
-      <button id="hlExportCsvBtn" disabled>Export Coordinates .CSV</button>
+      <button id="hlRunBtn" class="primary">Rank them</button>
+      <button id="hlExportJsonBtn" disabled>Save the best as JSON</button>
+      <button id="hlExportCsvBtn" disabled>Save its positions as CSV</button>
     </div>
-    <div id="hlResultsBox" class="console" style="min-height:64px;">Configure parameters above and click Run Headless Sweep.</div>
+    <div id="hlResultsBox" class="console">Nothing ranked yet.</div>
   `;
   extraStage.parentElement.insertBefore(hlCard, extraStage);
 
@@ -444,8 +419,8 @@ async function apiPost(endpoint, payload) {
 
   document.getElementById("hlRunBtn").onclick = async () => {
     const resBox = document.getElementById("hlResultsBox");
-    resBox.style.color = "#d8b4fe";
-    resBox.textContent = "Computing sweep across offsets...";
+    resBox.style.color = "";
+    resBox.textContent = "Working...";
 
     const payload = {
       target_n: parseInt(document.getElementById("hlN").value, 10) || 42,
@@ -501,30 +476,30 @@ async function refreshStatus() {
     const res = await fetch("/api/status");
     const st = await res.json();
     document.getElementById("envMeta").textContent =
-      `@@PRODUCT_NAME@@ v${st.version} | Python ${st.python} | Host Plugins: ${st.host_plugins} | Sandbox Modules: ${st.sandbox_plugins} | Path: ${st.base_dir}`;
+      `Python ${st.python}, ${st.host_plugins} plugins, in ${st.base_dir}`;
 
     const hPill = document.getElementById("hostPill");
     if (st.procs.host.running) {
-      hPill.textContent = st.procs.host.url ? `LIVE (${st.procs.host.url.replace("http://", "")})` : "STARTING...";
+      hPill.textContent = st.procs.host.url ? `running at ${st.procs.host.url.replace("http://", "")}` : "starting";
       hPill.className = "pill live";
     } else {
-      hPill.textContent = st.has_host ? "OFFLINE" : "MISSING fdip_host.py";
+      hPill.textContent = st.has_host ? "not running" : "fdip_host.py is missing";
       hPill.className = "pill";
     }
 
     const sPill = document.getElementById("sbPill");
     if (st.procs.sandbox.running) {
-      sPill.textContent = st.procs.sandbox.url ? `LIVE (${st.procs.sandbox.url.replace("http://", "")})` : "STARTING...";
+      sPill.textContent = st.procs.sandbox.url ? `running at ${st.procs.sandbox.url.replace("http://", "")}` : "starting";
       sPill.className = "pill live";
     } else {
-      sPill.textContent = st.has_sandbox ? "OFFLINE" : "MISSING fdip_sandbox.py";
+      sPill.textContent = st.has_sandbox ? "not running" : "fdip_sandbox.py is missing";
       sPill.className = "pill";
     }
 
     const combinedLogs = [];
-    if (st.procs.host.logs.length) combinedLogs.push("[HOST]\n" + st.procs.host.logs.join("\n"));
-    if (st.procs.sandbox.logs.length) combinedLogs.push("[SANDBOX]\n" + st.procs.sandbox.logs.join("\n"));
-    if (combinedLogs.length) setConsole(combinedLogs.join("\n\n"), "#cbd5e1");
+    if (st.procs.host.logs.length) combinedLogs.push("The app:\n" + st.procs.host.logs.join("\n"));
+    if (st.procs.sandbox.logs.length) combinedLogs.push("The sandbox:\n" + st.procs.sandbox.logs.join("\n"));
+    if (combinedLogs.length) setConsole(combinedLogs.join("\n\n"));
   } catch (e) {}
 }
 
@@ -539,7 +514,7 @@ document.getElementById("stopSbBtn").onclick = async () => {
 };
 
 document.getElementById("runBundleBtn").onclick = async () => {
-  setConsole("Running versioned release bundler (bundle_fdip.py)...", "#fde68a");
+  setConsole("Building...", "#fde68a");
   const out = await apiPost("/api/bundle", {});
   setConsole(out.output, out.ok ? "#86efac" : "#fca5a5");
   refreshStatus();
@@ -557,6 +532,15 @@ const problem = new URLSearchParams(location.search).get("problem"); if (problem
 </body>
 </html>
 """
+
+
+def read_page_file(name):
+    """A file that belongs in the page."""
+    with open(os.path.join(BASE_DIR, *name.split("/")), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+LAUNCHER_HTML = LAUNCHER_HTML.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/face.css"))      # the look that all screens share
 import math
 
 _SAFE_NAMES = {"n", "offset", "r0", "R", "r_step", "tau", "phi"}

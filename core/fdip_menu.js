@@ -35,10 +35,10 @@ const PLAYCED_MENU = (function () {
   }
   function open(list, x, y) {
     close(true); const back = document.createElement("div"), box = document.createElement("div"), from = document.activeElement; back.id = "playcedMenu"; back.style.cssText = "position:fixed;inset:0;z-index:100001;";
-    box.setAttribute("role", "menu"); box.setAttribute("aria-label", "Menu"); box.style.cssText = "position:absolute;min-width:190px;max-width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:5px;background:#1e293b;border:1px solid #475569;border-radius:9px;box-shadow:0 12px 32px #000a;color:#f1f5f9;font:13px/1.35 system-ui,sans-serif;";
+    box.setAttribute("role", "menu"); box.setAttribute("aria-label", "Menu"); box.style.cssText = "position:absolute;min-width:190px;max-width:min(340px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:5px;background:var(--card);border:1px solid var(--edge);border-radius:9px;box-shadow:0 12px 32px #000a;color:var(--ink);font:13px/1.35 system-ui,sans-serif;";
     list.forEach(x => {
-      if (x === "-") { const l = document.createElement("div"); l.setAttribute("role", "separator"); l.style.cssText = "height:1px;margin:5px 4px;background:#334155;"; box.appendChild(l); return; }
-      if (x.title !== undefined && !x.run) { const l = document.createElement("div"); l.textContent = x.title; l.style.cssText = "padding:4px 10px;color:#a3b3c9;font-size:12px;"; box.appendChild(l); return; }
+      if (x === "-") { const l = document.createElement("div"); l.setAttribute("role", "separator"); l.style.cssText = "height:1px;margin:5px 4px;background:var(--button);"; box.appendChild(l); return; }
+      if (x.title !== undefined && !x.run) { const l = document.createElement("div"); l.textContent = x.title; l.style.cssText = "padding:4px 10px;color:var(--soft);font-size:12px;"; box.appendChild(l); return; }
       const b = document.createElement("button"), t = document.createElement("span"); b.type = "button"; b.tabIndex = -1; b.disabled = !!x.off; if (x.note) b.title = x.note; b.setAttribute("role", x.on === undefined ? "menuitem" : "menuitemcheckbox"); if (x.on !== undefined) b.setAttribute("aria-checked", String(!!x.on));
       b.style.cssText = "display:flex;gap:18px;justify-content:space-between;width:100%;min-height:30px;padding:6px 10px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left;cursor:" + (x.off ? "default" : "pointer") + ";opacity:" + (x.off ? 0.45 : 1) + ";";
       t.textContent = (x.on ? "\u2713 " : "") + x.label; b.setAttribute("aria-label", x.label); b.appendChild(t); if (x.keys) { const k = document.createElement("span"); k.textContent = x.keys; k.style.color = "#94a3b8"; b.appendChild(k); }

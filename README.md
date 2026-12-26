@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace. The engine underneath can check geometry in up to 32 dimensions, but it cannot yet place units in three or more.
 
-> **Status: pre-release (v0.7.29.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.7.30.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 - 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
-- 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -63,6 +63,8 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 ```
 
 `FDIP_SAFE_MODE=1 python3 fdip_host.py` starts the core simulator with all plugins disabled, which is useful if a plugin ever breaks the UI.
+
+**Languages.** Python starts PlayCED and hands its pages to your browser. The engine and the tools are JavaScript, the pages are HTML, and `faces/face.css` is the look they share. Every browser reads these three by itself, so there is nothing else to download.
 
 ## Features
 

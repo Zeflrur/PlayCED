@@ -108,11 +108,16 @@ Call `onCleanup` on the `FDIP` your plugin was given, not on `window.FDIP`. Form
 runs on screen may use them. If your new version throws while starting, the old one is started again. `tests/test_plugin_reload.py` checks every built-in plugin this way.
 
 
-Paste your plugin into the Sandbox to validate it, then use **Push to FDIP Host**. Never write the literal string `window.FDIP` inside a *sandbox* upgrade (split it as `"window." + "FDIP"`), or the router will treat it as a host plugin.
+Paste your plugin into the Sandbox to validate it, then press **Add to PlayCED**. Never write the literal string `window.FDIP` inside a *sandbox* upgrade (split it as `"window." + "FDIP"`), or the router will treat it as a host plugin.
 
 A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer copyable skeleton is in
 [plugin_skeleton_template.txt](plugin_skeleton_template.txt), and every host function is listed in
 [API_SURFACE.md](../API_SURFACE.md).
+
+## Colors
+Take them by name, so your plugin follows the look of the app: `var(--ink)` for text, `var(--soft)` for quiet text, `var(--sky)` for what can be
+pressed or is chosen, `var(--leaf)` for good, `var(--warn)` for a warning, `var(--card)` and `var(--bg)` for grounds, `var(--edge)` for lines.
+All of them are in [face.css](../faces/face.css). On a canvas write the number.
 
 ## Real sizes
 Every number a plugin gets or gives is in the engine's own count, which is millimetres when `FDIP.getUnit()` is not null. To show one, use

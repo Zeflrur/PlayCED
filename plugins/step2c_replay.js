@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay", version: "2.2.0",
+      name: "step2c_replay", version: "2.2.1",
       title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
       features: ["Play, single steps and four speeds", "Small fillers at once, faster or one by one", "Shows the math of each step", "Saves the replay as a video"],
       requires: ["getLeader", "getConfig", "registerPart", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
@@ -35,7 +35,7 @@
         const outline = w.outline || api.getContainerOutline(), round = outline.shape === "circle", rExpr = w.rExpr || cfg.rExpr, tExpr = w.thetaExpr || cfg.thetaExpr, filler = u => (u.gen || 0) !== 0;
         const rows = part && part.record ? part.summary().rows : null;
         const wrap = make("div", undefined, "display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;"), cvs = make("canvas", undefined, "flex:1 1 240px;min-width:0;width:100%;max-width:calc(90vh - 190px);aspect-ratio:1;border-radius:6px;"), side = make("div", undefined, "flex:1 1 240px;min-width:0;");
-        const play = make("button", "Play", "background:#22c55e;color:#052e16;border:none;"), back = make("button", "-1 step"), next = make("button", "+1 step"), first = make("button", "Start over"), bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;"), scrub = make("input"), say = make("div", undefined, "background:#090d16;border:1px solid #1e293b;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;line-height:1.55;color:#e2e8f0;overflow-wrap:anywhere;margin-top:8px;");
+        const play = make("button", "Play", "background:var(--leaf);color:#052e16;border:none;"), back = make("button", "-1 step"), next = make("button", "+1 step"), first = make("button", "Start over"), bar = make("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;align-items:center;"), scrub = make("input"), say = make("div", undefined, "background:var(--bg);border:1px solid var(--card);border-radius:6px;padding:8px;font-family:monospace;font-size:12px;line-height:1.55;color:#e2e8f0;overflow-wrap:anywhere;margin-top:8px;");
         const [speedBox, speed] = pick("replaySpeed", "Units", [["450", "0.5x"], ["220", "1x"], ["100", "2x"], ["35", "5x"]], "220"), [fillBox, fill] = pick("replayFillers", "Small fillers", [["once", "all at once"], ["fast", "10x faster"], ["same", "same speed"]], "once");
         cvs.id = "replayPicture"; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "How the layout was built");
         play.id = "replayPlay"; back.id = "replayBack"; next.id = "replayStep"; first.id = "replayStart"; scrub.id = "replayScrub"; say.id = "replayReadout"; scrub.type = "range"; scrub.min = "1"; scrub.style.cssText = "width:100%;margin-top:8px;"; scrub.setAttribute("aria-label", "Step");
@@ -51,7 +51,7 @@
         const show = i => {
           at = Math.max(0, Math.min(steps.length - 1, i)); scrub.value = String(at + 1); draw();
           const u = w.units[steps[at] - 1], n = u.step !== undefined ? u.step : steps[at] - 1, turn = (Math.atan2(u.y, u.x) + 2 * Math.PI) % (2 * Math.PI), together = filler(u) && fill.value === "once" ? steps[at] - (steps[at - 1] || 0) : 0, s = filler(u) ? null : fitOf(n);
-          say.replaceChildren(make("div", "Step " + (at + 1) + " / " + steps.length + (together ? ": " + together + " small fillers" : filler(u) ? ": a small filler" : ": unit n = " + n), "color:#fbbf24;font-weight:700;"));
+          say.replaceChildren(make("div", "Step " + (at + 1) + " / " + steps.length + (together ? ": " + together + " small fillers" : filler(u) ? ": a small filler" : ": unit n = " + n), "color:var(--warn);font-weight:700;"));
           if (together) return;
           if (!filler(u) && rows) say.append(row("Place", rows + ", place " + (n + 1), "#86efac")); else if (!filler(u)) say.append(row("Formula", "r(" + n + ") = " + rExpr + ", theta(" + n + ") = " + tExpr, "#86efac"));
           say.append(row("It ended at", "r = " + Math.hypot(u.x, u.y).toFixed(2) + ", theta = " + turn.toFixed(3) + " (" + (turn / (2 * Math.PI)).toFixed(3) + " turns), x = " + u.x.toFixed(2) + ", y = " + u.y.toFixed(2), "#38bdf8"));
@@ -61,7 +61,7 @@
         const stop = () => { clearTimeout(timer); timer = null; play.textContent = "Play"; if (film) film.end(false); };
         const go = () => { show(at + 1); if (at >= steps.length - 1) return film ? film.end(true) : stop(); timer = setTimeout(go, pace(at)); };
         // The browser films a picture of its own while the replay plays, so the video takes as long to make as to watch.
-        const kind = typeof MediaRecorder === "function" && HTMLCanvasElement.prototype.captureStream ? ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find(t => MediaRecorder.isTypeSupported(t)) : null, video = make("button", "Save as video"), filming = make("span", undefined, "font-size:12px;color:#a3b3c9;");
+        const kind = typeof MediaRecorder === "function" && HTMLCanvasElement.prototype.captureStream ? ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find(t => MediaRecorder.isTypeSupported(t)) : null, video = make("button", "Save as video"), filming = make("span", undefined, "font-size:12px;color:var(--soft);");
         let film = null; video.id = "replayVideo"; filming.setAttribute("role", "status"); video.title = "Films the replay from the start, at the speed and with the fillers you chose";
         const startFilm = () => {
           stop(); show(0);

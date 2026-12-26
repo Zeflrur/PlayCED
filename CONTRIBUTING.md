@@ -12,7 +12,8 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 | `bundle_fdip.py` | Builds `fdip_standalone.py` / `fdip_host_V1.0N.py` (N = number of bundled plugins) and the sandbox equivalents |
 | `core/fdip_kernel.js` | The engine: no page needed; the host inlines it |
 | `plugins/` | Host plugins (see `docs/PLUGINS.md`) |
-| `sandbox_plugins/` | Upgrades for the sandbox itself |
+| `sandbox_plugins/` | Your own upgrades for the sandbox itself (empty at first) |
+| `faces/` | The small screens as HTML, and `face.css`, the look of every screen |
 | `tests/` | `python3 -m unittest discover -s tests -t "." -v` |
 | `tools/` | Developer tools (regenerate the README images) |
 | `docs/images/` | README screenshots and the replay animation |
@@ -22,6 +23,7 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 ## Ground rules
 - Add the standard header to new source files: `# Copyright (c) <year> <you>` and `SPDX-License-Identifier: AGPL-3.0-or-later` (`//` in JavaScript). The tests check this.
 - **Zero dependencies.** Python standard library and plain browser JavaScript only.
+- **Colors have names.** They stand in `faces/face.css`, once. A screen or plugin writes `var(--sky)`, not the number (checked). Only drawing on a canvas needs numbers.
 - **One feature per plugin**, following the skeleton in [docs/PLUGINS.md](docs/PLUGINS.md). Test it in the Lite Sandbox first.
 - Run `python3 -m unittest discover -s tests -t "." -v` before opening a pull request. (Node.js is optional; checks that need it are skipped without it.)
 - Keep filenames lowercase with underscores; never two files that differ only by case.

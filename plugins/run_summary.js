@@ -3,7 +3,7 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.5.0",
+    meta: { name: "run_summary", version: "1.5.1",
       title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
       features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Real sizes in your own unit", "Can be hidden or replaced in Screen Parts"],
       requires: ["registerPart"] },
@@ -52,7 +52,7 @@
         if (c) bits.push(c.change && c.start.size !== null ? c.sides ? named(s, c.final.size, part) + ", was " + in_.len(c.sides.width * c.start.size / c.final.size, 2) + " by " + in_.len(c.sides.height * c.start.size / c.final.size, 2) : "size " + in_.len(c.start.size, 2) + " \u2192 " + in_.len(c.final.size, 2) : named(s, c.final.size, part)); if (c && c.zones) bits.push(count(c.zones, "area", "areas") + " kept free");
         const row = make("div", undefined, "display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font-size:13px;");
         bits.filter(Boolean).forEach(t => row.appendChild(make("span", t)));
-        if (s.steps && s.steps.unusable) row.appendChild(make("span", "! " + unusableText(s), "color:#fbbf24;"));
+        if (s.steps && s.steps.unusable) row.appendChild(make("span", "! " + unusableText(s), "color:var(--warn);"));
         row.appendChild(make("span", h.mark + " " + h.text, "color:" + h.color + ";"));
         if (part.openResults) {
           const b = make("button", "See the results", "padding:2px 10px;font-size:12px;"); b.className = "to-results";
@@ -81,9 +81,9 @@
         const seen = part.record.ext && part.record.ext.attemptView;      // another attempt than the winner is looked at
         if (seen) rows.push(["Attempt", "#" + seen.attempt + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4)) + ". The winner is #" + seen.winner]);
         else rows.push(["Winner", (s.winner === null ? "none" : s.equal > 1 && s.equal === s.attempts ? "all " + s.attempts + " attempts came out equally good" : "attempt #" + s.winner + " of " + s.attempts + (s.offset === null || s.rows ? "" : ", offset " + num(s.offset, 4))) + (s.asked && s.asked.attempts > s.attempts ? "; stopped before the other " + (s.asked.attempts - s.attempts) : "") + ". Mode: " + (MODES[s.mode] || s.mode)]);
-        const card = make("div", undefined, "background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
-        card.appendChild(make("div", "Summary", "color:#94a3b8;font-size:12px;margin-bottom:6px;"));
-        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big === "warn" ? "color:#fca5a5;font-weight:700;" : big ? "color:#22c55e;font-size:15px;" : "")); card.appendChild(r); });
+        const card = make("div", undefined, "background:var(--bg);border:1px solid var(--edge);border-radius:8px;padding:10px;font-size:12px;line-height:1.55;");
+        card.appendChild(make("div", "Summary", "color:var(--soft);font-size:12px;margin-bottom:6px;"));
+        rows.forEach(([k, v, big]) => { const r = make("div"); r.append(make("b", k + ": "), make("span", v, big === "warn" ? "color:#fca5a5;font-weight:700;" : big ? "color:var(--leaf);font-size:15px;" : "")); card.appendChild(r); });
         card.appendChild(make("div", h.mark + " " + h.text + (found.ok === null ? "." : ". Checked: every unit's size, " + (found.checked.includes("container") ? "every edge" : "no container to check") + " and every close pair. Not replayed here."), "margin-top:6px;color:" + h.color + ";"));
         box.appendChild(card);
       }

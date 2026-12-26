@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "examples", version: "1.0.0",
+      name: "examples", version: "1.0.1",
       title: "Examples", summary: "Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more.",
       features: ["Try one with a single press", "Your own settings wait, and come back with one press", "Every number from someone else names its source", "Other plugins can add their own"],
       requires: ["registerExample", "getExamples", "tryExample", "registerExampleWindow", "openPluginModal", "closePluginModal", "renderLayout", "layoutOf", "board"]
@@ -64,13 +64,13 @@
       function open(id) {
         const mine = ++turn; api.openPluginModal('<div id="examplesWindow"></div>', { wide: true });
         const root = document.getElementById("examplesWindow"), head = make("div", undefined, "display:flex;align-items:center;gap:10px;margin-bottom:4px;"), shut = make("button", "Close"), cards = make("div", undefined, "display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;"); root.style.cssText = "padding:14px 16px;font-size:13px;line-height:1.5;";
-        shut.addEventListener("click", () => api.closePluginModal()); head.append(make("h2", "Examples", "margin:0 auto 0 0;font-size:16px;"), shut); root.append(head, make("p", "Real questions with all their settings. Your own settings wait, and come back with one press.", "margin:0 0 12px;color:#a3b3c9;"), cards);
+        shut.addEventListener("click", () => api.closePluginModal()); head.append(make("h2", "Examples", "margin:0 auto 0 0;font-size:16px;"), shut); root.append(head, make("p", "Real questions with all their settings. Your own settings wait, and come back with one press.", "margin:0 0 12px;color:var(--soft);"), cards);
         const wait = [];
         api.getExamples().forEach(e => {
-          const card = make("section", undefined, "display:flex;flex-direction:column;gap:8px;background:#0f172a;border:1px solid " + (e.id === id ? "#38bdf8" : "#334155") + ";border-radius:10px;padding:12px;min-width:0;"), cvs = make("canvas", undefined, "display:block;width:100%;aspect-ratio:1.7;border-radius:6px;background:#090d16;"), list = make("ul", undefined, "margin:0;padding-left:18px;color:#cbd5e1;"), go = make("button", "Try it", "background:#22c55e;color:#052e16;border:none;padding:8px 14px;font-weight:700;align-self:flex-start;");
+          const card = make("section", undefined, "display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid " + (e.id === id ? "#38bdf8" : "#334155") + ";border-radius:10px;padding:12px;min-width:0;"), cvs = make("canvas", undefined, "display:block;width:100%;aspect-ratio:1.7;border-radius:6px;background:var(--bg);"), list = make("ul", undefined, "margin:0;padding-left:18px;color:#cbd5e1;"), go = make("button", "Try it", "background:var(--leaf);color:#052e16;border:none;padding:8px 14px;font-weight:700;align-self:flex-start;");
           card.id = "example-" + e.id; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", "What " + e.name + " looks like"); go.dataset.example = e.id; go.setAttribute("aria-label", "Try " + e.name); go.addEventListener("click", () => { api.closePluginModal(); api.tryExample(e.id); });
           e.look.forEach(t => list.appendChild(make("li", t, "margin:2px 0;"))); card.append(cvs, make("h3", e.name, "margin:0;font-size:15px;"), make("div", e.about), go, list);
-          if (e.sources.length) { const s = make("div", "Sources: ", "font-size:12px;color:#a3b3c9;"); e.sources.forEach(([name, url], i) => { const a = make("a", name); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.color = "#38bdf8"; if (i) s.append("; "); s.appendChild(a); }); card.appendChild(s); }
+          if (e.sources.length) { const s = make("div", "Sources: ", "font-size:12px;color:var(--soft);"); e.sources.forEach(([name, url], i) => { const a = make("a", name); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.style.color = "#38bdf8"; if (i) s.append("; "); s.appendChild(a); }); card.appendChild(s); }
           cards.appendChild(card); wait.push([cvs, e]);
         });
         const chosen = id && document.getElementById("example-" + id); if (chosen) chosen.scrollIntoView({ block: "nearest" }); (chosen ? chosen.querySelector("button") : shut).focus({ preventScroll: true });

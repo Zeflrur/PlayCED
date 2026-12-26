@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "change_and_rerun", version: "1.0.0",
+      name: "change_and_rerun", version: "1.0.1",
       title: "Change and run again", summary: "Change the gap, the margin or the number of units from the results, and compare.",
       features: ["Smallest gap between units, room along the edge, number of units, small fillers", "Says what the change brought", "One press goes back"],
       requires: ["registerPart", "openResults", "closePluginModal", "runAgain", "onRunComplete"]
@@ -55,7 +55,7 @@
         if (!last || last.of !== record.hashes.result) return;
         // What the change brought, beside what there was before.
         const t = make("table", undefined, "border-collapse:collapse;"), cell = (tag, text, css) => make(tag, text, "padding:1px 14px 1px 0;text-align:left;font-weight:" + (tag === "th" ? 600 : 400) + ";" + (css || "")), head = make("tr"), num = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
-        ["", "Before", "Now"].forEach(x => head.appendChild(cell("th", x, "color:#94a3b8;"))); t.appendChild(head); t.id = "changeResult";
+        ["", "Before", "Now"].forEach(x => head.appendChild(cell("th", x, "color:var(--soft);"))); t.appendChild(head); t.id = "changeResult";
         FIGURES.forEach(([name, , digits, after], i) => { const [a, b] = [last.before[i], last.after[i]]; if (a === null || b === null || !a && !b) return; const row = make("tr"), d = b - a; row.append(cell("th", name), cell("td", num(a, digits) + (after || "")), cell("td", num(b, digits) + (after || "") + (Math.abs(d) < 0.5 * Math.pow(10, -digits) ? "" : " (" + (d > 0 ? "+" : "\u2212") + num(Math.abs(d), digits) + ")"))); t.appendChild(row); });
         const undo = make("button", "Back to how it was", "margin-top:6px;"), old = last.back; undo.id = "changeBack"; undo.addEventListener("click", () => start(record, old)); say.append(t, undo);
       } });

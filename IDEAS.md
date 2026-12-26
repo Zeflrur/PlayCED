@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 - 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
-- 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 
 **What's next**
 

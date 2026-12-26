@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.30.0: a new layout for the sandbox, and one look for every screen, kept in one file ([picture](FEATURES.md#plugins)).
 - 0.7.29.0: PlayCED opens with the home screen, in one window, and every tool has a door in and a way back ([picture](FEATURES.md#the-home-screen)).
 - 0.7.28.0: a menu on right-click, on every screen ([picture](FEATURES.md#right-click)).
 - 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
-- 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 
 **What's next**
 
@@ -123,7 +123,7 @@ Face = which parts go where
 | U.5 | Run files, the last run after a restart, picture, video, positions as CSV, formula as text | L | Absorbs most of 3.11. Done in 0.6.5.0 to 0.7.11.0 |
 | U.6 | Real units and kerf, "check this layout", SVG and DXF cut files, sourced reference lines (best-known, proven limit, filler ceiling) | L | Done in 0.7.12.0 to 0.7.16.0. Absorbs 3.5, 3.6, the core of 3.9, and 3.13. Its reference lines carry the ceiling, preview and receipt labels of IDEAS 12.1 |
 | U.7 | Container and unit symbols beside Run, "is this your border?", no-go zone drawing (3.8), custom unit shapes | L | The symbol beside Start and "is this your border?" are done in 0.7.17.0. No-go zones (3.8) are done in 0.7.18.0, and units of other shapes (3.1) in 0.7.19.0 and 0.7.20.0. Done |
-| U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1 |
+| U.8 | Light, dark and high-contrast themes; colour-blind-safe and large-text options; tooltips; touch targets | M | Takes the palettes and large-text part of 3.15, plus K10.2 stage 1. Since 0.7.30.0 every screen takes its colors from one list (`faces/face.css`), so a theme is a second list; the drawings on a canvas still need theirs |
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
 | U.14 | Run history you can return to, with pausing | M | Done in 0.7.10.0 |

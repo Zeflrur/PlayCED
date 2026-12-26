@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "yardsticks", version: "1.0.0",
+      name: "yardsticks", version: "1.0.1",
       title: "Yardsticks", summary: "Shows how good a layout is: beside plain rows, the best known layout and the proven limit.",
       features: ["The most that can ever fit, by a proven bound", "The best published layouts for circles in a circle", "What plain rows would hold, with a way to try them"],
       requires: ["registerPart", "limits"]
@@ -20,7 +20,7 @@
       api.registerPart({ id: "yardsticks", apiVersion: 1, name: "How good is it?", places: ["results.yardstick"], mount(box, part) {
         const record = part.record; if (!record) return;
         const y = api.limits.yardsticks(record);
-        if (!y) { box.appendChild(make("div", record.container ? "There is no yardstick for this kind of layout." : "Without a container there is nothing to measure it by.", "font-size:12px;color:#a3b3c9;")); return; }
+        if (!y) { box.appendChild(make("div", record.container ? "There is no yardstick for this kind of layout." : "Without a container there is nothing to measure it by.", "font-size:12px;color:var(--soft);")); return; }
         const K = api.kernel, count = y.asks === "count", s = part.summary(), n = v => v.toLocaleString("en-US"), units = v => n(v) + (v === 1 ? " unit" : " units"), near = (a, b) => Math.abs(a - b) <= 1e-4 * Math.max(a, b);
         // A size in the words of its container, and how much larger one is than another.
         const words = K.containerWords(s), size = v => K.describeContainer(words, v, part.unit).replace(/^.*? (of radius |with sides of |of size |of )/, ""), more = (a, b) => ((a / b - 1) * 100).toFixed(1) + "%";
@@ -37,7 +37,7 @@
         });
         box.appendChild(table);
 
-        const say = [], note = make("div", undefined, "font-size:12px;color:#a3b3c9;margin-top:8px;line-height:1.5;");
+        const say = [], note = make("div", undefined, "font-size:12px;color:var(--soft);margin-top:8px;line-height:1.5;");
         const all = count && y.asked !== null && y.mine >= y.asked, better = y.rows !== null && !byRows && (count ? y.rows > y.mine : y.rows < y.mine * 0.998);
         if (count) {
           if (y.mine >= y.limit) say.push("Nothing can hold more: this is proven.");

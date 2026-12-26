@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.7.30.0 - 2026-12-26 - One look for every screen, and a new sandbox
+
+### Changed
+- **One look for every screen.** The main screen, the sandbox, the Control Center and the built-in parts now take their colors from `faces/face.css`, as the home screen, the calculator and the playground did. A color is changed in one place. Asked for by Zeflrur.
+- **The sandbox has a new layout** ([picture](FEATURES.md#plugins)): the plugin on the left, what happened and how it looks on the right, and plain words on the buttons. "Push to FDIP Host" is now "Add to PlayCED". It was one page with eight patches on top of each other; those files are gone, and what they did is part of the page. `sandbox_plugins/` stays for upgrades of your own.
+- The Control Center uses plain words too.
+
+### Fixed
+- The sandbox's own template failed its own test, and so did every plugin that ends in `(window.FDIP)`.
+- The sandbox said "PASS" although something the plugin had added failed.
+- Testing an upgrade for the sandbox changed the page that tested it.
+- A mistake in the code is shown with its line.
+
 ## 0.7.29.0 - 2026-12-26 - PlayCED opens with itself, in one window
 
 ### Added

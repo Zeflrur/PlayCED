@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.29.0"
+VERSION = "0.7.30.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -68,80 +68,58 @@ HTML_PAGE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>@@PRODUCT_FULL@@: Lite Sandbox &amp; Updater</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_FULL@@: Sandbox</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; }
-  h2 { margin: 0; font-size: 15px; color: #38bdf8; }
-  .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
-  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  textarea { width: 100%; height: 250px; background: #090d16; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 12px; line-height: 1.45; resize: vertical; }
-  input { background: #090d16; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
-  button { background: #334155; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.primary { background: #38bdf8; color: #0f172a; border: none; }
-  button.success { background: #22c55e; color: #052e16; border: none; }
-  button.amber { background: #f59e0b; color: #0f172a; border: none; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  #reportBox { background: #090d16; border: 1px solid #334155; border-radius: 6px; padding: 10px; font-family: monospace; font-size: 12px; min-height: 85px; white-space: pre-wrap; }
-  #mountStage { background: #090d16; border: 1px dashed #475569; border-radius: 6px; padding: 10px; min-height: 120px; }
-  .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #334155; color: #e2e8f0; }
+/*__FDIP_FACE_CSS__*/
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  header, main { max-width: 1500px; width: 100%; } header .row { margin-left: auto; }
+  main { flex: 1; min-height: 0; margin: 0 auto; padding: 14px 20px 20px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; } #editorCard { grid-row: 1 / span 2; }
+  h2 { font-size: 15px; margin: 0; } .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .row .away { margin-left: auto; } small, .soft { color: var(--soft); font-size: 13px; }
+  #editorWrap { flex: 1; min-height: 340px; contain: size; display: flex; border: 1px solid var(--edge); border-radius: 8px; overflow: hidden; background: var(--bg); } #editorWrap:focus-within { border-color: var(--sky); }
+  #codeArea, #sbLineGutter { margin: 0; padding: 10px; border: 0; border-radius: 0; font: 12.5px/1.5 ui-monospace, monospace; white-space: pre; } #codeArea { flex: 1; resize: none; overflow: auto; outline: none; background: none; }
+  #sbLineGutter { flex: none; min-width: 44px; text-align: right; color: var(--soft); background: var(--deep); overflow: hidden; user-select: none; }
+  #reportBox { min-height: 90px; max-height: 38vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 13px/1.5 ui-monospace, monospace; }
+  #mountStage { flex: 1; min-height: 120px; overflow: auto; background: var(--bg); border: 1px dashed var(--edge); border-radius: 8px; padding: 12px; } #mountStage:empty::before { content: "What the plugin adds to the screen shows up here, and you can press it."; color: var(--soft); font-size: 13px; }
+  .badge { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--button); } .badge.good { background: var(--good); color: #86efac; } .badge.bad { background: var(--wrong); color: #fca5a5; }
+  dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; padding: 18px; } dialog::backdrop { background: #020617cc; } dialog pre { max-height: 260px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 12px/1.5 ui-monospace, monospace; }
+  dialog ul { list-style: none; margin: 12px 0 0; padding: 0; } dialog li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } #editorCard { grid-row: auto; } }
 </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="row">
-      <!--WAY_BACK--><h2>@@PRODUCT_NAME@@ Lite Sandbox</h2>
-      <span id="depthBadge" class="badge">Tier 0 (Max Depth: 1)</span>
-      <span id="gateBadge" class="badge">Status: Untested</span>
-      <a id="fdipAboutLink" href="#about" style="color:#38bdf8;font-size:12px;text-decoration:none;">About</a>
-    </div>
+  <header>
+    <h1>@@PRODUCT_NAME@@ Sandbox</h1>
+    <p>Try a plugin here before you use it. It meets a stand-in for the app with a made-up run, so your own work is not touched.</p>
+    <!--WAY_BACK--><a id="fdipAboutLink" href="#about">About</a>
     <div class="row" id="sandboxToolbar">
-      <button class="amber" id="toggleUpdaterBtn">Sandbox Updater (<span id="sbCount">0</span>)</button>
+      <button type="button" id="templateBtn">Start from a template</button>
+      <button type="button" id="upgradesBtn" title="Additions to this sandbox itself">Sandbox upgrades (<span id="sbCount">0</span>)</button>
+      <button type="button" id="testsBtn">Earlier tests</button>
     </div>
-  </div>
-
-  <div id="updaterDrawer" class="card" style="display:none; border-color:#f59e0b;">
-    <div class="row" style="justify-content:space-between;">
-      <strong style="color:#f59e0b; font-size:13px;">Sandbox Self-Updater (Installs to ./sandbox_plugins/)</strong>
-      <button onclick="document.getElementById('updaterDrawer').style.display='none'">Close</button>
-    </div>
-    <div class="row">
-      <input id="sbModName" placeholder="Upgrade name (e.g. line_numbers_and_version)" style="flex:1;" />
-      <button class="amber" id="installSbBtn">Install Sandbox Upgrade</button>
-    </div>
-    <textarea id="sbModCode" style="height:120px;" placeholder="Paste sandbox upgrade plugin (function(SANDBOX){ ... })(window.SANDBOX)"></textarea>
-  </div>
-
-  <div class="grid">
-    <div class="card" id="editorCard">
-      <div class="row" style="justify-content:space-between;">
-        <span style="font-size:12px; color:#94a3b8;">Host Plugin Code Under Test:</span>
-        <span id="metaReadout" style="font-size:11px; color:#38bdf8;">No module parsed</span>
-      </div>
-      <div id="editorWrap" style="display:flex; width:100%;">
-        <textarea id="codeArea" placeholder="Paste FDIP host plugin skeleton here..."></textarea>
-      </div>
+  </header>
+  <main>
+    <section class="card" id="editorCard" aria-labelledby="step1">
+      <div class="row"><h2 id="step1">1. The plugin</h2><small id="metaReadout" class="away"></small></div>
+      <div class="row"><label for="customPluginNameInput">Name</label><input id="customPluginNameInput" placeholder="Empty: the name in the code" style="flex:1;" /></div>
+      <div id="editorWrap"><pre id="sbLineGutter" aria-hidden="true">1</pre><textarea id="codeArea" wrap="off" spellcheck="false" autocapitalize="off" aria-label="The plugin's code" placeholder="Paste a plugin here, or start from a template."></textarea></div>
+      <div class="row"><button type="button" class="primary" id="testBtn">Test it</button><button type="button" id="clearEditorCodeBtn">Clear</button><button type="button" id="undoClearBtn" hidden>Bring it back</button></div>
+    </section>
+    <section class="card" aria-labelledby="step2">
+      <div class="row"><h2 id="step2">2. What happened</h2><span id="gateBadge" class="badge away" role="status">Not tested yet</span></div>
+      <div id="reportBox">Paste a plugin and press "Test it".</div>
       <div class="row">
-        <button class="primary" id="testBtn">Run / Retry Validation</button>
-        <button class="success" id="promoteBtn" disabled>Promote to ./plugins/</button>
+        <button type="button" class="success" id="pushFdipHostBtn" disabled title="Saves it in the plugins folder. The app picks it up by itself">Add to @@PRODUCT_NAME@@</button>
+        <button type="button" class="success" id="promoteSandboxBtn" hidden title="Saves it in the sandbox_plugins folder. This page loads it from now on">Add to this sandbox</button>
+        <button type="button" id="forceSbOverrideBtn" hidden title="For an upgrade of this sandbox that the test refuses. You can take it out again under Sandbox upgrades">Add to this sandbox anyway</button>
       </div>
-    </div>
-
-    <div class="card">
-      <span style="font-size:12px; color:#94a3b8;">Verification &amp; Runtime Feedback:</span>
-      <div id="reportBox">Waiting for code input...</div>
-      <span style="font-size:12px; color:#94a3b8;">Live Mounted Preview Stage:</span>
-      <div id="mountStage"></div>
-    </div>
-  </div>
+    </section>
+    <section class="card" aria-labelledby="step3"><h2 id="step3">3. How it looks</h2><div id="mountStage"></div></section>
+  </main>
+  <dialog id="panel" aria-labelledby="panelTitle"><div class="row"><h2 id="panelTitle"></h2><button type="button" class="away" id="panelClose">Close</button></div><div id="panelBody"></div></dialog>
 <script>
-const TAU = 2 * Math.PI;
-let isVerified = false;
-let verifiedName = "custom_plugin";
-let verifiedCode = "";
-
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 const MOCK_UNITS = Array.from({ length: 36 }, (_, i) => ({
   x: Math.cos(i * 2.39996) * Math.sqrt(i) * 18,
   y: Math.sin(i * 2.39996) * Math.sqrt(i) * 18,
@@ -153,27 +131,9 @@ const MOCK_SESSIONS = Array.of(
   { id: 1, offset: 0.00, units: MOCK_UNITS.slice(0, 28), eta: 0.742, rEff: 146.0, status: "overtaken", rExpr: "r_step * sqrt(n + offset)", thetaExpr: "n * tau / (phi ** 2)" }
 );
 
-function lockPromotion(reason) {
-  isVerified = false;
-  document.getElementById("promoteBtn").disabled = true;
-  const badge = document.getElementById("gateBadge");
-  badge.textContent = "Status: " + reason;
-  badge.style.background = "#78350f";
-  badge.style.color = "#fde68a";
-}
-
-function unlockPromotion(name, code) {
-  isVerified = true;
-  verifiedName = name;
-  verifiedCode = code;
-  document.getElementById("promoteBtn").disabled = false;
-  const badge = document.getElementById("gateBadge");
-  badge.textContent = "Status: PASS (Ready to Promote)";
-  badge.style.background = "#14532d";
-  badge.style.color = "#86efac";
-}
-
 function buildMockHostAPI(stageEl, onRuntimeErr) {
+  // The record of a made-up run: the shape of a real one, with the few things in it that parts look at first.
+  const mockRecord = () => Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, config: { solveMode: { id: "manual" }, legacy: { mode: "tangent" } }, container: null, constraintStack: [], attempts: [], winner: null, finalUnits: [], unitMeta: [], hashes: { recipe: "0".repeat(64), result: "0".repeat(64) }, metrics: { core: {} } });
   const claims = [], claim = (kind, id) => { claims.push({ kind, id: String(id) }); };      // what the plugin adds under a name of its own
   stageEl.innerHTML = "";
   const api = {
@@ -190,10 +150,10 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     containsCircle: (x, y, r) => Math.hypot(x, y) + r <= 150 + 1e-6,
     getAllowedOverlapUnits: () => 0,
     theoreticalRadiusFor: (units) => api.theoreticalMinRadius((units || []).length, ((units || [])[0] || { r: 10 }).r),
-    registerFormula: (k, label) => { claim("formula", k); const d = document.createElement("div"); d.textContent = "+ Formula: " + label; stageEl.appendChild(d); },
+    registerFormula: (k, label) => { claim("formula", k); const d = document.createElement("div"); d.textContent = "A formula in the list: " + label; stageEl.appendChild(d); },
     addToolbarButton: (label, fn) => {
       claim("button", label);
-      const b = document.createElement("button"); b.textContent = "[Toolbar] " + label;
+      const b = document.createElement("button"); b.textContent = label; b.title = "A button on the bar or in a menu";
       b.onclick = () => { try { fn(); } catch (e) { onRuntimeErr(e); } };
       stageEl.appendChild(b);
     },
@@ -202,26 +162,24 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     openResults: () => {}, openSweepSet: () => {}, fillPlaces: () => {},
     addCompletionAction: (label, fn) => {
       claim("result button", label);
-      const b = document.createElement("button"); b.textContent = "[Action] " + label; b.className = "primary";
+      const b = document.createElement("button"); b.textContent = label; b.className = "success"; b.title = "A button that shows after a finished sweep";
       b.onclick = () => { try { fn(); } catch (e) { onRuntimeErr(e); } };
       stageEl.appendChild(b);
     },
     onSweepComplete: (fn) => { try { fn(MOCK_SESSIONS.at(0), MOCK_SESSIONS); } catch (e) { onRuntimeErr(e); } },
-    onRunComplete: (fn) => { try { fn(Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] })); } catch (e) { onRuntimeErr(e); } },
-    openPluginModal: (html) => {
-      const box = document.createElement("div");
-      box.style.cssText = "margin-top:8px;padding:8px;background:#1e293b;border:1px solid #38bdf8;border-radius:6px;";
-      box.innerHTML = html;
-      stageEl.appendChild(box);
+    onRunComplete: (fn) => { try { fn(mockRecord()); } catch (e) { onRuntimeErr(e); } },
+    openPluginModal: (html) => {      // one window at a time, as in the app
+      api.closePluginModal(); const box = document.createElement("div"); box.className = "sb-preview-modal";
+      box.style.cssText = "margin-top:10px;padding:12px;background:var(--card);border:1px solid var(--sky);border-radius:8px;"; box.innerHTML = html; stageEl.appendChild(box);
     },
-    closePluginModal: () => {},
+    closePluginModal: () => { const box = stageEl.querySelector(".sb-preview-modal"); if (box) box.remove(); },
     onCleanup: () => {},
     registerBorderMaker: (m) => { if (!m || !m.id || m.apiVersion !== 1 || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk)."); },
     registerPart: (part) => {
       claim("screen part", part.id);
-      const record = Object.freeze({ schemaVersion: 1, kind: "fdip.blueprint", mock: true, attempts: [], finalUnits: [], unitMeta: [] });
+      const record = mockRecord();
       part.places.forEach(place => {
-        const box = document.createElement("div"); box.style.cssText = "margin-top:8px;padding:8px;border:1px dashed #475569;border-radius:6px;"; stageEl.appendChild(box);
+        const box = document.createElement("div"); box.style.cssText = "margin-top:8px;padding:8px;border:1px dashed var(--edge);border-radius:6px;"; stageEl.appendChild(box);
         try { part.mount(box, { place, size: place === "results.summary" ? "full" : "line", record, summary: () => api.kernel.summarizeRun(record), health: () => api.kernel.checkLayout(record), openResults: () => {} }); } catch (e) { onRuntimeErr(e); }
       });
     },
@@ -237,7 +195,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     addNote: () => {},
     registerExample: () => {}, getExamples: () => [], tryExample: () => true, registerExampleWindow: () => {}, layoutOf: () => null,
     unitPath: (ctx, u) => { ctx.beginPath(); ctx.arc(u.x, -u.y, u.r, 0, 2 * Math.PI); },
-    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), asUnit: (points) => ({ points, R: 1, middle: [0, 0], moved: 0 }), roundCorners: (points) => points, STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: null, tight: [] }), write: () => "" },
+    saveRun: () => {}, saveFile: (name) => name, getUnit: () => null, runAgain: () => false, board: { problems: () => [], settle: (points) => ({ points, R: 1 }), asUnit: (points) => ({ points, R: 1, middle: [0, 0], moved: 0 }), roundCorners: (points) => points, STARTS: [] }, limits: { PLANE: { equal: 0.9069, withFillers: 0.9503 }, yardsticks: () => null, previews: () => null, leastCircle: () => 0 }, cut: { UNITS: { mm: { label: "mm", per: 1, digits: 4 } }, plan: () => ({ ok: false, problems: [], notes: [], cuts: [], border: null, figures: { units: 0, fillers: 0, cutLength: 0 }, tight: [] }), write: () => "" },
     getContainerOutline: () => ({ shape: "circle", R: 150, bounded: true, vertices: null, extent: 150, area: Math.PI * 150 * 150 }),
     fitCanvas: (cvs) => ({ w: cvs.width, h: cvs.height, dpr: 1 }),
     watchCanvas: (cvs, fn) => { cvs._fdipRedraw = fn; try { fn(); } catch (e) { onRuntimeErr(e); } },
@@ -339,151 +297,164 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
   return api;
 }
 
+const $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
+const editor = $("codeArea"), report = $("reportBox"), APP = "window." + "FDIP";      // APP: what a plugin for the app speaks to
+let passed = null;                                     // { target: "host" | "sandbox", name, code } after a test that went well
+
+// What an upgrade of this sandbox may use. These names stay as they are.
 window.SANDBOX = {
   DEPTH: 0,
   MAX_DEPTH: 1,
-  getEditor: () => document.getElementById("codeArea"),
-  getEditorWrap: () => document.getElementById("editorWrap"),
-  getReportBox: () => document.getElementById("reportBox"),
-  addSandboxToolbarButton: (label, fn) => {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.onclick = fn;
-    document.getElementById("sandboxToolbar").appendChild(b);
-  },
-  onTestRun: [],
-  // What the plugin says about itself, or what is missing. Both ways of testing a plugin ask here.
+  getEditor: () => editor,
+  getEditorWrap: () => $("editorWrap"),
+  getReportBox: () => report,
+  addSandboxToolbarButton: (label, fn) => { const b = make("button", label); b.onclick = fn; $("sandboxToolbar").appendChild(b); return b; },
+  onTestRun: [],                                       // each is called with { name, version, ok } after a test
   // Names this plugin wants that an installed one has already. The app would refuse to start it, so say it here.
   hostNames: [],
   taken: (name, api) => {
     const hit = (api._claims || []).map(c => ({ c, by: window.SANDBOX.hostNames.find(h => h.kind === c.kind && h.id === c.id && h.plugin !== name) })).find(x => x.by);
     return hit ? "The " + hit.c.kind + " \"" + hit.c.id + "\" belongs to the installed plugin " + hit.by.plugin + ". Give yours another name, or save it as " + hit.by.plugin + " if it is a new version of that plugin." : "";
   },
+  // What the plugin says about itself, or what is missing.
   describe: (mod) => {
     const m = (mod && mod.meta) || {};
     if (!m.title || !m.summary) return { problem: "Say what the plugin does: add title and summary to meta. People see them before they switch it on. For example: title: 'Edge glow', summary: 'Lights up units that touch the edge.', features: ['Adjustable color']" };
     return { text: m.title + ": " + m.summary + (Array.isArray(m.features) ? m.features.map(f => "\n- " + f).join("") : "") };
   },
   createReadOnlyMirror: () => {
-    if (window.SANDBOX.DEPTH >= window.SANDBOX.MAX_DEPTH) {
-      throw new Error("Depth Guard: Cannot nest beyond Tier 1 Mirror.");
-    }
-    return {
-      DEPTH: 1,
-      MAX_DEPTH: 1,
-      MOCK_SESSIONS,
-      buildMockHostAPI
-    };
+    if (window.SANDBOX.DEPTH >= window.SANDBOX.MAX_DEPTH) throw new Error("Depth Guard: Cannot nest beyond Tier 1 Mirror.");
+    return { DEPTH: 1, MAX_DEPTH: 1, MOCK_SESSIONS, buildMockHostAPI };
   }
 };
 
-window.addEventListener("error", (ev) => {
-  const msg = ev.message || "Uncaught script error";
-  document.getElementById("reportBox").style.color = "#ef4444";
-  document.getElementById("reportBox").textContent = "RUNTIME ERROR (Promotion Locked):\n" + msg;
-  lockPromotion("Runtime Error");
-});
+// --- The editor: one number for each line, and what the plugin will be called.
+function lines() { const n = editor.value.split("\n").length; if (lines.n !== n) { lines.n = n; $("sbLineGutter").textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); } $("sbLineGutter").scrollTop = editor.scrollTop; }
+const forSandbox = code => code.includes("window.SANDBOX") && !code.includes(APP);
+function nameOf(code) {                                // { slug, title }: from the box, else from the code
+  const said = $("customPluginNameInput").value.trim() || (code.match(/name\s*:\s*["']([^"']+)["']/) || code.match(/\/\/\s*(?:Plugin|Sandbox Upgrade)\s*:\s*([^\n\r(]+)/i) || [])[1] || (forSandbox(code) ? "sandbox_upgrade" : "custom_plugin"), plain = said.split(/\.js\b| [-\u2014] /i)[0].trim();
+  return { slug: plain.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "custom_plugin", title: plain.replace(/[._-]+/g, " ").trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ") };
+}
+function gate(text, kind) { $("gateBadge").textContent = text; $("gateBadge").className = "badge away" + (kind ? " " + kind : ""); }
+function changed() {                                   // whatever was tested, this is something else now
+  passed = null; $("pushFdipHostBtn").disabled = true; $("pushFdipHostBtn").hidden = false; $("promoteSandboxBtn").hidden = $("forceSbOverrideBtn").hidden = true; gate(editor.value.trim() ? "Changed, not tested yet" : "Not tested yet");
+  const code = editor.value.trim(); $("metaReadout").textContent = code ? "Will be saved as " + nameOf(code).slug + ".js" : ""; lines();
+}
+editor.addEventListener("input", changed); editor.addEventListener("scroll", lines); $("customPluginNameInput").addEventListener("input", changed);
+editor.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); test(); } });
+function load(code, name) { editor.value = code; $("customPluginNameInput").value = name || ""; $("undoClearBtn").hidden = true; changed(); editor.focus(); editor.setSelectionRange(0, 0); editor.scrollTop = 0; lines(); }
+let cleared = null;
+$("clearEditorCodeBtn").addEventListener("click", () => { if (!editor.value.trim()) return; cleared = [editor.value, $("customPluginNameInput").value]; load("", ""); $("undoClearBtn").hidden = false; $("mountStage").replaceChildren(); say("The editor is empty."); });
+$("undoClearBtn").addEventListener("click", () => { if (cleared) load(...cleared); });
 
-document.getElementById("codeArea").addEventListener("input", () => {
-  lockPromotion("Modified - Retry Required");
-});
-
-document.getElementById("testBtn").addEventListener("click", () => {
-  const code = document.getElementById("codeArea").value.trim();
-  const report = document.getElementById("reportBox");
-  const stage = document.getElementById("mountStage");
-  if (!code) return;
-
-  const fail = (err) => {
-    report.style.color = "#ef4444";
-    report.textContent = "FAILED:\n" + (err.stack || err.message || err);
-    lockPromotion("Error Found");
-  };
-
-  const api = buildMockHostAPI(stage, fail);
-  try {
-    new Function("FDIP", code)(api);
-    const mod = api._captured;
-    let modName = "custom_plugin";
-    let modVer = "unversioned";
-
-    if (mod && mod.meta) {
-      modName = mod.meta.name || modName;
-      modVer = mod.meta.version || modVer;
-      const words = window.SANDBOX.describe(mod);
-      if (words.problem) return fail(words.problem);
-      document.getElementById("metaReadout").textContent = modName + " v" + modVer;
-      if (typeof mod.validate === "function") {
-        const v = mod.validate(api);
-        if (!v.ok) return fail("Missing API hooks: " + v.missing.join(", "));
-      }
-      if (typeof mod.dryRun === "function") {
-        const d = mod.dryRun(api);
-        if (!d.ok) return fail("Dry-run rejected: " + d.reason);
-      }
-      if (typeof mod.mount === "function") {
-        mod.mount(api);
-      }
-    }
-    const taken = window.SANDBOX.taken(modName, api);
-    if (taken) return fail(taken);
-
-    report.style.color = "#22c55e";
-    const says = mod && mod.meta ? window.SANDBOX.describe(mod).text + "\n\n" : "";
-    report.textContent = "PASS [" + modName + " (" + modVer + ")]\n" + says + "All checks succeeded. Click preview buttons below or Promote.";
-    unlockPromotion(modName, code);
-    window.SANDBOX.onTestRun.forEach(fn => { try { fn({ name: modName, version: modVer, ok: true }); } catch (e) {} });
-  } catch (err) {
-    fail(err);
-    window.SANDBOX.onTestRun.forEach(fn => { try { fn({ name: "error", version: "-", ok: false }); } catch (e) {} });
-  }
-});
-
-document.getElementById("promoteBtn").addEventListener("click", async () => {
-  if (!isVerified || !verifiedCode) return;
-  const res = await fetch("/api/promote", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: verifiedName, code: verifiedCode })
-  });
-  const data = await res.json();
-  document.getElementById("reportBox").textContent += "\n\nPROMOTED -> Saved to " + data.saved;
-});
-
-document.getElementById("toggleUpdaterBtn").addEventListener("click", () => {
-  const d = document.getElementById("updaterDrawer");
-  d.style.display = d.style.display === "none" ? "flex" : "none";
-});
-
-fetch("/api/host_names").then(r => r.json()).then(list => { window.SANDBOX.hostNames = list; }).catch(() => {});
-
-async function loadSandboxPlugins() {
-  const res = await fetch("/api/sandbox_plugins");
-  const list = await res.json();
-  document.getElementById("sbCount").textContent = list.length;
-  list.forEach(p => {
-    try { new Function("SANDBOX", p.code)(window.SANDBOX); }
-    catch (e) { console.error("Sandbox plugin error:", p.name, e); }
+// --- The test
+function say(text, kind) { report.textContent = text; report.style.color = kind === "good" ? "#86efac" : kind === "bad" ? "#fca5a5" : ""; }
+function whatWentWrong(err, code) {
+  const at = /<anonymous>:(\d+):(\d+)|Function:(\d+):(\d+)/.exec(err && err.stack || ""), line = at ? Math.max(1, Number(at[1] || at[3]) - 2) : 0, text = line && code.split("\n")[line - 1];
+  return (err && err.message ? err.message : String(err)) + (text ? "\nLine " + line + ": " + text.trim().slice(0, 300) : "");
+}
+function failed(err, code, name) {
+  passed = null; $("pushFdipHostBtn").disabled = true; $("promoteSandboxBtn").hidden = true; $("forceSbOverrideBtn").hidden = !forSandbox(code); say("Not ready: " + whatWentWrong(err, code), "bad"); gate("Not ready", "bad"); note(name || nameOf(code).slug, "-", false);
+}
+// Where the browser stopped reading. It tells a page only when the code comes as a file, so it gets one. Code that cannot be read never runs.
+let reading = false;
+function lineOf(code) {
+  reading = true; return new Promise(done => {
+    const s = document.createElement("script"), url = URL.createObjectURL(new Blob(["(function () {\n" + code + "\n})"], { type: "text/javascript" })), end = n => { window.removeEventListener("error", hear, true); s.remove(); URL.revokeObjectURL(url); reading = false; done(n); };
+    const hear = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); end(ev.lineno - 1); }; window.addEventListener("error", hear, true); s.onload = () => end(0); s.src = url; document.head.append(s);
   });
 }
+function note(name, version, ok) { window.SANDBOX.onTestRun.forEach(fn => { try { fn({ name, version, ok }); } catch (e) { console.error(e); } }); }
+function test() {
+  const code = editor.value.trim(), stage = $("mountStage"); changed(); stage.replaceChildren(); let broke = false; if (!code) return say("Paste a plugin and press \"Test it\".");
+  try { new Function("FDIP", "SANDBOX", code); } catch (e) {      // the browser's own reader decides, nothing else
+    failed(new SyntaxError("The browser cannot read this code. " + e.message), code); const said = report.textContent;
+    return lineOf(code).then(n => { const text = code.split("\n")[n - 1]; if (text !== undefined && report.textContent === said) say(said + "\nLine " + n + ": " + text.trim().slice(0, 300), "bad"); });
+  }
+  if (forSandbox(code)) {
+    const box = document.createElement("div"), mirror = Object.assign({}, window.SANDBOX.createReadOnlyMirror(), { getEditor: () => document.createElement("textarea"), getEditorWrap: () => box, getReportBox: () => box, addSandboxToolbarButton: () => document.createElement("button"), onTestRun: [], hostNames: [], taken: () => "", describe: window.SANDBOX.describe });
+    const real = window.SANDBOX; window.SANDBOX = mirror; try { new Function("SANDBOX", code)(mirror); } catch (e) { return failed(e, code); } finally { window.SANDBOX = real; }      // the test must not touch this page, whichever name the code asks for
+    const name = nameOf(code).slug; passed = { target: "sandbox", name, code }; $("pushFdipHostBtn").hidden = true; $("promoteSandboxBtn").hidden = false;
+    say("PASS: " + name + "\nThis is an upgrade for the sandbox itself. \"Add to this sandbox\" saves it as sandbox_plugins/" + name + ".js.", "good"); gate("Passed", "good"); return note(name, "upgrade", true);
+  }
+  // A plugin for the app. It gets the stand-in both as FDIP and as the page's own, because plugins may ask for either.
+  const api = window.SANDBOX.createReadOnlyMirror().buildMockHostAPI(stage, e => { broke = true; failed(e, code); }); window.FDIP = api;
+  try {
+    new Function("FDIP", code)(api); const mod = api._captured, meta = mod && mod.meta || {}, name = meta.name || nameOf(code).slug, version = meta.version || "no version"; let words = "";
+    if (mod) {
+      const d = window.SANDBOX.describe(mod); if (d.problem) return failed(new Error(d.problem), code, name); words = d.text + "\n\n";
+      if (typeof mod.validate === "function") { const v = mod.validate(api); if (!v.ok) return failed(new Error("The app does not offer: " + v.missing.join(", ")), code, name); }
+      if (typeof mod.dryRun === "function") { const v = mod.dryRun(api); if (!v.ok) return failed(new Error("Its own trial run said no: " + v.reason), code, name); }
+      if (typeof mod.mount === "function") mod.mount(api);
+    }
+    const taken = window.SANDBOX.taken(name, api); if (taken) return failed(new Error(taken), code, name);
+    if (broke) return;                                 // something it added has failed already
+    passed = { target: "host", name, code }; $("pushFdipHostBtn").disabled = false; say("PASS: " + name + " " + version + "\n" + words + "\"Add to @@PRODUCT_NAME@@\" saves it as plugins/" + nameOf(code).slug + ".js.", "good"); gate("Passed", "good"); note(name, version, true);
+  } catch (e) { failed(e, code); }
+}
+$("testBtn").addEventListener("click", test);
+window.addEventListener("error", ev => { if (!reading && editor.value.trim()) failed(ev.error || ev.message || "An error without words", editor.value.trim()); });
 
-document.getElementById("installSbBtn").addEventListener("click", async () => {
-  const name = (document.getElementById("sbModName").value || "sb_upgrade").trim();
-  const code = document.getElementById("sbModCode").value.trim();
-  if (!code) return;
-  await fetch("/api/install_sandbox_plugin", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, code })
+// --- Saving
+async function post(address, name, code) { const res = await fetch(address, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, code }) }); return res.json(); }
+async function keep(address, code, before) {           // the title goes in as a comment, where the bundler looks for it
+  const n = nameOf(code), out = await post(address, n.slug, "// @visualTitle: " + n.title + "\n" + (before || "") + code.replace(/^\/\/\s*@(visualTitle|failedAutoDetect):.*\n?/gm, "")).catch(e => ({ error: e.message }));
+  if (out.saved) say(report.textContent + "\n\nSaved as " + out.saved + ".", "good"); else say("It was not saved: " + (out.error || "no answer"), "bad"); return !!out.saved;
+}
+const again = () => setTimeout(() => location.reload(), 700);
+$("pushFdipHostBtn").addEventListener("click", () => { if (passed && passed.target === "host") keep("/api/promote", passed.code); });
+$("promoteSandboxBtn").addEventListener("click", async () => { if (passed && passed.target === "sandbox" && await keep("/api/install_sandbox_plugin", passed.code)) again(); });
+$("forceSbOverrideBtn").addEventListener("click", async () => { if (await keep("/api/install_sandbox_plugin", editor.value.trim(), "// @failedAutoDetect: true\n")) again(); });      // the bundler leaves out what has this mark
+
+// --- The three windows
+const panel = $("panel");
+function show(title, ...content) { $("panelTitle").textContent = title; $("panelBody").replaceChildren(...content); if (!panel.open) panel.showModal(); }
+$("panelClose").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
+
+const TEMPLATES = [["A plugin for the app", [
+  "// Plugin: my_feature.js - says how full the winner is", "(function (FDIP) {", "  const MODULE = {", "    meta: {", "      name: \"my_feature\", version: \"1.0.0\",", "      title: \"My feature\", summary: \"Say in one sentence what it does.\", features: [\"One thing it can do\"],",
+  "      requires: [\"getLeader\", \"openPluginModal\", \"addCompletionAction\"]", "    },", "    validate(api) {", "      const missing = this.meta.requires.filter(fn => typeof api[fn] !== \"function\");", "      return { ok: missing.length === 0, missing };", "    },",
+  "    dryRun(mock) {", "      const w = mock.getLeader();", "      return w && w.units.length ? { ok: true } : { ok: false, reason: \"There is no winner to look at.\" };", "    },",
+  "    mount(api) {", "      api.addCompletionAction(\"My feature\", () => {", "        const w = api.getLeader();", "        api.openPluginModal(`<h2>My feature</h2><p>${(w.eta * 100).toFixed(1)}% is covered.</p><button onclick=\"FDIP.closePluginModal()\">Close</button>`);", "      });", "    }", "  };",
+  "  if (FDIP.registerSkeleton) FDIP.registerSkeleton(MODULE);", "  else if (MODULE.validate(FDIP).ok) MODULE.mount(FDIP);", "})(" + APP + ");", ""].join("\n")],
+["An upgrade for this sandbox", ["// Sandbox Upgrade: my_tool.js - adds a button up here", "(function (SANDBOX) {", "  SANDBOX.addSandboxToolbarButton(\"My tool\", () => {", "    SANDBOX.getReportBox().textContent = SANDBOX.getEditor().value.length + \" signs of code\";", "  });", "})(window.SANDBOX);", ""].join("\n")]];
+$("templateBtn").addEventListener("click", () => show("Start from a template", ...TEMPLATES.flatMap(([name, code], i) => {
+  const row = make("div", undefined, "row"), use = make("button", "Use this", i ? "" : "primary"), copy = make("button", "Copy"); row.style.marginTop = "14px"; use.dataset.template = String(i); use.addEventListener("click", () => { panel.close(); load(code, ""); }); copy.addEventListener("click", () => navigator.clipboard.writeText(code).then(() => { copy.textContent = "Copied"; }));
+  row.append(make("strong", name), use, copy); use.classList.add("away"); return [row, make("pre", code)];
+})));
+
+let upgrades = [];
+$("upgradesBtn").addEventListener("click", () => {
+  const list = make("ul"); upgrades.forEach(p => {
+    const li = make("li"), edit = make("button", "Open in the editor"), drop = make("button", "Take out"); edit.classList.add("away"); li.append(make("strong", p.name + ".js")); if (/@failedAutoDetect: true/.test(p.code)) li.append(make("span", "added although the test refused it", "badge bad"));
+    edit.addEventListener("click", () => { panel.close(); load(p.code.replace(/^\/\/\s*@failedAutoDetect.*\n?/m, ""), p.name); }); drop.addEventListener("click", async () => { await post("/api/install_sandbox_plugin", p.name, "// Deleted loose plugin\n"); again(); }); li.append(edit, drop); list.append(li);
   });
-  location.reload();
+  show("Sandbox upgrades", make("p", upgrades.length ? "These files in sandbox_plugins add something to this page. If one breaks it, take it out here." : "None yet. An upgrade adds something to this page, such as a button. There is a template for one.", "soft"), list);
 });
+const TESTS = "fdip_sandbox_revisions_v1", tests = () => { try { const t = JSON.parse(localStorage.getItem(TESTS)); return Array.isArray(t) ? t : []; } catch (e) { return []; } };
+window.SANDBOX.onTestRun.push(t => { try { localStorage.setItem(TESTS, JSON.stringify([{ name: t.name, version: t.version, status: t.ok ? "PASS" : "FAIL", ts: new Date().toLocaleString() }].concat(tests()).slice(0, 40))); } catch (e) {} });
+$("testsBtn").addEventListener("click", () => { const list = make("ul"); tests().forEach(t => { const li = make("li"); li.append(make("span", t.status === "PASS" ? "passed" : "not ready", "badge " + (t.status === "PASS" ? "good" : "bad")), make("strong", String(t.name)), make("small", t.version + ", " + t.ts)); list.append(li); }); show("Earlier tests", make("p", list.children.length ? "The last 40, kept in this browser." : "Nothing has been tested here yet.", "soft"), list); });
 
+fetch("/api/host_names").then(r => r.json()).then(list => { window.SANDBOX.hostNames = list; }).catch(() => {});
+async function loadSandboxPlugins() {
+  const list = (await (await fetch("/api/sandbox_plugins")).json()).filter(p => p && p.code && !/^\s*\/\/ (Deleted|removed)/.test(p.code)); upgrades = list; $("sbCount").textContent = list.length;
+  list.forEach(p => { try { new Function("SANDBOX", p.code)(window.SANDBOX); } catch (e) { console.error("Sandbox plugin error:", p.name, e); say("The upgrade " + p.name + " does not start: " + e.message + "\nTake it out under Sandbox upgrades.", "bad"); } });
+}
+changed();
 loadSandboxPlugins();
 </script>
 </body>
 </html>
 """
+
+
+def read_page_file(name):
+    """A file that belongs in the page. bundle_fdip.py writes the text of each one into a standalone build."""
+    with open(os.path.join(BASE_DIR, *name.split("/")), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+HTML_PAGE = HTML_PAGE.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/face.css"))      # the look that all screens share
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
 # Shown from a small link in every FDIP web page. Deployers who run a modified version for others
@@ -656,7 +627,7 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
                 if fname.endswith(".js"):
                     with open(os.path.join(SANDBOX_PLUGIN_DIR, fname), "r", encoding="utf-8") as f:
                         code = f.read()
-                    # Tombstones stay listed: the Manage Loose Plugins UI filters them itself.
+                    # Files that were taken out hold one comment. The page leaves them out.
                     items.append({"name": fname[:-3], "code": code})
             return self._send_json(items)
 
@@ -667,8 +638,8 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
 
         if path in ("/", "/index.html"):
-            back = f'<a id="wayBack" href="{CONTROL_URL}/go/back" title="Back to where you were in {PRODUCT_NAME}" style="color:#38bdf8;font-size:13px;text-decoration:none;">\u2190 Home</a>' if CONTROL_URL else ""
-            return self._send_bytes(200, inject_about(HTML_PAGE.replace("<!--WAY_BACK-->", back), PRODUCT_NAME + " Lite Sandbox").encode("utf-8"), "text/html; charset=utf-8")
+            back = f'<a id="wayBack" href="{CONTROL_URL}/go/back" title="Back to where you were in {PRODUCT_NAME}">\u2190 Home</a>' if CONTROL_URL else ""
+            return self._send_bytes(200, inject_about(HTML_PAGE.replace("<!--WAY_BACK-->", back), PRODUCT_NAME + " Sandbox").encode("utf-8"), "text/html; charset=utf-8")
 
         self._send_json({"ok": False, "error": "Not found"}, 404)
 
@@ -709,13 +680,13 @@ def main():
     with LocalServer(("127.0.0.1", 0), SandboxHandler) as httpd:
         port = httpd.server_address[1]
         url = f"http://127.0.0.1:{port}"
-        print(f"{PRODUCT_NAME} Lite Sandbox v{VERSION} running at {url}")
+        print(f"{PRODUCT_NAME} Sandbox v{VERSION} running at {url}")
         if not os.environ.get("FDIP_NO_BROWSER"):
             threading.Timer(0.4, lambda: webbrowser.open(url)).start()
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print(f"\nShutting down {PRODUCT_NAME} Lite Sandbox.")
+            print(f"\nShutting down {PRODUCT_NAME} Sandbox.")
 
 if __name__ == "__main__":
     main()

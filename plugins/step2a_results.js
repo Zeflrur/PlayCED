@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.4.0",
+      name: "step2a_results", version: "2.4.1",
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "Shows any other attempt, with a way back to the winner", "The proven smallest circle for round containers", "Works before the first sweep too"],
       requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile"]
@@ -26,10 +26,10 @@
         .rw-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border); }
         .rw-head h2 { margin: 0 auto; font-size: 16px; } .rw-head h2:has(+ .rw-shown:not([hidden])) { margin-right: 4px; }
         .rw-body { padding: 14px 16px 18px; } .rw-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-        .rw-grid > div { display: grid; gap: 14px; } .rw-panel { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 0; }
+        .rw-grid > div { display: grid; gap: 14px; } .rw-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; min-width: 0; }
         .rw-panel:not(:has(> [data-place] > * > *)) { display: none; } .rw-bare { background: none; border: none; padding: 0; }
         .rw-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #e2e8f0; } .rw-title button { padding: 3px 10px; }
-        .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: #a3b3c9; margin-top: 6px; line-height: 1.5; }
+        .rw-picture { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; } .rw-note { font-size: 12px; color: var(--soft); margin-top: 6px; line-height: 1.5; }
         [data-view=finished] .rw-grid { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); } [data-view=finished] #resultPicture { aspect-ratio: auto; height: calc(90vh - 150px); } [data-view=finished] [data-panel=replay] { display: none; }
         [data-view=replay] .rw-grid { grid-template-columns: minmax(0, 1fr); } [data-view=replay] .rw-grid > div:first-child, [data-view=replay] [data-panel=formula], [data-view=replay] [data-panel=yardstick], [data-view=replay] [data-panel=graph] { display: none; }
         [data-view=graph] .rw-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } [data-view=graph] :is([data-panel=yardstick], [data-panel=replay], [data-panel=formula]) { display: none; }

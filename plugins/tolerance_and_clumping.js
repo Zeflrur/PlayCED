@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.8.0",
+      name: "tolerance_and_clumping", version: "1.8.1",
       title: "Spacing and clumping", summary: "Pulls units inward after they were placed.",
       features: ["Clumping strength", "Keeps the first unit in place if you want", "Shows and changes the gap or overlap of the run"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
@@ -330,7 +330,7 @@
 
         api.openPluginModal(`
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;color:#38bdf8;font-size:15px;">Tolerance &amp; Clumping</h3>
+            <h3 style="margin:0;color:var(--sky);font-size:15px;">Tolerance &amp; Clumping</h3>
             <button onclick="FDIP.closePluginModal()">Close</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;font-size:12px;">
@@ -343,8 +343,8 @@
             <label>Overlap (+) or gap (-): <b id="tcTolVal">${sayTolerance(own.value, own.mode)}</b>
               <input id="tcTolRange" type="range" min="${minBound}" max="${maxBound}" step="${own.mode === "ratio" ? 0.05 : +(maxBound / 40).toPrecision(1)}" value="${own.value}" style="width:100%;" />
             </label>
-            <div style="color:#94a3b8;">The same setting as under "Placement" in the sidebar. Units are placed with it, so it always holds.</div>
-            <div id="tcOld" ${Math.abs(state.tolerance) < 1e-6 ? "hidden" : ""} style="color:#fbbf24;">The settings you brought back also move the units after placing, for an extra ${state.tolerance > 0 ? "overlap" : "gap"} of ${sayTolerance(Math.abs(state.tolerance))}${state.mode === "ratio" ? " of the unit radius" : ""}. That does not always work. <button id="tcOldOff">Leave it out</button></div>
+            <div style="color:var(--soft);">The same setting as under "Placement" in the sidebar. Units are placed with it, so it always holds.</div>
+            <div id="tcOld" ${Math.abs(state.tolerance) < 1e-6 ? "hidden" : ""} style="color:var(--warn);">The settings you brought back also move the units after placing, for an extra ${state.tolerance > 0 ? "overlap" : "gap"} of ${sayTolerance(Math.abs(state.tolerance))}${state.mode === "ratio" ? " of the unit radius" : ""}. That does not always work. <button id="tcOldOff">Leave it out</button></div>
             <label>Clumping strength: <b id="tcClumpVal">${Math.round(state.clumpStrength * 100)}%</b>
               <input id="tcClumpRange" type="range" min="0" max="1" step="0.05" value="${state.clumpStrength}" style="width:100%;" />
             </label>
@@ -352,7 +352,7 @@
               <input id="tcPinSeed" type="checkbox" ${state.pinSeed ? "checked" : ""} />
               Keep the first unit in place while the others move toward it
             </label>
-            <div style="color:#94a3b8;font-size:11px;">
+            <div style="color:var(--soft);font-size:11px;">
               Clumping pulls the units inward at the end of every attempt. It does not change your formula.
             </div>
           </div>

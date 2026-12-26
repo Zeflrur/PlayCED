@@ -6,5 +6,5 @@ be retaken after any screen change. Remove a row when its picture is in place.
 | Needed | For | Steps to show |
 |---|---|---|
 | Clumping off and on | Features: growth and spacing | Same run twice |
-| Launcher sweep results | Features: Control Center | Run the headless sweep card |
+| Ranked starts | Features: Control Center | Press "Rank them" |
 | Stopped sweep | Features: save and verify | Start, then stop; show the banner |

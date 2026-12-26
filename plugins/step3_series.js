@@ -4,7 +4,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series", version: "2.1.0",
+      name: "step3_series", version: "2.1.1",
       title: "Compare formulas", summary: "Compares formulas in a sweep set, with your settings, and adds four more to choose from.",
       features: ["Every formula run by the engine itself", "Four extra growth patterns", "Save the run, its positions as a table, or its formula as text"],
       requires: ["registerFormula", "registerPart", "openSweepSet", "closePluginModal", "saveRun", "saveFile"]
@@ -31,7 +31,7 @@
         }
         add("Compare with other formulas", "Runs every formula you tick with these settings, one after the other", compare);
         box.appendChild(row);
-        if (part.record && part.attempt) { const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:#a3b3c9;margin-top:6px;"; note.textContent = "\"Save run\" saves the whole run with its winner. The other buttons are for attempt #" + part.attempt + ", which you are looking at."; box.appendChild(note); }
+        if (part.record && part.attempt) { const note = document.createElement("div"); note.style.cssText = "font-size:12px;color:var(--soft);margin-top:6px;"; note.textContent = "\"Save run\" saves the whole run with its winner. The other buttons are for attempt #" + part.attempt + ", which you are looking at."; box.appendChild(note); }
       } });
     }
   };
