@@ -78,6 +78,16 @@ class ExamplesPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(page.evaluate("FDIP.getSettings().r0"), 12.13)
         self.assertEqual(self.errors, [])
 
+    def test_a_drawing_that_waits_is_not_lost(self):
+        page = self.page
+        border, unit = [[-90, -80], [100, -70], [90, 60], [0, 100], [-95, 70]], [[-10, -10], [12, -9], [14, 5], [0, 12], [-11, 8]]
+        page.evaluate("([a, b]) => { FDIP.setSettings({ shape: 'custom', polygon: a, unit: 'custom', unitCorners: b }); FDIP.setSettings({ shape: 'circle', unit: 'circle' }); }", [border, unit])
+        for name in ("wind", "brackets"):          # both bring drawings of their own (KI-49)
+            self.run_it(name)
+        page.click("#exampleBack")
+        self.assertEqual(page.evaluate("() => { const s = FDIP.getSettings(); return [s.shape, s.unit, s.polygon, s.unitCorners]; }"), ["circle", "circle", border, unit])
+        self.assertEqual(self.errors, [])
+
     def test_plugins_bring_their_own(self):
         page = self.page
         bad = page.evaluate("""() => { const good = { id: 'mine', apiVersion: 1, name: 'Mine', about: 'A test', settings: { targetN: 7, r0: 20, attempts: 1 } }, out = [];

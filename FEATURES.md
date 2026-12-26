@@ -77,7 +77,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 ![Pentagons in rows, every second one upside down](docs/images/unit-shapes.png)
 
 - "How Units Stand" says whether each one is turned as it fits best, all stand the same way, or all point away from the middle.
-- "In Rows, No Formula" finds the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them.
+- "In Rows, No Formula" looks for the pattern with the least room between units. For triangles, squares, rectangles and hexagons nothing is left between them. For a shape with dents there may be a tighter one that it misses.
 - Where a border runs askew or an area is kept free, rows leave room. More units go there, if they fit.
 - The formulas work too: each unit goes to the nearest free place where it touches others, if possible two at once, turned to lie against them.
 - These units never overlap. They can touch or keep a gap.

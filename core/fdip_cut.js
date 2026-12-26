@@ -122,6 +122,15 @@ const PLAYCED_CUT = (function () {
   }
   const besideZone = (s, zone) => !s.corners ? roomBeside(s, zone) : roomBetween(s, zone.corners ? { corners: zone.corners, round: 0 } : zone);
   const areaIn = (s) => s.corners ? Math.abs(areaOf(s.corners)) + sidesOf(s.corners).reduce((m, [a, b]) => m + Math.hypot(b[0] - a[0], b[1] - a[1]), 0) * s.round + Math.PI * s.round * s.round : Math.PI * s.r * s.r;
+  // The least room between two straight lines, and between an arc of a quarter turn at most (p to q) and a straight line: 0 where they cross.
+  const sideToSide = (p, q, a, b) => side(p, q, a) * side(p, q, b) < 0 && side(a, b, p) * side(a, b, q) < 0 ? 0 : Math.min(toSegment(p[0], p[1], a, b), toSegment(q[0], q[1], a, b), toSegment(a[0], a[1], p, q), toSegment(b[0], b[1], p, q));
+  function arcToSide(arc, p, q, a, b) {
+    let least = Math.min(toSegment(p[0], p[1], a, b), toSegment(q[0], q[1], a, b)), t0 = 0, t1 = 1; const turn = arc.by > 0 ? 1 : -1;
+    // The part of the line that lies between the two radii; there the nearest point of the arc is straight out from its middle.
+    for (const [r, s] of [[p, turn], [q, -turn]]) { const x = (r[0] - arc.x) * s, y = (r[1] - arc.y) * s, at = (z) => x * (z[1] - arc.y) - y * (z[0] - arc.x), f = at(a), g = at(b); if (f < 0 && g < 0) return least; if (f < 0) t0 = Math.max(t0, f / (f - g)); else if (g < 0) t1 = Math.min(t1, f / (f - g)); }
+    if (t0 > t1) return least; const on = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], u = on(t0), w = on(t1), far = Math.max(Math.hypot(u[0] - arc.x, u[1] - arc.y), Math.hypot(w[0] - arc.x, w[1] - arc.y)), near = toSegment(arc.x, arc.y, u, w);
+    return Math.min(least, near <= arc.r && arc.r <= far ? 0 : Math.min(Math.abs(near - arc.r), Math.abs(far - arc.r)));
+  }
   // The outline moved outward by d (inward when negative) as one closed line: { corners, bulge }. bulge[i] belongs to the line from
   // corner i to the next: 0 is straight, otherwise the tangent of a quarter of the arc's angle, positive to the left, as in DXF.
   // Outside a corner the line runs round it, on the other side it meets in a point. null when a part is too narrow for it.
@@ -137,6 +146,9 @@ const PLAYCED_CUT = (function () {
       const t = e * Math.tan(turn / 2), q = [from[0] + t * a[0], from[1] + t * a[1]]; first[i] = last[i] = q; put(q, 0);
     }
     if (!corners.every(isPoint) || way.some((w, i) => { const p = last[i], q = first[(i + 1) % n]; return (q[0] - p[0]) * w[0] + (q[1] - p[1]) * w[1] < -1e-9; })) return null;      // a side turned round
+    // No part of the new line may come nearer to the old shape than asked, not only its corners: in a notch that narrows at its mouth
+    // the ends of two sides can be right while their middles run into each other.
+    const e_ = Math.abs(e) - SLACK, sides = sidesOf(v); if (e_ > 0 && corners.some((p, i) => { const q = corners[(i + 1) % corners.length], a = arcOf(p, q, bulge[i]); return sides.some(([x, y]) => (a ? arcToSide(a, p, q, x, y) : sideToSide(p, q, x, y)) < e_); })) return null;
     // Every point of the new line must be exactly d away from the old outline, or the line cut a corner off somewhere.
     const points = corners.slice(); corners.forEach((p, i) => { const q = corners[(i + 1) % corners.length], a = arcOf(p, q, bulge[i]); if (a) points.push([a.x + a.r * Math.cos(a.from + a.by / 2), a.y + a.r * Math.sin(a.from + a.by / 2)]); else points.push(...along([p, q], v).slice(2)); });
     if (points.some(p => Math.abs((within(p, v) ? -nearEdge(p, v) : nearEdge(p, v)) - s.round - d) > SLACK)) return null;

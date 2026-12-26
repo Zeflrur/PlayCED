@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.21.1: fixes from a third review, among them a cut line that could cross itself ([changelog](CHANGELOG.md)).
 - 0.7.21.0: six examples to try, and rows that fill up what is left beside holes and slanted borders ([picture](FEATURES.md#try-an-example)).
 - 0.7.20.0: draw your own unit, and cut files for every shape ([picture](FEATURES.md#draw-your-own-unit)).
 - 0.7.19.0: units of other shapes, from squares to capsules, turned as they fit best ([picture](FEATURES.md#units-of-other-shapes)).
 - 0.7.18.0: areas to keep free, such as bolt holes and knots, in every container ([picture](FEATURES.md#keep-areas-free)).
-- 0.7.17.0: draw your own border, by corners, by size, by hand or from a picture ([picture](FEATURES.md#draw-your-own-border)).
 
 **What's next**
 

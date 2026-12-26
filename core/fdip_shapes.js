@@ -220,7 +220,7 @@ const PLAYCED_SHAPES = function (K) {
     enclosingMeasure(units) { const r = geometry.legacyEnclosingRadius(units); return { radius: r, area: Math.PI * r * r }; },
     section(u) { const o = geometry.outline(u); return [o.corners.length === 1 ? { kind: "circle", at: o.corners[0], r: o.round, role: "unit", unitId: u.id } : { kind: "polygon", points: o.corners, round: o.round, role: "unit", unitId: u.id }]; },
     containers: base.containers,
-    pattern: (shape, params, need, sameWay) => pattern(shape, params, need, sameWay), arrange: (o) => arrange(o), pullIn: (o) => pullIn(o),
+    pattern: (shape, params, need, sameWay, plain) => pattern(shape, params, need, sameWay, plain), arrange: (o) => arrange(o), pullIn: (o) => pullIn(o),
   };
 
   // ------------------------------------------------------------------------------------------
@@ -289,12 +289,13 @@ const PLAYCED_SHAPES = function (K) {
   const scaled = (shape, p, k) => shape === "disk" ? { r: p.r * k } : shape === "ngon" ? { n: p.n, r: p.r * k } : shape === "box" ? Object.assign({ w: p.w * k, h: p.h * k }, p.round ? { round: p.round * k } : {}) : { corners: p.corners.map(q => [q[0] * k, q[1] * k]) };
   const patterns = new Map(), tidy = (v) => typeof v === "number" ? +v.toFixed(11) : Array.isArray(v) ? v.map(tidy) : isPlain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;      // the same shape in another size asks the same question
   // sameWay: every unit stands the same way up, so none is turned upside down.
-  function pattern(shape, params, need, sameWay) {     // { a, b, units: [{ at, turn }], cover }, for units `need` apart
-    const size = formOf(shape, params).reach, one = tidy(scaled(shape, params, 1 / size)), gapOf = Math.max(0, +(need / size).toFixed(9)), key = shape + JSON.stringify(one) + gapOf + (sameWay ? "s" : ""); let had = patterns.get(key);
-    if (!had) { had = searchPattern(formOf(shape, one), gapOf, !!sameWay); if (patterns.size > 200) patterns.clear(); patterns.set(key, had); }
+  // plain: without the search from corner to corner, as before 0.7.21.1, for runs that were saved then.
+  function pattern(shape, params, need, sameWay, plain) {     // { a, b, units: [{ at, turn }], cover }, for units `need` apart
+    const size = formOf(shape, params).reach, one = tidy(scaled(shape, params, 1 / size)), gapOf = Math.max(0, +(need / size).toFixed(9)), key = shape + JSON.stringify(one) + gapOf + (sameWay ? "s" : "") + (plain ? "p" : ""); let had = patterns.get(key);
+    if (!had) { had = searchPattern(formOf(shape, one), gapOf, !!sameWay, !!plain); if (patterns.size > 200) patterns.clear(); patterns.set(key, had); }
     const k = size, m = (p) => [zero(+(p[0] * k).toPrecision(14)), zero(+(p[1] * k).toPrecision(14))]; return { a: m(had.a), b: m(had.b), units: had.units.map(u => ({ at: m(u.at), turn: u.turn })), cover: had.cover };
   }
-  function searchPattern(form, need, sameWay) {
+  function searchPattern(form, need, sameWay, plain) {
     const HALF = TAU / 2, W = 2 * form.reach + need, even = sameWay || evenForm(form), GRID = 96, add = 2 * form.round + need, bare = form.pieces.map(q => q.v), alike = noGo(bare, bare), turned = noGo(bare, bare.map(v => v.map(p => [-p[0], -p[1]])));
     // For units that stand at phi (kind 0) and upside down to that (kind 1): how high one stops above the other, and how far beside it.
     // Both turn together, so what one may not do beside the other is worked out once, for units that are not turned.
@@ -325,9 +326,41 @@ const PLAYCED_SHAPES = function (K) {
     let sided = null; const v = form.outline, middles = v.length < 3 ? [] : v.map((p, i) => { const q = v[(i + 1) % v.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), out = form.round + need / 2; return [(p[0] + q[0]) / 2 + out * (q[1] - p[1]) / l, (p[1] + q[1]) / 2 - out * (q[0] - p[0]) / l]; }).slice(0, 16), n = middles.length;
     const might = (a, b, units) => { for (let i = -2; i <= 2; i++) for (let j = 0; j <= 2; j++) for (let u = 0; u < units.length; u++) for (let v = 0; v < units.length; v++) { if (j === 0 && (i < 0 || i === 0 && v <= u)) continue; const w = units[u].turn > units[v].turn ? -1 : 1, x = w * (i * a[0] + j * b[0] + units[v].at[0] - units[u].at[0]), y = w * (i * a[1] + j * b[1] + units[v].at[1] - units[u].at[1]); if (deepIn(units[u].turn === units[v].turn ? alike : turned, add, x, y, 1e-6 * form.reach)) return false; } return true; };      // a quick look that throws out what surely overlaps
     const tryOut = (a, b, units) => { let x = a[0] * b[1] - a[1] * b[0]; if (x < 0) { b = b.map(v => -v); x = -x; } if (!(x > 1e-6) || sided && x / units.length >= roomOf(sided) * (1 - 1e-9) || x / units.length < form.area * (1 - 1e-6) || !might(a, b, units)) return; const turn = -Math.atan2(a[1], a[0]), c = Math.cos(turn), s = Math.sin(turn), spin = (p) => [p[0] * c - p[1] * s, p[0] * s + p[1] * c], q = { a: [Math.hypot(...a), 0], b: spin(b), units: units.map(u => ({ at: spin(u.at), turn: u.turn + turn })) }; q.b[0] -= Math.floor(q.b[0] / q.a[0]) * q.a[0]; const w = written(q); if (w) sided = w; };
+    // Shapes with dents lock into each other corner to corner, and a search in small steps can miss that. The places where the middle of
+    // a neighbour can lie in such a corner are few: where two sides of what is not allowed meet. Every pattern whose steps
+    // lead from one such place to another is looked at, the tightest first.
+    function corners(list) {
+      const lines = []; for (const m of list) for (const q of m.sides) { const x = q[3] + add * q[0], y = q[4] + add * q[1]; lines.push([x, y, x - q[1] * q[5], y + q[0] * q[5]]); } if (lines.length > 900) return null;
+      const seen = new Set(), out = [], cell = 1e-6 * form.reach, put = (x, y) => { const k = Math.round(x / cell) + "," + Math.round(y / cell); if (seen.has(k)) return; seen.add(k); if (!deepIn(list, add, x, y, 1e-7 * form.reach)) out.push([x, y]); };
+      for (let i = 0; i < lines.length; i++) { const p = lines[i], ex = p[2] - p[0], ey = p[3] - p[1]; put(p[0], p[1]); put(p[2], p[3]); for (let j = i + 1; j < lines.length; j++) { const q = lines[j], fx = q[2] - q[0], fy = q[3] - q[1], k = ex * fy - ey * fx; if (Math.abs(k) < 1e-9 * form.reach * form.reach) continue; const t = ((q[0] - p[0]) * fy - (q[1] - p[1]) * fx) / k, u = ((q[0] - p[0]) * ey - (q[1] - p[1]) * ex) / k; if (t > -1e-9 && t < 1 + 1e-9 && u > -1e-9 && u < 1 + 1e-9) put(p[0] + t * ex, p[1] + t * ey); } }
+      return out;
+    }
+    function cornered() {
+      const S = corners(alike), free = (list, x, y) => !deepIn(list, add, x, y, 1e-6 * form.reach); if (!S) return; let tests = 0;
+      const least = form.area * (1 - 1e-6), run = (list, make) => { list.sort((p, q) => p[0] - q[0]); for (const x of list) { if (sided && x[0] >= roomOf(sided) * (1 - 1e-9) || ++tests > 3000) return; const was = sided; make(x); if (sided !== was) return; } };
+      const half = S.filter(p => p[1] > 1e-9 || Math.abs(p[1]) <= 1e-9 && p[0] > 0), top = () => sided ? roomOf(sided) : W * W, one = [];
+      if (half.length <= 500) for (let i = 0; i < half.length; i++) for (let j = i + 1; j < half.length; j++) { const a = half[i], b = half[j], room = Math.abs(a[0] * b[1] - a[1] * b[0]); if (room >= least && room < top() && free(alike, a[0] - b[0], a[1] - b[1]) && free(alike, a[0] + b[0], a[1] + b[1])) one.push([room, a, b]); }
+      run(one, x => tryOut(x[1], x[2], [{ at: [0, 0], turn: 0 }]));
+      // Or a neighbour lies in the corner between two others, which are one step apart.
+      const sides = []; alike.forEach(m => m.sides.forEach(q => { const x = q[3] + add * q[0], y = q[4] + add * q[1]; sides.push([x, y, -q[1] * q[5], q[0] * q[5]]); }));
+      if (sides.length <= 260 && half.length <= 160 && !(sided && form.area / roomOf(sided) > 1 - 1e-6)) {
+        const more = [], seen = new Set(); tests = 0;
+        for (const a of half) for (const p of sides) for (const q of sides) { const k = p[2] * q[3] - p[3] * q[2]; if (Math.abs(k) < 1e-9 * form.reach * form.reach) continue; const dx = q[0] + a[0] - p[0], dy = q[1] + a[1] - p[1], t = (dx * q[3] - dy * q[2]) / k; if (!(t > 1e-9 && t < 1 - 1e-9)) continue; const u = (dx * p[3] - dy * p[2]) / k; if (!(u > 1e-9 && u < 1 - 1e-9)) continue;
+          const b = [p[0] + t * p[2], p[1] + t * p[3]], room = Math.abs(a[0] * b[1] - a[1] * b[0]); if (!(room >= least && room < top())) continue; const key = Math.round(room * 1e7) + "," + Math.round(b[0] * 1e6) + "," + Math.round(b[1] * 1e6); if (seen.has(key)) continue; seen.add(key); if (free(alike, b[0], b[1]) && free(alike, a[0] - b[0], a[1] - b[1])) more.push([room, a, b]); if (more.length > 40000) break; }
+        run(more, x => tryOut(x[1], x[2], [{ at: [0, 0], turn: 0 }]));
+      }
+      if (even || sided && form.area / roomOf(sided) > 1 - 1e-6) return;
+      const T = corners(turned); if (!T || T.length > 260) return; const N = T.length, ok = new Uint8Array(N * N), two = [], put = (room, a, b, t) => { two.push([room, a, b, t]); if (two.length > 60000) { two.sort((p, q) => p[0] - q[0]); two.length = 30000; } }; tests = 0;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) ok[i * N + j] = ok[j * N + i] = free(alike, T[j][0] - T[i][0], T[j][1] - T[i][1]) ? 1 : 0;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { if (!ok[i * N + j]) continue; const t = T[i], a = [T[j][0] - t[0], T[j][1] - t[1]];
+        for (let k = j + 1; k < N; k++) { if (!ok[i * N + k] || !ok[j * N + k]) continue; const b = [T[k][0] - t[0], T[k][1] - t[1]], room = Math.abs(a[0] * b[1] - a[1] * b[0]) / 2; if (room >= least && room < top()) put(room, a, b, t); }
+        for (const b of half) { const room = Math.abs(a[0] * b[1] - a[1] * b[0]) / 2; if (room >= least && room < top()) put(room, a, b, t); } }
+      run(two, x => tryOut(x[1], x[2], [{ at: [0, 0], turn: 0 }, { at: x[3], turn: HALF }]));
+    }
     if (evenForm(form)) for (let i = 0; i < n / 2; i++) for (let j = i + 1; j < n / 2; j++) tryOut(middles[i].map(v => 2 * v), middles[j].map(v => 2 * v), [{ at: [0, 0], turn: 0 }]);
     else if (!even) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) { const way = (p, q) => [2 * (q[0] - p[0]), 2 * (q[1] - p[1])]; tryOut(way(middles[i], middles[j]), way(middles[i], middles[k]), [{ at: [0, 0], turn: 0 }, { at: middles[i].map(v => 2 * v), turn: HALF }]); }
     const finish = (out) => { out.cover = Math.min(1, form.area / roomOf(out)); return out; };
+    if (form.bent && !plain && !(sided && form.area / roomOf(sided) > 1 - 1e-6)) cornered();
     if (sided && form.area / roomOf(sided) > 1 - 1e-6) return finish(sided);
     const parts = form.pieces.length, most = Math.round(6000 / Math.sqrt(parts));
     const stands = new Set(); form.outline.forEach((a, i) => { const b = form.outline[(i + 1) % form.outline.length]; if (form.outline.length > 1) for (const q of [0, 0.25]) stands.add(+((((-Math.atan2(b[1] - a[1], b[0] - a[0]) + q * TAU) % HALF) + HALF) % HALF).toFixed(9)); });
@@ -542,7 +575,7 @@ const PLAYCED_SHAPES = function (K) {
     const L = view.config.legacy, U = L.unit, params = scaled(U.shape, U.params, SMALL), form = formOf(U.shape, params), least = K.fineness ? 1.5 * K.fineness(form.reach / SMALL) : 1.5; if (form.reach < Math.min(1.5, least)) return patch([]);
     const ids = view.recent(view.count), units = ids.map(id => view.unit(id)), there = new Map(ids.map((id, i) => [id, body(units[i])])); if (!units.length) return patch([]);
     const c = view.container, b = c && L.bounded ? base.containers[c.kind].bounds(c) : (() => { const r = geometry.legacyEnclosingRadius(units); return { min: [-r, -r], max: [r, r] }; })(), need = Math.max(0, L.fullGap ? view.config.tolerance || 0 : (view.config.tolerance || 0) * 0.15);
-    const same = U.how === "same", pat = pattern(U.shape, params, need, same), t = same ? (U.by || 0) - pat.units[0].turn : 0, spin = (p) => [p[0] * Math.cos(t) - p[1] * Math.sin(t), p[0] * Math.sin(t) + p[1] * Math.cos(t)], A = spin(pat.a), B = spin(pat.b), det = A[0] * B[1] - A[1] * B[0];
+    const same = U.how === "same", pat = pattern(U.shape, params, need, same, L.patternBy !== 2), t = same ? (U.by || 0) - pat.units[0].turn : 0, spin = (p) => [p[0] * Math.cos(t) - p[1] * Math.sin(t), p[0] * Math.sin(t) + p[1] * Math.cos(t)], A = spin(pat.a), B = spin(pat.b), det = A[0] * B[1] - A[1] * B[0];
     const cell = 2 * form.reach + need, pend = new Map(), key = (i, j) => i + "," + j, ops = [], cap = Math.max(0, (view.limits && view.limits.maxUnits || 20000) - units.length), mid = [0, 1].map(k => (b.min[k] + b.max[k]) / 2), one = { shape: U.shape, params };
     if ((b.max[0] - b.min[0]) * (b.max[1] - b.min[1]) / Math.abs(det) > 250000) return patch([]);
     // The pattern three times, each shifted against the others, so that narrow gaps are found too.

@@ -109,10 +109,10 @@ const PLAYCED_LIMITS = function (K, DATA) {
       return { asks: "count", mine: s.units.placed, asked: bp.config.solveMode.id === "fill" ? null : s.units.asked, rows: K.rowArrangement({ container: c, r0: r, tolerance: tol }).places.length,
         known: round && !zoned(c) ? knownCount(inner.circle, r, 2 * r + tol) : null, limit: Math.min(mostIn(inner, round ? r - 1e-6 : r + at.margin - 1e-6, fair), byArea(c, r, fair)), table };
     }
-    const n = s.units.asked, R = c.params.R, fits = (test) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { hi *= 1.3; if (i > 40) return null; } for (let i = 0; i < 60 && hi - lo > 1e-7 * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return hi; };
+    const n = s.units.asked, R = c.params.R, fits = (test, under) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { lo = hi; hi *= 1.3; if (i > 40) return null; } for (let i = 0; i < 60 && hi - lo > 1e-7 * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return under ? lo : hi; };      // under: the last size that surely fails, which is what a limit has to be
     const scale = (f) => { const x = K.getGeometry("default_circle_geometry").containers[c.kind].scale(c, f); return x; };
     const rows = fits(f => K.rowArrangement({ container: scale(f), r0: r, tolerance: tol, want: n }).places.length >= n);
-    const limit = fits(f => { const b = boxOf(c, f); return byArea(scale(f), r, fair) >= n && mostIn(round ? { circle: b.box.circle - at.margin } : b.box, round ? r - 1e-6 : r + at.margin - 1e-6, fair) >= n; });
+    const limit = fits(f => { const b = boxOf(c, f); return byArea(scale(f), r, fair) >= n && mostIn(round ? { circle: b.box.circle - at.margin } : b.box, round ? r - 1e-6 : r + at.margin - 1e-6, fair) >= n; }, true);
     return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: round && !zoned(c) ? knownSize(n, r, 2 * r + tol, at.margin) : null, limit: limit === null ? null : Math.min(R, limit * R), table };
   }
   function shapeSticks(bp, s, c) {
@@ -121,8 +121,8 @@ const PLAYCED_LIMITS = function (K, DATA) {
       const unit = { shape: u.shape, params: u.params }, each = g.measure(Object.assign({ id: 0, coords: [0, 0], orientation: null }, unit)), full = bp.finalUnits.filter(x => role.get(x.id) !== "filler"); if (full.some(x => Math.abs(g.measure(x) - each) > 1e-6 * each)) return null;
       const need = Math.max(0, bp.config.tolerance || 0), kept = bp.config.legacy.pattern, more = Object.assign({ maxUnits: 20000 }, kept ? { pattern: kept } : {}), free = u.how !== "outward", table = {};      // turned away from the middle is a wish that no pattern can meet
       if (bp.config.solveMode.id !== "fit") return { asks: "count", mine: s.units.placed, asked: bp.config.solveMode.id === "fill" ? null : s.units.asked, rows: free ? inPattern(g, u, c, need, more).length : null, known: null, limit: byShape(g, unit, c), table };
-      const n = s.units.asked, R = c.params.R, scale = (f) => K.getGeometry("default_circle_geometry").containers[c.kind].scale(c, f), fits = (test) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { lo = hi; hi *= 1.2; if (i > 40) return null; } for (let i = 0; i < 40 && hi - lo > 1e-4 * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return hi; };
-      const rows = free ? fits(f => inPattern(g, u, scale(f), need, Object.assign({ want: n, quick: true }, more)).length >= n) : null, limit = fits(f => byShape(g, unit, scale(f)) >= n);
+      const n = s.units.asked, R = c.params.R, scale = (f) => K.getGeometry("default_circle_geometry").containers[c.kind].scale(c, f), fits = (test, fine, under) => { let lo = 0, hi = 1; if (!Number.isInteger(n) || n < 1) return null; for (let i = 0; !test(hi); i++) { lo = hi; hi *= 1.2; if (i > 40) return null; } for (let i = 0; i < 60 && hi - lo > fine * hi; i++) { const m = (lo + hi) / 2; if (test(m)) hi = m; else lo = m; } return under ? lo : hi; };
+      const rows = free ? fits(f => inPattern(g, u, scale(f), need, Object.assign({ want: n, quick: true }, more)).length >= n, 1e-4) : null, limit = fits(f => byShape(g, unit, scale(f)) >= n, 1e-9, true);
       return { asks: "size", mine: R, asked: n, rows: rows === null ? null : rows * R, known: null, limit: limit === null ? null : Math.min(R, limit * R), table };
     } catch (e) { return null; }
   }

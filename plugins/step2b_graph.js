@@ -32,7 +32,7 @@
       // The line for the units of a run: for other shapes it is the best pattern the engine finds, for full-size units only.
       function lineFor(record) {
         const unit = record && record.config.legacy && record.config.legacy.unit; if (!unit) return { at: IDEAL_2D, says: "Equal circles without end: 90.69%", key: "Equal circles on an endless plane", circles: true };
-        try { const at = api.kernel.getGeometry(record.geometry.id).pattern(unit.shape, unit.params, 0, false).cover * 100; return { at, says: "Best repeating pattern: " + at.toFixed(2) + "%", key: "Best repeating pattern of this shape, full-size units" }; } catch (e) { return null; }
+        try { const at = api.kernel.getGeometry(record.geometry.id).pattern(unit.shape, unit.params, 0, false).cover * 100; return { at, says: "Best pattern found: " + at.toFixed(2) + "%", key: "Best repeating pattern found for this shape, full-size units" }; } catch (e) { return null; }
       }
 
       // Sawtooth-acknowledged median efficiency curve as a function of unit count N

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.7.21.1 - 2026-12-25 - Fixes from a third review
+
+Claude Sonnet 5.6 reviewed 0.7.21.0 by running it, with geometry code of its own. It found no overlap and nothing outside a container in about 1,800 layouts. Each of its findings was reproduced here before it was fixed. It is a model of the same family as the author, so this is a useful second look, not an independent audit.
+
+### Fixed
+- **A cut line could cross itself and cut into the part (KI-48).** It took a drawn shape with a notch whose mouth is a little narrower than the cut. The whole line is checked now, not only its corners, and such a shape is refused. Compared with another geometry library on 28,000 awkward shapes, no line is wrong and none is refused without need.
+- **Trying an example threw away a border or unit you had drawn (KI-49)** when a ready-made shape was chosen at that moment. "Back to my settings" brings your drawings back too.
+- **"Use its settings" did not bring back everything from a saved run (KI-50).** "First offset" was missing. A Fit run came back with the size it ended with, not the one it started with, and a hexagon came back as a drawn shape. All three could give another layout without a word.
+- **In Fit, the proven limit could lie a hair above a size that works (KI-51),** by about 0.005% for units that are not circles. It is now the last size that surely fails.
+- **Rows missed perfect fits for some shapes with dents.** Such shapes lock into each other corner to corner, and the search now looks at those places directly. Of the 473 shapes made of four to eight squares that can fill a plane with one or two in the pattern, it misses 2, where it missed 13 before. When all stand the same way it misses none of 200, where it missed 32. A saved run is still worked out the way it was.
+
+### Changed
+- The texts say that rows look for the tightest pattern, and no longer promise that they find it. The graph says "Best pattern found".
+- [Contract 23](docs/KERNEL_CONTRACTS.md#23-yardsticks-corefdip_limitsjs) says that other shapes are compared too.
+- Tests: three deliberate breaks that no test noticed are caught now, and one test sends every setting through a saved file and back.
+
 ## 0.7.21.0 - 2026-12-25 - Examples
 
 ### Added

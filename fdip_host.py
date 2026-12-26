@@ -33,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.21.0"
+VERSION = "0.7.21.1"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1126,8 +1126,9 @@ async function compareWithFile(file) {
 }
 
 // What this page can draw: flat circles in a disk, a polygon or no container. Null when it cannot.
-function drawableRun(bp) {
-  const num = v => typeof v === "number" && isFinite(v), c = bp.winner ? bp.winner.container : bp.container, p = c && c.params;
+// asked: the container the run started with, which in Fit is not the one it ended with.
+function drawableRun(bp, asked) {
+  const num = v => typeof v === "number" && isFinite(v), c = bp.winner && !asked ? bp.winner.container : bp.container, p = c && c.params;
   if (!bp.finalUnits.length || !bp.finalUnits.every(u => window.FDIP.kernel.flatUnit(u, bp.geometry.id))) return null;
   if (!c) return { shape: "circle", R: bp.config.legacy && num(bp.config.legacy.R) && bp.config.legacy.R > 0 ? bp.config.legacy.R : 160, polygon: [], bounded: false };
   const zones = window.FDIP.kernel.zonesOf(c); if (!num(p.R) || p.R <= 0 || !zones) return null;
@@ -1135,11 +1136,12 @@ function drawableRun(bp) {
   if (c.kind === "disk") return { shape: "circle", R: p.R, polygon: [], bounded: true, margin, zones };
   const v = p.vertices;
   if (c.kind !== "polygon" || !(Array.isArray(v) && v.length >= 3 && v.every(q => Array.isArray(q) && num(q[0]) && num(q[1])))) return null;
-  const sides = window.FDIP.kernel.rectangleOf(c); if (sides) return Object.assign({ shape: "rectangle", R: p.R, polygon: [], bounded: true, margin, zones }, sides);
+  const K = window.FDIP.kernel, ready = ["square", "hexagon"].find(k => k === p.preset && K.canonicalJson(K.shapeVertices(k, p.R, [])) === K.canonicalJson(v)); if (ready) return { shape: ready, R: p.R, polygon: [], bounded: true, margin, zones };
+  const sides = K.rectangleOf(c); if (sides) return Object.assign({ shape: "rectangle", R: p.R, polygon: [], bounded: true, margin, zones }, sides);
   return { shape: "custom", R: p.R, polygon: v.map(q => [q[0], q[1]]), bounded: true, margin, zones };
 }
 function showOpenedRun(bp, done, fileName, fromHistory) {
-  const K = window.FDIP.kernel, box = drawableRun(bp), a = done.answer, status = document.getElementById("statusBanner");
+  const K = window.FDIP.kernel, box = drawableRun(bp), start = drawableRun(bp, true) || box, a = done.answer, status = document.getElementById("statusBanner");
   const why = a.firstMismatch || {}, unreadable = why.reason === "BAD_UNIT" || why.reason === "BAD_CONTAINER";
   if (!box || unreadable) throw new FileProblem(unreadable ? "This run holds units or a container that make no sense, so it cannot be drawn." : "This is a saved run, but the main screen can only draw flat shapes, and this one uses " + bp.geometry.id + " or has no units.");
   clearResults();
@@ -1151,9 +1153,9 @@ function showOpenedRun(bp, done, fileName, fromHistory) {
   const rExpr = idle ? K.FORMULAS[0].r : plain(legacy.rExpr), thetaExpr = idle ? K.FORMULAS[0].t : plain(legacy.tExpr);
   const verdict = a.ok === true ? (a.checked.attempts < a.checked.of ? "replayed and checked: the winner only" : "replayed and checked") : a.ok === null ? "not fully checked" : "check failed";
   const own = { solveMode: bp.config.solveMode.id, targetN: bp.config.count || bp.finalUnits.length, r0, R: box.R, shape: box.shape, width: box.width, height: box.height, bounded: box.bounded, margin: box.margin || 0, zones: box.zones || [], length: bp.config.length === "mm" ? "mm" : "none", polygon: box.polygon, overlap: { mode: tol === 0 ? "none" : "units", value: -tol },
-    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
+    mode: legacy.mode, topSeedCheck: legacy.topSeedCheck, stepDown: legacy.stepDown, fillEach: legacy.fillAfter === "each", fullGap: legacy.fullGap === true, ...(legacy.unit ? K.unitSettings(legacy.unit, r0) : null), attempts: bp.attempts.length, offset: bp.config.offsetStart || 0, jitter: bp.config.jitter, maxSteps: bp.config.maxSteps };
   // A formula from a file is only offered to the sidebar when it is plain arithmetic: one that is code would run at the next sweep.
-  runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };
+  runRecord = { settings: Object.assign(K.cleanSettings(own), { rExpr, tExpr: thetaExpr }), asked: null, opened: "Opened " + fileName + " (" + verdict + ")", usable: fromHistory ? fromHistory.settings : a.ok !== false && calm(rExpr) && calm(thetaExpr) ? Object.assign(K.cleanSettings(Object.assign({}, own, start)), { rExpr, tExpr: thetaExpr, params: paramsOf(bp) }) : null };      // its settings are the ones it started with
   const winner = bp.winner ? bp.winner.attemptIndex : null, here = K.canonicalJson(bp.winner ? bp.winner.container : bp.container);
   const make = (id, att, units, metas) => {
     const byId = new Map(metas.map(m => [m.id, m]));
@@ -1868,7 +1870,10 @@ function tryExample(id) {
   const mine = exampleNow ? beforeExample : Object.assign(readSettings(), { params: jsonCopy(forceParams()) }), want = K.cleanSettings(jsonCopy(e.settings)); Object.keys(want.params).forEach(k => { if (!forceControls.has(k)) delete want.params[k]; });
   exampleNow = e; beforeExample = mine; if (!takeSettings(want, null, () => document.getElementById("toggleRunBtn").click())) { exampleNow = beforeExample = null; return false; } drawExample(); return true;
 }
-function leaveExample(back) { const mine = beforeExample; if (back && busyWork()) return ask("Stop the sweep first.", []); exampleNow = beforeExample = null; if (back && mine) takeSettings(mine); drawExample(); }
+function leaveExample(back) { const mine = beforeExample; if (back && busyWork()) return ask("Stop the sweep first.", []); exampleNow = beforeExample = null;
+  if (back && mine) { takeSettings(mine); ["polygon", "unitCorners"].forEach(k => setSetting(k, mine[k])); }      // a drawing waits for its owner even while a ready-made shape is chosen
+  drawExample();
+}
 const DEFAULT_UNIT_R = 16;     // until a unit maker supplies the size its grid was drawn at
 // A sweep needs a container size, a count and a unit size. One that is missing is asked for, or solved from the others.
 const roomIn = s => { const K = window.FDIP.kernel, c = K.containerOf(Object.assign({}, s, { bounded: true })); return K.getGeometry("default_circle_geometry").containers[c.kind].freeMeasure(c); };      // the area that is really free

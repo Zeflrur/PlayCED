@@ -3,6 +3,7 @@
 """Units that are not circles: every distance and area against a slower method written apart from the engine, the patterns against
 published numbers, and whole runs from the settings to the saved file."""
 import os
+import pathlib
 import unittest
 
 from tests import test_run_history
@@ -94,6 +95,9 @@ class ShapesTest(unittest.TestCase):
           near(cover("box", { w: 30, h: 10, round: 5 }), (200 + Math.PI * 25) / (10 * (20 + 5 * r3)), 1e-6, "capsules");
           near(cover("ngon", { n: 6, r: 16 }, 2), 1.5 * r3 * 256 / (r3 / 2 * (16 * r3 + 2) ** 2), 1e-6, "hexagons with a gap");
           for (const corners of [ELL, [[0, 0], [5, 0], [1, 3]], [[0, 0], [5, 0], [6, 4], [1, 3]], [[0, 0], [2, 1], [0, 2], [0.7, 1]], [[0, 0], [1, 0], [1, 1], [2, 1], [2, 2], [-1, 2], [-1, 1], [0, 1]], [[0, 0], [3, 0], [3, 3], [2, 3], [2, 1], [1, 1], [1, 3], [0, 3]]]) near(cover("drawn", { corners }), 1, 1e-9, JSON.stringify(corners));
+          // Shapes that lock corner to corner, which a search in small steps used to miss: they leave nothing over. The third needs a neighbour in the corner between two others.
+          for (const [corners, same] of [[[[-25, 5], [-15, 5], [-15, -5], [-5, -5], [-5, -15], [5, -15], [5, -5], [15, -5], [15, 5], [25, 5], [25, 15], [5, 15], [5, 5], [-5, 5], [-5, 15], [-25, 15]], true], [[[0, 0], [1, 0], [1, 1], [2, 1], [2, 0], [3, 0], [3, 2], [2, 2], [2, 3], [1, 3], [1, 2], [0, 2]].map(p => [p[0] * 10, p[1] * 10]), false], [[[0, 0], [1, 0], [1, 1], [2, 1], [2, 0], [3, 0], [3, 3], [2, 3], [2, 2], [1, 2], [1, 4], [0, 4]].map(p => [p[0] * 10, p[1] * 10]), true]]) near(cover("drawn", { corners }, 0, same), 1, 1e-6, JSON.stringify(corners));
+          assert(H.pattern("drawn", { corners: ELL }, 0, true, true).cover <= H.pattern("drawn", { corners: ELL }, 0, true).cover + 1e-9, "the older search is still there for older runs");
           assert.strictEqual(H.pattern("ngon", { n: 3, r: 1 }, 0, true).units.length, 1); near(cover("ngon", { n: 3, r: 1 }, 0, true), 2 / 3, 1e-6, "triangles that all point the same way");
           assert.deepStrictEqual(H.pattern("ngon", { n: 5, r: 2 }, 0, false), H.pattern("ngon", { n: 5, r: 2 }, 0, false), "the same question, the same answer");
         ''')
@@ -129,6 +133,12 @@ class ShapesTest(unittest.TestCase):
 
     def test_cut_files(self):
         self.node(r'''
+          const NOTCH = [[-20, -20.777352], [20, -20.777352], [20, 19.222648], [11.889796, 20.777352], [2.90052, 11.430801], [14.619931, -1.936634], [16.017999, -15.192947], [-11.410537, -15.934304], [-13.795588, -4.06452], [-2.349765, 9.22381], [-11.982806, 18.589454], [-20, 19.222648]];
+          assert.strictEqual(PLAYCED_CUT.movedOutline({ corners: NOTCH, round: 0 }, 3), null, "a notch whose mouth is narrower than the cut: the line would cross itself and cut into the part (KI-48)"); assert(PLAYCED_CUT.movedOutline({ corners: NOTCH, round: 0 }, 2.5));
+          for (let k = 0; k < 4000; k++) {                   // no part of a moved line comes nearer to the shape than asked, looked at closely all along
+            const v = NOTCH.map(p => [p[0] + (rnd() - 0.5) * 8, p[1] + (rnd() - 0.5) * 8]); if (PLAYCED_BOARD.problems(v).length) continue; const d = (rnd() < 0.7 ? 1 : -1) * (1 + rnd() * 3), m = PLAYCED_CUT.movedOutline({ corners: v, round: 0 }, d); if (!m) continue;
+            m.corners.forEach((p, i) => { const q = m.corners[(i + 1) % m.corners.length], b = m.bulge[i], dx = q[0] - p[0], dy = q[1] - p[1], c = Math.hypot(dx, dy), N = b ? 6 : Math.min(40, Math.ceil(c * 2)); for (let t = 0; t < N; t++) { let x = p[0] + dx * t / N, y = p[1] + dy * t / N; if (b) { const h = c * (1 - b * b) / (4 * b), X = (p[0] + q[0]) / 2 - h * dy / c, Y = (p[1] + q[1]) / 2 + h * dx / c, R = c * (1 + b * b) / (4 * Math.abs(b)), w = Math.atan2(p[1] - Y, p[0] - X) + 4 * Math.atan(b) * t / N; x = X + R * Math.cos(w); y = Y + R * Math.sin(w); } near(signed([x, y], v), d, 0.0015, "moved by " + d + " " + JSON.stringify(v)); } });
+          }
           const C = PLAYCED_CUT, record = units => ({ geometry: { id: "flat_shapes" }, config: { length: "mm" }, container: null, finalUnits: units.map((u, i) => Object.assign(u, { id: i })), unitMeta: units.map((u, i) => ({ id: i, role: "free" })) }), box = (x, y, w = 10, h = 10) => ({ coords: [x, y], orientation: null, shape: "box", params: { w, h } });
           let apart = 0, over = 0;                           // the cut module measures by itself; here both have to agree
           for (let k = 0; k < 6000; k++) { const a = unit(0, 0), b = unit(rnd() * 50 - 25, rnd() * 50 - 25), want = g.clearance(a, b), p = C.plan(record([a, b]), { keep: "lines" }), hit = p.problems.some(q => q.code === "OVERLAP"); if (want > 0.0005) { apart++; assert(!hit); near(p.figures.leastGap, want, 1e-7); } else if (want < -0.0015) { over++; assert(hit, JSON.stringify([a, b])); } }
@@ -179,6 +189,9 @@ class ShapesTest(unittest.TestCase):
           assert.strictEqual(K.flatUnit({ id: 1, coords: [1, 2], params: { r: 3 }, shape: "disk" }).r, 3); assert.strictEqual(K.flatUnit({ id: 1, coords: [1, 2], params: { n: 5, r: 3 }, shape: "ngon" }, "nobody"), null); assert.strictEqual(K.flatUnit({ id: 1, coords: [1, 2, 3], params: { r: 3 }, shape: "disk" }), null);
           const f = K.flatUnit({ id: 1, coords: [5, 5], orientation: [Math.PI / 2], shape: "box", params: { w: 10, h: 4, round: 2 } }, "flat_shapes"); near(f.r, 5, 1e-12); assert.strictEqual(f.form.corners.length, 2); near(Math.abs(f.form.corners[0][1]), 3, 1e-12, "turned by a quarter");
           assert(K.containerOf({ shape: "square", margin: 3 }).inset === 3 && K.containerOf({ bounded: false }) === null); assert.strictEqual(K.unitSettings({ shape: "ngon", params: { n: 7, r: 3 } }, 3), null, "nothing on the list has seven sides");
+          // A limit has to let through what really fits: a hundred squares in a square ten times as wide, one circle in its own size, and in Fit a size that a plain grid shows to be enough.
+          const L_ = PLAYCED_LIMITS(K, null), full = await run({ unit: "square", r0: 16, shape: "square", R: 160, mode: "rows", solveMode: "fill", stepDown: false }), alone = await run({ r0: 40, R: 40, mode: "rows", solveMode: "fill", stepDown: false }); assert.strictEqual(K.summarizeRun(full).units.placed, 100); assert.strictEqual(L_.yardsticks(full).limit, 100); assert.strictEqual(L_.yardsticks(alone).limit, 1); assert.strictEqual(L_.previews(K.containerOf({ shape: "square", R: 160 }), 16, 0, { shape: "box", params: { w: 32, h: 32 } }).limit, 100);
+          for (const n of [1, 4, 9, 16]) { const y = L_.yardsticks(await run({ unit: "square", r0: 16, shape: "square", targetN: n, mode: "rows", solveMode: "fit", stepDown: false })); assert(y.limit <= 16 * Math.sqrt(n) && y.limit > 15.999 * Math.sqrt(n), n + " squares: " + y.limit); }
           const see = PLAYCED_LIMITS(K, null).previews(K.containerOf({}), 16, 0, K.requestFrom({ unit: "triangle" }).config.legacy.unit); assert(see.rows.length > 180 && see.rows.length <= see.limit && see.rows[0].length === 3);
         ''')
 
@@ -205,7 +218,7 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         path = got.value.path()
         self.set(unitShapeSelect="hexagon", unitSelect="none")
         self.go()
-        page.set_input_files("#openRunFile", {"name": "run.json", "mimeType": "application/json", "buffer": open(path, "rb").read()})
+        page.set_input_files("#openRunFile", {"name": "run.json", "mimeType": "application/json", "buffer": pathlib.Path(path).read_bytes()})
         page.wait_for_function("() => !fileCheck && runRecord && runRecord.opened")
         self.assertIn("replayed and checked", page.inner_text("#staleNote"))
         page.click("#useSettingsBtn")
@@ -223,6 +236,26 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         self.assertIn("Unit shape", text)
         self.assertIn("capsules of 50 mm by 20 mm", text)
         self.assertNotIn("shape_", text)
+        self.assertEqual(self.errors, [])
+
+    def test_every_setting_comes_back_from_a_file(self):
+        """Each setting that shaped a run is in its file, and running what comes back gives the same run (KI-50)."""
+        ell, border = [[-14, -14], [26, -14], [26, 2], [2, 2], [2, 26], [-14, 26]], [[-90, -80], [100, -70], [90, 60], [0, 100], [-95, 70]]
+        runs = [
+            dict(offset=0.5, jitter=0.31, margin=7, solveMode="fill", attempts=3, maxSteps=400, length="mm", r0=13, R=140, mode="tangent", rExpr="r_step * sqrt(n + 0.2)", tExpr="n * 2.4", topSeedCheck=False, fillEach=True, fullGap=True, overlap=dict(mode="units", value=-2), zones=[dict(at=[20, 10], r=9)]),
+            dict(solveMode="manual", targetN=21, unit="custom", unitCorners=ell, turn="same", turnBy=30, shape="rectangle", width=300, height=210, margin=3, mode="rows", attempts=2, stepDown=False),
+            dict(solveMode="fit", targetN=12, offset=0.25, unit="capsule", unitWidth=31, unitHeight=14, turn="outward", turnBy=10, shape="custom", polygon=border, margin=2, mode="tangent", attempts=2),
+            dict(solveMode="manual", targetN=30, bounded=False, mode="raw", unit="square", unitRound=3, r0=9, attempts=1),
+            dict(solveMode="fill", unit="rectangle", unitWidth=40, unitHeight=22, unitRound=4, shape="hexagon", R=150, mode="rows", attempts=1, overlap=dict(mode="units", value=-4)),
+            dict(solveMode="fit", targetN=9, shape="square", R=100, mode="rows", attempts=1),
+        ]
+        seen = self.page.evaluate("""async runs => { const K = FDIP.kernel, used = new Set(), out = [];
+          for (const s of runs) { const want = K.cleanSettings(s), bp = (await K.runPipeline(K.requestFrom(want)).result).blueprint; runRecord = null; await openRunFile(new File([K.exportBlueprint(bp)], 'x.json', { type: 'application/json' })); for (let i = 0; i < 600 && (fileCheck || !runRecord || !runRecord.usable); i++) await new Promise(r => setTimeout(r, 50));
+            const got = runRecord.usable, shown = runRecord.settings; if (want.solveMode !== 'fit' && K.canonicalJson(Object.assign({}, shown, { params: {} })) !== K.canonicalJson(Object.assign({}, got, { params: {} }))) out.push('the screen has other settings than it gives back'); K.SETTINGS.forEach(d => { if (d.key === 'params' || d.key === 'forces' || !K.settingMatters(d, want)) return; const a = K.canonicalJson(K.getSetting(want, d.key)); if (a !== K.canonicalJson(d.start)) used.add(d.key); if (a !== K.canonicalJson(K.getSetting(got, d.key))) out.push(d.key + ': ' + a + ' came back as ' + K.canonicalJson(K.getSetting(got, d.key))); });
+            const again = (await K.runPipeline(K.requestFrom(Object.assign({}, got, { params: {}, forces: want.forces }))).result).blueprint; if (again.hashes.result !== bp.hashes.result) out.push('another result for ' + JSON.stringify(s)); }
+          return [out, K.SETTINGS.map(d => d.key).filter(k => !used.has(k))]; }""", runs)
+        self.assertEqual(seen[0], [])
+        self.assertEqual(seen[1], ["forces", "params"], "a new setting needs a run here that uses it")
         self.assertEqual(self.errors, [])
 
     def test_draw_a_unit_place_it_and_cut_it(self):
@@ -276,7 +309,7 @@ class ShapesPageTest(test_run_history.HistoryPageTest):
         page.evaluate("() => openResults()")
         page.wait_for_selector("#tryRows")
         self.assertIn("Proven limit", page.inner_text('[data-place="results.yardstick"]'))
-        self.assertIn("Best repeating pattern of this shape", page.inner_text('[data-place="results.graph"]'), "the line for circles would be wrong here")
+        self.assertIn("Best repeating pattern found for this shape", page.inner_text('[data-place="results.graph"]'), "the line for circles would be wrong here")
         self.assertLessEqual(page.evaluate("Math.max(...sessions.map(s => s.rEff))"), 160 + 1e-5, "no corner is counted farther out than it is")
         page.click("#tryRows")
         page.wait_for_function("() => !running && FDIP.blueprint.get() && FDIP.blueprint.get().config.legacy.mode === 'rows'")
