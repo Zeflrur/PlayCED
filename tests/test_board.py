@@ -69,12 +69,26 @@ class BoardTest(unittest.TestCase):
           }
           for (const t of B.STARTS) for (const r of [4, 20, 500]) {
             const v = t.make(200, 150), q = B.roundCorners(v, r); assert.strictEqual(code(q), "", t.id + r); assert(B.areaOf(v) >= 0 && B.areaOf(q) > 0);
-            if (!["l", "u"].includes(t.id)) q.forEach(p => assert(inside(p, v) || away(p, v) < 1e-5, "a round lies inside the corner it rounds"));
+            if (!["l", "u", "t", "plus", "star"].includes(t.id)) q.forEach(p => assert(inside(p, v) || away(p, v) < 1e-5, "a round lies inside the corner it rounds"));
           }
           // A square with a round of 10: every point of it lies in the true rounded square. The inner corner of an L stays outside the true round.
           B.roundCorners([[0, 0], [100, 0], [100, 100], [0, 100]], 10).forEach(p => { const x = Math.max(10 - p[0], p[0] - 90, 0), y = Math.max(10 - p[1], p[1] - 90, 0); assert(Math.hypot(x, y) <= 10 + 1e-5); });
           const q = B.roundCorners([[0, 0], [100, 0], [100, 50], [50, 50], [50, 100], [0, 100]], 10); for (let i = 0; i < q.length; i++) for (let t = 0; t < 1; t += 0.1) { const a = q[i], b = q[(i + 1) % q.length], x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; if (x > 50 && x < 60 && y > 50 && y < 60) assert(Math.hypot(x - 60, y - 60) >= 10 - 1e-5, "no more room than there is"); }
           const back = [[0, 0], [0, 50], [50, 50], [50, 0]]; assert(B.areaOf(B.roundCorners(back, 5)) < 0, "the direction stays"); assert.deepStrictEqual(B.roundCorners(back, 0), back);
+        ''')
+
+    def test_a_whole_shape_turns_mirrors_and_stretches(self):
+        self.node(r'''
+          const near = (a, b, e) => a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < e), same = (a, b) => assert.deepStrictEqual(a, b);
+          for (const t of B.STARTS) {
+            const v = t.make(300, 200), z = { corners: v }, area = B.areaOf(v); let q = z; for (let i = 0; i < 24; i++) q = B.turnZone(q, 15); assert(near(q.corners, v, 1e-5), t.id + " comes back after a full turn in steps");
+            q = z; for (let i = 0; i < 4; i++) q = B.turnZone(q, 90, [10, 20]); same(q.corners, v); same(B.turnZone(B.turnZone(z, -90, [1, 2]), 90, [1, 2]).corners, v);
+            for (const k of [0, 1]) { const m = B.mirrorZone(z, k); assert(Math.abs(B.areaOf(m.corners) - area) < 1e-2 && B.problems(m.corners).length === 0); same(B.boxOf(m.corners).size.map(Math.round), B.boxOf(v).size.map(Math.round)); assert(near(B.mirrorZone(m, k).corners, v, 1e-5)); }
+            const s = B.stretchZone(z, [2, 0.5], [0, 0]).corners; assert(Math.abs(B.areaOf(s) - area) < 1e-2); assert(Math.abs(B.boxOf(s).size[0] - 600) < 1e-5);
+          }
+          const bar = { corners: B.STARTS[0].make(300, 40) }; for (const d of [17, -17, 80, 170]) { const t = B.turnZone(bar, d).corners, back = B.turnZone({ corners: t }, B.levelBy(t)).corners; assert(Math.abs(B.boxOf(back).size[0] - 300) < 1e-4 && Math.abs(B.levelBy(t)) <= 90, "lies flat again: " + d); }
+          assert.strictEqual(B.levelBy([]), 0); assert.strictEqual(B.levelBy(B.STARTS.find(s => s.id === "hexagon").make(80)), 0, "a level side is left alone");
+          const disc = { at: [10, 0], r: 4 }; same(B.turnZone(disc, 90, [0, 0]), { at: [0, 10], r: 4 }); same(B.mirrorZone(disc, 0, [0, 0]), { at: [-10, 0], r: 4 }); same(B.stretchZone(disc, [2, 2], [10, 0]), { at: [10, 0], r: 8 });
         ''')
 
     def test_a_shape_in_a_picture_has_the_area_of_its_dots(self):
@@ -215,6 +229,94 @@ class BoardPageTest(test_run_history.HistoryPageTest):
             page.mouse.up()
             self.assertIn("corners", self.say())
             self.assertLess(int(page.evaluate("document.getElementById('boardAnswer').textContent.match(/(\\d+) corners/)[1]")), 9)
+        self.assertEqual(self.errors, [])
+
+    def drag(self, start, end):
+        self.page.mouse.move(*start)
+        self.page.mouse.down()
+        self.page.mouse.move((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, steps=4)
+        self.page.mouse.move(*end, steps=4)
+        self.page.mouse.up()
+        self.page.wait_for_timeout(130)
+
+    def test_the_whole_shape_by_mouse_and_by_key(self):
+        page = self.page
+        self.open()
+        page.click("#boardStart-rectangle")
+        page.click("#boardTool-whole")
+        for box, value in (("#boardWide", 300), ("#boardHigh", 200)):
+            page.fill(box, str(value))
+            page.press(box, "Tab")
+        box = page.locator("#boardCanvas").bounding_box()
+        scale = min((box["width"] - 130) / 300, (box["height"] - 150) / 200)
+        spot = lambda x, y, dx=0, dy=0: (box["x"] + box["width"] / 2 + (x - 150) * scale + dx, box["y"] + box["height"] / 2 - (y - 100) * scale + dy)
+        self.drag(spot(300, 100, 12), spot(200, 100, 12))                  # the handle on the right side
+        self.assertIn("200 by 200", self.say())
+        page.click("#boardUndo")
+        self.drag(spot(300, 200, 12, -12), spot(150, 100, 12, -12))        # a corner keeps the proportions
+        self.assertIn("150 by 100", self.say())
+        page.click("#boardUndo")
+        self.drag(spot(150, 200, 0, -40), spot(-10, 104))                  # the round handle, a quarter turn to the left, not quite exact
+        self.assertIn("200 by 300", self.say(), "it eases into a quarter turn")
+        page.click("#boardUndo")
+        self.assertEqual((page.input_value("#boardWide"), page.input_value("#boardHigh")), ("300", "200"))
+        page.locator("#boardCanvas").focus()
+        for _ in range(3):
+            page.keyboard.press("[")
+        self.assertIn("353.553 by 353.553", self.say())                  # 45 degrees: (300 + 200) / the root of 2
+        page.click("#boardLevel")
+        self.assertIn("300 by 200", self.say())
+        page.click("#boardStart-l")
+        before = page.evaluate("JSON.parse(localStorage.playced_drawing_v1).points")
+        page.click("#boardFlipAcross")
+        after = page.evaluate("JSON.parse(localStorage.playced_drawing_v1).points")
+        self.assertEqual(sorted([300 - x, y] for x, y in before), sorted(after))
+        self.assertEqual(self.errors, [])
+
+    def test_container_areas_and_unit_in_one_visit(self):
+        page = self.page
+        page.evaluate(SET, ["shapeSelect", "rectangle"])
+        self.open()
+        page.click("#boardStart-own")                                      # the sheet as corners, turned
+        self.assertIn("320 by 200, 4 corners", self.say())
+        page.click("#boardKind-zones")                                     # it is still the sheet of the main screen, so only areas are drawn
+        self.assertIn("Nothing is kept free yet", self.say())
+        page.click("#boardKind-border")
+        page.click("#boardTurnLeft")
+        self.assertIn("200 by 320", self.say())
+        page.click("#boardKind-zones")
+        box = page.locator("#boardCanvas").bounding_box()
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2 + 60)
+        self.assertIn("1 area kept free", self.say())
+        page.click("#boardKind-border")
+        page.click("#boardFlipUp")                                         # the area goes along
+        page.select_option("#boardFillUnit", "hexagon")
+        self.assertIn("hexagons", self.say())
+        page.select_option("#boardUnit", "cm")
+        self.assertIn("20 cm by 32 cm", self.say())
+        self.assertEqual(page.evaluate("[FDIP.getSettings().unit, FDIP.getSettings().shape, FDIP.getUnit()]"), ["circle", "rectangle", "cm"], "only how sizes are shown has changed")
+        page.click("#boardCopy")
+        page.click("#boardKind-unit")
+        page.click("#boardStart-t")
+        self.assertIn("The border you drew is used with it", self.say())
+        page.click("#boardTurnRight")
+        page.click("#boardKind-border")
+        self.assertIn("drawn units", self.say())
+        self.assertEqual(page.inner_text("#boardUse"), "Use this border and the unit")
+        page.click("#boardUse")
+        s = page.evaluate("FDIP.getSettings()")
+        self.assertEqual([s["shape"], s["unit"], len(s["polygon"]), len(s["unitCorners"]), len(s["zones"])], ["custom", "custom", 4, 8, 1])
+        self.assertGreater(s["zones"][0]["at"][1], 20, "it was below the middle before the border was mirrored")
+        self.open()                                                        # a circle can be made a border, and closing changes nothing
+        page.click("#boardLayer-0")
+        page.click("#boardCopy")
+        page.click("#boardLayer-border")
+        page.click("#boardPaste")
+        self.assertIn("48 corners", self.say())
+        page.click("#boardWindow button:has-text('Close')")
+        self.assertEqual(page.evaluate("FDIP.getSettings()"), s)
+        self.go(solveModeSelect="fill", maxAttemptsNum=1)
+        self.assertTrue(page.evaluate("FDIP.kernel.checkLayout(FDIP.blueprint.get()).ok"))
         self.assertEqual(self.errors, [])
 
     def test_a_maker_can_go_and_another_can_stand_beside_it(self):

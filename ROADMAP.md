@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.27.0: turn, mirror, stretch, copy and paste in the drawing window, and one window for container, areas and unit ([picture](FEATURES.md#turn-mirror-and-stretch)).
 - 0.7.26.1: "Cite this repository" on GitHub ([changelog](CHANGELOG.md)).
 - 0.7.26.0: Stop keeps the attempts that are done ([changelog](CHANGELOG.md)).
 - 0.7.25.0: one gap that always holds and is read back from the layout, reload and closing lose nothing, and pages that can talk to nobody else ([changelog](CHANGELOG.md)).
 - 0.7.24.0: a home screen that opens into the tools, and things you carry from one to the other ([picture](FEATURES.md#the-home-screen)).
-- 0.7.23.0: point at any attempt in the graph and look at it, change a run from the results, and see whether it can be cut ([picture](FEATURES.md#look-at-every-attempt)).
 
 **What's next**
 
@@ -131,7 +131,7 @@ Face = which parts go where
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |
-| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Done in 0.7.17.0 without the link, which waits for the Studio. The Studio builds on its drawing module (`core/fdip_board.js`), so nothing is built twice |
+| U.19 | **Small canvas in the main app** for quick tracing and simple shapes, with "Open in Design Studio" | M | Done in 0.7.17.0 without the link, which waits for the Studio. Since 0.7.27.0 it turns, mirrors, stretches and copies whole shapes, and draws container, areas and unit in one window; layers, brush and lasso stay with the Studio (U.15). The Studio builds on its drawing module (`core/fdip_board.js`), so nothing is built twice |
 | U.20 | **Variables:** name values in a design and calculate sizes and counts from them | M | The base for people's own use cases, long before the full block builder |
 | U.21 | ✦ **Live yield strip:** count, yield, waste, Fit, ceiling and headroom, cut length, narrowest web; a one-number mode | M | Every figure is labelled ceiling, preview or receipt (IDEAS 12.1). Needs the layout checker (W.4) and units (U.6); also shown in the small canvas (U.19) once both exist |
 | U.22 | ✦ **Ghost-packing overlay:** formula ghosts, next-unit ghost, void map, anchored ghosts | M | Switchable layers over the sketch; previews are cached by sketch hash |

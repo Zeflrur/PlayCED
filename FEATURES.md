@@ -80,13 +80,27 @@ also appears when the formula gives no usable position.
 |---|---|
 | Corners | Click corner after corner, then the first one again. Drag a corner to move it; click a side to add one |
 | Sizes | Type the length and direction of a side, the place of a corner, or the width and height of the whole border |
-| A shape | Start from a rectangle, L, U, triangle, cut corners or half circle, and change it |
+| A shape | Start from a rectangle, oval, hexagon, L, U, T, plus, star, triangle, cut corners or half circle, or from the container you have, and change it |
 | By hand | Hold and draw the border in one go |
 | A picture | Under "From a picture", open a file and click on the shape. For real sizes, press "Set its size", click two points and type their distance |
 
-The green circles show how plain rows would fill it. They are a look ahead; your formula may hold fewer. Ctrl + Z takes a step back.
+The green circles show how plain rows would fill it. They are a look ahead; your formula may hold fewer. Under "Filled with" you can try another unit. Ctrl + Z takes a step back.
+
+At the top you choose what you draw: the container, the areas to keep free or the unit. You can go from one to the other without closing the window, and "Use" puts everything you drew in place. "Sizes in" switches between millimetres, centimetres and inches; the drawing stays as it is.
 
 ![The edge of a shape found in a picture](docs/images/drawing-picture.png)
+
+## Turn, mirror and stretch
+**Use it to** set a border, an area or a unit straight, askew or the other way round.
+**Steps:** in the drawing window press "Whole shape". Drag the shape to move it, the round handle to turn it, a square one to stretch it. Or use the buttons under "Whole shape" beside the drawing.
+
+![A border turned by 20 degrees, with its handles](docs/images/drawing-turn.png)
+
+- Turning eases into every 15 degrees. For any other angle type the degrees and press "Turn".
+- "Lay it flat" turns the shape until its longest side is level. It is made for shapes from a tilted photo.
+- A handle on a side stretches one way; a handle in a corner keeps the proportions.
+- The areas to keep free move, turn and mirror with their border, unless you switch that off. They keep their size when the border is stretched.
+- Ctrl + C and Ctrl + V copy a shape, also from one kind to another. The keys `[` and `]` turn by 15 degrees.
 
 ## Keep areas free
 **Use it to** leave out bolt holes, knots, stains or anything else units must not cover.
@@ -380,7 +394,7 @@ The plugins that come with PlayCED:
 | **Change and run again** (`change_and_rerun.js`) | Change the gap, the margin or the number of units from the results, and compare. Smallest gap between units, room along the edge, number of units, small fillers; Says what the change brought; One press goes back. |
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |
-| **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
+| **Drawing board** (`drawing_board.js`) | A place to draw your own border, areas to keep free and units of your own shape: click corners, draw by hand, type sizes, turn, mirror and stretch, or take the shape from a picture. Corners that snap to a grid and to straight lines; Real sizes: type a length, a place or a total width; Turn, mirror, stretch, copy and paste a whole shape; One window for the container, the areas and the unit, in millimetres, centimetres or inches; Areas that units stay out of: bolt holes, knots, damage; Finds the edge of a shape in a picture; Shows how many units would fit while you draw; Draws a unit of your own shape and shows how it fits together with others; Undo, redo, and your last drawing is kept. |
 | **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
 | **Graph of all attempts** (`step2b_graph.js`) | Shows every attempt as a point you can look at. Point at an attempt to see its layout and numbers; Click it to see it large, and go back to the winner; Choose what each axis shows; Lines for what is possible; The same as a table. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |

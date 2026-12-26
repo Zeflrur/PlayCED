@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.7.27.0 - 2026-12-26 - Turn, mirror and stretch in the drawing window
+
+### Added
+- **Turn, mirror, move and stretch what you draw** ([picture](FEATURES.md#turn-mirror-and-stretch)): a border, an area to keep free or a unit. Press "Whole shape" and use the handles, or type the degrees. "Lay it flat" straightens a shape from a tilted photo. Asked for by Zeflrur.
+- **One drawing window for everything.** Choose "Container", "Areas to keep free" or "Unit" at the top. What you drew for one stays while you draw the other, and one press uses both.
+- **Millimetres, centimetres or inches can be chosen in the drawing window,** and so can the unit that fills the border.
+- **Copy and paste** (Ctrl + C, Ctrl + V), also from one kind to another: a border becomes a unit, a unit becomes an area.
+- More shapes to start from: circle or oval, hexagon, T, plus, star, and the container you have.
+
+### Changed
+- "Copy" beside an area is now called "One more", because "Copy" keeps the shape for pasting.
+
+### Fixed
+- The sandbox refused a sound plugin when a bracket stood inside one of its texts, such as `"["`. Now the browser's own reader decides, and the bracket count is only a hint.
+
 ## 0.7.26.1 - 2026-12-26 - How to cite PlayCED
 
 ### Added

@@ -170,6 +170,24 @@ class PluginControlsTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_a_bracket_inside_a_text_is_no_mistake(self):
+        server, url = serve(fdip_sandbox.SandboxHandler)
+        code = "FDIP.registerSkeleton({ meta: { name: 'demo', version: '1.0.0', title: 'Demo', summary: 'Does a demo.', requires: [] }, validate: () => ({ ok: true, missing: [] }), mount() { window.odd = '[({'; %s } });"
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                page = browser.new_page()
+                page.goto(url)
+                for wrong, passes in (("", True), (")", False)):
+                    page.fill("#codeArea", code % wrong)
+                    page.click("#testBtn")
+                    page.wait_for_timeout(400)
+                    self.assertEqual("PASS" in page.inner_text("#reportBox"), passes, page.inner_text("#reportBox"))
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_the_sandbox_flags_a_name_that_is_taken(self):
         """Roadmap W.2. The app would refuse to start such a plugin; the sandbox says so first."""
         server, url = serve(fdip_sandbox.SandboxHandler)

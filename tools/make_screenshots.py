@@ -141,6 +141,28 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "drawing-board.png")
 
     pg = fresh()
+    pg.select_option("#unitSelect", "mm")
+    pg.fill("#innerRNum", "12.5")
+    pg.click(".border-maker")
+    pg.click("#boardStart-l")
+    for box, size in (("#boardWide", "300"), ("#boardHigh", "200")):
+        pg.fill(box, size)
+        pg.press(box, "Tab")
+    pg.click("#boardKind-zones")
+    box = pg.locator("#boardCanvas").bounding_box()
+    middle = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    pg.mouse.move(middle[0] - 150, middle[1] + 90)
+    pg.mouse.down()
+    pg.mouse.move(middle[0] - 120, middle[1] + 90, steps=4)
+    pg.mouse.up()
+    pg.click("#boardKind-border")
+    pg.click("#boardTool-whole")
+    pg.fill("#boardTurnBy", "20")
+    pg.click("#boardTurnGo")
+    pg.eval_on_selector("#boardWindow", "e => { e.parentElement.scrollTop = 0; }")
+    shot(pg, "drawing-turn.png")
+
+    pg = fresh()
     pg.click(".border-maker")
     pg.click("#boardWindow summary")
     pg.set_input_files("#boardFile", {"name": "scrap.png", "mimeType": "image/png", "buffer": scrap_of_leather(Image)})

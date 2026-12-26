@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.26.1"
+VERSION = "0.7.27.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1867,8 +1867,10 @@ function drawBorderMakers(wanted, drawn) {
 const unitMaker = () => Array.from(borderMakers.values()).find(m => m.units);
 function openBorder(m, start) {
   const s = readSettings();
-  if (start === "unit") return m.open(Object.freeze({ border: s.unit === "custom" && s.unitCorners.length > 2 ? s.unitCorners.map(p => p.slice()) : null, zones: [], start, settings: s, unit: unitShown, use: useUnit }));
-  m.open(Object.freeze({ border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, zones: JSON.parse(JSON.stringify(s.zones)), start: start === "zones" ? "zones" : "border", settings: s, unit: unitShown, use: useBorder }));
+  // Without closing the window: open it for something else, or show sizes in another unit.
+  const more = { kinds: ["border"].concat(m.zones ? "zones" : [], m.units ? "unit" : []), go: to => openBorder(m, to), setUnit: unit => { setUnit(unit, true); return { settings: readSettings(), unit: unitShown }; } };
+  if (start === "unit") return m.open(Object.freeze({ ...more, border: s.unit === "custom" && s.unitCorners.length > 2 ? s.unitCorners.map(p => p.slice()) : null, zones: [], start, settings: s, unit: unitShown, use: useUnit }));
+  m.open(Object.freeze({ ...more, border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon.map(p => p.slice()) : null, zones: JSON.parse(JSON.stringify(s.zones)), start: start === "zones" ? "zones" : "border", settings: s, unit: unitShown, use: useBorder }));
 }
 // Corners in the engine's numbers, or null to keep the container there is; and the areas to keep free, measured the same way.
 // Throws when they cannot be used.
@@ -2239,7 +2241,7 @@ window.FDIP = {
   registerExampleWindow: (open) => { if (typeof open !== "function") throw new Error("An example window is a function."); const before = exampleWindow; exampleWindow = open; drawExample(); onPluginUnload(() => { if (exampleWindow === open) { exampleWindow = before === open ? null : before; drawExample(); } }); },
   // A way to make a border: { id, apiVersion: 1, name, again (its name when there is a border to change), zones (true when it
   // also draws areas to keep free), units (true when it also draws a unit), open(desk) }. desk: { border, zones, start, settings, unit,
-  // use(corners, zones) }. With start "unit" the border is that of one unit. Contract 24
+  // use(corners, zones), kinds, go(start), setUnit(unit) }. With start "unit" the border is that of one unit. Contract 24
   registerBorderMaker: (m) => {
     if (!m || typeof m.id !== "string" || !m.id || m.apiVersion !== 1 || typeof m.name !== "string" || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk).");
     own("border maker", m.id);

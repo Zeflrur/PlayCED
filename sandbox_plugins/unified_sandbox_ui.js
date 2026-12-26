@@ -175,7 +175,7 @@
       detail += `\nLocation: Line ${userLine}, Col ${match.at(2)}`;
       if (snippet !== undefined) detail += `\n>>> ${userLine} | ${snippet.trim()}`;
     }
-    const bracketIssue = findBracketMismatch(code);
+    const bracketIssue = err instanceof SyntaxError ? findBracketMismatch(code) : null;      // a guess to help, never the judge: it also counts brackets inside texts
     if (bracketIssue) detail += `\nStructure Hint: ${bracketIssue}`;
     return detail;
   }
@@ -185,13 +185,6 @@
     muteAllTargets();
     const code = editor.value.trim();
     if (!code) return;
-
-    const bracketIssue = findBracketMismatch(code);
-    if (bracketIssue) {
-      report.style.color = "#ef4444";
-      report.textContent = `SYNTAX PRE-CHECK FAILED:\n${bracketIssue}`;
-      return;
-    }
 
     const isSandboxTarget = code.includes("window.SANDBOX") && !code.includes("window.FDIP");
 

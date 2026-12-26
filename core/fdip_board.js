@@ -129,11 +129,17 @@ const PLAYCED_BOARD = (function () {
     const done = tidy(out.map(p => p.map(round))); return turned ? done.reverse() : done;
   }
 
-  // Shapes to start from, w wide and h high, with their lower left at 0, 0.
+  // Shapes to start from, w wide and h high, with their lower left at 0, 0. Some keep their proportions and only take the width.
+  const around = (n, far, first) => { const v = Array.from({ length: n }, (_, i) => [far(i) * Math.cos(first + i * TAU / n), far(i) * Math.sin(first + i * TAU / n)]), b = boxOf(v); return v.map(p => [p[0] - b.min[0], p[1] - b.min[1]]); };
   const STARTS = [
     { id: "rectangle", name: "Rectangle", make: (w, h) => [[0, 0], [w, 0], [w, h], [0, h]] },
+    { id: "oval", name: "Circle or oval", make: (w, h) => Array.from({ length: 48 }, (_, i) => [w / 2 + w / 2 * Math.cos(i * Math.PI / 24), h / 2 + h / 2 * Math.sin(i * Math.PI / 24)]) },
+    { id: "hexagon", name: "Hexagon", make: (w) => around(6, () => w / 2, 0) },
     { id: "l", name: "L shape", make: (w, h) => [[0, 0], [w, 0], [w, h / 2], [w / 2, h / 2], [w / 2, h], [0, h]] },
     { id: "u", name: "U shape", make: (w, h) => [[0, 0], [w, 0], [w, h], [w * 2 / 3, h], [w * 2 / 3, h / 2], [w / 3, h / 2], [w / 3, h], [0, h]] },
+    { id: "t", name: "T shape", make: (w, h) => [[w / 3, 0], [w * 2 / 3, 0], [w * 2 / 3, h * 2 / 3], [w, h * 2 / 3], [w, h], [0, h], [0, h * 2 / 3], [w / 3, h * 2 / 3]] },
+    { id: "plus", name: "Plus", make: (w, h) => { const a = w / 3, b = h / 3; return [[a, 0], [2 * a, 0], [2 * a, b], [w, b], [w, 2 * b], [2 * a, 2 * b], [2 * a, h], [a, h], [a, 2 * b], [0, 2 * b], [0, b], [a, b]]; } },
+    { id: "star", name: "Star", make: (w) => { const r = w / 2 / Math.cos(TAU / 20); return around(10, (i) => i % 2 ? r * 0.381966 : r, TAU / 4); } },      // the inner corners lie where the long sides of the star cross
     { id: "triangle", name: "Triangle", make: (w, h) => [[0, 0], [w, 0], [w / 2, h]] },
     { id: "cut", name: "Cut corners", make: (w, h) => { const c = Math.min(w, h) / 4; return [[c, 0], [w - c, 0], [w, c], [w, h - c], [w - c, h], [c, h], [0, h - c], [0, c]]; } },
     { id: "half", name: "Half circle", make: (w) => { const r = w / 2; return Array.from({ length: 37 }, (_, i) => [r + r * Math.cos(i * Math.PI / 36), r * Math.sin(i * Math.PI / 36)]); } },
@@ -191,12 +197,36 @@ const PLAYCED_BOARD = (function () {
     return Array.from({ length: n }, (_, k) => { const c = Math.cos(k * TAU / n), s = Math.sin(k * TAU / n), turn = (p) => [round(middle[0] + (p[0] - middle[0]) * c - (p[1] - middle[1]) * s), round(middle[1] + (p[0] - middle[0]) * s + (p[1] - middle[1]) * c)]; return z.corners ? { corners: z.corners.map(turn) } : { at: turn(z.at), r: z.r }; });
   }
 
+  // --- Turning, mirroring and stretching: a border as { corners }, or an area in either form.
+  // The middle of the material. Unlike the middle of the box it stays where it is while a shape turns, so a full turn in steps
+  // brings every corner back.
+  function balance(z) {
+    if (!z.corners) return z.at.slice(); const v = z.corners, a = areaOf(v); if (!v.length) return [0, 0]; if (!(Math.abs(a) > 1e-9 * Math.hypot(...boxOf(v).size) ** 2)) return boxOf(v).middle;
+    const o = v[0]; let x = 0, y = 0; v.forEach((p, i) => { const q = v[(i + 1) % v.length], c = (p[0] - o[0]) * (q[1] - o[1]) - (q[0] - o[0]) * (p[1] - o[1]); x += (p[0] + q[0] - 2 * o[0]) * c; y += (p[1] + q[1] - 2 * o[1]) * c; }); return [o[0] + x / (6 * a), o[1] + y / (6 * a)];
+  }
+  const each = (z, f) => { const g = (p) => f(p).map(round); return z.corners ? Object.assign({}, z, { corners: z.corners.map(g) }) : { at: g(z.at), r: z.r }; };
+  function turnZone(z, degrees, middle) {              // counter-clockwise; quarter turns are exact
+    const q = ((degrees % 360) + 360) % 360, m = middle || balance(z), [c, s] = q % 90 ? [Math.cos(q * TAU / 360), Math.sin(q * TAU / 360)] : [[1, 0], [0, 1], [-1, 0], [0, -1]][q / 90];
+    return each(z, (p) => [m[0] + (p[0] - m[0]) * c - (p[1] - m[1]) * s, m[1] + (p[0] - m[0]) * s + (p[1] - m[1]) * c]);
+  }
+  function mirrorZone(z, k, at) {                      // k 0: left to right, 1: top to bottom; around the line through at, else through its own middle
+    const m = at || (z.corners ? boxOf(z.corners).middle : z.at), f = each(z, (p) => { const a = p.slice(); a[k] = 2 * m[k] - p[k]; return a; }); if (f.corners) f.corners.reverse(); return f;
+  }
+  function stretchZone(z, by, from) {                  // by: [across, up], both above 0; from: the point that stays. A round area stays round
+    const f = each(z, (p) => [0, 1].map(k => from[k] + (p[k] - from[k]) * by[k])); if (!f.corners) f.r = round(z.r * Math.sqrt(by[0] * by[1])); return f;
+  }
+  // By how many degrees a shape has to turn until its longest side is level: never more than a quarter turn. For shapes from a photo.
+  function levelBy(corners) {                          // of sides that are equally long, the one that is nearest to level
+    const v = tidy(corners); if (v.length < 3) return 0; const sides = v.map((a, i) => bearing(a, v[(i + 1) % v.length])), long = Math.max(0, ...sides.map(q => q.length));
+    return round(sides.filter(q => q.length > long * 0.999).map(q => { const d = q.degrees % 180; return d > 90 ? 180 - d : -d; }).reduce((m, d) => Math.abs(d) < Math.abs(m) - 1e-6 ? d : m, 90)) || 0;
+  }
+
   // The same area mirrored left to right, top to bottom and both, around a point. One that lies on the line itself stays one.
   function repeatCorners(z, middle) {
     const flip = (q, k) => { const f = (p) => { const a = p.slice(); a[k] = round(2 * middle[k] - p[k]); return a; }; return q.corners ? { corners: q.corners.map(f).reverse() } : { at: f(q.at), r: q.r }; }, key = (q) => { const b = q.corners ? boxOf(q.corners) : null; return JSON.stringify(q.corners ? [b.min.map(round), b.max.map(round), q.corners.map(String).sort()] : [q.at, q.r]); }, seen = new Set();
     return [z, flip(z, 0), flip(z, 1), flip(flip(z, 0), 1)].filter(q => !seen.has(key(q)) && seen.add(key(q)));
   }
 
-  return { asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners };
+  return { asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners, balance, turnZone, mirrorZone, stretchZone, levelBy };
 })();
 // ==== BOARD END ====

@@ -16,7 +16,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_board.js (203 lines)
+## core/fdip_board.js (233 lines)
 - js areaOf(v)
 - js boxOf(v)
 - js onSegment(p, a, b)
@@ -33,6 +33,11 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js history(first, most)
 - js shapeAt(picture, x, y, tolerance)
 - js repeatRound(z, n, middle)
+- js balance(z)
+- js turnZone(z, degrees, middle)
+- js mirrorZone(z, k, at)
+- js stretchZone(z, by, from)
+- js levelBy(corners)
 - js repeatCorners(z, middle)
 
 ## core/fdip_cut.js (323 lines)
@@ -361,7 +366,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3652 lines)
+## fdip_host.py (3654 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -634,7 +639,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/cut_files.js (195 lines)
 - (no functions)
 
-## plugins/drawing_board.js (338 lines)
+## plugins/drawing_board.js (431 lines)
 - (no functions)
 
 ## plugins/examples.js (88 lines)
@@ -761,7 +766,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (517 lines)
+## tools/make_screenshots.py (539 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

@@ -1271,6 +1271,11 @@ A plugin adds a way to make a border with `FDIP.registerBorderMaker({ id, apiVer
 
 Since 0.7.20.0 a maker with `units: true` can also draw a unit. It is then opened with `start: "unit"`: `border` holds the corners of the unit there is, or null, `zones` is empty, and `use(corners)` puts the drawing in place as the settings `unit: "custom"` and `unitCorners`. `asUnit(corners, most?)` in `PLAYCED_BOARD` gives `{ points, R, middle, moved }` with at most 64 corners; `moved` is how far a line may have moved.
 
+Added in 0.7.27.0, additive:
+
+- In `PLAYCED_BOARD`, for a border as `{ corners }` or an area in either form of section 25: `turnZone(z, degrees, middle?)`, counter-clockwise and exact for quarter turns; `mirrorZone(z, k, at?)`, `k` 0 for left to right and 1 for top to bottom; `stretchZone(z, [across, up], from)`, which keeps a round area round; `balance(z)`, the middle of the material, which stays in place while a shape turns; `levelBy(corners)`, the degrees until the longest side is level.
+- A `desk` also has `kinds` (what this maker can draw here, of `border`, `zones` and `unit`), `go(start)`, which opens the maker again for another kind without closing the window, and `setUnit(unit)`, which changes how sizes are shown on every screen and returns `{ settings, unit }`. A maker may ignore them. One that lets a person draw several kinds in one visit calls the `use` of each desk when the person says so, and none before.
+
 `LIMITS.previews(container, r, tolerance)` returns `{ rows, limit }` for a container with nothing in it: what plain rows give, and the proven limit. `rows` is null when there would be too many to try.
 
 ## 25. Areas kept free
