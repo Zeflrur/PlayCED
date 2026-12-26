@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import json
 import os
 import re
 import sys
@@ -69,6 +70,24 @@ class BumpTest(unittest.TestCase):
             make_tree(root, unreleased="")
             with self.assertRaises(SystemExit):
                 bump_version.bump(root, "fix")
+
+    def test_the_citation_page_learns_who_worked_on_it(self):
+        page = {"version": "0.6.0.3", "released": "2026-12-19", "releases": 7, "by": "Zeflrur", "works": [],
+                "helpers": [{"name": "Claude", "maker": "Anthropic", "worked": []}, {"name": "ChatGPT", "called": ["ChatGPT", "GPT"], "maker": "OpenAI", "worked": []}]}
+        with tempfile.TemporaryDirectory() as root:
+            make_tree(root)
+            os.mkdir(os.path.join(root, "data"))
+            bump_version.write(root, bump_version.CITATIONS, json.dumps(page))
+            now = lambda: json.loads(bump_version.read(root, bump_version.CITATIONS))
+            for by, releases in (("Claude Opus 5.6", 8), ("Claude Opus 5.6", 9), ("GPT-6", 10), ("Zeflrur", 11)):
+                bump_version.bump(root, "fix", today="2026-12-27", by=by)
+                bump_version.write(root, "CHANGELOG.md", bump_version.read(root, "CHANGELOG.md").replace("## Unreleased\n", "## Unreleased\n\n- more\n", 1))
+                self.assertEqual((now()["releases"], now()["by"], now()["version"]), (releases, by, bump_version.current_version(root)))
+            self.assertEqual(now()["helpers"][0]["worked"], [{"model": "Claude Opus 5.6", "from": "0.6.0.4", "to": "0.6.0.5", "releases": 2}])
+            self.assertEqual(now()["helpers"][1]["worked"], [{"model": "GPT-6", "from": "0.6.0.6", "to": "0.6.0.6", "releases": 1}])
+            self.assertEqual(bump_version.maker_of(root, "GPT-6"), "OpenAI")
+            with self.assertRaises(SystemExit):
+                bump_version.bump(root, "fix", by="Nobody 1")
 
     def test_a_doi_is_written_once_and_can_be_changed(self):
         with tempfile.TemporaryDirectory() as root:

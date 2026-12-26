@@ -5,15 +5,15 @@ type: software
 title: PlayCED - An FDIP Engine
 authors:
   - name: Zeflrur
-version: 0.7.36.0
+version: 0.7.37.0
 date-released: 2026-12-26
 license: AGPL-3.0-or-later
 url: https://github.com/Zeflrur/PlayCED
 repository-code: https://github.com/Zeflrur/PlayCED
 abstract: >-
   A free, offline packing tool. It shows how many units fit into a container and where, how good that layout is,
-  and writes cut files. Designed and directed by Zeflrur and built with the help of AI systems, which are credited
-  in the README. The works it builds on are listed in SOURCES.md.
+  and writes cut files. Designed and directed by Zeflrur and built with the help of AI systems. Its citation page
+  (data/citations.json) names them, with the model and the releases, and every work it builds on.
 keywords:
   - packing
   - nesting

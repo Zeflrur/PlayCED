@@ -37,11 +37,19 @@ One choice counts for every screen and stays in this browser. Pictures you save 
 
 ## What's new
 **Use it to** see what an update brought.
-**Steps:** nothing to do: after an update it opens once. "What's new" on the home screen, or under "System & Settings", brings it back.
+**Steps:** nothing to do: at the first start and after an update the newest lies open on the home screen. "Make it small" turns it into the small circle between two doors, which shows everything when you press it. It is also under "System & Settings".
 
 ![What the last versions brought, with pictures](docs/images/news.webp)
 
-Somebody who is here for the first time does not get it. A plugin can say what is new in its version too. Nothing is fetched: it all comes with PlayCED.
+Going on to a tool makes it small too, so it never waits for an answer. A plugin can say what is new in its version too. Nothing is fetched: it all comes with PlayCED.
+
+## Citations
+**Use it to** cite PlayCED in your work, and to see on whose work it stands.
+**Steps:** press "Citations" on the home screen, or in "About" on any screen. "Copy" takes the reference along, as APA, MLA or BibTeX.
+
+![The citation page: one disc for each release, in a sunflower swirl](docs/images/citations.webp)
+
+It names the AI systems that helped, with the model and the releases it worked on, and every paper, standard and tool that PlayCED uses. Where each one is used is in [SOURCES.md](SOURCES.md).
 
 ## Report a problem
 **Use it to** tell what went wrong so that somebody can mend it.

@@ -4,23 +4,23 @@
    A look is another list of the same names. A drawing on a canvas asks for them with PLAYCED_LOOK.color("sky"). Contract 34.
    What the names mean: bg, card, deep, paper: grounds, paper is that of pictures. ink, pale, soft: text, from strong to quiet. sky: what can
    be pressed, chosen: what is chosen. leaf: go on. good, wrong, warn, info: each with -ground, -edge and -ink for its text. on-...: text on that color.
-   unit, filler, keep, mark, line...: what is drawn. */
+   unit, filler, keep, mark, line...: what is drawn. sun...: the citation page. */
 /* --- names --- */
 :root, [data-look="dark"] { color-scheme: dark; --bg: #090d16; --card: #162033; --deep: #0b1220; --paper: #090d16; --line: #33415580; --edge: #475569; --edge-soft: #33415599; --button: #334155; --veil: #010409b8;
   --ink: #f1f5f9; --pale: #cbd5e1; --soft: #a3b3c9; --sky: #38bdf8; --on-sky: #05202e; --chosen: #0c4a6e; --leaf: #22c55e; --on-leaf: #052e16; --warn: #fbbf24; --on-warn: #1c1917;
   --good: #14532d; --good-ink: #86efac; --good-ground: #052e1666; --good-edge: #166534; --wrong: #7f1d1d; --wrong-ink: #fca5a5; --wrong-ground: #450a0a66; --wrong-edge: #991b1b; --on-wrong: #ffffff;
   --warn-ink: #fde68a; --warn-ground: #451a03; --warn-edge: #92400e; --info: #0c2436; --info-edge: #1e4e6b;
-  --unit: #22c55e; --unit-edge: #e2e8f0; --filler: #a855f7; --filler-edge: #c084fc; --best: #38bdf8; --keep: #f87171; --mark: #fbbf24; --grid: #94a3b8; --formula: #3987e5; --rows: #d95926; }
+  --unit: #22c55e; --unit-edge: #e2e8f0; --filler: #a855f7; --filler-edge: #c084fc; --best: #38bdf8; --keep: #f87171; --mark: #fbbf24; --grid: #94a3b8; --formula: #3987e5; --rows: #d95926; --sun: #2b2408; --on-sun: #f4efdf; --sun-ink: #ffc91f; --sun-soft: #1c1a14; }
 [data-look="light"] { color-scheme: light; --bg: #eef2f7; --card: #ffffff; --deep: #e2e8f0; --paper: #ffffff; --line: #94a3b866; --edge: #75859c; --edge-soft: #94a3b8; --button: #e2e8f0; --veil: #0f172a99;
   --ink: #0f172a; --pale: #334155; --soft: #475569; --sky: #0369a1; --on-sky: #ffffff; --chosen: #bfe3f7; --leaf: #15803d; --on-leaf: #ffffff; --warn: #92400e; --on-warn: #ffffff;
   --good: #dcfce7; --good-ink: #14532d; --good-ground: #dcfce7; --good-edge: #15803d; --wrong: #fee2e2; --wrong-ink: #991b1b; --wrong-ground: #fee2e2; --wrong-edge: #dc2626; --on-wrong: #ffffff;
   --warn-ink: #78350f; --warn-ground: #fef3c7; --warn-edge: #b45309; --info: #e0f2fe; --info-edge: #0284c7;
-  --unit: #22c55e; --unit-edge: #14532d; --filler: #a855f7; --filler-edge: #7e22ce; --best: #0284c7; --keep: #dc2626; --mark: #b45309; --grid: #64748b; --formula: #2f7ad9; --rows: #c2410c; }
+  --unit: #22c55e; --unit-edge: #14532d; --filler: #a855f7; --filler-edge: #7e22ce; --best: #0284c7; --keep: #dc2626; --mark: #b45309; --grid: #64748b; --formula: #2f7ad9; --rows: #c2410c; --sun: #ffc91f; --on-sun: #1f1a0c; --sun-ink: #3a2a06; --sun-soft: #fff6d6; }
 [data-look="contrast"] { color-scheme: dark; --bg: #000000; --card: #000000; --deep: #000000; --paper: #000000; --line: #ffffffb3; --edge: #ffffff; --edge-soft: #ffffffcc; --button: #000000; --veil: #000000e6;
   --ink: #ffffff; --pale: #ffffff; --soft: #e5e7eb; --sky: #67e8f9; --on-sky: #000000; --chosen: #004b66; --leaf: #4ade80; --on-leaf: #000000; --warn: #fde047; --on-warn: #000000;
   --good: #003d14; --good-ink: #a7f3d0; --good-ground: #00260c; --good-edge: #4ade80; --wrong: #5c0000; --wrong-ink: #ffc9c9; --wrong-ground: #330000; --wrong-edge: #ff8080; --on-wrong: #000000;
   --warn-ink: #fff3b0; --warn-ground: #332600; --warn-edge: #fde047; --info: #002b3d; --info-edge: #67e8f9;
-  --unit: #4ade80; --unit-edge: #ffffff; --filler: #d8b4fe; --filler-edge: #f3e8ff; --best: #67e8f9; --keep: #ff8080; --mark: #fde047; --grid: #d1d5db; --formula: #7db8ff; --rows: #ffa066; }
+  --unit: #4ade80; --unit-edge: #ffffff; --filler: #d8b4fe; --filler-edge: #f3e8ff; --best: #67e8f9; --keep: #ff8080; --mark: #fde047; --grid: #d1d5db; --formula: #7db8ff; --rows: #ffa066; --sun: #1a1500; --on-sun: #ffffff; --sun-ink: #ffd633; --sun-soft: #000000; }
 /* Colors that stay apart for eyes that see red and green alike: blue-green and orange, after Okabe and Ito (SOURCES.md). */
 [data-safe] { --leaf: #2dbf9b; --on-leaf: #00241a; --good: #00503c; --good-ink: #7fe3cb; --good-ground: #00302466; --good-edge: #009e73; --wrong: #6b2f00; --wrong-ink: #ffb98a; --wrong-ground: #45200066; --wrong-edge: #d55e00; --on-wrong: #000000;
   --unit: #009e73; --filler: #e6a5cb; --filler-edge: #f0c4dd; --keep: #ff8a3d; --mark: #f0e442; --rows: #e69f00; }

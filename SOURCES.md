@@ -73,9 +73,10 @@ Sizes in the examples:
 ## Tools
 
 PlayCED itself needs only Python and a browser. Development also uses [Playwright](https://playwright.dev/), [Pillow](https://python-pillow.github.io/) and [Node.js](https://nodejs.org/),
-to test it and to take the pictures. Who helped to build it is in the About window and in [IDEAS.md](IDEAS.md).
+to test it and to take the pictures. Who helped to build it, with the model and the releases, is on the citation page (Home, "Citations") and in [IDEAS.md](IDEAS.md).
 
 ## Adding a source
 
 Whoever adds a number, a table or a method from someone else adds a line here in the same change: who, what, when, a link, and where it is used.
 Say whether it is proven or best known. Data files name their source inside as well. A test checks that every link in `core/` and `data/` is also here.
+The same work goes to the citation page as a reference (`data/citations.json`), also when a method was only studied. No release is made while the two differ.

@@ -1427,7 +1427,17 @@ Added in 0.7.35.0, additive.
 
 - `data/news.json` holds what a person would notice in a version: `{ version, date, title, text[], picture, more }`, newest first. `picture` is a file in `docs/images` without `.webp`, served at `/news/NAME.webp` and at no other name. `more` is a section of FEATURES.md. One to three short texts.
 - A plugin says its own with `meta.news: { text, help?, picture? }`: up to 600 characters, an `https` address, and a picture inside the text as `data:image/png;base64,...` (or webp, jpeg) of less than 400,000 characters. Anything else is left out. It belongs to `meta.version` and is shown once for each version.
-- Both are shown with `textContent`. The window opens by itself once after an update, never on a first visit and never while a sweep runs. `FDIP.openNews()` opens it again. What was shown is kept in `playced_news_v1`.
+- Both are shown with `textContent`. On a main screen that stands alone, the window opens by itself once after an update, never on a first visit and never while a sweep runs. `FDIP.openNews()` opens it again. What was shown is kept in `playced_news_v1`.
+- **On the home screen (0.7.37.0)** no window opens. The newest entry lies open beside the doors, also on a first visit, until the person presses "Make it small", reads all, or goes on to a tool. Then `playced_news_v1.seen` holds its version, and the small circle between two doors is the way to it. Where there is no room for the card, only the circle shows.
+
+## 37. Whose work it is
+
+Added in 0.7.37.0, additive.
+
+- `data/citations.json` is the citation page (`/citations`): `version`, `released`, `releases` (how many the changelog has), `by` (who worked on the last one), `doi` once there is one, `helpers` and `works`. A reference is text with two signs: `*slanted*` and `[words](https address)`.
+- `helpers[].worked[]` is `{ model, from, to, releases }`: which model worked on which releases. `tools/bump_version.py --by WHO` writes it. WHO is a model of a helper that is listed (`name`, or one of `called`), or "Zeflrur" for work done by hand.
+- `works[].list` and `SOURCES.md` name the same works, also when a method was only studied. `check_citations` in `tools/check_docs.py` compares them, and `tools/make_release.py` makes nothing while they differ.
+- **The way back.** The Control Center tells a build that is not the current one its own file name (`FDIP_OTHER_BUILD`), and its home screen shows a strip with a link to `/go/current`. So does safe mode. A build that does not know this name gets the page `/older` of the Control Center instead, and a window of its own.
 
 ## Integrated deltas
 

@@ -53,7 +53,7 @@ class DocsTest(unittest.TestCase):
         sources, ours = read("SOURCES.md"), ("https://github.com/Zeflrur/PlayCED", "http://www.w3.org/2000/svg", "https://www.w3.org/2000/svg", "https://www.gnu.org/licenses/")
         for folder in ("core", "data", "experiments"):
             for path in sorted(Path(ROOT, folder).rglob("*")):
-                if path.suffix not in (".js", ".py", ".json"):
+                if path.suffix not in (".js", ".py", ".json") or path.name == "citations.json":      # tools/check_docs.py compares that one with SOURCES.md, both ways
                     continue
                 text = path.read_text(encoding="utf-8")
                 for link in re.findall(r"https?://[^\s\"'`)<>\\]+", text) + ["https://arxiv.org/abs/" + n for n in re.findall(r"arXiv:(\d{4}\.\d{4,5})", text)]:

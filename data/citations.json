@@ -1,0 +1,135 @@
+{
+ "schemaVersion": 1,
+ "version": "0.7.37.0",
+ "released": "2026-12-26",
+ "releases": 81,
+ "helpers": [
+  {
+   "name": "Claude",
+   "maker": "Anthropic",
+   "worked": [
+    {
+     "model": "Claude Opus 5.6",
+     "from": "0.6.4.0",
+     "to": "0.7.37.0",
+     "releases": 50
+    }
+   ],
+   "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
+   "cite": [
+    "Anthropic. (2026). *Claude Opus 5.6* [Large language model]. [https://claude.ai](https://claude.ai)",
+    "Anthropic. (2026). *Claude Sonnet 5.6* [Large language model]. [https://claude.ai](https://claude.ai)"
+   ]
+  },
+  {
+   "name": "Gemini",
+   "maker": "Google",
+   "worked": [],
+   "did": "Helped with the first code, in the session FDIP-SANDBOX-PIPELINE-TAU. Brainstormed section 16 of the ideas and had a part in section 18.",
+   "cite": [
+    "Google. (2026). *Gemini* [Large language model]. [https://gemini.google.com](https://gemini.google.com)"
+   ]
+  },
+  {
+   "name": "ChatGPT",
+   "maker": "OpenAI",
+   "worked": [],
+   "did": "Assisted ten releases: 0.6.1.1 to 0.6.1.9 and 0.6.4.0. A GPT model also reviewed 0.7.0.0 by reading it.",
+   "cite": [
+    "OpenAI. (2026). *ChatGPT* [Large language model]. [https://chatgpt.com](https://chatgpt.com)"
+   ],
+   "called": [
+    "ChatGPT",
+    "GPT"
+   ]
+  },
+  {
+   "name": "Grok",
+   "maker": "xAI",
+   "worked": [],
+   "did": "Brainstormed section 17.9 of the ideas, which section 18 also builds on.",
+   "cite": [
+    "xAI. (2026). *Grok* [Large language model]. [https://grok.com](https://grok.com)"
+   ]
+  }
+ ],
+ "works": [
+  {
+   "group": "Numbers and proofs",
+   "list": [
+    "Baez, J. (2014, October 15). Packing regular octagons. *Visual Insight*. [math.ucr.edu/home/baez](https://math.ucr.edu/home/baez/visual_insight/20141015%20-%20Packing%20Regular%20Octagons.html)",
+    "Bédaride, N., & Fernique, T. (2020). *Density of binary disc packings: The 9 compact packings*. [arXiv:2002.07168](https://arxiv.org/abs/2002.07168)",
+    "Chang, H.-C., & Wang, L.-C. (2010). *A simple proof of Thue’s theorem on circle packing*. [arXiv:1009.4322](https://arxiv.org/abs/1009.4322)",
+    "Ekanayake, D., & LaFountain, D. (2024). Tight partitions for packing circles in a circle. *Italian Journal of Pure and Applied Mathematics, 51*, 115–136. [ijpam.uniud.it](https://ijpam.uniud.it/online_issue/202451/10%20Ekanayake-LaFountain.pdf)",
+    "Fejes Tóth, L. (1942). Proof on the densest packing of circles, as given by Chang and Wang (2010).",
+    "Fejes Tóth, L. (1950). Some packing and covering theorems. *Acta Scientiarum Mathematicarum, 12A*, 62–67.",
+    "Fodor, F. (1999). The densest packing of 19 congruent circles in a circle. *Geometriae Dedicata, 74*, 139–145.",
+    "Fodor, F. (2000). The densest packing of 12 congruent circles in a circle. *Beiträge zur Algebra und Geometrie, 41*, 401–409.",
+    "Fodor, F. (2003). The densest packing of 13 congruent circles in a circle. *Beiträge zur Algebra und Geometrie, 44*, 431–440.",
+    "Folkman, J. H., & Graham, R. L. (1969). A packing inequality for compact convex subsets of the plane. *Canadian Mathematical Bulletin, 12*, 745–752. [https://doi.org/10.4153/CMB-1969-096-7](https://doi.org/10.4153/CMB-1969-096-7)",
+    "Graham, R. L. (1968). Sets of points with given minimum separation (Solution to Problem E1921). *American Mathematical Monthly, 75*, 192–193.",
+    "Hales, T., & Kusner, W. (2016). *Packings of regular pentagons in the plane*. [arXiv:1602.07220](https://arxiv.org/abs/1602.07220)",
+    "Heppes, A. (2000, 2003). Two papers on packings with two sizes of discs, as cited by Bédaride and Fernique (2020).",
+    "Kennedy, T. (2004). *A densest compact planar packing with two sizes of discs*. [arXiv:math/0412418](https://arxiv.org/abs/math/0412418)",
+    "Melissen, H. (1994). Densest packings of eleven congruent circles in a circle. *Geometriae Dedicata, 50*, 15–25.",
+    "Oler, N. (1961). An inequality in the geometry of numbers. *Acta Mathematica, 105*, 19–48. [https://doi.org/10.1007/BF02559533](https://doi.org/10.1007/BF02559533)",
+    "Pirl, U. (1969). Der Mindestabstand von *n* in der Einheitskreisscheibe gelegenen Punkten. *Mathematische Nachrichten, 40*, 111–124.",
+    "Rogers, C. A. (1951). The closest packing of convex two-dimensional domains. *Acta Mathematica, 86*, 309–321.",
+    "Specht, E. (n.d.). *Packomania: Circles in a circle*. [packomania.com](https://www.packomania.com/cci/cci.html)",
+    "Stevens, R. J. A. M. (2016). Dependence of optimal wind turbine spacing on wind farm length. *Wind Energy, 19*, 651–663. [arXiv:1707.01808](https://arxiv.org/abs/1707.01808)",
+    "Thue, A. (1910). Proof on the densest packing of circles, as given by Chang and Wang (2010).",
+    "United States Mint. (n.d.). *Quarter*. [usmint.gov](https://www.usmint.gov/learn/coins-and-medals/circulating-coins/quarter)",
+    "University of Strathclyde. (n.d.). Teaching page on the spacing of wind turbines. [esru.strath.ac.uk](https://www.esru.strath.ac.uk/EandE/Web_sites/05-06/wind_resource/wind/wind04.html)"
+   ]
+  },
+  {
+   "group": "Methods",
+   "list": [
+    "Andrew, A. M. (1979). Another efficient algorithm for convex hulls in two dimensions. *Information Processing Letters, 9*, 216–219.",
+    "Bennell, J. A., & Oliveira, J. F. (2008). The geometry of nesting problems: A tutorial. *European Journal of Operational Research, 184*, 397–415. [https://doi.org/10.1016/j.ejor.2006.11.038](https://doi.org/10.1016/j.ejor.2006.11.038) They credit Y. Stoyan and L. Ponomarenko (1977).",
+    "Douglas, D. H., & Peucker, T. K. (1973). Algorithms for the reduction of the number of points required to represent a digitized line or its caricature. *Cartographica, 10*, 112–122. [https://doi.org/10.3138/FM57-6770-U75U-7727](https://doi.org/10.3138/FM57-6770-U75U-7727)",
+    "Ettinger, T. (n.d.). *mulberry32* [Source code]. [gist.github.com/tommyettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c)",
+    "Hertel, S., & Mehlhorn, K. (1985). Fast triangulation of the plane with respect to simple polygons. *Information and Control, 64*, 52–76. [hdl.handle.net](https://hdl.handle.net/11858/00-001M-0000-0024-4040-4)",
+    "Kirkpatrick, S., Gelatt, C. D., & Vecchi, M. P. (1983). Optimization by simulated annealing. *Science, 220*, 671–680. [https://doi.org/10.1126/science.220.4598.671](https://doi.org/10.1126/science.220.4598.671)",
+    "Kuperberg, G., & Kuperberg, W. (1990). Double-lattice packings of convex bodies in the plane. *Discrete & Computational Geometry, 5*, 389–397. [https://doi.org/10.1007/BF02187800](https://doi.org/10.1007/BF02187800)",
+    "Machado, G. M., Oliveira, M. M., & Fernandes, L. A. F. (2009). A physiologically-based model for simulation of color vision deficiency. *IEEE Transactions on Visualization and Computer Graphics, 15*, 1291–1298. [inf.ufrgs.br/~oliveira](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)",
+    "Meisters, G. H. (1975). Polygons have ears. *American Mathematical Monthly, 82*, 648–651. [https://doi.org/10.2307/2319703](https://doi.org/10.2307/2319703)",
+    "Okabe, M., & Ito, K. (2008). *Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people*. [jfly.uni-koeln.de/color](https://jfly.uni-koeln.de/color/)",
+    "Ramer, U. (1972). An iterative procedure for the polygonal approximation of plane curves. *Computer Graphics and Image Processing, 1*, 244–256. [https://doi.org/10.1016/S0146-664X(72)80017-0](https://doi.org/10.1016/S0146-664X%2872%2980017-0)",
+    "Roberts, M. (2018). *The unreasonable effectiveness of quasirandom sequences*. [extremelearning.com.au](https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/)",
+    "Vogel, H. (1979). A better way to construct the sunflower head. *Mathematical Biosciences, 44*, 179–189. [https://doi.org/10.1016/0025-5564(79)90080-4](https://doi.org/10.1016/0025-5564%2879%2990080-4)",
+    "Welzl, E. (1991). Smallest enclosing disks (balls and ellipsoids). *Lecture Notes in Computer Science, 555*, 359–370. [https://doi.org/10.1007/BFb0038202](https://doi.org/10.1007/BFb0038202)"
+   ]
+  },
+  {
+   "group": "Standards, formats and tools",
+   "list": [
+    "Autodesk. (n.d.). *DXF reference*. [help.autodesk.com](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/index.htm)",
+    "*ezdxf* [Computer software]. [ezdxf.readthedocs.io](https://ezdxf.readthedocs.io/)",
+    "Kuhn, M. (n.d.). *International standard paper sizes*. [cl.cam.ac.uk/~mgk25](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html) For ISO 216 and ANSI X3.151.",
+    "National Institute of Standards and Technology. (2015). *Secure Hash Standard* (FIPS 180-4). [csrc.nist.gov](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)",
+    "*Node.js* [Computer software]. [nodejs.org](https://nodejs.org/)",
+    "*Pillow* [Computer software]. [python-pillow.github.io](https://python-pillow.github.io/)",
+    "*Playwright* [Computer software]. [playwright.dev](https://playwright.dev/)",
+    "Rundgren, A., Jordan, B., & Erdtman, S. (2020). *JSON Canonicalization Scheme (JCS)* (RFC 8785). [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc8785)",
+    "World Wide Web Consortium. (2011). *Scalable Vector Graphics (SVG) 1.1* (2nd ed.). [w3.org](https://www.w3.org/TR/SVG11/)",
+    "World Wide Web Consortium. (2023). *Web Content Accessibility Guidelines (WCAG) 2.2*. [w3.org](https://www.w3.org/TR/WCAG22/)"
+   ]
+  },
+  {
+   "group": "Behind the experiments",
+   "list": [
+    "Hofstadter, D. R. (1979). *Gödel, Escher, Bach*. For the MIU puzzle; from memory, not looked up.",
+    "Iaia, V., et al. (2022). Phonon downconversion to suppress correlated errors in superconducting qubits. *Nature Communications, 13*, 6425. [https://doi.org/10.1038/s41467-022-33997-0](https://doi.org/10.1038/s41467-022-33997-0)",
+    "Jiang, P., et al. (2018). Interfacial phonon scattering and transmission loss in >1 µm thick silicon-on-insulator thin films. *Physical Review B, 97*, 195308.",
+    "Li, X.-G., et al. (2024). *Direct evidence for cosmic-ray-induced correlated errors in superconducting qubit array*. [arXiv:2402.04245](https://arxiv.org/abs/2402.04245)",
+    "Martinis, J. M. (2020). *Saving superconducting quantum processors from qubit decay and correlated errors generated by gamma and cosmic rays*. [arXiv:2012.06137](https://arxiv.org/abs/2012.06137)",
+    "McEwen, M., et al. (2021). *Resolving catastrophic error bursts from cosmic rays in large arrays of superconducting qubits*. [arXiv:2104.05219](https://arxiv.org/abs/2104.05219)",
+    "Wilen, C. D., et al. (2021). Correlated charge noise and relaxation errors in superconducting qubits. *Nature*. [arXiv:2012.06029](https://arxiv.org/abs/2012.06029)",
+    "Yelton, E., et al. (2025). *Correlated quasiparticle poisoning from phonon-only events in superconducting qubits*. [arXiv:2503.09554](https://arxiv.org/abs/2503.09554)",
+    "Ziman, J. M. (1960). *Electrons and phonons*. Clarendon Press."
+   ]
+  }
+ ],
+ "by": "Claude Opus 5.6"
+}

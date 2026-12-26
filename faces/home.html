@@ -19,6 +19,11 @@
   .petal small { font-weight: 400; font-size: calc(12px * var(--text, 1)); color: var(--pale); max-width: 11ch; } .petal:hover, .petal:focus-visible { background: var(--chosen); }
   .petal.planned { background: none; border: 2px dashed var(--edge); color: var(--soft); cursor: default; } .petal.planned small { color: var(--soft); }
   #seed { z-index: 2; background: var(--sky); border-color: var(--sky); color: var(--on-sky); box-shadow: 0 0 60px var(--info-edge); } #seed small { color: var(--on-sky); } #seed:disabled { cursor: default; opacity: 1; }
+  /* What is new: a small circle in the gap between two doors, as a small filler sits between units. Until you go on, it is unfolded beside them. */
+  #newsGo { width: calc(var(--d) * .4); height: calc(var(--d) * .4); min-width: 44px; min-height: 44px; padding: 0; border-color: var(--edge); background: var(--card); font-size: calc(12.5px * var(--text, 1)); overflow: hidden; } #newsGo.fresh { border-color: var(--mark); box-shadow: 0 0 0 3px var(--warn-ground); }
+  #newsCard { position: absolute; right: 24px; top: 50%; width: calc(300px * var(--text, 1)); max-height: 70vh; overflow: auto; translate: 0 -50%; padding: 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); font-size: calc(14px * var(--text, 1)); transition: scale .35s, opacity .3s; transform-origin: -60px 20%; } #newsCard.away { scale: .1; opacity: 0; }
+  #newsCard h2 { margin: 0; font-size: calc(16px * var(--text, 1)); } #newsCard small { color: var(--soft); } #newsCard p { margin: 6px 0 10px; } #newsCard img { display: block; width: 100%; height: 120px; object-fit: cover; object-position: top left; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; } #newsCard div { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 1000px), (max-height: 520px) { #newsCard { display: none; } }
   #flower:not(.open) .petal:not(#seed) { transform: scale(.3) !important; opacity: 0; visibility: hidden; }
   #flower footer { padding: 0 20px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--soft); font-size: calc(13px * var(--text, 1)); } #flower footer a { color: var(--sky); } #flower:not(.open) footer { visibility: hidden; }
   #flower footer > div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; } #flower footer select { width: auto; padding: 4px 8px; font-size: calc(13px * var(--text, 1)); } #workshop button { border-radius: 99px; padding: 5px 16px; }
@@ -27,6 +32,7 @@
   #edge { flex: none; width: calc(60px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
   #edge button { width: calc(50px * var(--text, 1)); height: calc(50px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(12px * var(--text, 1)); line-height: 1.1; } #dock { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
   #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
+  #strip { position: fixed; z-index: 60; inset: 0 0 auto; height: 34px; display: flex; gap: 6px 16px; align-items: center; justify-content: center; padding: 0 12px; font-size: 13.5px; background: var(--warn-ground); color: var(--warn-ink); border-bottom: 1px solid var(--warn-edge); white-space: nowrap; } #strip span { overflow: hidden; text-overflow: ellipsis; } #strip a { color: inherit; font-weight: 700; } body.strip { padding-top: 34px; } body.strip #flower { inset: 34px 0 0; }
   #stage { flex: 1; display: flex; min-width: 0; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
   .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .busy iframe { pointer-events: none; }
   #split { flex: none; width: 9px; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
@@ -50,8 +56,8 @@
 </nav>
 <aside id="basket" aria-label="Basket" hidden></aside>
 <main id="stage"></main>
-<div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button></div>
-  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><button type="button" id="newsGo">What's new</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
+<div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal" aria-label="What's new">News</button></div><aside id="newsCard" aria-label="What's new" hidden></aside>
+  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><button type="button" id="citeGo" title="How to cite PlayCED, and whose work it uses">Citations</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
 <div id="say" role="status"></div>
 <script>
 window.FDIP = {}; const C = PLAYCED_LOOK.color;
@@ -67,12 +73,12 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 {
 const HOME = "@@HOME@@", K = window.FDIP.kernel, T = PLAYCED_THINGS, KEEP = "playced_home_v1", MOST_KEPT = 60, $ = id => document.getElementById(id);
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
-const room = id => HOME.rooms.concat(HOME.workshop).find(r => r.id === id), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
+const room = id => HOME.rooms.concat(HOME.pages, HOME.workshop).find(r => r.id === id), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
 
 // What is remembered in this browser: which tools were open, how they stood, and what is in the basket. Without storage it all works, only shorter.
 const kept = { open: [], split: 0.5, right: false, start: "last", basket: [] };
 try {
-  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) kept.open = was.open.filter((id, i, all) => HOME.rooms.some(r => r.id === id) && all.indexOf(id) === i).slice(0, 2);
+  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) kept.open = was.open.filter((id, i, all) => HOME.rooms.concat(HOME.pages).some(r => r.id === id) && all.indexOf(id) === i).slice(0, 2);
   if (was.split > 0.2 && was.split < 0.8) kept.split = was.split; kept.right = was.right === true; if (["tools"].concat(HOME.rooms.map(r => r.id)).includes(was.start)) kept.start = was.start; if (Array.isArray(was.basket)) kept.basket = was.basket.map(t => T.read(K, t)).filter(Boolean).slice(0, MOST_KEPT);
 } catch (e) {}
 const remember = () => { kept.open = panes.filter(p => !p.room.go).map(p => p.room.id); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) {} };
@@ -87,7 +93,8 @@ doors.forEach(([name, says, r], i) => {
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
 // says "Close": that word belongs to a tool and closes it.
 function bloom(on) { flower.classList.toggle("open", on); seed.disabled = !panes.length; seed.replaceChildren(panes.length ? "Back" : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where")); }
-function shut() { bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
+let onGo = null;                            // whoever goes on to a tool has seen the news card
+function shut() { if (onGo && panes.length) { onGo(); onGo = null; } bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
 function doorsOpen(focus) { flower.hidden = false; flower.classList.toggle("over", panes.length > 0); requestAnimationFrame(() => { bloom(true); if (focus) (panes.length ? seed : flower.querySelector("[data-room]")).focus(); }); }
 seed.addEventListener("click", shut); $("dock").addEventListener("click", () => doorsOpen(true));
 
@@ -123,10 +130,10 @@ setInterval(() => panes.forEach(p => {
 }), 2000);
 const tellLook = p => { if (p.room.go && p.frame.contentWindow) p.frame.contentWindow.postMessage({ playced: "look", choice: PLAYCED_LOOK.choice }, "*"); }; PLAYCED_LOOK.onChange(() => { panes.forEach(tellLook); fillBasket(); });      // these have another address and cannot read the choice themselves
 function renew(p) { const f = make("iframe"); p.frame.replaceWith(f); p.frame = f; fill(p); p.box.firstElementChild.querySelectorAll(".stuck, .stuckgo").forEach(e => e.remove()); }
-// What the workshop may say to this page, and nothing else: "still here", and from the Control Center "open a tool", "load again" and "I have stopped".
+// What the workshop may say to this page, and nothing else: "still here", and from the Control Center "open a tool", "load again", "an older build is on" and "I have stopped".
 window.addEventListener("message", e => {
   const p = panes.find(q => q.room.go && q.frame.contentWindow === e.source), m = e.data && e.data.playced; if (!p) return; if (m === "pong" && p.room.id === "sandbox") p.heard = performance.now(); if (m === "look?") tellLook(p); if (p.room.id !== "control" || e.origin !== control) return;
-  if (m === "open" && room(e.data.room)) { open(e.data.room); shut(); } else if (m === "again" && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(e.data.at)) { const to = e.data.at.replace(/\/$/, "") + "/home#open=placer"; if (to.startsWith(location.origin + "/")) { history.replaceState(null, "", to); location.reload(); } else location.href = to; } else if (m === "stopped") document.body.replaceChildren(make("p", "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again.", "")), document.body.firstElementChild.id = "gone";
+  if (m === "open" && room(e.data.room)) { open(e.data.room); shut(); } else if (m === "again" && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(e.data.at)) { const to = e.data.at.replace(/\/$/, "") + "/home#open=placer"; if (to.startsWith(location.origin + "/")) { history.replaceState(null, "", to); location.reload(); } else location.href = to; } else if (m === "older") location.href = control + "/older"; else if (m === "stopped") document.body.replaceChildren(make("p", "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again.", "")), document.body.firstElementChild.id = "gone";
 });
 open.count = 0;
 function close(p) { panes.splice(panes.indexOf(p), 1); p.box.remove(); arrange(panes[0]); if (!panes.length) doorsOpen(); }
@@ -191,7 +198,13 @@ $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket")
 
 // --- What stands here at the start: what you chose, else what you left, else the open doors. An address can ask for something:
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
-$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open()); $("newsGo").addEventListener("click", () => PLAYCED_NEWS.open()); window.addEventListener("load", () => PLAYCED_NEWS.greet());
+$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open()); $("citeGo").addEventListener("click", () => { open("citations"); shut(); });
+window.addEventListener("load", () => {
+  const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard"), a = -Math.PI / 3; dot.style.transform = "translate(calc(var(--d) * " + (1.46 * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (1.46 * Math.sin(a)).toFixed(4) + "))"; if (!news.entry) { dot.hidden = true; return; }
+  const smaller = () => { news.seen(); dot.classList.remove("fresh"); card.classList.add("away"); setTimeout(() => { card.hidden = true; }, 350); }, act = (text, fn) => { const b = make("button", text); b.addEventListener("click", fn); return b; }, all = () => { smaller(); PLAYCED_NEWS.open({ since: news.since }); };
+  dot.title = "What's new: " + news.entry.title; dot.addEventListener("click", all); if (!news.fresh) return; dot.classList.add("fresh"); card.hidden = false; onGo = smaller;
+  const row = make("div"), pic = make("img"); pic.alt = ""; pic.addEventListener("error", () => pic.remove()); pic.src = "/news/" + news.entry.picture + ".webp"; row.append(act("See all that is new", all), act("Make it small", smaller)); card.append(pic, make("h2", news.entry.title), make("small", "New in PlayCED " + news.entry.version), make("p", news.entry.text[0]), row);
+});
 function startWith(v) { kept.start = v; $("startWith").value = v; remember(); say(v === "last" ? "PlayCED opens as you left it." : "PlayCED opens with " + (v === "tools" ? "all tools" : "the " + room(v).name.toLowerCase()) + "."); }
 [["last", "what I had open"], ["tools", "all tools"]].concat(HOME.rooms.map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; $("startWith").append(o); }); $("startWith").value = kept.start; $("startWith").addEventListener("change", e => startWith(e.target.value));
 function arrive(first) {

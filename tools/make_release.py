@@ -21,6 +21,9 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_docs  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = (("fdip_standalone.py", "playced-%s.py", "All of PlayCED in one file, without the pictures of \"What's new\""),
          ("fdip_sandbox_standalone.py", "playced-sandbox-%s.py", "The sandbox alone, to test a plugin"))
@@ -50,6 +53,9 @@ def notes(version, title, entries, files, source):
 def make(since=None, out=None):
     if git("status", "--porcelain").strip():
         raise SystemExit("There are changes that are not committed. Commit them first, so that the Release is what the tag says.")
+    wrong = check_docs.check_citations(ROOT)
+    if wrong:
+        raise SystemExit("The citation page is not ready for a Release:\n  " + "\n  ".join(wrong))
     with tempfile.TemporaryDirectory() as tmp:
         with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", "HEAD"))) as tar:
             tar.extractall(tmp, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
@@ -88,6 +94,7 @@ def main(argv):
     print("Made %s\n" % folder)
     if not tagged:
         print("The last commit has no tag v%s yet: git tag v%s && git push --tags\n" % (version, version))
+    print("Before that: open PlayCED and read its citation page once (Home, \"Citations\"). What a Release says about others stays.\n")
     print("To publish it (only you can do that):")
     print("  1. Open %s/releases/new?tag=v%s" % (source, version))
     print("  2. Title: PlayCED %s%s" % (version, ": " + title if title else ""))

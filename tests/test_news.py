@@ -65,28 +65,59 @@ class NewsPageTest(unittest.TestCase):
         self.page.wait_for_timeout(500)
         return self.page.locator("#playcedNews").count()
 
-    def test_once_after_an_update_and_again_when_asked(self):
-        page = self.page
+    def test_a_card_on_the_home_screen_that_becomes_a_small_circle(self):
+        """The newest news lies open beside the doors until this person goes on. Then it is the small circle between two of them."""
+        page, entries = self.page, json.loads(text("data", "news.json"))["entries"]
+        card = page.locator("#newsCard")
         page.goto(self.root + "/home")
-        self.assertEqual(self.shown(), 0, "the first visit is no update")
-        self.assertEqual(page.evaluate("JSON.parse(localStorage.playced_news_v1).app"), fdip_host.VERSION)
+        card.wait_for(timeout=5000)
+        self.assertEqual(self.shown(), 0, "no window stands in the way")
+        self.assertEqual(card.locator("h2").inner_text(), entries[0]["title"])
+        self.assertGreater(page.evaluate("document.querySelector('#newsCard img').naturalWidth"), 100, "with its picture")
+        round_ones = page.evaluate("""() => { const at = e => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width / 2]; }, n = at(document.getElementById('newsGo'));
+            return Math.min(...[...document.querySelectorAll('.petal:not(#newsGo)')].map(e => { const p = at(e); return Math.hypot(p[0] - n[0], p[1] - n[1]) - p[2] - n[2]; })); }""")
+        self.assertGreater(round_ones, 0, "the small circle lies in the gap and covers no door")
+        card.locator("button:text-is('Make it small')").click()
+        card.wait_for(state="hidden")
         page.reload()
-        self.assertEqual(self.shown(), 0)
-        page.evaluate("localStorage.setItem('playced_news_v1', JSON.stringify({ app: '0.7.31.0', plugins: null }))")
-        page.reload()
-        self.assertEqual(self.shown(), 1)
-        entries = json.loads(text("data", "news.json"))["entries"]
-        want = [e["title"] for e in entries if tuple(map(int, e["version"].split("."))) > (0, 7, 31, 0)]
-        self.assertEqual(page.locator("#playcedNews > section h3").all_inner_texts(), want[:6], "what came after the version that was here before")
-        self.assertGreater(page.evaluate("document.querySelector('#playcedNews img').naturalWidth"), 100, "with its picture")
-        page.keyboard.press("Escape")
-        page.wait_for_selector("#playcedNews", state="detached")
-        page.reload()
-        self.assertEqual(self.shown(), 0, "once is enough")
+        page.wait_for_timeout(400)
+        self.assertFalse(card.is_visible(), "small stays small")
         page.click("#newsGo")
         self.assertEqual(self.shown(), 1)
         page.click("#playcedNews summary")
         self.assertEqual(page.locator("#playcedNews h3:visible").count(), len(entries))
+        self.assertEqual(self.errors, [])
+
+    def test_going_on_to_a_tool_makes_it_small_too_and_an_update_unfolds_it(self):
+        page = self.page
+        page.goto(self.root + "/home")
+        page.locator("#newsCard").wait_for(timeout=5000)
+        page.click("[data-room=calculator]")
+        page.wait_for_timeout(500)
+        page.click("#dock")
+        self.assertFalse(page.locator("#newsCard").is_visible())
+        page.evaluate("localStorage.setItem('playced_news_v1', JSON.stringify({ app: '0.7.31.0', plugins: null, seen: '0.7.31.0' }))")
+        page.reload()
+        page.wait_for_timeout(400)
+        page.click("#dock")
+        page.locator("#newsCard button:text-is('See all that is new')").click()
+        want = [e["title"] for e in json.loads(text("data", "news.json"))["entries"] if tuple(map(int, e["version"].split("."))) > (0, 7, 31, 0)]
+        self.assertEqual(page.locator("#playcedNews > section h3").all_inner_texts(), want[:6], "what came after the version that was here before")
+        self.assertEqual(self.errors, [])
+
+    def test_a_main_screen_alone_says_it_once_after_an_update(self):
+        page = self.page
+        page.goto(self.root + "/")
+        page.wait_for_function("() => fetchAndLoadPlugins.done")
+        self.assertEqual(self.shown(), 0, "the first visit is no update")
+        page.evaluate("localStorage.setItem('playced_news_v1', JSON.stringify({ app: '0.7.31.0', plugins: null }))")
+        page.reload()
+        page.wait_for_function("() => fetchAndLoadPlugins.done")
+        self.assertEqual(self.shown(), 1)
+        page.keyboard.press("Escape")
+        page.reload()
+        page.wait_for_function("() => fetchAndLoadPlugins.done")
+        self.assertEqual(self.shown(), 0, "once is enough")
         self.assertEqual(self.errors, [])
 
     def test_a_plugin_says_what_is_new_as_text_and_not_during_a_sweep(self):

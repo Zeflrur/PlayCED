@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.7.37.0 - 2026-12-26 - Citations, and the way back
+
+### Added
+- **The citation page** ([picture](FEATURES.md#citations)), from the home screen and from every "About": how to cite PlayCED with buttons that copy it, which AI systems helped, and every work PlayCED builds on. Its design is by Zeflrur and Claude.
+- **Every release says which model worked on it.** `tools/bump_version.py` asks for it (`--by "Claude Opus 5.6"`), and the citation page shows it.
+- A gate: `tools/check_docs.py` and `tools/make_release.py` refuse when the citation page and `SOURCES.md` do not name the same works, or when nobody is named for the last release.
+- **News on the home screen**: the newest lies open beside the doors at the first start and after an update. "Make it small", or going on to a tool, turns it into the small circle between two doors.
+
+### Fixed
+- **There is a way back from another build, from safe mode and from the old engine.** A strip at the top says which one runs and leads back. An older build cannot show that, so the Control Center stays open beside it and does. Starting PlayCED again no longer leads into the old build. The list of builds names their versions.
+- In 0.7.35.0 and 0.7.36.0 a first visit that opened a tool at once was taken for an update, and the news window stood in the way.
+
 ## 0.7.36.0 - 2026-12-26 - Report a problem, and a release helper
 
 ### Added

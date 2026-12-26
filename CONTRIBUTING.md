@@ -39,7 +39,7 @@ Give a helper the card, `docs/REPO_MAP.md` and only the files named in the card.
 
 `SUITE.TIER.FEATURE.FIX`, for example `0.7.2.1`. **Every change to the repository gets a number**: features, fixes,
 tests, tools and docs alike. The biggest kind of change decides, and every place to its right goes back to 0.
-`python3 tools/bump_version.py KIND --label TEXT` does the bookkeeping.
+`python3 tools/bump_version.py KIND --by WHO --label TEXT` does the bookkeeping. WHO is the AI model that wrote the change, or Zeflrur.
 
 | Place | Goes up for | Example |
 |---|---|---|
@@ -100,7 +100,8 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `docs/KERNEL_CONTRACTS.md`, `docs/PLUGINS.md`, `API_SURFACE.md` | Engine and plugin interfaces | an interface changes |
 | `docs/KEPT_IDEAS.txt` | The size of each section of `IDEAS.md` (generated) | a section is added or grows: run `python3 tools/check_docs.py --write` |
 | `docs/REPO_MAP.md`, `data/shipped_plugins.json` | Every function, one line each; the built-in plugins and their hashes (generated) | code changes: run `python3 tools/make_repo_map.py`. While you change a built-in plugin, start the app with `FDIP_DEV=1` |
-| `SOURCES.md` | Whose work PlayCED uses: numbers, proofs, methods, formats | a number, table or method from someone else is added |
+| `SOURCES.md` | Whose work PlayCED uses: numbers, proofs, methods, formats, and where | a number, table or method from someone else is added, also when it was only studied |
+| `data/citations.json` | The citation page: the same works as references, and who worked on which release | the same moment; `tools/check_docs.py` compares the two |
 | `CITATION.cff` | How to cite PlayCED | never by hand: `bump_version.py` sets its version and date |
 | `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
@@ -131,10 +132,10 @@ Fix hot-reload duplicating toolbar buttons
 
 addToolbarButton now replaces a button with the same label.
 
-Assisted-by: Claude (Anthropic)
+Assisted-by: Claude Opus 5.6 (Anthropic)
 ```
 
-(`Assisted-by:` credits a tool without presenting it as a co-author or owner.)
+(`Assisted-by:` credits a tool without presenting it as a co-author or owner. Name the model, not only its maker.)
 
 ## Regenerating the README images
 Developer-only (PlayCED itself stays zero-dependency): `pip install playwright pillow`, `python3 -m playwright install chromium`, then `python3 tools/make_screenshots.py`. Commit the updated `docs/images/` when the interface changes noticeably.

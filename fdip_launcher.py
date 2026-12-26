@@ -25,7 +25,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.7.36.0"
+VERSION = "0.7.37.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -71,6 +71,32 @@ def resolve_script(key, name):
         return None
     return name if os.path.isfile(os.path.join(BASE_DIR, name)) else None
 
+
+_seen_builds = {}
+
+
+def look_at_build(name):
+    """What a build says about itself: its version, and whether its home screen shows the way back to the current one."""
+    try:
+        path = os.path.join(BASE_DIR, name)
+        stamp = (os.path.getmtime(path), os.path.getsize(path))
+        if _seen_builds.get(name, (None,))[0] != stamp:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+            found = re.search(r'^VERSION = "([\w.+-]+)"', text, re.M)
+            _seen_builds[name] = (stamp, {"version": found.group(1) if found else None, "knows_way_back": "FDIP_OTHER_BUILD" in text})
+        return _seen_builds[name][1]
+    except OSError:
+        return {"version": None, "knows_way_back": False}
+
+
+def is_older(key="host"):
+    """An older build runs whose pages know nothing of a way back. Then the Control Center shows it (/older)."""
+    info = MANAGED_PROCS[key]
+    script = info["started_as"][0] if info["proc"] and info["proc"].poll() is None and info["started_as"] else "fdip_%s.py" % key
+    return script != "fdip_%s.py" % key and not look_at_build(script)["knows_way_back"]
+
+
 MANAGED_PROCS = {
     "host": {"proc": None, "url": None, "logs": [], "started_as": None},
     "sandbox": {"proc": None, "url": None, "logs": [], "started_as": None},
@@ -78,7 +104,7 @@ MANAGED_PROCS = {
 
 # The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
 WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"),
-        "playground": ("host", "/home#open=playground"), "sandbox": ("sandbox", "/")}
+        "playground": ("host", "/home#open=playground"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
 
 
 def click_is_ours(headers):
@@ -123,6 +149,9 @@ def start_managed_app(key, script_name, extra_env=None, patience=2.5):
 
     env = os.environ.copy()
     env["FDIP_NO_BROWSER"] = "1"  # Prevent auto-opening browser from child processes
+    env.pop("FDIP_OTHER_BUILD", None)
+    if script_name != "fdip_%s.py" % key:
+        env["FDIP_OTHER_BUILD"] = script_name
     if extra_env:
         env.update(extra_env)
 
@@ -211,6 +240,7 @@ def get_workspace_status():
         "has_bundler": os.path.exists(os.path.join(BASE_DIR, "bundle_fdip.py")),
         "procs": status,
         "host_builds": host_builds,
+        "build_versions": {name: look_at_build(name)["version"] for name in host_builds + sandbox_builds},
         "sandbox_builds": sandbox_builds,
 
     
@@ -325,6 +355,7 @@ async function apiPost(endpoint, payload) {
     if (inside && id === "launchCalcBtn") return tell(SAYS[id]);
     const script = sel.value || fallback; setConsole(words + "...", safe ? "var(--warn-ink)" : "var(--good-ink)");
     const out = await apiPost("/api/start", { key, script, safe }); if (!out.ok) return setConsole("ERROR: " + out.error, "var(--wrong-ink)");
+    if (out.older) return inside ? tell({ playced: "older" }) : location.assign("/older");      // its pages know nothing of a way back, so this one shows it
     if (inside) return tell(Object.assign({ at: out.url }, SAYS[id])); location.href = out.url.replace(/\/$/, "") + path;
   }; };
   launch("launchHostBtn", "host", hostSel, "fdip_host.py", false, "/home#open=last", "Opening @@PRODUCT_NAME@@");
@@ -333,13 +364,13 @@ async function apiPost(endpoint, payload) {
   launch("launchSbBtn", "sandbox", sbSel, "fdip_sandbox.py", false, "/", "Opening the sandbox");
 
   // Keep dropdown options synced with /api/status without overwriting active user selection
-  function syncBuildDropdown(selEl, builds, fallback) {
+  function syncBuildDropdown(selEl, builds, fallback, versions) {
     const list = (builds && builds.length) ? builds : new Array(fallback);
     const prev = selEl.value;
     const key = list.join("|");
     if (selEl.dataset.buildKey === key) return;
     selEl.dataset.buildKey = key; selEl.hidden = list.length < 2;      // with one build there is nothing to choose
-    selEl.innerHTML = list.map(f => `<option value="${f}">${f}</option>`).join("");
+    selEl.replaceChildren(...list.map(f => { const o = document.createElement("option"), v = (versions || {})[f]; o.value = f; o.textContent = f === fallback ? "This version" + (v ? ", " + v : "") : f + (v ? ", " + v : ""); return o; }));
     if (prev && list.includes(prev)) selEl.value = prev;
   }
 
@@ -350,11 +381,11 @@ async function apiPost(endpoint, payload) {
       try {
         const clone = res.clone();
         const st = await clone.json();
-        syncBuildDropdown(hostSel, st.host_builds, "fdip_host.py");
-        syncBuildDropdown(sbSel, st.sandbox_builds, "fdip_sandbox.py");
+        syncBuildDropdown(hostSel, st.host_builds, "fdip_host.py", st.build_versions);
+        syncBuildDropdown(sbSel, st.sandbox_builds, "fdip_sandbox.py", st.build_versions);
         if (inside) {      // the main screen is open already: what can be changed is how it runs
           const b = document.getElementById("launchHostBtn"), now = st.procs.host, other = !!now.script && hostSel.value !== now.script;
-          b.hidden = !now.safe && !other; b.textContent = other ? "Use this build" : "Leave Safe Mode"; document.getElementById("launchSafeBtn").hidden = now.safe;
+          b.hidden = !now.safe && !other; b.textContent = !other ? "Leave Safe Mode" : hostSel.value === "fdip_host.py" ? "Back to the current version" : "Use this build"; document.getElementById("launchSafeBtn").hidden = now.safe;
         }
       } catch (e) {}
     }
@@ -549,7 +580,35 @@ def read_page_file(name):
         return f.read()
 
 
-LAUNCHER_HTML = LAUNCHER_HTML.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/face.css"))      # the look that all screens share
+FACE_CSS = read_page_file("faces/face.css")      # the look that all screens share
+LAUNCHER_HTML = LAUNCHER_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS)
+
+# An older build was made before the way back existed, and its pages cannot be changed. So it opens in a window of its own, and this
+# page stays where PlayCED was.
+OLDER_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@: an older build</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 62ch; margin: 12vh auto 0; padding: 0 20px; } h1 { font-size: 24px; } p { margin: 10px 0; } .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+  .row a { padding: 9px 16px; border: 1px solid var(--edge); border-radius: 8px; color: var(--ink); text-decoration: none; background: var(--button); } .row a.primary { background: var(--sky); color: var(--on-sky); border-color: transparent; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>An older build is running</h1>
+  <p><b>@@SCRIPT@@</b>, version @@OLD@@. The current version is @@NOW@@.</p>
+  <p>The older one opens in a window of its own, because its pages have no way back to here. Close that window when you are done.</p>
+  <div class="row"><a class="primary" id="toCurrent" href="/go/current">Back to the current version</a><a id="showOlder" href="@@URL@@/" target="_blank" rel="noopener">Open the older one</a><a href="/">Control Center</a></div>
+  <p>Both keep your settings and saved runs in this browser. A run saved by a newer version may not open in the older one.</p>
+  <p><a id="fdipAboutLink" href="#about">About</a></p>
+</main>
+</body>
+</html>
+"""
 import math
 
 _SAFE_NAMES = {"n", "offset", "r0", "R", "r_step", "tau", "phi"}
@@ -654,7 +713,7 @@ WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1
 
 def inject_about(page, app_name):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
-    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL, "citations": "/go/citations"}).replace("</", "<\\/")
     block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
     page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
@@ -711,6 +770,12 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/status":
             return self._send_json(get_workspace_status())
+        if path == "/older":
+            info = MANAGED_PROCS["host"]
+            if not (info["url"] and is_older()):
+                return self._go("home")
+            page = OLDER_HTML.replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("@@SCRIPT@@", info["started_as"][0]).replace("@@OLD@@", look_at_build(info["started_as"][0])["version"] or "unknown").replace("@@NOW@@", VERSION).replace("@@URL@@", info["url"])
+            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + " Control Center").encode("utf-8"), "text/html; charset=utf-8")
         if path.startswith("/go/") and path[4:] in WAYS:
             return self._go(path[4:])
         if path == "/core/fdip_kernel.js":
@@ -727,8 +792,12 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
         key, where = WAYS[name]
         with self.changing:
             info = MANAGED_PROCS[key]
-            if info["url"] and info["proc"] and info["proc"].poll() is None:
+            if name == "current" and click_is_ours(self.headers):      # out of another build, or out of safe mode
+                out = start_managed_app(key, "fdip_%s.py" % key, {"FDIP_CONTROL_URL": self.own_url()}, patience=20)
+            elif info["url"] and info["proc"] and info["proc"].poll() is None:
                 out = {"ok": True, "url": info["url"]}
+                if key == "host" and is_older():
+                    out, where = {"ok": True, "url": self.own_url()}, "/older"
             elif click_is_ours(self.headers):
                 out = start_managed_app(key, "fdip_%s.py" % key, {"FDIP_CONTROL_URL": self.own_url()}, patience=20)
             else:                             # a click from elsewhere starts nothing; the Control Center shows how to do it by hand
@@ -753,7 +822,8 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
             data = self._read_json() if int(self.headers.get("Content-Length", 0) or 0) else {}
             if path == "/api/start":
                 extra = dict({"FDIP_CONTROL_URL": self.own_url()}, **({"FDIP_SAFE_MODE": "1"} if data.get("safe") else {}))
-                return self._send_json(start_managed_app(data.get("key", "host"), data.get("script", "fdip_host.py"), extra))
+                out = start_managed_app(data.get("key", "host"), data.get("script", "fdip_host.py"), extra)
+                return self._send_json(dict(out, older=True) if out["ok"] and data.get("key", "host") == "host" and is_older() else out)
             if path == "/api/stop":
                 return self._send_json(stop_managed_app(data.get("key", "host")))
             if path == "/api/quit":

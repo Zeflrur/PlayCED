@@ -4,6 +4,9 @@
     { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
     { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
   ],
+  "pages": [
+    { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
+  ],
   "planned": ["Block coder", "Studio", "Classroom"],
   "workshop": [
     { "id": "sandbox", "name": "Sandbox", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },

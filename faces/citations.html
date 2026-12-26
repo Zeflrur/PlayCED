@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     The citation page: how to cite PlayCED, which AI systems helped, and every work it builds on. The words are data, in
+     data/citations.json; where each work is used stands in SOURCES.md. A release is refused when the two do not agree (contract 37). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Citations</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  html { scroll-padding-top: 16px; } body { background: var(--paper); font: 17px/1.55 "STIX Two Text", Cambria, Georgia, "Times New Roman", serif; overflow-x: clip; }
+  .band { padding: clamp(28px, 4.5vw, 64px) max(5vw, 16px); } .in { max-width: 1080px; margin: auto; } .sun { background: var(--sun); color: var(--on-sun); } .sun a, .sun p { color: inherit; }
+  header.band { display: block; max-width: none; margin: 0; } header .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
+  h1 { font-size: clamp(32px, 5.4vw, 52px); line-height: 1.05; font-weight: 600; margin: 0 0 18px; text-wrap: balance; } h2 { font-size: clamp(25px, 3.2vw, 32px); line-height: 1.15; font-weight: 600; margin: 0 0 10px; text-wrap: balance; } h3 { font-size: 20px; line-height: 1.25; font-weight: 600; margin: 34px 0 10px; }
+  p, header p { margin: 0 0 14px; max-width: 66ch; font-size: 17px; } a { color: var(--sky); text-underline-offset: 3px; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
+  figure { margin: 0; } svg { display: block; width: 100%; height: auto; overflow: visible; } figcaption { font-size: 15px; line-height: 1.4; margin-top: 12px; max-width: 44ch; }
+  .soft { background: var(--sun-soft); } .ways { display: grid; gap: 18px; margin-top: 24px; } .way { background: var(--sun-soft); padding: 16px 18px; } .way > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; } .way h3 { margin: 0; } .way p { margin: 0; max-width: none; overflow-wrap: anywhere; }
+  pre { margin: 0; overflow-x: auto; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; } .way button { font-size: 16px; color: var(--bg); background: var(--ink); border: 0; border-radius: 0; min-height: 44px; min-width: 92px; padding: 0 16px; }
+  dl { margin: 22px 0 0; } dl > div { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 32px; padding-block: 18px; border-top: 1px solid var(--line); } dt { font-weight: 600; font-size: 20px; line-height: 1.3; } dt span { display: block; font-weight: 400; font-size: 16px; color: var(--soft); } dd { margin: 0; } dd p { margin-bottom: 8px; } dd p:last-child { margin: 0; }
+  .ref { padding-left: 1.9em; text-indent: -1.9em; } .refs { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 48px; } .refs li { break-inside: avoid; padding: 0 0 12px 1.7em; text-indent: -1.7em; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+  .end p:last-child { margin: 0; }
+  @media (max-width: 720px) { header .in { grid-template-columns: minmax(0, 1fr); } header figure { max-width: 430px; } .refs { columns: 1; } dl > div { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="band sun"><div class="in">
+  <div>
+    <h1>@@PRODUCT_FULL@@: citations</h1>
+    <p>Designed and directed by <b>Zeflrur</b>, who decides what it becomes. Built with the help of AI systems, on the work of the mathematicians, programmers and standards groups named on this page.</p>
+    <p><a href="#cite">Cite PlayCED</a> · <a href="#helpers">AI systems that helped</a> · <a href="#works">Works it builds on</a></p>
+    <p><a id="wayHome" href="/home" hidden>Home</a> <a href="#about" id="fdipAboutLink">About</a></p><script>if (window.parent === window) document.getElementById("wayHome").hidden = false;</script>
+  </div>
+  <figure><svg id="swirl" viewBox="-100 -100 200 200" role="img"></svg><figcaption id="swirlSays"></figcaption></figure>
+</div></header>
+<main>
+<section class="band" id="cite"><div class="in">
+  <h2>Cite PlayCED</h2>
+  <p>Give the version you used. This is version <span id="version"></span>.</p>
+  <div class="ways" id="ways"></div>
+</div></section>
+<section class="band soft" id="helpers"><div class="in">
+  <h2>AI systems that helped to build it</h2>
+  <p>They are credited so that everyone can see how PlayCED was made. An AI cannot be an author, so the reference names the company behind it. These systems are not authors, owners or licensors of this project.</p>
+  <dl id="who"></dl>
+  <p style="margin-top:18px">The exact models of Gemini, ChatGPT and Grok were not written down at the time.</p>
+</div></section>
+<section class="band" id="works"><div class="in">
+  <h2>Works it builds on</h2>
+  <p>PlayCED takes what these works found out: a proof, a number, a method, a format. The code around it is PlayCED's own; where a piece of code comes from somebody else, its entry says "Source code". Where each one is used, and whether a number is proven or only the best known, is in <a id="where" target="_blank" rel="noopener noreferrer">SOURCES.md</a>.</p>
+  <div id="lists"></div>
+</div></section>
+</main>
+<footer class="band sun end"><div class="in"><p>Is a credit missing or wrong? Please <a id="tell" target="_blank" rel="noopener noreferrer">open an issue</a>.</p></div></footer>
+<script>
+"use strict";
+{
+const DATA = "@@CITATIONS@@", $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+// *slanted* and [words](address) are all the signs a reference uses. Everything else stays text.
+function written(e, text) {
+  text.split(/(\*[^*]+\*|\[[^\]]+\]\(https:\/\/\S+?\)(?=\W|$))/).forEach(t => {
+    const l = /^\[([^\]]+)\]\((https:\/\/\S+)\)$/.exec(t); if (l) { const a = make("a", l[1]); a.href = l[2]; a.target = "_blank"; a.rel = "noopener noreferrer"; e.append(a); } else if (/^\*[^*]+\*$/.test(t)) e.append(make("i", t.slice(1, -1))); else e.append(t);
+  }); return e;
+}
+const at = "https://github.com/Zeflrur/PlayCED", [year, month, day] = DATA.released.split("-"), MONTHS = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."], short = MONTHS[month - 1], where = DATA.doi ? "https://doi.org/" + DATA.doi : at;
+$("version").textContent = DATA.version; $("where").href = at + "/blob/main/SOURCES.md"; $("tell").href = at + "/issues";
+[["APA", "Zeflrur. (" + year + "). *@@PRODUCT_FULL@@* (Version " + DATA.version + ") [Computer software]. " + where],
+ ["MLA", "Zeflrur. *@@PRODUCT_FULL@@*. Version " + DATA.version + ", " + +day + " " + short + " " + year + ", " + where.replace("https://", "") + "."],
+ ["BibTeX", ["@software{playced,", "  author  = {{Zeflrur}},", "  title   = {{@@PRODUCT_FULL@@}},", "  year    = {" + year + "},", "  month   = " + short.slice(0, 3).toLowerCase() + ",", "  version = {" + DATA.version + "},"].concat(DATA.doi ? ["  doi     = {" + DATA.doi + "},"] : []).concat("  url     = {" + at + "},", "  license = {AGPL-3.0-or-later}", "}").join("\n")]].forEach(([name, text]) => {
+  const box = make("div", undefined, "way"), head = make("div"), copy = make("button", "Copy"), body = name === "BibTeX" ? make("pre", text) : written(make("p"), text); copy.type = "button"; copy.setAttribute("aria-label", "Copy as " + name); body.dataset.way = name; head.append(make("h3", name), copy); box.append(head, body); $("ways").append(box);
+  copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(body.textContent); copy.textContent = "Copied"; } catch (e) { getSelection().selectAllChildren(body); copy.textContent = "Selected"; } setTimeout(() => { copy.textContent = "Copy"; }, 1800); });
+});
+DATA.helpers.forEach(h => {
+  const row = make("div"), who = make("dt", h.name), did = make("dd"); who.append(make("span", h.maker));
+  h.worked.forEach(w => did.append(make("p", w.model + (w.from === w.to ? " worked on release " + w.to + "." : " worked on " + w.releases + " releases, from " + w.from + " to " + w.to + ".")))); did.append(make("p", h.did)); h.cite.forEach(c => did.append(written(make("p", undefined, "ref"), c))); row.append(who, did); $("who").append(row);
+});
+DATA.works.forEach(w => { const list = make("ul", undefined, "refs"); w.list.forEach(t => list.append(written(make("li"), t))); $("lists").append(make("h3", w.group), list); });
+// One disc for each release, placed by Vogel's sunflower rule: number n at the distance of its root, turned by the golden angle.
+const N = DATA.releases, svg = $("swirl"), step = 93 / Math.sqrt(N - 0.5), spot = i => [step * Math.sqrt(i + 0.5), i * Math.PI * (3 - Math.sqrt(5)) - Math.PI / 2], middle = i => { const [r, a] = spot(i); return [r * Math.cos(a), r * Math.sin(a)]; };
+const size = 0.47 * Math.min(...[1, 2, 3, 5, 8].filter(k => k < N).map(k => { const [x, y] = middle(0), [u, v] = middle(k); return Math.hypot(x - u, y - v); }), 2 * step);
+for (let i = 0; i < N; i++) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"), [x, y] = middle(i); c.setAttribute("cx", x.toFixed(2)); c.setAttribute("cy", y.toFixed(2)); c.setAttribute("r", size.toFixed(2)); c.style.fill = "var(--" + (i === N - 1 ? "best" : "sun-ink") + ")"; svg.append(c); }
+svg.setAttribute("aria-label", N + " discs placed in a sunflower swirl, one for each release"); $("swirlSays").textContent = "One disc for each of the " + N + " releases, oldest in the middle, " + DATA.version + " in blue. They stand by Vogel\u2019s sunflower rule, which PlayCED calls \u201cSwirl\u201d.";
+}
+</script>
+</body>
+</html>

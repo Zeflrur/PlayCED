@@ -16,7 +16,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - main()
 - js openBundledManifest()
 
-## core/fdip_about.js (41 lines)
+## core/fdip_about.js (42 lines)
 - js versionInfo()
 - js copy(button, text)
 - js report()
@@ -293,9 +293,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js open(list, x, y)
 - js ask(target, event)
 
-## core/fdip_news.js (38 lines)
+## core/fdip_news.js (43 lines)
 - js card(title, small, lines, picture, more)
 - js open(o)
+- js latest()
 - js greet(own)
 - js plugins(list)
 
@@ -370,7 +371,10 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js show(t)
 - js save(t)
 
-## faces/home.html (206 lines)
+## faces/citations.html (87 lines)
+- js written(e, text)
+
+## faces/home.html (219 lines)
 - js bloom(on)
 - js shut()
 - js doorsOpen(focus)
@@ -406,7 +410,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js reportText(r)
 - js saveFile()
 
-## fdip_host.py (3670 lines)
+## fdip_host.py (3681 lines)
 - read_kernel_js(path)
 - request_is_local(headers)
 - disabled_file()
@@ -602,11 +606,13 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 
-## fdip_launcher.py (835 lines)
+## fdip_launcher.py (905 lines)
 - request_is_local(headers)
 - safe_plugin_name(raw)
 - is_tombstone(code)
 - resolve_script(key, name)
+- look_at_build(name)
+- is_older(key='host')
 - click_is_ours(headers)
 - _stream_output(key, pipe)
 - start_managed_app(key, script_name, extra_env=None, patience=2.5)
@@ -625,7 +631,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js setConsole(text, color)
 - js apiPost(endpoint, payload)
 - js createSelect(id)
-- js syncBuildDropdown(selEl, builds, fallback)
+- js syncBuildDropdown(selEl, builds, fallback, versions)
 - js engineSweep(p)
 - js refreshStatus()
 
@@ -727,14 +733,16 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 ## plugins/yardsticks.js (69 lines)
 - (no functions)
 
-## tools/bump_version.py (122 lines)
+## tools/bump_version.py (154 lines)
 - read(root, rel)
 - write(root, rel, text)
 - current_version(root=ROOT)
 - next_version(current, kind)
 - replace_once(text, pattern, replacement, where)
 - release_changelog(text, version, today, label)
-- bump(root, kind, label='', today=None, dry_run=False)
+- bump(root, kind, label='', today=None, dry_run=False, by='Zeflrur')
+- cite(root, by, version, today)
+- maker_of(root, by)
 - set_doi(root, doi)
 - main(argv)
 
@@ -769,7 +777,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - js draw()
 - js flip()
 
-## tools/check_docs.py (299 lines)
+## tools/check_docs.py (328 lines)
 - _mask_fences(text)
 - _mask_code(text)
 - _heading_text(text)
@@ -783,6 +791,8 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - _kept(root)
 - _section(text, number)
 - check_content(root)
+- _links(text)
+- check_citations(root)
 - write_docs(root)
 - main(argv=None)
 
@@ -806,7 +816,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - build(since, max_chars)
 - main(argv)
 
-## tools/make_release.py (101 lines)
+## tools/make_release.py (108 lines)
 - numbers(version)
 - git(*args)
 - notes(version, title, entries, files, source)
@@ -821,7 +831,7 @@ JavaScript inside a `.py` file is the page script. Ask for a file by name when y
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (612 lines)
+## tools/make_screenshots.py (615 lines)
 - need(module, hint)
 - start_server(script, *args)
 - stop(proc)

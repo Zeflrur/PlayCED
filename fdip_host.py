@@ -11,6 +11,7 @@ without ever rewriting the core program.
 """
 
 import hashlib
+import html
 import http.server
 import json
 import os
@@ -34,11 +35,12 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.36.0"
+VERSION = "0.7.37.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 SAFE_MODE = bool(os.environ.get("FDIP_SAFE_MODE"))
+OTHER_BUILD = os.path.basename(os.environ.get("FDIP_OTHER_BUILD") or "")      # its file name, when the Control Center started a build that is not the current one
 # The Control Center that started this server, if one did. The home screen asks for it, because only that one can start the sandbox.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 
@@ -3375,6 +3377,11 @@ function updateEngineBadge() {
     } else if (!isV2 && badge) {
       badge.remove();
     }
+    let back = document.getElementById("mainEngineLink"); if (back) back.remove();
+    if (!isV2) {                              // the backup engine is asked for in the address; here is the way back from it
+      back = document.createElement("a"); back.id = "mainEngineLink"; back.textContent = "Old engine 0.3.1: back to the current one"; const to = new URL(location.href); to.searchParams.delete("engine"); back.href = to.pathname + to.search;
+      back.style.cssText = "display:block;margin:4px 0;padding:4px 8px;font-size:12px;font-weight:600;border-radius:6px;background:var(--warn-ground);color:var(--warn-ink);"; h1.after(back);
+    }
   }
 }
 
@@ -3434,7 +3441,8 @@ PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FAC
                    .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))
 HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
              .replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
-FACES = {"/home": (HOME_HTML, " Home"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
+CITATIONS_HTML = read_page_file("faces/citations.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
+FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground")}
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -3465,7 +3473,7 @@ NEWS_PICTURES = {e["picture"] for e in NEWS["entries"] if e.get("picture")}
 
 def inject_about(page, app_name, news=False):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
-    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL, "citations": "/citations"}).replace("</", "<\\/")
     manifest_obj = _load_optional_json("MANIFEST.json")
     branding_obj = _load_optional_json("branding.json")
     extra_globals = ""
@@ -3592,6 +3600,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
 
         if path in FACES:
             page, name = FACES[path]
+            if path == "/home" and CONTROL_URL and (OTHER_BUILD or SAFE_MODE):      # a strip over everything, so the way back is never far
+                words = "This is another build: %s, version %s." % (OTHER_BUILD, VERSION) if OTHER_BUILD else "Safe mode: no plugin runs."
+                page = page.replace("<body>", '<body class="strip"><div id="strip" role="status"><span>%s</span><a href="%s/go/current">%s</a></div>' % (html.escape(words), CONTROL_URL, "Back to the current version" if OTHER_BUILD else "Leave safe mode"), 1)
             return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name, news=path == "/home").encode("utf-8"), "text/html; charset=utf-8")
 
         if path.startswith("/news/") and path.endswith(".webp") and path[6:-5] in NEWS_PICTURES:      # the pictures of "What's new" and nothing else

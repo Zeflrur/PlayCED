@@ -358,6 +358,9 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.evaluate("fdipReport()")
     shot(pg, "report.webp")
 
+    pg = fresh("citations")
+    shot(pg, "citations.webp")
+
     pg = fresh("home")
     pg.click("#newsGo")
     shot(pg, "news.webp")

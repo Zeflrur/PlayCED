@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 - 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 - 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 - 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
 - 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
-- 0.7.32.0: one section for the shapes of container, unit and areas to keep free, each with its own way into the drawing window ([picture](FEATURES.md#shapes)).
 
 **What's next**
 
@@ -1072,6 +1072,8 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Drawings and formulas as things too: a border from the drawing board, a formula from the playground | S | |
 | Start, stop and update from here, so the Control Center becomes a room | M | A decision on what a page may start |
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |
+
+**Branches (Zeflrur, 2026-12-26, for later):** when there are more tools than doors, a door may open into branches of its own: choose "Placer", and its kinds stand around it. The same layers as everywhere: one level at a time, and the point leads back. Not to be used much, so that the first screen stays calm. The news already sits there as a small circle between two doors, as a small filler sits between units.
 
 **What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.
 

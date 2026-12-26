@@ -5,6 +5,7 @@
 --write copies the status block from ROADMAP.md and records new or longer idea sections. The rules are in CONTRIBUTING.md."""
 import argparse
 import html
+import json
 import os
 from pathlib import Path
 import re
@@ -259,6 +260,34 @@ def check_content(root):
     return problems
 
 
+def _links(text):
+    """Every web address in a text, written one way."""
+    found = re.findall(r"\]\((https://(?:[^()\s]|\([^()\s]*\))+)\)|(?:doi:|https://doi\.org/)(10\.\d{4,9}/[^\s,;\]]+)|arXiv:((?:[a-z-]+/)?\d[\d.]*\d)", text)
+    return {(a or (b and "https://doi.org/" + b.rstrip(".")) or "https://arxiv.org/abs/" + c).replace("%28", "(").replace("%29", ")").rstrip("/") for a, b, c in found}
+
+
+def check_citations(root):
+    """The gate of a release: the citation page (data/citations.json) and SOURCES.md name the same works, and the page says which
+    version this is, how many releases there were, and who worked on the last one."""
+    root, problems = Path(root), []
+    text = {name: (root / name).read_text(encoding="utf-8") for name in ("SOURCES.md", "IDEAS.md", "CHANGELOG.md", "CITATION.cff")}
+    data = json.loads((root / "data" / "citations.json").read_text(encoding="utf-8"))
+    ours = ("https://github.com/Zeflrur/PlayCED", "https://www.packomania.com/cci/txt/")      # this project, and the tables of a page that is named
+    shown = _links("\n".join(t for w in data["works"] for t in w["list"]))
+    named = {u for u in _links(text["SOURCES.md"]) if not u.startswith(ours)}
+    problems += ["data/citations.json: SOURCES.md also names " + u for u in sorted(named - shown)]
+    problems += ["SOURCES.md: the citation page also names " + u for u in sorted(shown - named - _links(text["IDEAS.md"]))]
+    problems += ["data/citations.json: %s is not in the order of the alphabet" % t[:40] for w in data["works"] for a, t in zip(w["list"], w["list"][1:]) if a.strip("*").lower() > t.strip("*").lower()]
+    releases, version = re.findall(r"(?m)^## (\d[\d.]*) - (\S+)", text["CHANGELOG.md"]), re.search(r"(?m)^version: (\S+)", text["CITATION.cff"]).group(1)
+    if (data["version"], data["released"], data["releases"]) != (releases[0][0], releases[0][1], len(releases)) or data["version"] != version:
+        problems.append("data/citations.json: it says %s of %s, release number %d; the changelog says %s of %s, number %d" % (data["version"], data["released"], data["releases"], releases[0][0], releases[0][1], len(releases)))
+    if not data.get("by"):
+        problems.append("data/citations.json: nobody is named for the last release; see tools/bump_version.py --by")
+    elif data["by"] != "Zeflrur" and not any(w["model"] == data["by"] and w["to"] == data["version"] for h in data["helpers"] for w in h["worked"]):
+        problems.append("data/citations.json: %s made the last release, but its entry does not say so" % data["by"])
+    return problems
+
+
 def write_docs(root):
     """Copy the status block and record sections that are new or longer. Never lowers a recorded size."""
     root = Path(root)
@@ -284,7 +313,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.write:
         write_docs(args.root)
-    problems = check_docs(args.root) + check_content(args.root)
+    problems = check_docs(args.root) + check_content(args.root) + check_citations(args.root)
     if problems:
         print("Documentation check failed:", file=sys.stderr)
         for problem in problems:
