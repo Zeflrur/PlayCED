@@ -2,9 +2,7 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-FDIP release bundler (bundle_fdip.py)
--------------------------------------
-Bakes ./plugins/*.js into fdip_host.py and ./sandbox_plugins/*.js into
+The bundler: bakes ./plugins/*.js into fdip_host.py and ./sandbox_plugins/*.js into
 fdip_sandbox.py, producing single-file standalone builds:
 
     fdip_standalone.py          fdip_host_V1.0N.py

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.7.38.0 - 2026-12-26 - Show what went wrong
+
+### Added
+- **"Report a problem" shows what went wrong** ([picture](FEATURES.md#report-a-problem)). "Note what I do" writes down each click and choice as a step, with the settings it changed and the mistakes that followed. "Point at a part" picks a button, box or picture without pressing it. Beside each step is room for what happened then.
+- **A picture to mark**, made by the page itself: highlighter, frame, step numbers, and a cover for what nobody should see. Copy it, save it or take it out again.
+- **Which code works together there**: for each part, the functions that read it and what those call in other files. It is read from the code that runs in the page, your plugins too, so it is never out of date and hides nothing.
+- "Save as one file" keeps steps, parts, settings and pictures for a person or a program that looks for the cause.
+- `docs/REPO_MAP.md` says for every file what it is for, which files it uses and which use it. A test refuses a file that does not say what it is for.
+
 ## 0.7.37.0 - 2026-12-26 - Citations, and the way back
 
 ### Added

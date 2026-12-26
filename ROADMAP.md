@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 - 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 - 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 - 0.7.35.0: "What's new" after an update, for PlayCED and for plugins ([picture](FEATURES.md#whats-new)).
 - 0.7.34.0: light, dark and high contrast, colors that every eye can tell apart, and larger text ([picture](FEATURES.md#look-and-text-size)).
-- 0.7.33.0: the mini studio: tools at the left, a brush, a lasso, "Reverse", and every tool and panel a part that plugins can add to or replace ([picture](FEATURES.md#the-mini-studio)).
 
 **What's next**
 
@@ -487,7 +487,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 | 4.2 | **Sandbox contract tests + permission scanner** ✦ | M | The duplicate-button bugs fixed in 0.2.0 are what this catches |
 | 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Required before sharing formulas. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint. Evaluator done in 0.7.8.0 and used for every formula that JavaScript reads the same way. Left: the decision on rerunning opened runs without asking |
 | 4.4 | **Recipes + Verify** ✦: one text string describes a run; a button recomputes and confirms the claimed efficiency | S-M | Trust by recomputation; the recipe is the Blueprint `recipe` hash and Verify uses `recompute` mode |
-| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout. **Done in 0.7.36.0**; "Share to Gallery" waits for a gallery | S | Right after the repo is public |
+| 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout. **Done in 0.7.36.0**, with steps, a picture to mark and the code behind a part in 0.7.38.0; "Share to Gallery" waits for a gallery | S | Right after the repo is public |
 
 ### Platform
 

@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.7.38.0",
+   "date": "2026-12-26",
+   "title": "Show what went wrong",
+   "text": [
+    "\"Report a problem\" writes down your steps while you do them, with what each one changed.",
+    "Mark a picture of the page with a highlighter, frames and step numbers.",
+    "It also shows which parts of the code work together there. Nothing leaves your computer before you open the form."
+   ],
+   "picture": "report",
+   "more": "report-a-problem"
+  },
+  {
    "version": "0.7.34.0",
    "date": "2026-12-26",
    "title": "Light, dark and high contrast",

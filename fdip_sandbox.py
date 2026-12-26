@@ -1,5 +1,7 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
+"""The sandbox: a server and a page to try a plugin before it is used. The plugin runs against stand-ins for the app (buildMockHostAPI), on an
+address of its own, so it cannot reach your work."""
 import hashlib
 import http.server
 import json
@@ -14,7 +16,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.7.37.0"
+VERSION = "0.7.38.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -512,6 +514,11 @@ def read_page_file(name):
         return f.read()
 
 
+def page_code(text, marker):
+    """The part of a shared file that belongs in a page, after its header. The first line says which file it is, for whoever reads the page."""
+    return "// file: core/fdip_%s.js\n" % marker.lower() + text.split("// ==== %s BEGIN ====" % marker, 1)[1]
+
+
 HTML_PAGE = HTML_PAGE.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/face.css"))      # the look that all screens share
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -519,14 +526,15 @@ HTML_PAGE = HTML_PAGE.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/fac
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
-ABOUT_JS = read_page_file("core/fdip_about.js").split("// ==== ABOUT BEGIN ====", 1)[1]
-WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1)[1]      # which look the page wears; it runs before anything is drawn
+REPORT_JS = page_code(read_page_file("core/fdip_report.js"), "REPORT")      # "Report a problem"
+ABOUT_JS = page_code(read_page_file("core/fdip_about.js"), "ABOUT")
+WEAR_JS = page_code(read_page_file("core/fdip_look.js"), "LOOK")      # which look the page wears; it runs before anything is drawn
 
 
 def inject_about(page, app_name):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
-    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL}).replace("</", "<\\/")
-    block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + ABOUT_JS + "</script>\n"
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL, "file": "fdip_sandbox.py"}).replace("</", "<\\/")
+    block = "<script>window.FDIP_ABOUT = " + cfg + ";</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n"
     page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 

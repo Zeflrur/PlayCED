@@ -1439,6 +1439,16 @@ Added in 0.7.37.0, additive.
 - `works[].list` and `SOURCES.md` name the same works, also when a method was only studied. `check_citations` in `tools/check_docs.py` compares them, and `tools/make_release.py` makes nothing while they differ.
 - **The way back.** The Control Center tells a build that is not the current one its own file name (`FDIP_OTHER_BUILD`), and its home screen shows a strip with a link to `/go/current`. So does safe mode. A build that does not know this name gets the page `/older` of the Control Center instead, and a window of its own.
 
+## 38. A report of a problem
+
+Added in 0.7.38.0, additive. `PLAYCED_REPORT` (`core/fdip_report.js`) is on every page.
+
+- `fdipReport()` opens the window. What is written stays while the window is closed, until "Start again" or a new page.
+- A step is `{ text, id, changed, wrong, note }`: what was done, the nearest `id` in the page, the settings that changed (`FDIP.getSettings()` before and after), the mistakes that followed, and what the person says. Passwords and chosen files are never noted.
+- "Save as one file" writes `{ kind: "fdip.report", schemaVersion: 1, app, version, happened, expected, steps, parts, settings, mistakes, details, pictures }`. `parts` is `{ id, used, leads }` as below, `pictures` are `data:image/png` with their marks.
+- **`PLAYCED_REPORT.paths(id)`** returns `{ used, leads }`, lists of `{ name, file }`: the functions whose code names this `id`, or a table at the top of the file that does, and what those call through the name of another file (`PLAYCED_BOARD.x`, `K.x`, `FDIP.x`, `api.x`). An empty name is code that runs when the page starts. It reads the scripts of the page and `loadedPlugins`; `// file: NAME`, which the server writes before each shared file, says where a piece comes from.
+- It is a hint of what may be involved. It finds names, not causes.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

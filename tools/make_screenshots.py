@@ -356,6 +356,27 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     pg = fresh()
     pg.evaluate("fdipReport()")
+    pg.fill("#fdipReport-happened", "Half of the circle stays empty.")
+    pg.fill("#fdipReport-expected", "Hexagons everywhere.")
+    pg.click("#fdipRecord")
+    pg.select_option("#unitShapeSelect", "hexagon")
+    pg.wait_for_timeout(500)
+    pg.click("#toggleRunBtn")
+    pg.wait_for_function("document.body.innerText.includes('Done.')", timeout=60000)
+    pg.click("#fdipShoot")
+    pg.wait_for_timeout(1200)
+    pg.click("#fdipRecordStop")
+    pg.locator("#fdipSteps li").nth(1).locator("input").nth(1).fill("the lower half stays empty")
+    pg.locator("#fdipPictures").evaluate("e => { const d = e.closest('dialog'); d.scrollTop = e.offsetTop - 250; }")
+    box = pg.locator(".fdipShot").bounding_box()
+    at = lambda x, y: (box["x"] + box["width"] * x, box["y"] + box["height"] * y)
+    for tool, line in (("pen", ((0.52, 0.72), (0.65, 0.78), (0.78, 0.72))), ("box", ((0.012, 0.5), (0.262, 0.62))), ("no", ((0.29, 0.56),)), ("no", ((0.5, 0.72),))):
+        pg.click("[data-tool=%s]" % tool)
+        pg.mouse.move(*at(*line[0]))
+        pg.mouse.down()
+        for p in line[1:]:
+            pg.mouse.move(*at(*p), steps=6)
+        pg.mouse.up()
     shot(pg, "report.webp")
 
     pg = fresh("citations")

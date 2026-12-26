@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
+"""Puts an icon for PlayCED on the desktop and into the menu."""
 import os
 import platform
 import stat

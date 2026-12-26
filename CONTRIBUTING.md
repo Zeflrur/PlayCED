@@ -27,6 +27,7 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 - **One feature per plugin**, following the skeleton in [docs/PLUGINS.md](docs/PLUGINS.md). Test it in the Lite Sandbox first.
 - Run `python3 -m unittest discover -s tests -t "." -v` before opening a pull request. (Node.js is optional; checks that need it are skipped without it.)
 - Keep filenames lowercase with underscores; never two files that differ only by case.
+- **Say what a file is for, and what it works with.** The header of each file starts with that sentence. `tools/make_repo_map.py` collects them in [docs/REPO_MAP.md](docs/REPO_MAP.md) and finds in the code which files use which; a test refuses a file without one. In the app, "Report a problem" shows the same for one button or box. A plugin may be written as short as you like, but it is shown there too.
 - Version-bump a plugin's `meta.version` when you change it, and add a line to `CHANGELOG.md`.
 
 ## Working with AI helpers

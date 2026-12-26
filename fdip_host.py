@@ -2,12 +2,8 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-PlayCED - An FDIP Engine: Modular Host & Live Software Updater (fdip_host.py)
---------------------------------------------------------
-Zero-dependency Python 3 host that runs the core FDIP Multi-Viewport Simulator
-and dynamically loads modular plugins from a local `./plugins/` folder (or via
-the built-in Software Updater modal) so new features can be added incrementally
-without ever rewriting the core program.
+The app: a server on this computer alone, the main screen (its page is HTML_APP below), and the smaller screens from faces/. It loads the
+plugins from plugins/, so new features can be added without rewriting this program. Needs nothing but Python 3.
 """
 
 import hashlib
@@ -35,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.7.37.0"
+VERSION = "0.7.38.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -2665,6 +2661,7 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
   return fn(n, n, rStep, r0, R, offset, TAU, Math.PI, PHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, TAU, PHI);
 }
 
+// file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
 /*__FDIP_SHAPES__*/
 
@@ -3422,23 +3419,28 @@ def read_page_file(name, required=True):
         return ""
 
 
-DRAW_JS = read_page_file("core/fdip_draw.js").split("// ==== DRAW BEGIN ====", 1)[1]      # draws a layout, for every face
-LIMITS_JS = (read_page_file("core/fdip_limits.js").split("// ==== LIMITS BEGIN ====", 1)[1]              # yardsticks, with the published table they use
+def page_code(text, marker):
+    """The part of a shared file that belongs in a page, after its header. The first line says which file it is, for whoever reads the page."""
+    return "// file: core/fdip_%s.js\n" % marker.lower() + text.split("// ==== %s BEGIN ====" % marker, 1)[1]
+
+
+DRAW_JS = page_code(read_page_file("core/fdip_draw.js"), "DRAW")      # draws a layout, for every face
+LIMITS_JS = (page_code(read_page_file("core/fdip_limits.js"), "LIMITS")              # yardsticks, with the published table they use
              + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
-BOARD_JS = read_page_file("core/fdip_board.js").split("// ==== BOARD BEGIN ====", 1)[1]      # the drawing board without a screen
-CUT_JS = read_page_file("core/fdip_cut.js").split("// ==== CUT BEGIN ====", 1)[1]      # measures a layout and writes cut files
-THINGS_JS = read_page_file("core/fdip_things.js").split("// ==== THINGS BEGIN ====", 1)[1]      # units, containers and questions carried between screens
-MENU_JS = read_page_file("core/fdip_menu.js").split("// ==== MENU BEGIN ====", 1)[1]      # the menu of a right-click
+BOARD_JS = page_code(read_page_file("core/fdip_board.js"), "BOARD")      # the drawing board without a screen
+CUT_JS = page_code(read_page_file("core/fdip_cut.js"), "CUT")      # measures a layout and writes cut files
+THINGS_JS = page_code(read_page_file("core/fdip_things.js"), "THINGS")      # units, containers and questions carried between screens
+MENU_JS = page_code(read_page_file("core/fdip_menu.js"), "MENU")      # the menu of a right-click
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of every screen
 LOOK_CSS = FACE_CSS[FACE_CSS.index("/* --- names --- */"):FACE_CSS.index("/* --- end of names --- */")]      # its colors alone, for the main screen
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
-SHAPES_JS = read_page_file("core/fdip_shapes.js").split("// ==== SHAPES BEGIN ====", 1)[1] + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
+SHAPES_JS = page_code(read_page_file("core/fdip_shapes.js"), "SHAPES") + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
 HTML_APP = HTML_APP.replace("/*__FDIP_LOOK__*/", LOOK_CSS).replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
 CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-                   .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
+                   .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
 PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
-                   .replace("/*__FDIP_SHEET__*/", read_page_file("core/fdip_sheet.js").split("// ==== SHEET BEGIN ====", 1)[1]))
+                   .replace("/*__FDIP_SHEET__*/", page_code(read_page_file("core/fdip_sheet.js"), "SHEET")))
 HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
              .replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
 CITATIONS_HTML = read_page_file("faces/citations.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
@@ -3450,8 +3452,9 @@ FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citatio
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
 SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayCED")
 
-ABOUT_JS = read_page_file("core/fdip_about.js").split("// ==== ABOUT BEGIN ====", 1)[1]
-WEAR_JS = read_page_file("core/fdip_look.js").split("// ==== LOOK BEGIN ====", 1)[1]      # which look the page wears; it runs before anything is drawn
+REPORT_JS = page_code(read_page_file("core/fdip_report.js"), "REPORT")      # "Report a problem"
+ABOUT_JS = page_code(read_page_file("core/fdip_about.js"), "ABOUT")
+WEAR_JS = page_code(read_page_file("core/fdip_look.js"), "LOOK")      # which look the page wears; it runs before anything is drawn
 
 
 def _load_optional_json(rel_path):
@@ -3466,14 +3469,14 @@ def _load_optional_json(rel_path):
         return None
 
 
-NEWS_JS = read_page_file("core/fdip_news.js").split("// ==== NEWS BEGIN ====", 1)[1]      # what is new, for the home screen and the main screen
+NEWS_JS = page_code(read_page_file("core/fdip_news.js"), "NEWS")      # what is new, for the home screen and the main screen
 NEWS = json.loads(read_page_file("data/news.json"))
 NEWS_PICTURES = {e["picture"] for e in NEWS["entries"] if e.get("picture")}
 
 
-def inject_about(page, app_name, news=False):
+def inject_about(page, app_name, news=False, file="fdip_host.py"):
     page = page.replace("@@PRODUCT_FULL@@", PRODUCT_FULL).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)
-    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL, "citations": "/citations"}).replace("</", "<\\/")
+    cfg = json.dumps({"app": app_name, "product": PRODUCT_FULL, "version": VERSION, "source": SOURCE_URL, "citations": "/citations", "file": file}).replace("</", "<\\/")
     manifest_obj = _load_optional_json("MANIFEST.json")
     branding_obj = _load_optional_json("branding.json")
     extra_globals = ""
@@ -3481,7 +3484,7 @@ def inject_about(page, app_name, news=False):
         extra_globals += "window.FDIP_MANIFEST = " + json.dumps(manifest_obj).replace("</", "<\\/") + ";"
     if branding_obj is not None:
         extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
-    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + ABOUT_JS + "</script>\n"
+    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n"
     if news:
         block = "<script>window.FDIP_ABOUT = " + cfg + "; window.FDIP_NEWS = " + json.dumps(NEWS).replace("</", "<\\/") + ";</script>\n<script>" + NEWS_JS + "</script>\n" + block
     page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
@@ -3603,7 +3606,7 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             if path == "/home" and CONTROL_URL and (OTHER_BUILD or SAFE_MODE):      # a strip over everything, so the way back is never far
                 words = "This is another build: %s, version %s." % (OTHER_BUILD, VERSION) if OTHER_BUILD else "Safe mode: no plugin runs."
                 page = page.replace("<body>", '<body class="strip"><div id="strip" role="status"><span>%s</span><a href="%s/go/current">%s</a></div>' % (html.escape(words), CONTROL_URL, "Back to the current version" if OTHER_BUILD else "Leave safe mode"), 1)
-            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name, news=path == "/home").encode("utf-8"), "text/html; charset=utf-8")
+            return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name, news=path == "/home", file="faces%s.html" % path).encode("utf-8"), "text/html; charset=utf-8")
 
         if path.startswith("/news/") and path.endswith(".webp") and path[6:-5] in NEWS_PICTURES:      # the pictures of "What's new" and nothing else
             picture = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "images", path[6:])

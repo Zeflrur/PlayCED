@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The files of a GitHub Release, and the text of a problem report."""
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -67,26 +68,104 @@ class ReportTest(unittest.TestCase):
     setUpClass, tearDownClass = (classmethod(getattr(test_news.NewsPageTest, n).__func__) for n in ("setUpClass", "tearDownClass"))
     setUp, tearDown = test_news.NewsPageTest.setUp, test_news.NewsPageTest.tearDown
 
+    def start(self):
+        self.page.goto(self.root + "/")
+        self.page.wait_for_function("() => fetchAndLoadPlugins.done")
+
     def test_a_report_is_read_first_and_holds_what_helps(self):
+        self.start()
         page = self.page
-        page.goto(self.root + "/")
-        page.wait_for_function("typeof loadedPluginNames !== 'undefined' && loadedPluginNames.size > 5")
         page.evaluate("setTimeout(() => { throw new Error('a test mistake'); }, 0)")
         page.wait_for_timeout(200)
         self.errors.clear()
         page.click("#fdipAboutLink")
         page.click("#fdipAboutModal a[href='#report']")
         page.locator("#fdipAboutModal").wait_for(state="detached", timeout=3000)
-        text = page.input_value("#fdipReportText")
+        text = page.evaluate("PLAYCED_REPORT.compose()")
         for part in ("What happened:", "PlayCED", "Browser: ", "Plugins (", "Look: dark", "Settings: ", "r(n) = ", "a test mistake"):
             self.assertIn(part, text)
         self.assertNotIn("undefined", text)
-        page.fill("#fdipReportText", "only this & that")
+        self.assertEqual(page.locator("#fdipReportText").text_content(), text, "what goes out is what can be read")
+        page.fill("#fdipReport-happened", "only this & that")
+        page.locator("#fdipReport details:has(#fdipReportFacts) summary").click()
+        page.fill("#fdipReportFacts", "nothing more")
         page.evaluate("document.getElementById('fdipReportGo').addEventListener('click', e => e.preventDefault())")
         page.click("#fdipReportGo")
         link = urllib.parse.urlparse(page.get_attribute("#fdipReportGo", "href"))
         self.assertEqual((link.netloc, link.path), ("github.com", "/Zeflrur/PlayCED/issues/new"))
-        self.assertEqual(urllib.parse.parse_qs(link.query), {"template": ["problem.yml"], "details": ["only this & that"]})
+        asked = urllib.parse.parse_qs(link.query)
+        self.assertEqual((asked["template"], asked["details"][0].split()), (["problem.yml"], "What happened: only this & that What I expected: --- nothing more".split()))
+        page.fill("#fdipReportFacts", "\u00e4" * 9000)
+        page.click("#fdipReportGo")
+        self.assertLess(len(page.get_attribute("#fdipReportGo", "href")), 7500, "GitHub refuses a longer address")
+        self.assertEqual(self.errors, [])
+
+    def test_steps_a_part_and_a_picture(self):
+        self.start()
+        page = self.page
+        page.evaluate("fdipReport()")
+        page.click("#fdipRecord")
+        page.locator("#fdipReport").wait_for(state="detached")
+        page.select_option("#unitShapeSelect", "hexagon")
+        page.wait_for_timeout(450)
+        page.evaluate("document.getElementById('zonesBtn').addEventListener('click', () => { setTimeout(() => { throw new Error('it broke'); }, 0); }, { once: true })")
+        page.click("#zonesBtn")
+        page.locator("#boardCanvas").wait_for()
+        page.wait_for_timeout(450)
+        self.assertTrue(page.locator("#fdipReportStrip").is_visible(), "the strip stays, also over a window")
+        page.click("#fdipPoint")
+        page.click("#boardCanvas")
+        before = page.evaluate("JSON.stringify(FDIP.getSettings())")
+        page.click("#fdipShoot")
+        page.wait_for_timeout(1000)
+        page.click("#fdipRecordStop")
+        self.errors.clear()
+        steps = page.locator("#fdipSteps input:nth-of-type(1)").evaluate_all("e => e.map(x => x.value)")
+        self.assertEqual([s.split(" ")[0] for s in steps], ["Set", "Pressed", "This"])
+        self.assertIn("to Hexagon", steps[0])
+        page.locator("#fdipSteps li").nth(1).locator("input").nth(1).fill("the window came up empty")
+        text = page.evaluate("PLAYCED_REPORT.compose()")
+        for part in ('Changed: unit = "hexagon"', "Mistake: Uncaught Error: it broke", "Then: the window came up empty", "#unitShapeSelect: ", "Pictures: 1"):
+            self.assertIn(part, text)
+        self.assertEqual(page.evaluate("JSON.stringify(FDIP.getSettings())"), before, "looking changes nothing")
+        # The picture shows the page, a mark covers what is under it, and undo brings it back.
+        shot = page.locator(".fdipShot")
+        shot.scroll_into_view_if_needed()
+        look = "c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 404) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size; }"
+        self.assertGreater(shot.evaluate(look), 20, "it is not an empty picture")
+        middle = "c => [...c.getContext('2d').getImageData(c.width * .1, c.height * .5, 1, 1).data].join()"
+        was, box = shot.evaluate(middle), shot.bounding_box()
+        page.click("[data-tool=cover]")
+        page.mouse.move(box["x"] + box["width"] * 0.05, box["y"] + box["height"] * 0.4)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] * 0.2, box["y"] + box["height"] * 0.6, steps=4)
+        page.mouse.up()
+        self.assertEqual(shot.evaluate(middle), "0,0,0,255")
+        with page.expect_download() as saved:
+            page.click("#fdipReport button:text-is('Save as one file')")
+        report = json.loads(Path(saved.value.path()).read_text(encoding="utf-8"))
+        self.assertEqual((report["kind"], len(report["steps"]), len(report["pictures"]), report["settings"]["unit"]), ("fdip.report", 3, 1, "hexagon"))
+        page.click("#fdipPictures button:text-is('Undo')")
+        self.assertEqual(shot.evaluate(middle), was)
+        self.assertEqual(self.errors, [])
+
+    def test_the_code_behind_a_part_is_what_the_code_says(self):
+        self.start()
+        page = self.page
+        found = page.evaluate("PLAYCED_REPORT.paths('zonesBtn')")
+        self.assertIn({"name": "sizeHint", "file": "fdip_host.py"}, found["used"])
+        self.assertIn({"name": "zonesText", "file": "core/fdip_kernel.js"}, found["leads"])
+        self.assertIn("rawSettings", [f["name"] for f in page.evaluate("PLAYCED_REPORT.paths('rExprInput')")["used"]], "through the table of controls")
+        with_text = Path(ROOT, "fdip_host.py").read_text(encoding="utf-8")
+        for f in found["used"]:
+            self.assertRegex(with_text, r"function %s\(|\b%s = " % (f["name"], f["name"]) if f["name"] else "zonesBtn")
+        code = "FDIP.registerSkeleton({ meta: { name: 'secret', version: '1.0.0', title: 'S', summary: 'S.', requires: [] }, validate: () => ({ ok: true, missing: [] }), init: api => { function quietly() { document.getElementById('targetNNum').value = 5; api.getSettings(); } window.quietly = quietly; } });"
+        page.evaluate("code => startPlugin('secret', code)", code)
+        page.evaluate("fdipReport()")      # the window reads the code anew
+        mine = page.evaluate("PLAYCED_REPORT.paths('targetNNum')")
+        self.assertIn({"name": "quietly", "file": "plugins/secret.js"}, mine["used"], "a plugin cannot hide")
+        self.assertIn({"name": "getSettings", "file": "fdip_host.py"}, mine["leads"])
+        self.assertEqual(self.errors, [])
 
     def test_the_form_has_the_field_the_program_fills(self):
         with open(os.path.join(ROOT, ".github", "ISSUE_TEMPLATE", "problem.yml"), encoding="utf-8") as f:

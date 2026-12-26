@@ -414,7 +414,7 @@ class TestAbout(unittest.TestCase):
         pg.click("#fdipAboutModal a[href='#report']")
         pg.locator("#fdipAboutModal").wait_for(state="detached", timeout=3000)
         self.assertEqual(pg.get_attribute("#fdipReportGo", "href"), expect_source + "/issues/new?template=problem.yml")
-        self.assertIn("v" + version, pg.input_value("#fdipReportText"))
+        self.assertIn("v" + version, pg.evaluate("PLAYCED_REPORT.compose()"))
         self.assertEqual(errors, [])
         pg.close()
 

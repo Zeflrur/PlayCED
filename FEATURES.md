@@ -52,12 +52,17 @@ Going on to a tool makes it small too, so it never waits for an answer. A plugin
 It names the AI systems that helped, with the model and the releases it worked on, and every paper, standard and tool that PlayCED uses. Where each one is used is in [SOURCES.md](SOURCES.md).
 
 ## Report a problem
-**Use it to** tell what went wrong so that somebody can mend it.
-**Steps:** press "About" on any screen, then "Report a problem". Say on top what happened, read the rest, take out what you do not want to share. Then copy it, or open the form on GitHub with it.
+**Use it to** show what went wrong, so that somebody can mend it.
+**Steps:** press "About" on any screen, then "Report a problem". Say what happened and what you expected. "Note what I do", go and do it again, and press "Done": your steps stand in a list, each with room for what happened then.
 
-![The text of a report, to read and change before it goes anywhere](docs/images/report.webp)
+![Steps, and a picture with the highlighter, a frame and a step number](docs/images/report.webp)
 
-It holds the version, the browser, the plugins, the settings of the main screen and the last mistakes the page noticed. Nothing leaves your computer before you open the form. That hands the text to GitHub, and everybody can read it once you press the button there.
+- **"Point at a part"** picks a button, a box or a picture without pressing it.
+- **"Take a picture"** shows this page only. Mark it with the highlighter, a frame or step numbers, and cover what nobody should see.
+- **"Which code works together there"** shows, for each part, the functions that read it and what those call. It is read from the code that runs, your plugins too.
+- **To pass it on:** copy the text, save all of it as one file, or open the form on GitHub with the text in it. A picture has to be pasted there.
+
+Nothing leaves your computer before you open the form. That hands the text to GitHub, and everybody can read it once you press the button there. The report also holds the version, the browser, the plugins, the settings and the last mistakes the page noticed; read it and take out what you like.
 
 ## Try an example
 **Use it to** see what PlayCED can do before you type anything.

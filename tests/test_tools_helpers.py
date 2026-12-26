@@ -48,6 +48,20 @@ class HelperToolsTest(unittest.TestCase):
             self.assertIn("Auditor checklist", f.read())
 
 
+class RepoMapTest(unittest.TestCase):
+    def test_every_file_says_what_it_is_for_and_what_it_works_with(self):
+        with open(os.path.join(ROOT, "docs", "REPO_MAP.md"), encoding="utf-8") as f:
+            parts = {p.split(" (")[0]: p.splitlines() for p in f.read().split("\n## ")[1:]}
+        for name, lines in parts.items():
+            with self.subTest(name):
+                self.assertFalse(lines[1].startswith("- ") or len(lines[1]) < 15, "start the file with a sentence that says what it is for")
+        row = lambda name, kind: next((line for line in parts[name] if line.startswith("- **%s:**" % kind)), "")
+        self.assertIn("core/fdip_kernel.js", row("fdip_host.py", "Uses"))
+        self.assertIn("core/fdip_look.js", row("core/fdip_report.js", "Uses"))
+        self.assertIn("core/fdip_about.js", row("core/fdip_report.js", "Used by"))
+        self.assertIn("faces/calculator.html", row("core/fdip_draw.js", "Used by"))
+
+
 class ShortcutTest(unittest.TestCase):
     def test_shortcut_prefers_the_system_python(self):
         import install_launcher
