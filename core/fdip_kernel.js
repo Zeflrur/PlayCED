@@ -3712,7 +3712,7 @@ window.FDIP.kernel = (function () {
   ];
   // The engine counts in plain numbers. With `length` "mm" every length in a run is in millimetres; centimetres and inches are
   // ways to show and type them, so choosing another one never changes a layout. length: true marks a setting that is a length.
-  const LENGTH_UNITS = { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 }, cm: { label: "cm", name: "Centimetres", per: 10, digits: 3 }, in: { label: "in", name: "Inches", per: 25.4, digits: 4 } };
+  const LENGTH_UNITS = { mm: { label: "mm", name: "Millimetres", per: 1, digits: 2 }, cm: { label: "cm", name: "Centimetres", per: 10, digits: 3 }, m: { label: "m", name: "Metres", per: 1000, digits: 4 }, in: { label: "in", name: "Inches", per: 25.4, digits: 4 } };
   const unitFor = (length, shown) => length !== "mm" ? null : LENGTH_UNITS[Object.prototype.hasOwnProperty.call(LENGTH_UNITS, shown) ? shown : "mm"];
   const grouped = (v, digits) => v.toLocaleString("en-US", { maximumFractionDigits: digits });
   // length: "mm" or anything else for plain numbers. shown: "mm" (the usual), "cm" or "in". digits: only for plain numbers.

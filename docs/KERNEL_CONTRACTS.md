@@ -1515,6 +1515,18 @@ Added in 0.8.4.0. `PLAYCED_BLOCKS(K)` (`core/fdip_blocks.js`) has no screen; `fa
 - **`work(tree, values)`** gives the number of any block, `why` the reason when there is none, `words` a sentence for people and screen readers. `places(r, t, many, values)` says where units stand by two formulas alone.
 - What goes to PlayCER is a question (section 30) that holds only `mode`, `rExpr` and `tExpr`, so everything else there stays.
 
+## 45. Projects
+
+Added in 0.8.5.0. A project is a question with a name and the tool that answers it. It holds no results: the tool works them out again and checks them.
+
+- **What is given** is `data/projects.json`: `new` for the cards at the top, `examples: [{ id, side, icon, tag, name, says, question }]`. `side` is an id the home screen knows (section 42). An example of the main screen has `example`, its id in `plugins/examples.js`, in place of `question`. `planned: true` marks one that waits for the roadmap. A test opens every example and waits for a checked answer. Whoever builds a new tool adds its examples here.
+- **Your own** are `{ kind: "playced.project", schemaVersion: 1, id, name, side, at, question }`, in this browser (`PLAYCED_PROJECTS.save`, `list`, `drop`, `get`) or as a file. `read` lets only these fields through, at most 400,000 signs; the question is checked by the tool.
+- **A tool** offers `FDIP.getProject()`, its whole question as plain data, and `FDIP.openProject({ question, example, name, unit, fresh })`, which puts one in place and gives `false` when it cannot. Without a question it starts empty.
+- **`PLAYCED_HOME.project(p)`** opens one from any page, `another(things)` goes on in the packing box, and `sides()` says which sides were used. What was open before can be brought back with one press.
+- A side with `start: true` in `faces/home.json` is the beginning of its room. Such a room shows the way there in place of tabs. It holds no work, so its page is not kept.
+- A room can have more names, `also: [id]`. A project uses `sheet` and `fits`, so the tools behind them can move.
+- `LENGTH_UNITS` has `m`. Lengths inside stay in millimetres.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

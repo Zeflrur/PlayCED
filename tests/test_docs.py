@@ -59,7 +59,7 @@ class DocsTest(unittest.TestCase):
                 for link in re.findall(r"https?://[^\s\"'`)<>\\]+", text) + ["https://arxiv.org/abs/" + n for n in re.findall(r"arXiv:(\d{4}\.\d{4,5})", text)]:
                     if not link.startswith(ours):
                         self.assertIn(link.rstrip(".,"), sources, "%s names a source that SOURCES.md does not" % path.name)
-                if folder == "data" and path.name not in ("shipped_plugins.json", "news.json"):      # those two are our own
+                if folder == "data" and path.name not in ("shipped_plugins.json", "news.json", "projects.json"):      # those are our own
                     self.assertIn(path.name, sources)
         for name in re.findall(r"`((?:core|data|experiments|tools)/[\w./]+|fdip_host\.py)`", sources):
             self.assertTrue(Path(ROOT, name).exists(), name + " is named in SOURCES.md but is not there")

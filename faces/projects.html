@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Projects: where PlayCER begins. Something new, what you kept, and examples. All of it is data (data/projects.json and
+     core/fdip_projects.js); this page shows it and hands the choice to the home screen, which opens the right tool (contract 45). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Projects</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 1180px; margin: 0 auto; padding: 10px 20px 40px; } h2 { font-size: 21px; margin: 18px 0 10px; } h3 { font-size: 14px; margin: 24px 0 8px; color: var(--soft); font-weight: 600; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; } #new.grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px; text-align: start; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; line-height: 1.35; } .card canvas { width: 56px; height: 56px; } .card b { display: block; font-size: 15px; } .card small { color: var(--pale); font-size: 13px; } .card i { font-style: normal; font-size: 12px; color: var(--soft); } #new .card { border: 2px solid var(--sky); background: var(--info); min-height: 96px; } button.card:hover { background: var(--chosen); } .card.planned { border-style: dashed; background: none; } .card.planned b, .card.planned small { color: var(--soft); }
+  .mine { display: flex; align-items: stretch; } .mine .card { flex: 1; border-radius: 12px 0 0 12px; } .mine > div { display: grid; } .mine > div button { border-radius: 0; border-color: var(--line); border-inline-start: 0; padding: 2px 9px; font-size: 13px; background: var(--card); } .mine > div button:first-child { border-radius: 0 12px 0 0; } .mine > div button:last-child { border-radius: 0 0 12px 0; border-top: 0; } #say { min-height: 1.5em; color: var(--soft); font-size: 13.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Projects</h1>
+  <p>Say what you want to solve. The right tool opens with it.</p>
+  <a id="wayHome" href="/home#open=projects" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <h2>Make a new project</h2>
+  <div class="grid" id="new"></div>
+  <div id="goOn" hidden><h3>Go on where you were</h3><div class="grid" id="open"></div></div>
+  <div id="kept" hidden><h3>Your projects</h3><div class="grid" id="mine"></div></div>
+  <p id="say" role="status"></p>
+  <h3>Start from an example</h3>
+  <div class="grid" id="examples"></div>
+</main>
+<script>
+window.FDIP = {}; const C = PLAYCED_LOOK.color;
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+/*__FDIP_PROJECTS__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const P = PLAYCED_PROJECTS, $ = id => document.getElementById(id), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, say = t => { $("say").textContent = t; };
+const home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })();
+// Alone in a window there is nobody to open a tool, so the home screen does it: the choice waits in this browser until it is there.
+function go(p) { if (home) return home.project(p); try { localStorage.setItem("playced_project_next_v1", JSON.stringify(p)); } catch (e) {} location.href = "/home#open=" + (p.side || "projects"); }
+
+// --- Small pictures, one for each kind of question.
+const ICONS = {
+  flat(g, dot) { g.arc(28, 28, 25, 0, TAU); g.stroke(); [[0, 0], [14, 0], [-14, 0], [7, 12], [-7, 12], [7, -12], [-7, -12]].forEach(([x, y]) => dot(28 + x, 28 + y, 6.4)); },
+  box(g, dot, bar) { g.rect(4, 8, 48, 40); g.stroke(); bar(8, 12, 22, 15); bar(8, 30, 14, 14); dot(41, 20, 7.5); dot(33, 38, 6); dot(45, 38, 4.5); },
+  space(g, dot) { g.moveTo(8, 18); g.lineTo(28, 8); g.lineTo(48, 18); g.lineTo(48, 42); g.lineTo(28, 52); g.lineTo(8, 42); g.closePath(); g.moveTo(8, 18); g.lineTo(28, 28); g.lineTo(48, 18); g.moveTo(28, 28); g.lineTo(28, 52); g.stroke(); [[18, 34], [28, 40], [38, 34], [28, 26]].forEach(([x, y]) => dot(x, y, 7)); },
+  drones(g, dot) { g.rect(3, 16, 50, 26); g.stroke(); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) dot(10 + i * 12 + j * 3, 23 + j * 12, 2.6); },
+  numbers(g, dot, bar) { g.moveTo(6, 6); g.lineTo(6, 50); g.lineTo(52, 50); g.stroke(); bar(12, 34, 8, 14); bar(24, 22, 8, 26); bar(36, 28, 8, 20); g.beginPath(); g.setLineDash([3, 3]); g.moveTo(6, 16); g.lineTo(52, 16); g.stroke(); g.setLineDash([]); },
+  wind(g, dot) { g.moveTo(6, 14); g.lineTo(38, 4); g.lineTo(52, 30); g.lineTo(34, 52); g.lineTo(8, 42); g.closePath(); g.stroke(); [[18, 18], [34, 14], [24, 30], [40, 28], [30, 42], [14, 34]].forEach(([x, y]) => { dot(x, y, 2.4); g.beginPath(); g.ellipse(x, y, 7, 4, 0.5, 0, TAU); g.stroke(); }); },
+  flower(g, dot) { for (let n = 1; n < 46; n++) { const r = 3.7 * Math.sqrt(n), t = n * TAU / PHI ** 2; dot(28 + r * Math.cos(t), 28 + r * Math.sin(t), 1.9); } },
+};
+function picture(name, planned) { const c = make("canvas"); c._fdipRedraw = () => { const k = Math.min(3, (devicePixelRatio || 1) * PLAYCED_LOOK.scale); c.width = c.height = 56 * k; const g = c.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0); g.strokeStyle = C("best", planned ? 0.5 : 0.9); g.lineWidth = 1.4; g.fillStyle = C("unit", planned ? 0.35 : 0.75); g.beginPath(); (ICONS[name] || ICONS.flat)(g, (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }, (x, y, w, h) => { g.beginPath(); g.rect(x, y, w, h); g.fill(); }); }; c._fdipRedraw(); c.setAttribute("aria-hidden", "true"); return c; }
+function card(x, tag, act) { const e = make(act ? "button" : "div", undefined, "card" + (act ? "" : " planned")), t = make("span"); if (tag) t.append(make("i", tag)); t.append(make("b", x.name), make("small", x.says || "")); e.append(picture(x.icon, !act), t); if (act) e.addEventListener("click", act); return e; }
+
+const SIDES = Object.fromEntries(P.fresh.map(x => [x.side, x])), when = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+P.fresh.forEach(x => { const e = card(x, "", () => go({ side: x.side, fresh: true, name: "" })); e.dataset.new = x.side; e.id = "new-" + x.side; $("new").append(e); });
+P.examples.forEach(x => { const e = card(x, x.tag, x.planned ? null : () => go({ side: x.side, name: x.name, question: x.question, example: x.example, unit: x.unit })); e.id = "example-" + x.id; $("examples").append(e); });
+function mine() {
+  const l = P.list(); $("kept").hidden = !l.length; $("mine").replaceChildren(...l.map(p => {
+    const s = SIDES[p.side] || {}, row = make("div", undefined, "mine"), e = card({ name: p.name, icon: s.icon, says: (s.name || p.side) + ", " + when(p.at) }, "", () => go(p)), acts = make("div"), save = make("button", "Save"), gone = make("button", "Remove"); row.dataset.project = p.id; save.title = "Save as a file, to pass on or to keep"; save.setAttribute("aria-label", "Save " + p.name + " as a file"); gone.setAttribute("aria-label", "Remove " + p.name);
+    save.addEventListener("click", () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 1)], { type: "application/json" })); a.download = (p.name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().replace(/ +/g, "-").toLowerCase() || "project") + ".playced-project.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); });
+    gone.addEventListener("click", () => { P.drop(p.id); mine(); say("Removed: " + p.name + ". "); const b = make("button", "Take it back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { P.save(p); mine(); say(""); }); $("say").append(b); }); acts.append(save, gone); row.append(e, acts); return row; }));
+}
+function open() { const l = home ? home.sides() : []; $("goOn").hidden = !l.length; $("open").replaceChildren(...l.map(x => { const s = SIDES[x.id] || {}, e = card({ name: x.name, icon: s.icon, says: x.project || x.says }, "", () => home.open(x.id)); e.dataset.go = x.id; return e; })); }
+PLAYCED_MENU.add({ id: "project", where: ".mine", items: ({ at }) => [...at.querySelectorAll("button")].map((b, i) => PLAYCED_MENU.press(b, ["Open", "Save as a file", "Remove"][i])) });
+window.addEventListener("storage", mine); mine(); open();
+}
+</script>
+</body>
+</html>

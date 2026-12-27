@@ -239,7 +239,7 @@ class PlaygroundPageTest(FacePageTest):
         self.assertEqual(got.value.suggested_filename, "my-bsheetb.playced-sheet.json")
         with open(got.value.path(), "rb") as f:
             data = f.read()
-        page.select_option("#starter", "3")
+        page.select_option("#starter", label="Empty page")
         self.assertEqual((page.inner_text("#headline"), page.locator("#basket").is_visible()), ("Fill in a formula", False))
         page.set_input_files("#file", {"name": "x.json", "mimeType": "application/json", "buffer": data})
         page.wait_for_function("document.getElementById('headline').textContent === 'y = 18'")

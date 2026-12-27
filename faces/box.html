@@ -135,6 +135,11 @@ const boxLike = s => s.shape === "rectangle" ? [s.width, s.height] : s.shape ===
 // For the home screen (contract 42): what this side can use, taking several at once, and what you have in hand here.
 Object.assign(window.FDIP, {
   openFile: async file => openText(await file.text()),
+  getProject: () => JSON.parse(JSON.stringify(q)),
+  openProject: p => {
+    q = p.question ? S.clean(p.question) : Object.assign(S.clean({ items: [] }), { length: q.length, around: "none", gap: 0, edge: 0 }); if (p.question) unit = q.length === "mm" ? unit || "mm" : null; open = -1; build(); remember(); if (p.question) { anew(); return true; }
+    if (work) work.stop = true; $("headline").textContent = "Say what goes in, then press \"Pack the box\""; $("asked").textContent = $("verdict").textContent = ""; $("result").hidden = true; say(""); return true;
+  },
   takes: raw => { const t = PLAYCED_THINGS.read(K, raw); return !!t && (t.what === "unit" || t.what === "container" && !!boxLike(PLAYCED_THINGS.into(K, {}, t))); },
   takeThings: list => { const was = { q: JSON.parse(JSON.stringify(q)), unit, open }, n = list.filter(t => take(t)).length; if (n > 1) { say("Both are in. "); const b = make("button", "Take them back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { q = was.q; unit = was.unit; open = was.open; build(); remember(); say("As it was before."); }); $("say").append(b); } return n > 0; },
   giveThings: () => { const i = open >= 0 ? open : 0, t = q.items[i], d = q.goal === "fit" ? [q.width, q.depth] : shown && shown.s ? shown.s.size : null; return [t && sound(t) && asThing(t, i), d && d.every(v => v > 0) && PLAYCED_THINGS.pack(K, "container", { length: q.length, shape: "rectangle", width: d[0], height: d[1] }, "")].filter(Boolean); },
@@ -165,6 +170,8 @@ async function solve(ask, mine) {
   while (!r.done) { if (performance.now() - since > 30) { const v = r.value || {}; say(v.size ? "Smallest so far: " + size(v.size[0]) + " by " + size(v.size[1]) : v.more ? "Sharing out the room: " + size(v.more) + " more" : v.filled ? "Filling up: " + v.filled : v.of ? v.placed + " of " + v.of + " are in" : "Looking"); await pause(); if (mine.stop) return null; since = performance.now(); } r = it.next(); }
   if (!r.value.request) return { none: true, q: r.value.q }; say("The engine checks every place"); const run = mine.handle = K.runPipeline(Object.assign(r.value.request, { background: true })), out = await run.result; if (mine.stop || out.status === "cancelled") return null; return { bp: out.blueprint, s: S.fits(out.blueprint), check: K.checkLayout(out.blueprint) };
 }
+// Starts, also while something else is still at work.
+function anew() { if (work) { work.stop = true; if (work.handle) work.handle.cancel(); setTimeout(anew, 60); } else start(); }
 async function start() {
   if (work) { work.stop = true; if (work.handle) work.handle.cancel(); return; } const lack = S.lacking(q); document.querySelectorAll(".lack").forEach(e => { e.hidden = true; });
   if (lack.length) { if (lack[0].item !== undefined && lack[0].item !== open) { open = lack[0].item; build(); } lack.forEach(x => { const e = $(x.key === "items" ? "items-lack" : "s-" + (x.item === undefined ? "" : x.item + "-") + x.key + "-lack"); if (e) { e.textContent = x.message; e.hidden = false; if (e.closest("#more")) $("more").open = true; } }); const f = lack[0].key === "items" ? null : $("s-" + (lack[0].item === undefined ? "" : lack[0].item + "-") + lack[0].key); if (f) f.focus(); return say(lack.length === 1 ? "One thing has to be put right first." : lack.length + " things have to be put right first."); }

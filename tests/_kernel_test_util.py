@@ -65,11 +65,27 @@ def run_node_script(js_body, payload=None):
 
 
 def enter(page, tool):
-    """Goes to a tool from the home screen: through its circle if it has one, else behind the "+"."""
+    """Goes to a tool from the home screen: through its circle if it has one, else behind the "+". PlayCER opens on its flat side."""
     if page.locator('.petal[data-room="%s"]' % tool).count():
-        return page.click('.petal[data-room="%s"]' % tool)
+        page.click('.petal[data-room="%s"]' % tool)
+        if tool == "placer" and page.get_attribute('[data-pane="placer"]', "data-mode") == "projects":
+            side(page, "flat")
+        return
     page.click("#moreGo")
     page.click('[data-tool="%s"] .go' % tool)
+
+
+def side(page, name):
+    """Turns PlayCER to one of its sides, through its projects."""
+    if page.get_attribute('[data-pane="placer"]', "data-mode") != "projects":
+        page.click('[data-pane="placer"] [data-mode=projects]')
+    projects = page.frame_locator('[data-pane="placer"] iframe:not(.asleep)')
+    projects.locator("#examples .card").first.wait_for(timeout=30000)
+    if projects.locator("[data-go=%s]" % name).count():
+        projects.locator("[data-go=%s]" % name).click()
+    else:
+        projects.locator("[data-new=%s]" % name).click()
+    page.wait_for_function("n => document.querySelector('[data-pane=\"placer\"]').dataset.mode === n", arg=name)
 
 
 def raise_bar(page):

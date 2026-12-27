@@ -10,7 +10,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
 
-- **PlayCER** places, packs and fills. It has three sides at its top: "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each side keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
+- **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
 - **Open a file** takes a saved run, a look, a playground sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
 - **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
@@ -470,6 +470,20 @@ run you want to keep for good to a file. Untick "Keep my runs in this browser" t
 **Technical notes** sit under the runs: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
+## Projects
+**Use it to** say what you want to solve and have the right tool open with it.
+**Steps:** press PlayCER on the home screen. Choose something new, or an example. "Projects" at the top of PlayCER leads back here.
+
+![Four ways to begin, and examples for every tool](docs/images/projects.webp)
+
+- **New:** many of one kind, different things in one box, balls in space, or numbers and limits.
+- **Examples** in every tool: a camera case with foam, oranges in a crate, drones in a corridor, a wind farm at sea, cost and material, and more. Dashed ones are on the roadmap.
+- **"Keep"** at the top gives your question a name. It is then under "Your projects". "Save" there makes a file of it, and dropping that file on the home screen opens it.
+- **Nothing gets lost:** a new project takes the place of the one before, and one press brings that back.
+- **"+ Another kind of unit"** on the main screen goes on in the packing box, with your unit and your container.
+
+A project holds the question and not the answer. The tool works it out again and checks it. To keep an answer, use "Save run".
+
 ## Studio: formulas from blocks
 **Use it to** build the formula that places units, without writing one.
 **Steps:** press "Studio" on the home screen. Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in PlayCER" hands it on.
@@ -487,7 +501,7 @@ It builds formulas for the flat side of PlayCER. Blocks for rules, shapes and fo
 
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.
-**Steps:** press PlayCER on the home screen, then "Packing box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
+**Steps:** press PlayCER on the home screen, then "Different things in one box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
 
 ![Two boxes, three round tins and a bracket in foam, with the squares to pull out](docs/images/box.webp)
 
@@ -503,7 +517,7 @@ The engine checks every place: no overlaps, all inside. The smallest box is the 
 
 ## Three dimensions
 **Use it to** see how many balls fit into a box, a tube or a ball, and how they lie.
-**Steps:** press PlayCER on the home screen, then "Space". Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
+**Steps:** press PlayCER on the home screen, then "Balls in space". Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
 
 ![Balls in a box, cut open, with the slice from above and how full each height is](docs/images/space.webp)
 

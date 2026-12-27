@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
-- 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 
 **What's next**
 
@@ -1069,6 +1069,7 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | PlayCED opens with the home screen | S | A decision |
 | Rooms for the block coder and the studio (U.15) | L each | First step in 0.8.4.0: formulas from blocks. The drawing part still opens in PlayCER |
 | The classroom as a branch: its own rooms, ready-made things and rules, from a file a teacher gives | M | What a first class needs |
+| More examples in Projects with each step of the roadmap: drones in time (K5.4), patterns in many dimensions (K5.5), balls of several sizes | S each | Those steps |
 | Drawings and formulas as things too: a border from the drawing board, a formula from the playground | S | |
 | Start, stop and update from here, so the Control Center becomes a room | M | A decision on what a page may start |
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |

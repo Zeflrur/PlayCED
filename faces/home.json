@@ -1,12 +1,13 @@
 {
   "rooms": [
     { "id": "placer", "name": "PlayCER", "says": "Place, pack and fill, flat or in space", "takes": true, "modes": [
+      { "id": "projects", "name": "Projects", "says": "Make a new one, go on with one, or start from an example", "path": "/projects", "start": true },
       { "id": "flat", "name": "Flat", "says": "Units of one kind in a flat container", "path": "/" },
       { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" },
       { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
     ] },
-    { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
-    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" },
+    { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator", "also": ["fits"] },
+    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground", "also": ["sheet"] },
     { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" }
   ],
   "pages": [

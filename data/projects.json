@@ -1,0 +1,39 @@
+{
+  "kind": "playced.projects",
+  "schemaVersion": 1,
+  "what": "What a new project can be, and the examples to start from. side is where it opens. An example of the main screen is named by its id there (plugins/examples.js); every other one brings its question. A planned one has no question yet.",
+  "new": [
+    { "side": "flat", "icon": "flat", "name": "Many of one kind", "says": "Place them, fill a shape, or find the smallest container" },
+    { "side": "box", "icon": "box", "name": "Different things in one box", "says": "With fillers, and foam to protect them" },
+    { "side": "space", "icon": "space", "name": "Balls in space", "says": "In a box, a tube or a ball" },
+    { "side": "sheet", "icon": "numbers", "name": "Numbers and limits", "says": "Cost, material, or anything else with a formula" }
+  ],
+  "examples": [
+    { "id": "foam-case", "side": "box", "icon": "box", "tag": "Packing", "name": "A camera case with foam", "says": "Two lenses, a camera and four batteries, with squares of foam to pull out.",
+      "question": { "length": "mm", "goal": "fit", "width": 400, "depth": 300, "around": "squares", "square": 12, "gap": 20, "edge": 25, "items": [
+        { "name": "Camera", "shape": "drawn", "w": 135, "d": 95, "amount": 1, "room": 2, "high": 75, "corners": [[-67.5, -47.5], [67.5, -47.5], [67.5, 27.5], [22.5, 27.5], [12.5, 47.5], [-22.5, 47.5], [-32.5, 27.5], [-67.5, 27.5]] },
+        { "name": "Lens", "shape": "circle", "w": 80, "amount": 2, "room": 2, "high": 90 }, { "name": "Battery", "shape": "box", "w": 40, "d": 22, "round": 3, "amount": 4, "room": 1, "high": 50 } ] } },
+    { "id": "gift-box", "side": "box", "icon": "box", "tag": "Packing", "name": "The smallest gift box", "says": "Three jars, two bars of soap and a card. How small can the box be?",
+      "question": { "length": "mm", "goal": "smallest", "grow": "both", "around": "none", "gap": 4, "edge": 4, "items": [ { "name": "Jar", "shape": "circle", "w": 72, "amount": 3, "room": 0 }, { "name": "Soap", "shape": "box", "w": 85, "d": 55, "round": 8, "amount": 2, "room": 0 }, { "name": "Card", "shape": "box", "w": 150, "d": 105, "amount": 1, "room": 0 } ] } },
+    { "id": "oranges", "side": "space", "icon": "space", "tag": "In space", "name": "Oranges in a crate", "says": "Poured in, as at the market. Then try neat layers and compare.",
+      "question": { "length": "mm", "goal": "fill", "r0": 37.5, "gap": 0, "shape": "box", "width": 500, "depth": 300, "height": 280, "way": "poured", "attempts": 3, "seed": 1 } },
+    { "id": "drones", "side": "space", "icon": "drones", "tag": "In space", "name": "Drones in a corridor", "says": "Small drones that hover 5 metres apart, in a corridor 60 metres long. How many have room?", "unit": "m",
+      "question": { "length": "mm", "goal": "fill", "r0": 175, "gap": 5000, "shape": "box", "width": 60000, "depth": 12000, "height": 12000, "way": "layers" } },
+    { "id": "paint", "side": "sheet", "icon": "numbers", "tag": "Numbers", "name": "Paint for a wall", "says": "How much paint, what it costs, and which number matters most.",
+      "question": { "title": "Paint for a wall", "formula": "area = width * height - doors * 1.8   # square metres\nlitres = area * coats / 10   # one litre covers 10\ncost = litres * price", "rule": "cost <= budget", "example": { "width": 6, "height": 2.6, "doors": 1, "coats": 2, "price": 12, "budget": 40 } } },
+    { "id": "cost", "side": "sheet", "icon": "numbers", "tag": "Numbers", "name": "Cost and material", "says": "What do 120 brackets cost, when a sheet holds 49 and cutting takes time?",
+      "question": { "title": "Cost and material", "formula": "sheets = ceil(parts / parts_per_sheet)   # only whole sheets can be bought\nmaterial = sheets * sheet_price\ncutting = parts * minutes_each / 60 * price_per_hour\neach = (material + cutting) / parts\ncost = material + cutting", "rule": "cost <= budget\nsheets * parts_per_sheet - parts < parts_per_sheet / 2   # less than half a sheet is left over", "example": { "parts": 120, "parts_per_sheet": 49, "sheet_price": 18, "minutes_each": 0.8, "price_per_hour": 45, "budget": 150 } } },
+    { "id": "swing", "side": "sheet", "icon": "numbers", "tag": "Numbers", "name": "A swing that beats once a second", "says": "How long must it be?",
+      "question": { "title": "A swing that beats once a second", "formula": "beat = tau * sqrt(length / gravity) / 2     # seconds, for small swings", "rule": "abs(beat - 1) < 0.01", "example": { "length": 0.98, "gravity": 9.81 } } },
+    { "id": "covered", "side": "sheet", "icon": "numbers", "tag": "Numbers", "name": "Circles in a circle", "says": "How much is covered, and why it can never be all.",
+      "question": { "title": "Circles in a circle", "formula": "covered = units * (unit_radius / container_radius) ^ 2", "rule": "covered <= pi / sqrt(12)     # no layout of equal circles covers more", "example": { "units": 55, "unit_radius": 16, "container_radius": 160 } } },
+    { "id": "wind", "side": "flat", "icon": "wind", "tag": "Flat", "example": "wind", "name": "A wind farm at sea", "says": "Turbines that stay out of each other's wake, a ship lane and a wreck." },
+    { "id": "brackets", "side": "flat", "icon": "flat", "tag": "Flat", "example": "brackets", "name": "Brackets from a scrap sheet", "says": "With bolt holes, a damaged spot and a cut file." },
+    { "id": "coins", "side": "flat", "icon": "flat", "tag": "Flat", "example": "coins", "name": "Quarters on a round tray", "says": "As many as the best layout anyone has published." },
+    { "id": "sunflower", "side": "flat", "icon": "flower", "tag": "Flat", "example": "sunflower", "name": "The head of a sunflower", "says": "One short rule places every seed." },
+    { "id": "pentagons", "side": "flat", "icon": "flat", "tag": "Flat", "example": "pentagons", "name": "The pentagon puzzle", "says": "Shapes that never quite fit together." },
+    { "id": "cables", "side": "flat", "icon": "flat", "tag": "Flat", "example": "cables", "name": "37 cables in one pipe", "says": "How narrow can the pipe be?" },
+    { "id": "drones-in-time", "planned": true, "icon": "drones", "tag": "Planned", "name": "Drones that take turns", "says": "The same corridor, with time as the fourth dimension (roadmap K5.4)." },
+    { "id": "many-dimensions", "planned": true, "icon": "space", "tag": "Planned", "name": "Patterns in 5 to 12 dimensions", "says": "Codes for messages, seen as balls (roadmap K5.5)." }
+  ]
+}

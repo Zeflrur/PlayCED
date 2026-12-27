@@ -67,6 +67,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 // file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
 /*__FDIP_SHEET__*/
+/*__FDIP_PROJECTS__*/
 </script>
 <script>
 "use strict";
@@ -76,12 +77,7 @@ const make = (tag, text, cls) => { const e = document.createElement(tag); if (te
 const words = name => name.replace(/_/g, " "), num = v => v === null || v === undefined ? "none" : S.short(v), pct = v => +(v * 100).toPrecision(2) + "%";
 const near = v => { const t = +v.toPrecision(4); return (Math.abs(t - v) <= 1e-9 * Math.abs(v) ? "" : "about ") + num(t); }, round = v => num(+v.toPrecision(6)), SIGN = { le: "<=", lt: "<", ge: ">=", gt: ">", eq: "=", ne: "!=" };
 
-const STARTERS = [
-  { title: "Paint for a wall", formula: "area = width * height - doors * 1.8   # square metres\nlitres = area * coats / 10   # one litre covers 10\ncost = litres * price", rule: "cost <= budget", example: { width: 6, height: 2.6, doors: 1, coats: 2, price: 12, budget: 40 } },
-  { title: "Circles in a circle", formula: "covered = units * (unit_radius / container_radius) ^ 2", rule: "covered <= pi / sqrt(12)     # no layout of equal circles covers more", example: { units: 55, unit_radius: 16, container_radius: 160 } },
-  { title: "A swing that beats once a second", formula: "beat = tau * sqrt(length / gravity) / 2     # seconds, for small swings", rule: "abs(beat - 1) < 0.01", example: { length: 0.98, gravity: 9.81 } },
-  { title: "", formula: "", rule: "", example: {} }
-];
+const STARTERS = PLAYCED_PROJECTS.examples.filter(x => x.side === "sheet").map(x => x.question).concat({ title: "", formula: "", rule: "", example: {} });
 STARTERS.forEach((s, i) => { const o = make("option", s.title || "Empty page"); o.value = String(i); $("starter").appendChild(o); });
 $("functions").textContent = "Functions: " + window.FDIP.kernel.EXPR_FUNCS.join(", ") + ".";
 
@@ -195,6 +191,7 @@ $("keep").addEventListener("click", () => { update(); if (!last.ok || doc.kept.l
 $("copy").addEventListener("click", () => copy(reportText(last), "Copied.")); $("copyKept").addEventListener("click", () => copy(keptTable(S.read(doc)).map(l => l.join("\t")).join("\n"), "Copied. Paste it into a spreadsheet."));
 $("save").addEventListener("click", saveFile); $("saveKept").addEventListener("click", saveFile);
 $("open").addEventListener("click", () => $("file").click());
+window.FDIP.getProject = () => { update(); return JSON.parse(S.save(doc)); }; window.FDIP.openProject = p => { const r = p.question ? S.open(S.save(p.question)) : { ok: true, sheet: STARTERS[STARTERS.length - 1] }; if (!r.ok) { say(r.message); return false; } load(r.sheet); $("starter").value = String(Math.max(0, STARTERS.findIndex(s => s.title === r.sheet.title))); return true; };      // contract 45
 window.FDIP.openFile = async f => { const r = f.size > 2e6 ? { ok: false, message: "This file is too large to be a sheet." } : S.open(await f.text()); if (!r.ok) return say(r.message); load(r.sheet); say("Opened " + f.name + "."); };      // for the home screen too
 $("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) window.FDIP.openFile(f); });
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("curve").clientWidth; if (n && n !== w) { w = n; if (last && last.ok) drawCurve(last, S.read(doc)); } }).observe($("report")); }

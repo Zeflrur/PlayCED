@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.4.0"
+VERSION = "0.8.5.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -269,6 +269,7 @@ HTML_APP = r"""<!DOCTYPE html>
     </section>
     <section class="module" id="unitDrawRow" aria-labelledby="unitHead">
       <div class="module-head"><canvas class="mini" id="unitMini" aria-hidden="true"></canvas><h4 id="unitHead">Unit</h4><button type="button" id="unitDrawBtn">Draw your own</button></div>
+      <div class="row" id="anotherRow" hidden><button type="button" id="anotherBtn" title="Goes on with this unit and this container where different things share one box">+ Another kind of unit</button></div>
       <div class="row">
         <label for="unitShapeSelect">Shape</label>
         <select id="unitShapeSelect" aria-label="Unit shape">
@@ -2327,6 +2328,10 @@ window.FDIP = {
   takeThing: (thing) => takeThing(thing),              // a unit, a container or a question from another screen; false when it cannot be used. Contract 30
   // For the home screen, when you turn from one side of PlayCER to another: what this side can use, taking several at once, and what it has. Contract 42
   openFile: async (file) => { if (!/\.js$/i.test(file.name)) return openRunFile(file); byId("pluginNameInput").value = file.name.replace(/\.js$/i, "").replace(/\W+/g, "_").slice(0, 60); byId("pluginCodeInput").value = await file.text(); byId("updaterModal").classList.add("open"); },      // a plugin is only laid out to read; installing stays a press of yours
+  // A project (contract 45): the whole question. An example starts by itself, as it does here; a new one has the usual values.
+  getProject: () => { const s = Object.assign(readSettings(), { params: jsonCopy(forceParams()) }); return jsonCopy(s); },
+  openProject: async (p) => { if (busyWork()) { ask("Stop the sweep first, then open the project.", []); return false; } if (p.example) { for (let i = 0; i < 100 && !examples.has(p.example); i++) await new Promise(r => setTimeout(r, 50)); return examples.has(p.example) && tryExample(p.example); }
+    const mine = settingsAndForces(), want = p.question ? window.FDIP.kernel.cleanSettings(p.question) : openingSettings; if (exampleNow) { exampleNow = beforeExample = null; drawExample(); } if (!want || !putAll(want)) return false; if (JSON.stringify(mine) !== JSON.stringify(settingsAndForces())) { beforeThing = mine; byId("tookSays").textContent = (p.name ? "Project: " + p.name : "A new project") + "."; byId("tookBar").hidden = false; } byId("statusBanner").textContent = "Press Start Sweep to run it."; return true; },
   takes: (thing) => !!PLAYCED_THINGS.read(window.FDIP.kernel, thing), takeThings: (list) => takeThings(list), giveThings: () => { const s = readSettings(); return ["unit", "container"].filter(w => w === "unit" ? s.unit !== "custom" || s.unitCorners.length > 2 : s.bounded && (s.shape !== "custom" || s.polygon.length > 2)).map(w => PLAYCED_THINGS.pack(window.FDIP.kernel, w, s, "")); },
   get things() { return PLAYCED_THINGS; },             // pack(), offer(), send(): give things to other screens
   attemptLayout: (index) => { const r = attemptView(Number(index)); return r ? PLAYCED_DRAW.fromRun(r) : null; },      // for a small picture
@@ -2535,6 +2540,7 @@ document.getElementById("shapeSelect").addEventListener("change", () => { sizeHi
 document.getElementById("enforceBoundaryCheck").addEventListener("change", () => { sizeHint(); renderAllViewports(); });
 document.getElementById("examplesBtn").addEventListener("click", () => exampleWindow && exampleWindow()); document.getElementById("firstExampleBtn").addEventListener("click", () => exampleWindow && exampleWindow());
 document.getElementById("exampleAbout").addEventListener("click", () => exampleWindow && exampleNow && exampleWindow(exampleNow.id)); document.getElementById("exampleBack").addEventListener("click", () => leaveExample(true)); document.getElementById("exampleKeep").addEventListener("click", () => leaveExample(false));
+{ const home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })(); byId("anotherRow").hidden = !(home && home.another); byId("anotherBtn").addEventListener("click", () => home.another(window.FDIP.giveThings())); }      // different things in one box have a side of their own
 document.getElementById("unitDrawBtn").addEventListener("click", () => { if (unitMaker()) openBorder(unitMaker(), "unit"); });
 document.getElementById("zonesBtn").addEventListener("click", () => { const m = Array.from(borderMakers.values()).find(x => x.zones); if (m) openBorder(m, "zones"); else setSetting("zones", []); });
 ["input", "change"].forEach(e => document.getElementById("sidebar").addEventListener(e, refreshAsked));
@@ -3445,11 +3451,12 @@ CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_f
 SHAPES_JS = page_code(read_page_file("core/fdip_shapes.js"), "SHAPES") + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
 SPACE_JS = page_code(read_page_file("core/fdip_space.js"), "SPACE")      # balls in three dimensions
 BOX_JS = page_code(read_page_file("core/fdip_box.js"), "BOX")      # different things in one box
+PROJECTS_JS = page_code(read_page_file("core/fdip_projects.js"), "PROJECTS").replace('"@@PROJECTS@@"', read_page_file("data/projects.json").strip().replace("</", "<\\/"))      # what a question can start from
 BLOCKS_JS = page_code(read_page_file("core/fdip_blocks.js"), "BLOCKS")      # formulas as blocks, for the studio
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the playground
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "PROJECTS": PROJECTS_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)}
 
 
@@ -3461,7 +3468,7 @@ HTML_APP = with_parts(HTML_APP)
 HOME_HTML = with_parts(read_page_file("faces/home.html")).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/"))
 CITATIONS_HTML = with_parts(read_page_file("faces/citations.html")).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(CALCULATOR_HTML), " Calculator"), "/playground": (with_parts(read_page_file("faces/playground.html")), " Playground"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
-         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/studio": (with_parts(read_page_file("faces/studio.html")), " Studio")}
+         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/studio": (with_parts(read_page_file("faces/studio.html")), " Studio"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects")}
 
 # Pages of your own: every faces/own/NAME.html is a tool behind the "+" of the home screen, at /own/NAME. Its <title> is its name and its
 # <meta name="description"> says what it is for. A NAME.js there runs in the home screen itself, to add a part to its bar. Like plugins they

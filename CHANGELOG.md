@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.8.5.0 - 2026-12-26 - Projects
+
+### Added
+- **Projects** ([picture](FEATURES.md#projects)): PlayCER begins with "Make a new project". You say what you want to solve, and the right tool opens with it.
+- Sixteen examples across all tools, new ones among them: a camera case with foam, the smallest gift box, oranges in a crate, drones in a corridor, and cost and material.
+- "Keep" makes a project of the question you have open. Your projects stay in this browser and can be saved as files and opened again.
+- "+ Another kind of unit" on the main screen goes on in the packing box with your unit and container.
+- Metres, for corridors and wind farms.
+
+### Changed
+- The three tabs of PlayCER are gone. "Projects" at its top leads from one to the other, and what is open goes on.
+- The starting pages of the playground are among the examples.
+
 ## 0.8.4.0 - 2026-12-26 - Studio
 
 ### Added

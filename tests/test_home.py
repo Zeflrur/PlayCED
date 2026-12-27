@@ -13,7 +13,7 @@ import unittest
 import bundle_fdip
 import fdip_host
 from tests import test_run_history
-from tests._kernel_test_util import ROOT, enter, has_node, raise_bar, run_node_script
+from tests._kernel_test_util import ROOT, enter, has_node, raise_bar, run_node_script, side
 from tests.test_shapes import KIT, module
 
 
@@ -242,32 +242,31 @@ class HomeTest(test_run_history.HistoryPageTest):
         """Flat, packing box and space are one tool: each side keeps its work, and a unit and a container can come along."""
         page = self.page
         self.open_placer()
-        self.assertEqual(page.locator(".modes button").all_inner_texts(), ["Flat", "Packing box", "Space"])
-        self.assertEqual(page.locator(".modes [aria-pressed=true]").all_inner_texts(), ["Flat"])
+        self.assertEqual((page.locator(".modes button").all_inner_texts(), page.inner_text(".project")), (["Projects"], "Flat"))
         page.evaluate("() => { const w = document.querySelector('[data-pane=\"placer\"] iframe').contentWindow; w.same = true; w.FDIP.setSettings({ length: 'mm', shape: 'rectangle', width: 250, height: 180, r0: 15 }); }")
-        page.click("[data-mode=box]")
+        page.evaluate("PLAYCED_HOME.open('box')")                     # as from the menu of a right-click
         awake = page.frame_locator("[data-pane=placer] iframe:not(.asleep)")
-        awake.locator("#things").wait_for(timeout=30000)
+        awake.locator("#ask #go").wait_for(timeout=30000)
         page.click(".along")
         page.wait_for_function("() => /In Packing box: circle of radius 15 mm; .*250 mm/.test(document.getElementById('say').textContent)")
         self.assertEqual((awake.locator("#s-width").input_value(), awake.locator(".thing").count(), awake.locator("#s-3-w").input_value()), ("250", 4, "30"))
         self.assertEqual(page.locator(".along").count(), 0)
         awake.locator("#say button").click()
         self.assertEqual((awake.locator("#s-width").input_value(), awake.locator(".thing").count()), ("400", 3), "one step back for both")
-        page.click("[data-mode=space]")
+        side(page, "space")
         awake.locator("#picture").wait_for(timeout=30000)
         page.locator(".along").wait_for()                                  # the first thing there is a rectangle, which is no ball; the box is of use
         self.assertEqual(page.inner_text(".along"), "Bring along the container")
         page.click(".along")
         self.assertEqual((awake.locator("#s-width").input_value(), awake.locator("#s-depth").input_value()), ("400", "300"))
-        page.click(".modes [data-mode=flat]")
+        side(page, "flat")
         self.assertTrue(page.evaluate("() => document.querySelector('[data-pane=\"placer\"] iframe:not(.asleep)').contentWindow.same"), "the flat side went on all the while")
         self.assertEqual(self.panes(), ["placer"])
         page.locator(".along").wait_for()
         page.click(".along")
         page.wait_for_function("() => document.querySelector('[data-pane=\"placer\"] iframe:not(.asleep)').contentWindow.FDIP.getSettings().width === 400")
         # The basket gives to the side you see. What that side cannot use goes to the flat one.
-        page.click("[data-mode=space]")
+        side(page, "space")
         page.click("#bag")
         page.locator(".thing", has_text="US quarter").locator("button").click()
         page.wait_for_function("() => /In PlayCER: US quarter/.test(document.getElementById('say').textContent)")
@@ -276,9 +275,9 @@ class HomeTest(test_run_history.HistoryPageTest):
         page.wait_for_function("() => document.querySelector('[data-pane]').dataset.mode === 'flat'")
         page.wait_for_function("() => document.querySelector('[data-pane] iframe:not(.asleep)').contentWindow.FDIP.getSettings().unit === 'hexagon'")
         # Where you were is where you are again, and an address can ask for one side. Before 0.8.3.0 each was a room of its own.
-        page.click("[data-mode=box]")
+        side(page, "box")
         page.reload()
-        awake.locator("#things").wait_for(timeout=30000)
+        awake.locator("#ask #go").wait_for(timeout=30000)
         self.assertEqual(page.evaluate("() => document.querySelector('[data-pane]').dataset.mode"), "box")
         page.evaluate("() => localStorage.setItem('playced_home_v1', JSON.stringify({ open: ['space', 'calculator', 'placer'], start: 'last' }))")
         page.goto(self.root + "/citations")
@@ -291,8 +290,8 @@ class HomeTest(test_run_history.HistoryPageTest):
         page, context = self.page, self.page.context
         self.open_placer()
         page.evaluate("() => { document.querySelector('[data-pane] iframe').contentWindow.same = true; }")
-        page.click("[data-mode=box]")
-        page.frame_locator("[data-pane=placer] iframe:not(.asleep)").locator("#things").wait_for(timeout=30000)
+        side(page, "box")
+        page.frame_locator("[data-pane=placer] iframe:not(.asleep)").locator("#ask #go").wait_for(timeout=30000)
         with context.expect_page() as got:
             page.click('[data-pane="placer"] .away')
         got.value.wait_for_url("**/box")
@@ -380,17 +379,17 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertEqual((self.placer.locator("#pluginNameInput").input_value(), self.placer.locator("#pluginCodeInput").input_value()), ("mine", "FDIP.registerSkeleton({})"), "laid out to read, not installed")
         self.placer.locator("#closeUpdaterBtn").click()
         # A run goes to the side that made it.
-        for side, wait in (("box", "#result:not([hidden])"), ("space", "#result:not([hidden])")):
-            page.click("[data-mode=%s]" % side)
+        for name, wait in (("box", "#result:not([hidden])"), ("space", "#result:not([hidden])")):
+            page.evaluate("n => PLAYCED_HOME.open(n)", name)
             awake = page.frame_locator("[data-pane=placer] iframe:not(.asleep)")
             awake.locator(wait).wait_for(timeout=60000)
             page.wait_for_function("() => { const d = document.querySelector('[data-pane=\"placer\"] iframe:not(.asleep)').contentDocument; return !d.getElementById('go').classList.contains('busy'); }", timeout=60000)
             with page.expect_download() as got:
                 awake.locator("#saveRun").click()
             text = got.value.path().read_text(encoding="utf-8")
-            page.click("[data-mode=flat]")
+            side(page, "flat")
             bring("run.json", text)
-            page.wait_for_function("s => document.querySelector('[data-pane=\"placer\"]').dataset.mode === s", arg=side)
+            page.wait_for_function("s => document.querySelector('[data-pane=\"placer\"]').dataset.mode === s", arg=name)
             awake.locator("#say:has-text('Opened')").wait_for(timeout=30000)
         bring("page.html", "<p>")
         page.locator("#ownList p:has-text('/faces/own')").wait_for()

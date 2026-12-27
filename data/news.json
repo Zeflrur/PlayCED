@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.5.0",
+   "date": "2026-12-26",
+   "title": "Make a new project",
+   "text": [
+    "PlayCER begins with what you want to solve. The right tool opens with it.",
+    "Sixteen examples: a camera case with foam, drones in a corridor, what 120 brackets cost, and more.",
+    "\"Keep\" makes a project of your question. It is there next time, or goes into a file."
+   ],
+   "picture": "projects",
+   "more": "projects"
+  },
+  {
    "version": "0.8.4.0",
    "date": "2026-12-26",
    "title": "Studio: formulas from blocks",
