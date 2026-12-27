@@ -16,6 +16,7 @@ The sweeps are deterministic, so running it twice produces the same pictures. Re
 (and commit the images) whenever the interface changes noticeably.
 """
 import io
+import json
 import os
 import re
 import subprocess
@@ -544,6 +545,39 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.fill("#high", "12")
         pg.click("#boardTool-formula")
         shot(pg, "studio-shapes.webp")
+
+    if not ONLY or ONLY & {"bodies.webp", "bodies-fill.webp", "handy.webp"}:
+        rests = "() => { const f = document.querySelector('[data-pane=studio] iframe:not(.asleep)'), w = f ? f.contentWindow : window; return w.FDIP && w.FDIP.ready && w.FDIP.body.motor.state().rests; }"
+        example = "id => PLAYCED_PROJECTS.examples.find(x => x.id === id)"
+        with open(os.path.join(ROOT, "data", "projects.json"), encoding="utf-8") as f:
+            given = {x["id"]: x for x in json.load(f)["examples"]}
+        if not ONLY or "bodies.webp" in ONLY:
+            pg = fresh("bodies")
+            pg.set_viewport_size({"width": 1360, "height": 800})
+            pg.wait_for_function(rests, timeout=60000)
+            pg.evaluate("q => { FDIP.openProject({ question: q }); document.getElementById('part-1').click(); }", given["car-in-wind"]["question"])
+            pg.wait_for_timeout(500)
+            pg.wait_for_function(rests, timeout=120000)
+            pg.wait_for_timeout(1200)
+            shot(pg, "bodies.webp")
+        if not ONLY or "bodies-fill.webp" in ONLY:
+            pg = fresh("bodies")
+            pg.set_viewport_size({"width": 1360, "height": 800})
+            pg.wait_for_function(rests, timeout=60000)
+            pg.evaluate("q => { q.engine = { cylinders: 6, pattern: 'four', counter: true }; FDIP.openProject({ question: q }); const c = document.getElementById('cut'); c.value = 700; c.dispatchEvent(new Event('input')); }", given["vase-of-balls"]["question"])
+            pg.wait_for_function("document.getElementById('says-balls') && document.getElementById('says-balls').textContent.includes('Checked')", timeout=120000)
+            pg.evaluate("document.getElementById('wheels').closest('.card').scrollIntoView()")
+            shot(pg, "bodies-fill.webp")
+        if not ONLY or "handy.webp" in ONLY:
+            pg = fresh("home")
+            pg.set_viewport_size({"width": 1360, "height": 800})
+            pg.evaluate("""() => { const p = PLAYCED_PROJECTS.save({ name: 'A house in the snow', side: 'bodies', question: (%s)('house-in-snow').question }); PLAYCED_PROJECTS.save({ name: 'Marbles for Sam', side: 'bodies', question: { body: { parts: [] } } });
+              PLAYCED_HANDY.save({ text: 'Two sheets of plywood are left in the cellar.', side: 'flat' }); PLAYCED_HANDY.save({ text: 'Ask about the chimney. Try a stronger wind from the north.', side: 'bodies', project: { id: p.id, name: p.name } }); PLAYCED_HOME.project(p); }""" % example)
+            pg.wait_for_function(rests, timeout=120000)
+            pg.wait_for_timeout(1500)
+            pg.click("#bag")
+            pg.wait_for_timeout(5000)
+            shot(pg, "handy.webp")
 
     pg = fresh("fits")
     for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):

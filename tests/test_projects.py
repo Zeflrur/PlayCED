@@ -35,9 +35,10 @@ class ProjectDataTest(unittest.TestCase):
                 if x["side"] == "flat" and "id" in x:
                     self.assertEqual(flat[x["example"]], x["name"], "the same name as on the main screen")
         self.assertEqual({x["example"] for x in GIVEN["examples"] if x.get("example")}, set(flat), "no example of the main screen is missing here")
-        body = module("fdip_shapes.js", "SHAPES") + module("fdip_box.js", "BOX") + module("fdip_space.js", "SPACE") + module("fdip_sheet.js", "SHEET") + r"""
+        body = module("fdip_shapes.js", "SHAPES") + module("fdip_box.js", "BOX") + module("fdip_space.js", "SPACE") + module("fdip_sheet.js", "SHEET") + "".join(module("fdip_%s.js" % n, n.upper()) for n in ("wheel", "solid", "air", "scene")) + r"""
           const H = PLAYCED_SHAPES(K); H.register(); const T = { box: PLAYCED_BOX(K, H), space: PLAYCED_SPACE(K) };
           for (const x of PAYLOAD) { if (T[x.side]) { const q = T[x.side].clean(x.question); assert.deepStrictEqual(T[x.side].lacking(q), [], x.name); for (const k of Object.keys(x.question)) if (typeof x.question[k] !== "object") assert.strictEqual(q[k], x.question[k], x.name + ": " + k + " is taken as it stands"); }
+            else if (x.side === "bodies") { const b = PLAYCED_SOLID.clean(x.question.body); assert(b, x.name); x.question.body.parts.forEach((p, i) => Object.keys(p).forEach(k => { if (k !== "corners") assert.deepStrictEqual(b.parts[i][k], p[k], x.name + ": " + k); })); Object.keys(x.question.cards).forEach(id => assert(PLAYCED_SCENE.CARDS.some(c => c.id === id && x.question.cards[id].degree <= c.degrees.length), id)); }
             else { const r = PLAYCED_SHEET.report(x.question, 0.1); assert(r.ok, x.name); } }"""
         run_node_script(body, [x for x in GIVEN["examples"] if x.get("question")])
 
@@ -66,11 +67,17 @@ class ProjectPageTest(unittest.TestCase):
             with self.subTest(x["name"]):
                 if page.locator('[data-pane="placer"]').get_attribute("data-mode") != "projects":
                     page.click('[data-pane="placer"] [data-mode=projects]')
-                inside.locator("#example-" + x["id"]).click()
+                card = inside.locator("#example-" + x["id"])
+                card.evaluate("e => e.scrollIntoView({ block: 'center' })")      # away from the words at the bottom, which have a button of their own
+                card.click()
                 if x["side"] == "sheet":
                     sheet = page.frame_locator('[data-pane="calculator"] iframe:not(.asleep)')
                     sheet.locator("#name:text-is('%s')" % x["name"]).wait_for(timeout=30000)
                     self.assertRegex(sheet.locator("#headline").inner_text(), r"= ")
+                    continue
+                if x["side"] == "bodies":
+                    page.wait_for_function("n => { const p = document.querySelector('[data-pane=studio]'), f = p && p.querySelector('iframe:not(.asleep)'), w = f && f.contentWindow.FDIP; return p && p.querySelector('.project').textContent === n && w && w.ready && w.body.motor.state().rests && w.body.motor.state().cards.every(c => ['done', 'off'].includes(c.state)); }", arg=x["name"], timeout=90000)
+                    page.locator('[data-pane="studio"] header button', has_text="Close").click()
                     continue
                 self.mode(x["side"])
                 page.wait_for_function("n => document.querySelector('.project').textContent.endsWith(n)", arg=": " + x["name"], timeout=30000)

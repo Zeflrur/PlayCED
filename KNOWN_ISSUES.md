@@ -35,6 +35,16 @@ It places at most 20,000 balls, and plugins cannot bring a way of their own yet.
 **Steps:** in Space, goal "Find the smallest container", 1000 balls of radius 1 in a box of 20 by 20, "Poured in", "Place the balls".
 **No picture:** only the waiting time.
 
+### KI-65 The wind in Bodies is ideal air
+It has no friction and no swirls, so what it shows behind a body is wrong, and it gives no drag and no lift. On the skin it is about 3% too slow at the degree "Good" and 8% at "Rough", measured at the side of a ball. Things narrower than two cells of its grid are hardly felt.
+**Steps:** in Bodies, start from "Ball in the wind", switch on "Wind". The back of the ball is colored like its front.
+**No picture:** the skin of the ball in the picture of [Bodies](FEATURES.md#studio-bodies) looks the same way.
+
+### KI-66 Bodies: thin walls, one size of ball, and nothing from plugins
+A wall thinner than about one and a half faces has holes in the picture and in an STL file; a hint says so, and a finer degree helps. The finest is 150 faces along the longest side. Balls inside have one size and lie in neat layers, never poured in. Plugins cannot bring kinds of parts or layers yet.
+**Steps:** in Bodies, start from "Vase to fill", set "Walls, how thick" to 2.
+**No picture:** the hint under the picture names it.
+
 ### KI-18 Custom geometries are not checked for sound distances
 Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
 then be kept. No warning is given.

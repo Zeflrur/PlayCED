@@ -6,9 +6,9 @@
 
 Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and watch the layouts compete on packing efficiency. Then replay how the winner was built.
 
-**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube or a ball. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
+**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
 
-> **Status: pre-release (v0.8.8.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.8.10.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,19 +18,21 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
+- 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
-- 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
-- 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 
 **What's next**
 
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
+- Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
 **Not yet approved** (waiting for the maintainer)
 
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
+- Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
@@ -73,6 +75,8 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - Six examples to start from: press "Examples".
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
 - A studio to draw containers, solid units and fillers, by hand or from a formula, and to build formulas out of blocks.
+- Bodies in three dimensions from parts, for a 3D printer or as a container to fill, with wind, rain and scenery around them.
+- Notes, projects and your own tools at hand beside whatever is open.
 - A packing box for different things at once, with foam: squares to pull out, or a cut file.
 - Three dimensions: balls in neat layers, poured in, or by a formula, with slices to look inside.
 - Light, dark, high contrast, or colors of your own.

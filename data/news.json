@@ -4,6 +4,29 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.10.0",
+   "date": "2026-12-27",
+   "title": "What you need lies at hand",
+   "text": [
+    "The basket has notes now. Each belongs to the tool or project you have open, and is there again when you open it.",
+    "Your projects and your own plugins and pages stand below, with one search for all of it."
+   ],
+   "picture": "handy",
+   "more": "at-hand"
+  },
+  {
+   "version": "0.8.9.0",
+   "date": "2026-12-27",
+   "title": "Bodies: the Studio in three dimensions",
+   "text": [
+    "Build with boxes, cylinders, rings and your own outlines. Cut away, melt together, copy in a circle, and print it.",
+    "Stand it in wind, snow or scenery, or give it walls and see how many balls fit inside.",
+    "An engine with cylinders does the work. You choose the firing order, and only what you changed is worked out again."
+   ],
+   "picture": "bodies",
+   "more": "studio-bodies"
+  },
+  {
    "version": "0.8.8.0",
    "date": "2026-12-26",
    "title": "The Studio opens up",

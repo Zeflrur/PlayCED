@@ -1,0 +1,1102 @@
+[33mcommit 4d27555b45a4a7a2386d950a86a96e98edcf4b04[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;33mtag: [m[1;33mv0.8.8.0[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 23:56:50 2026 -0500
+
+    Release 0.8.8.0: the Studio opens up
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit a5198e07fd52189e457d77fcf7c2b0396ed97090[m[33m ([m[1;33mtag: [m[1;33mv0.8.7.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 23:56:45 2026 -0500
+
+    Release 0.8.7.0: textbook
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 792fc9d5b43be94384001f510eeb82700686e610[m[33m ([m[1;33mtag: [m[1;33mv0.8.6.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 23:56:43 2026 -0500
+
+    Release 0.8.6.0: calculator and playground
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 0d1adce2907fa420839a9931ed6316eefa988b5a[m[33m ([m[1;33mtag: [m[1;33mv0.8.5.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 23:56:35 2026 -0500
+
+    Release 0.8.5.0: projects
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 620241e8e956f4e0675609b400ceace6b909f305[m[33m ([m[1;33mtag: [m[1;33mv0.8.4.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 20:48:16 2026 -0500
+
+    Release 0.8.4.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit da28d2703241ef0c4ae2c5005422ec5fc683f1d6[m[33m ([m[1;33mtag: [m[1;33mv0.8.3.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 20:47:47 2026 -0500
+
+    Release 0.8.3.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 99a365ca95de0d5e99e13bfc6ca950d155c1fa15[m[33m ([m[1;33mtag: [m[1;33mv0.8.2.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 20:41:48 2026 -0500
+
+    Release 0.8.2.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 04658ca1d43f9ca75c31f0664b26c9cb71b8830c[m[33m ([m[1;33mtag: [m[1;33mv0.8.1.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 20:41:23 2026 -0500
+
+    Release 0.8.1.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 67abea1fbc4c83ff8251c6aac236b88c0f8aebb7[m[33m ([m[1;33mtag: [m[1;33mv0.8.0.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:34 2026 -0500
+
+    Release 0.8.0.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 851fd2e04b2986c34a41fb5a88b29bf80f4a1b2a[m[33m ([m[1;33mtag: [m[1;33mv0.7.39.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.39.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 2940e769b136cecb8b6d7ccaa01301b3e441a889[m[33m ([m[1;33mtag: [m[1;33mv0.7.38.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.38.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 80bfb65941f90fbee6ec7b72f1165e45e99af78d[m[33m ([m[1;33mtag: [m[1;33mv0.7.37.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.37.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit e0dfa568169abe4d8b1c2867ec724fd786f29a5f[m[33m ([m[1;33mtag: [m[1;33mv0.7.36.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.36.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit b1d6f14dc579d8d1f7db74fa764e2702033dab08[m[33m ([m[1;33mtag: [m[1;33mv0.7.35.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.35.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 6bb35a74ede95f12a9b1eb54b363c54a010dc155[m[33m ([m[1;33mtag: [m[1;33mv0.7.34.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 17:35:33 2026 -0500
+
+    Release 0.7.34.0
+    
+    Assisted-by: Claude Opus 5.6 (Anthropic)
+
+[33mcommit 70ab39264f83ab481b42e2db539c2ec07e4c5c2e[m[33m ([m[1;33mtag: [m[1;33mv0.7.33.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 11:42:40 2026 -0500
+
+    Release 0.7.33.0: the mini studio, built from parts
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 3dc9b047d6f3380ea6a6557dae9017d5c0d4f119[m[33m ([m[1;33mtag: [m[1;33mv0.7.32.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 11:42:40 2026 -0500
+
+    Release 0.7.32.0: container, unit and free areas in one section
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 8625ef85d8339daf0ccdfa3fa00896e3947ca786[m[33m ([m[1;33mtag: [m[1;33mv0.7.31.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 11:42:39 2026 -0500
+
+    Release 0.7.31.0: the sandbox and the Control Center close like every other tool
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 8be900089d2f148dc4522f12af1371f848ebe6d7[m[33m ([m[1;33mtag: [m[1;33mv0.7.30.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 09:09:20 2026 -0500
+
+    Release 0.7.30.0: one look for every screen, and a new sandbox
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 5ec4ea27d75886c8d7d5ebce70cd3af24ece4672[m[33m ([m[1;33mtag: [m[1;33mv0.7.29.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 09:09:20 2026 -0500
+
+    Release 0.7.29.0: PlayCED opens with itself, in one window
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 85c77c4e6092346e22c66777eb39c745956892a1[m[33m ([m[1;33mtag: [m[1;33mv0.7.28.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 09:09:20 2026 -0500
+
+    Release 0.7.28.0: a menu on right-click
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 258ccc5437b9f3ce75c9cd54c860a2871726e154[m[33m ([m[1;33mtag: [m[1;33mv0.7.27.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 09:09:19 2026 -0500
+
+    Release 0.7.27.0: turn, mirror and stretch in the drawing window
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 7f715945c25c028f8dc0c5535b015b8cdd9b518f[m[33m ([m[1;33mtag: [m[1;33mv0.7.26.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 02:29:07 2026 -0500
+
+    Release 0.7.26.1: how to cite PlayCED
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit d4ab0a81cf3e09a15ea083964616b8c30303fc7d[m[33m ([m[1;33mtag: [m[1;33mv0.7.26.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:53 2026 -0500
+
+    Release 0.7.26.0: Stop keeps what is done
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit c2917ce0705043b7b10dd09fb5a0243354746789[m[33m ([m[1;33mtag: [m[1;33mv0.7.25.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:22 2026 -0500
+
+    Release 0.7.25.0: nothing claimed that is not so, nothing lost
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit cd43bfaf0c835530dcca54ee7394acbcd848ed1b[m[33m ([m[1;33mtag: [m[1;33mv0.7.24.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:21 2026 -0500
+
+    Release 0.7.24.0: home screen
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 248a9393700d4786d27c2545acf5c91bc8e7f960[m[33m ([m[1;33mtag: [m[1;33mv0.7.23.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:21 2026 -0500
+
+    Release 0.7.23.0: results you can work with
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 8ea3f7bb08a0c540b8970d3ac1391c33197daf18[m[33m ([m[1;33mtag: [m[1;33mv0.7.22.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:21 2026 -0500
+
+    Release 0.7.22.0: a better first answer
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 04b3ac4198e79f240276fcaabcb456623e9659bd[m[33m ([m[1;33mtag: [m[1;33mv0.7.21.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 26 00:44:21 2026 -0500
+
+    Release 0.7.21.1: fixes from a third review
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit fe073438e5b99887c6ad74b31ff0a2cc2f85e99c[m[33m ([m[1;33mtag: [m[1;33mv0.7.21.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 20:23:03 2026 -0500
+
+    Release 0.7.21.0: examples
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 99a207f5aaa79b7651898ac8ecbc0a15695abc03[m[33m ([m[1;33mtag: [m[1;33mv0.7.20.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 20:23:03 2026 -0500
+
+    Release 0.7.20.0: your own units
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 9125e49c2613fe45a60763fd04e82d6533e525d2[m[33m ([m[1;33mtag: [m[1;33mv0.7.19.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 20:23:03 2026 -0500
+
+    Release 0.7.19.0: units of other shapes
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit a4966196ebe02b9995ce27da60012063621410a7[m[33m ([m[1;33mtag: [m[1;33mv0.7.18.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 20:23:03 2026 -0500
+
+    Release 0.7.18.1: sources in one place
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit ff5c736aeee6f932a192e795365c33055a4dcdd0[m[33m ([m[1;33mtag: [m[1;33mv0.7.18.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 13:30:20 2026 -0500
+
+    Release 0.7.18.0: keep areas free
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 914418afffcac2c593bc8f177ffebabdae8694bf[m[33m ([m[1;33mtag: [m[1;33mv0.7.17.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 13:30:20 2026 -0500
+
+    Release 0.7.17.0: draw your own border
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit b1012fd3064151ad6f6e9ee8926d503bcb47a3e1[m[33m ([m[1;33mtag: [m[1;33mv0.7.16.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 12:24:03 2026 -0500
+
+    Release 0.7.16.0: how good is it
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 78d61424667759a9300c5304f7356fcd863c2038[m[33m ([m[1;33mtag: [m[1;33mv0.7.15.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 12:24:03 2026 -0500
+
+    Release 0.7.15.0: placement in rows
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 967c82d1fc89a84019a3d52b0100922fa5d9ee13[m[33m ([m[1;33mtag: [m[1;33mv0.7.14.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 12:24:03 2026 -0500
+
+    Release 0.7.14.0: cut files
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit dd89ddfe0383b399669e37673803bc1849d2b4c9[m[33m ([m[1;33mtag: [m[1;33mv0.7.13.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 12:24:03 2026 -0500
+
+    Release 0.7.13.0: rectangular sheets
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 1e3cdb31afe1d9684a86b1e5821e979866d4fb14[m[33m ([m[1;33mtag: [m[1;33mv0.7.12.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 12:24:02 2026 -0500
+
+    Release 0.7.12.0: real sizes
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit b25ede4e36de2e22f6b5c79150ef3ce0e3109b52[m[33m ([m[1;33mtag: [m[1;33mv0.7.11.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 10:41:13 2026 -0500
+
+    Release 0.7.11.0: Take a run with you
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 5e8cedb22ecc8e1293a78ca8d6d9567b93e9e0d0[m[33m ([m[1;33mtag: [m[1;33mv0.7.10.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 10:39:12 2026 -0500
+
+    Release 0.7.10.0: Run history
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 5b16f92404b0793a899e96f761fc846d28000cbc[m[33m ([m[1;33mtag: [m[1;33mv0.7.9.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 09:06:19 2026 -0500
+
+    Release 0.7.9.0: Results window
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 64580660ccf43b4591767cf50eb239579a78b8e8[m[33m ([m[1;33mtag: [m[1;33mv0.7.8.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 09:06:19 2026 -0500
+
+    Release 0.7.8.0: Playground, formulas as data
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 4c15a2f2e6c971beae899b466eabe78db6a1cde5[m[33m ([m[1;33mtag: [m[1;33mv0.7.7.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 09:06:19 2026 -0500
+
+    Release 0.7.7.0: One owner each
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 7e2af88e8c177119e448f93b4f71e53e5ceb137c[m[33m ([m[1;33mtag: [m[1;33mv0.7.6.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 09:06:19 2026 -0500
+
+    Release 0.7.6.0: Calculator
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 0f50457ed1e24102afd761d69e5e32d51f414246[m[33m ([m[1;33mtag: [m[1;33mv0.7.5.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 09:06:19 2026 -0500
+
+    Release 0.7.5.0: Settings as data, fixes from a second review
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 90cc9a8f295a3c7273b8dd663272da094c54ddd8[m[33m ([m[1;33mtag: [m[1;33mv0.7.4.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Fri Dec 25 00:05:16 2026 -0500
+
+    Release 0.7.4.0: Plugins say what they do
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit db16f8c3400b0fa4adb481dcea98c454cb5c85cc[m[33m ([m[1;33mtag: [m[1;33mv0.7.3.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 23:42:00 2026 -0500
+
+    Release 0.7.3.0: One summary, screen parts
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 947fafe046f3c319f8c39ebe13fcf8fcdcbf3069[m[33m ([m[1;33mtag: [m[1;33mv0.7.2.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 23:14:23 2026 -0500
+
+    Release 0.7.2.1: Fixes from an outside review
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 773dda85031daa38e2e8cbecb68be10159abf251[m[33m ([m[1;33mtag: [m[1;33mv0.7.2.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 22:24:36 2026 -0500
+
+    Release 0.7.2.0: Systems experiment
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit aabe7497f73570f0c6d1b0cce3d351a404f228cd[m[33m ([m[1;33mtag: [m[1;33mv0.7.1.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 22:22:51 2026 -0500
+
+    Release 0.7.1.0: Plugin updates and a proven limit
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit c3740cc642d9ba15b6ffe3353c843a9d18633d4d[m[33m ([m[1;33mtag: [m[1;33mv0.7.0.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 21:33:45 2026 -0500
+
+    Release 0.7.0.0: Sweep sets
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit ab78991e992924d6d89fabbbafcb17dcbf5b9641[m[33m ([m[1;33mtag: [m[1;33mv0.6.9.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 21:04:04 2026 -0500
+
+    Release 0.6.9.0: QUBO export
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 0ede84a9f0bbfce6c994706709ee7f9e9515a641[m[33m ([m[1;33mtag: [m[1;33mv0.6.8.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 21:02:41 2026 -0500
+
+    Release 0.6.8.0: Compare runs
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 15412a271f890d0e894e2a4583656162ef3c6a3a[m[33m ([m[1;33mtag: [m[1;33mv0.6.7.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 20:10:16 2026 -0500
+
+    Release 0.6.7.0: Event log
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 299ff5be4df937162e24b4d0fb51a1135013d3a5[m[33m ([m[1;33mtag: [m[1;33mv0.6.6.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 19:50:11 2026 -0500
+
+    Release 0.6.6.0: Denser packing
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 815ec6d0eb83e2f2a27089311e825c25b328a2f4[m[33m ([m[1;33mtag: [m[1;33mv0.6.5.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 19:48:09 2026 -0500
+
+    Release 0.6.5.1: Docs, tools
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit d52d45936521209d4d4afda27391ca8829452c9f[m[33m ([m[1;33mtag: [m[1;33mv0.6.5.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 18:34:53 2026 -0500
+
+    Release 0.6.5.0: Save and open runs
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit ad15c081edc4107dd6da0fb39515abbe732bb49a[m[33m ([m[1;33mtag: [m[1;33mv0.6.4.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 17:51:58 2026 -0500
+
+    Release 0.6.4.1: Size search and missing settings
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit da3a44bb9f8d951b7a3b0e5ec714b4902a743770[m[33m ([m[1;33mtag: [m[1;33mv0.6.4.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 24 17:37:11 2026 -0500
+
+    Release 0.6.4.0: Saved settings, quiet notes, undefined sizes and distances, experiments
+    
+    Assisted-by: ChatGPT (OpenAI)
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 2bc86fcddf35a742820e60de931277eea7a1cb63[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.9[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 22 14:41:27 2026 -0500
+
+    Release 0.6.1.9: Docs
+    
+    Assisted-by: ChatGPT (OpenAI)
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 966e40b0168580ae2c14941e89eb22f60aac02f6[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.8[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 22 00:11:24 2026 -0500
+
+    Release 0.6.1.8: Docs
+    
+    Assisted-by: ChatGPT (OpenAI)
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 9f403e940ff411e967c3312768f126f911575287[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.7[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 22 00:07:42 2026 -0500
+
+    Release 0.6.1.7: Docs
+    
+    Assisted-by: ChatGPT (OpenAI)
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 919914517bf8f7614d60d6584f3f2fce12de9add[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.6[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 22 00:04:04 2026 -0500
+
+    Release 0.6.1.6: Docs
+    
+    Assisted-by: ChatGPT (OpenAI)
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 88a769cbf0df163bde8e3c6203e73e3d13f4e5f2[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.5[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Mon Dec 21 00:45:19 2026 -0500
+
+    Release 0.6.1.5: Fix Fit monotonicity detection
+    
+    Assisted-by: ChatGPT (OpenAI)
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit f6e358a9f3cb1098a504439c67dc7b58b6da56a7[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.4[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 23:27:22 2026 -0500
+
+    Release 0.6.1.4: Fix Fit monotonicity fallback
+    
+    Assisted-by: ChatGPT (OpenAI)
+
+[33mcommit 146562930199ce13de700b960413c5698b79f720[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.3[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 23:14:16 2026 -0500
+
+    Release 0.6.1.3: Credit ChatGPT in development acknowledgments
+    
+    Assisted-by: ChatGPT (OpenAI)
+
+[33mcommit 980df7c6cfd0ba6668368f6ef8be32b471830282[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.2[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:53:55 2026 -0500
+
+    Release 0.6.1.2: Fix measure overflow density reporting
+    
+    Assisted-by: ChatGPT (OpenAI)
+
+[33mcommit 1dbe7fd1a69f1107300eeba15dd1f6eabf590782[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:39:20 2026 -0500
+
+    Release 0.6.1.1: Fix adjust handler rollback
+    
+    Assisted-by: ChatGPT (OpenAI)
+
+[33mcommit 2d48fcaf0933a175db9a5ff78785dee52754d228[m[33m ([m[1;33mtag: [m[1;33mv0.6.1.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:14:37 2026 -0500
+
+    Release 0.6.1.0: Card Table stage 2, a local stacks page
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit b6b0563e38b7b1bc8dc4a0115e780e7711c87ae0[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.7[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:14:14 2026 -0500
+
+    Release 0.6.0.7: fix credits for IDEAS 17.9 and 18; Tier G points to IDEAS
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 40dd25030171ad9157ba8b19468a49d18b2509bb[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.6[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:13:04 2026 -0500
+
+    Release 0.6.0.6: approve IDEAS 17; add 17.9 and 18; Tier G items
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 7687cec75a95598016ded7321f22faa8ff605112[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.5[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 20 22:12:05 2026 -0500
+
+    Release 0.6.0.5: IDEAS 16 (Gemini) into IDEAS and ROADMAP Tier G; IDEAS 17
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit eed385ed8525f52bc2f849752153c84c672814c2[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.4[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 13:54:42 2026 -0500
+
+    Release 0.6.0.4: every change gets a number; bump_version tool
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 13fda8a0b74d11bbc7fef9f6bc02e9741860dd30[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:11:10 2026 -0500
+
+    Tools: Python canonical JSON pinned to the engine by shared vectors
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 65fe51c0691f37c9979c2aac1fe85a15a4002d80[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.3[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:09:43 2026 -0500
+
+    Release 0.6.0.3: plugins stay off in every host (KI-12); tests close files (A.6)
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit e6350285571ff480812851ccc43971420632ae48[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:06:45 2026 -0500
+
+    Docs: schedule Card Table stage 2; confirm release-gate default
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 864cac5ad6ad2945c7b369873d7ba52e545249fe[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:05:29 2026 -0500
+
+    Tools: Card Table stage 1 (bundles, status, handoff, audit meter)
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 803894f78f269800a5e0fba5792f8faf16a073ce[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:04:25 2026 -0500
+
+    Ideas: Card Table, a visual task-card app for the dev team
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 9da939fd2ce403a768042c082a28c007cd57d45f[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 19 09:03:40 2026 -0500
+
+    Docs: physics bridge ideas; promote approved ideas into the roadmap
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 94c2e33410f319471c9050dd4f4b9e33873d6fa5[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.2[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 22:04:48 2026 -0500
+
+    Release 0.6.0.2: desktop shortcut uses the system Python (KI-11)
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit b969d3b4198367512ebbdb7acbaefc4b2384613d[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 22:03:19 2026 -0500
+
+    Tools: task cards, repo map, card checker, audit pack
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit fec92cb31d53fa220ae696c742ee1440f17dc3f0[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 22:02:24 2026 -0500
+
+    Docs: release numbers by suite, tier, feature, fix; AI helper workflow
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 1650efcf61f30667f54c0b8974f441417bf18b66[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 20:10:06 2026 -0500
+
+    Ideas: packing as a design partner; packings that move through time
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 8323cc5def61b95f181bd02ebdf828dae51b96c6[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 20:08:57 2026 -0500
+
+    Docs: design direction and Design Studio plan
+    
+    Assisted-by: Claude
+
+[33mcommit a07eda2b0e8e5a635598b691e4b294a9939f817f[m[33m ([m[1;33mtag: [m[1;33mv0.6.0.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 05:08:44 2026 -0500
+
+    Release 0.6.0.1: plugin energy terms are opt-in (KI-6)
+    
+    Assisted-by: Claude
+
+[33mcommit 6266b47e49bc0e11bbc3c15a32867a6e64eee26c[m[33m ([m[1;33mtag: [m[1;33mv0.6.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 05:06:29 2026 -0500
+
+    Release 0.6.0: reload notice and version rule
+    
+    Assisted-by: Claude
+
+[33mcommit 97559e96f9fd2d1625f3542d6713bda958a60f78[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Thu Dec 17 05:04:59 2026 -0500
+
+    Fix Disable and sandbox verify (KI-7)
+    
+    Assisted-by: Claude
+
+[33mcommit fee899e1727b710c7c7967fcef1555e773354613[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 23:39:58 2026 -0500
+
+    Docs: pictures, issues, run history, shape studio
+    
+    Assisted-by: Claude
+
+[33mcommit fd289c144a5a17eaa6a354fdc08cf9abfa2c5e7d[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 20:13:05 2026 -0500
+
+    Roadmap: clarify no-go zones
+    
+    Assisted-by: Claude
+
+[33mcommit 32b38f4974266b94de378cd84698e1ea700ebd43[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 20:08:01 2026 -0500
+
+    Row 4 done: a stopped sweep leaves no record
+    
+    Assisted-by: Claude
+
+[33mcommit 77a591953c1df0afa6aa0cef4062eab8a446579d[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 19:59:46 2026 -0500
+
+    Docs: features, known issues, wishes; backup engine test
+    
+    Assisted-by: Claude
+
+[33mcommit 9975ed40252203723c92333044d9438963f78e8a[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 19:57:01 2026 -0500
+
+    Row 4 part 4: launcher sweep uses the engine
+    
+    Assisted-by: Claude
+
+[33mcommit 391c43426c66685cee32b8ae8272fa756a853fcb[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 19:50:34 2026 -0500
+
+    Row 4 parts 2 and 3: page sweeps write a Blueprint
+    
+    Assisted-by: Claude
+
+[33mcommit a22c9991ec5b04924bf2aab22f3598e0dd723c2e[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 12:47:29 2026 -0500
+
+    Revert "Row 4 part 2: Fit screen matches Blueprint"
+    
+    This reverts commit 621163f3d31dd67ac26109572a8619571e77b7e7.
+
+[33mcommit 621163f3d31dd67ac26109572a8619571e77b7e7[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 10:41:44 2026 -0500
+
+    Row 4 part 2: Fit screen matches Blueprint
+    
+    Assisted-by: Claude
+
+[33mcommit 9b3377df879b0dfe77d130989cae49cc83642d64[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Wed Dec 16 10:40:22 2026 -0500
+
+    Row 4 part 1: run(request) record
+    
+    Assisted-by: Claude
+
+[33mcommit dc1dc3318f59e6bc9323c4590fb56c8c2a6b41db[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 15 20:03:26 2026 -0500
+
+    Notes: reference lines, fill after clumping
+
+[33mcommit 4c04f0cdffc6a01791bd877dcf63736cb434cbda[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 15 20:01:00 2026 -0500
+
+    Session 3: engine in its own file
+
+[33mcommit 5d4d40769e05cfcde8f60dfd80775d2b82c2a3ad[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Mon Dec 14 22:48:27 2026 -0500
+
+    Session 2 and merged roadmap
+
+[33mcommit 8d198caf6f985bab044c4fb22db2614a40b96c29[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Mon Dec 14 03:48:59 2026 -0500
+
+    UI session 1 and backlog update
+
+[33mcommit b78ebea8ab1699191180f9da2194b215224fdaa9[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 21:44:42 2026 -0500
+
+    Audit fixes, UI backlog, track local tests
+
+[33mcommit 084736972eaf648a5c8442e40f2657d1ae115e7f[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:50:23 2026 -0500
+
+    docs: center replay GIF table box on GitHub
+
+[33mcommit c93df2f587a5a34f194cf94565ffdb3e75421756[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:47:07 2026 -0500
+
+    docs: center replay GIF table on GitHub
+
+[33mcommit 58648cfe9e420ba9639f0dae933069e5e2d0169f[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:41:03 2026 -0500
+
+    docs: update README.md for v0.5.0 release
+
+[33mcommit 810a229e5c87e039d3dbb3ba29190c9a3400a208[m[33m ([m[1;33mtag: [m[1;33mv0.5.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:19:38 2026 -0500
+
+    Release v0.5.0: Phase K3 N-D geometry, Fill/Fit solver modes, and v2 default engine
+
+[33mcommit 6934f3cf8136e8ef46574e241c165ad75f9138e0[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:17:51 2026 -0500
+
+    Phase K3: migrate legacy plugins to kernel stages, add Solve Mode UI, and promote v2 default
+
+[33mcommit cda43cd13dbb6afacad9d0abada80a770bd366e8[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 02:01:16 2026 -0500
+
+    Phase K3: implement K3.2 Fill and Fit solver modes
+
+[33mcommit 40c3faf6dd189e853d4e630bb4cba1bc7f8193e0[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:54:57 2026 -0500
+
+    Phase K3: implement K3.1 N-D sphere geometry, container primitives, and CSG holes
+
+[33mcommit c7f29b5a10d543c3072fcca5bf845f939e05d60b[m[33m ([m[1;33mtag: [m[1;33mv0.4.5[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:44:41 2026 -0500
+
+    Release v0.4.5: Phase K2 distilled solution engine and K4.5 stage 1 build identity
+
+[33mcommit 0e18a34e34a6ccef123f44fae7eed39714b10b7a[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:43:19 2026 -0500
+
+    Phase K2: implement K2.3 energy settle and K2.5 QUBO compile/decode adapter
+
+[33mcommit 3d9e0d4f228671f55fb6dfcf9572d20d54da467c[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:37:48 2026 -0500
+
+    Phase K2: implement K2.4 deterministic event log and Blueprint verification
+
+[33mcommit 73443d5c998366182512ecd5c615a68f0a109bec[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:29:17 2026 -0500
+
+    Phase K2: implement K2.2 post-settlement effective-fit analyzer
+
+[33mcommit d0cc8c640b35e86d8712d40088862537d0b3dde4[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:25:34 2026 -0500
+
+    Phase K2: implement K4.5 stage 1 BuildIdentity and K2.1 Solution Blueprint
+
+[33mcommit bd6b626e87c0e2d54b3cdf46f62a9d3de834b542[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:16:06 2026 -0500
+
+    K2.1: add RFC 8785 canonical JSON and pure-JS SHA-256 to kernel
+
+[33mcommit b8ed76f83cb9ae2ad4b4c566b9178f4a69226dce[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 01:09:02 2026 -0500
+
+    Docs: update ROADMAP.md and HANDOFF_PASSOFF.md for v0.4.0 completion and Phase K2 next steps
+
+[33mcommit fa6239467cb973d1a07310884c73f88e48a3f1fc[m[33m ([m[1;33mtag: [m[1;33mv0.4.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 00:58:42 2026 -0500
+
+    Release v0.4.0: sandbox kernel mock, API surface doc, JSON schemas, and conformance vectors
+
+[33mcommit cfa42aa267893a83101d04c6babc885827dcce8a[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 00:28:42 2026 -0500
+
+    Wire kernel v0.4 page adapter and ?engine=v2 switch into fdip_host.py
+
+[33mcommit 1ceb50f480c2464843b594e82b653ffe8bf62be4[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Dec 13 00:18:11 2026 -0500
+
+    Embed v0.4 kernel and expose FDIP kernel APIs
+
+[33mcommit c3396de5bc19e7bac17799ab83c3085b88f4a601[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 12 23:42:23 2026 -0500
+
+    Roadmap: mark completed work, add a progress snapshot and the 0.3.2 release row; TRADEMARK status
+
+[33mcommit 295a056ce83a2a72bffe44d5d5bb23a96a6c05e3[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 12 23:42:21 2026 -0500
+
+    Docs: record golden-run findings (structural ties), ops-cap correction, facts 11-14, status
+
+[33mcommit 4b63eaa183eddbda6c186f2ec9f6e0f2d6d2b700[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 12 23:42:18 2026 -0500
+
+    0.3.2: rename to PlayCED (names, About, URLs), product-name constants and test, changelog
+
+[33mcommit 5b5e8620f582bfdcc16683daf7666672cd6d4246[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 12 23:40:37 2026 -0500
+
+    Golden record: harness, recorder, fixture and replay tests for the 0.3.1 engine
+
+[33mcommit 9e5818632628c269132cd7792a5188b6cfd39053[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Dec 12 23:39:32 2026 -0500
+
+    Docs: sync roadmap, contracts, handoff, README; remove junk file and duplicate contracts; TRADEMARK full-name form
+
+[33mcommit a3ca507c18ea9eac1032cb94d331905434097446[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:22:13 2026 -0500
+
+    Update section title from 'Slow-Motion' to 'Slow-Motion Replay'
+
+[33mcommit c6997478e24698e46ad8d6423974535d88fd970b[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:20:33 2026 -0500
+
+    Fix formatting and update slow-motion replay image
+
+[33mcommit bd9095187df3d9766fc99fecb5f3d4f6e89e7ed6[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:18:22 2026 -0500
+
+    Correct README formatting for slow-motion replay
+    
+    Fix formatting issues in the README for slow-motion replay section.
+
+[33mcommit ee9f46ba3f4f56a2b1cdbb5521acf83f85b0e08a[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:15:51 2026 -0500
+
+    Correct image markdown for hexagon replay
+    
+    Fix formatting for slow-motion replay image in README.
+
+[33mcommit bb40f0bd627c945d8ae5a2fb996388f907e2db38[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:14:49 2026 -0500
+
+    Fix image formatting for hexagon replay in README
+    
+    Updated the formatting for the slow-motion replay image in README.md.
+
+[33mcommit 37db946718e642d868454cf565f1cbb3a6f30050[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 16:11:18 2026 -0500
+
+    Add files via upload
+
+[33mcommit bdda9a2ad6b71199e3e40940ad625f0b788aeebf[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 12:59:13 2026 -0500
+
+    Update project description in README.md
+    
+    Removed the reference to being powered by τ = 2π in the project description.
+
+[33mcommit 7bbd61e950380d18efdb72450e79da4c1448a9f7[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 12:57:08 2026 -0500
+
+    Revise README with enhanced project details
+    
+    Updated project description and system requirements.
+
+[33mcommit 0cdc1b0f9e34fc1444d4f4fdf79b35fedf3a28cc[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Thu Dec 3 12:55:58 2026 -0500
+
+    Revise README with updated platform support
+    
+    Updated system requirements and clarified project description.
+
+[33mcommit 1c9ec06b790afb52dbd27ee06cd295334c8c0924[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Tue Dec 1 15:19:47 2026 -0500
+
+    docs: add v0.4.0 microkernel contracts, TRADEMARK.md, and K1-K6 roadmap
+
+[33mcommit 8a39e00de1b1b8a7046fc01f251e37593a06a488[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Tue Dec 1 04:55:32 2026 -0500
+
+    Update README.md
+    
+    Added trademark sentence for Names and verified badges
+
+[33mcommit fa7974078bfe94e8563e781d125ab9c3be9555cb[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Tue Dec 1 04:53:09 2026 -0500
+
+    Update README.md
+    
+    Added the official Project Name "PlayCED - an FDIP Engine"
+
+[33mcommit 5427ef49407961eb30eaaa95bfa7af7d7d0f45e3[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Mon Nov 30 21:54:30 2026 -0500
+
+    Add GNU GPL v3 License
+    
+    Replace LICENSE file with official GNU AGPLv3 text. Added the full text of the GNU General Public License version 3.
+
+[33mcommit 16f07ae10acb1e63be669da6aaf730ab25782cb0[m
+Author: Zeflrur <sjmerg01@gmail.com>
+Date:   Mon Nov 30 21:48:25 2026 -0500
+
+    Delete LICENSE
+    
+    MIT License document Returned when Repo was transitioned to AGPL v3.0 or later
+
+[33mcommit 4fff077ad598dbebe65fb81a23dc6ec92237ffb2[m[33m ([m[1;33mtag: [m[1;33mv0.3.2[m[33m, [m[1;33mtag: [m[1;33mv0.3.1[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Mon Nov 30 21:42:00 2026 -0500
+
+    v0.3.1: About dialog, README screenshots, viewport fix, merged kernel roadmap
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit f8f7b79f86189b1d7e8543a92910b0eab641102e[m[33m ([m[1;33mtag: [m[1;33mv0.3.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Mon Nov 30 13:49:25 2026 -0500
+
+    v0.3.0: rendering foundation (round canvases, container outlines, R_theo fix)
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 581de11068ee926f1445571eeef8f00fbfc4d122[m[33m ([m[1;33mtag: [m[1;33mv0.2.2[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Nov 29 13:15:31 2026 -0500
+
+    v0.2.1: sidebar tab layering fix, roadmap rewrite, add ideas backlog, community tier to roadmap
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 0c5eef6d84c5bcd52e8e9342d2b1713e7a304654[m[33m ([m[1;33mtag: [m[1;33mv0.2.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sun Nov 29 03:07:02 2026 -0500
+
+    v0.2.0: launcher and menu fixes, rigid clumping solver
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 16c1bba91dd97afc0428e3f55a6158d1752adcc6[m[33m ([m[1;33mtag: [m[1;33mv0.1.0[m[33m)[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Nov 28 22:31:59 2026 -0500
+
+    Prepare v0.1.0: lincense, docs, tests, security and bug fixes
+    
+    Assisted-by: Claude (Anthropic)
+
+[33mcommit 905005bddd939d36f6aaf43a2aa95c2fe219ef54[m
+Author: Zeflrur <79341680+Zeflrur@users.noreply.github.com>
+Date:   Sat Nov 28 22:28:19 2026 -0500
+
+    Initial import of FDIP project (pre-release work)

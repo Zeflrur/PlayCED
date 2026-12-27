@@ -47,7 +47,7 @@ class StudioPageTest(unittest.TestCase):
         names = lambda: page.evaluate("() => [...document.querySelectorAll('.petal')].filter(e => e.offsetParent).map(e => e.firstChild.textContent)")
         all_ = names()
         page.click('.petal[data-room="studio"]')
-        self.assertEqual(names(), ["Shapes", "All tools", "Blocks", "Game builder", "Tools and faces"])
+        self.assertEqual(names(), ["Shapes", "All tools", "Blocks", "Bodies", "Game builder", "Tools and faces"])
         self.assertEqual(page.inner_text("#flower h1"), "PlayCED Studio")
         page.wait_for_timeout(700)
         at = page.evaluate("() => [...document.querySelectorAll('.petal')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2]; })")
@@ -55,7 +55,7 @@ class StudioPageTest(unittest.TestCase):
             for b in at[:i]:
                 self.assertGreater(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5, a[2] + b[2] - 0.5)
         self.assertLess(at[2][0], at[0][0], "the blocks on one side")
-        self.assertGreater(at[3][0], at[0][0], "the games on the other")
+        self.assertGreater(at[4][0], at[0][0], "the games on the other")
         page.keyboard.press("Escape")
         self.assertEqual(names(), all_)
         page.click('.petal[data-room="studio"]')

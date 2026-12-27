@@ -1573,6 +1573,52 @@ Added in 0.8.8.0.
 - **`FDIP.addItem(item)`** of the packing box takes one thing with all it can say (`shape`, `corners`, `high`, `amount`, `fill`, `name`). `PLAYCED_HOME.give(side, item)` opens the side and hands it over.
 - What is kept: `playced_shapes_v1` holds what waits below, `playced_blocks_v1` the formula of the block page, `playced_studio_v1` only the arrangement.
 
+## 50. Bodies in three dimensions
+
+Added in 0.8.9.0. `PLAYCED_SOLID` (`core/fdip_solid.js`) has no screen and no engine in it; `faces/bodies.html` (`/bodies`) is one. No engine code changed.
+
+- **A body** is `{ kind: "playced.body", schemaVersion: 1, name, parts, wall, open }`, lengths in millimetres, z up, the floor at 0. **A part** is `{ kind, name, op: "add" | "cut" | "only", color, at, turn, melt, many, how: "round" | "row", step }` and the sizes of its kind. `KINDS`: `box`, `cylinder`, `ball`, `ring`, `ramp`, `drawn` and `turned`, the last two with `corners`. `at` is its middle, `turn` degrees around x, then y, then z. At most 60 parts and 400 with their copies. `clean(raw, sound?)` is the only way in; it gives a checked body or `null`.
+- **`build(body)`** gives `{ box, f, room, who, empty }`. `f(x, y, z)` is below 0 inside, and **never larger than the true distance to the surface**, however the parts were joined, cut or melted. So a ball whose middle is at least its radius deep lies inside for certain. Whoever adds a kind of part keeps that promise; a test holds it on hundreds of chance bodies. `room` is what is hollow in it, or the body itself when it has no walls.
+- **`*surface(body, cells)`** gives `{ points, normals, who, faces, h }`: faces of four corners, closed all around, each knowing its part. `facts` measures them (`volume`, `area`, `center`, `pieces`, `hollows`, `lean`), `footprint` is the outline from above that holds all of it, `stl` a file.
+- **`*fill(room, box, { r, gap, many, tries })`** names places for balls. `register(K)` adds the geometry `balls_in_body`, which has one more kind of container, `body` with `params: { body }`. `request(body, ask, places)` goes to `runPipeline`; the engine takes the places one by one and refuses what does not fit. The Blueprint keeps the body in its container and `{ r, gap, many }` in `config.legacy.body`.
+- A page of your own gets it with `/*__FDIP_SOLID__*/`, and the others below with `WHEEL`, `AIR`, `SCENE` and `STAGE`.
+
+## 51. Wheels of cylinders
+
+Added in 0.8.9.0. `PLAYCED_WHEEL` (`core/fdip_wheel.js`) works through any cards, not only those of Bodies. It is the small sister of K8.1, inside one browser.
+
+- **A card** is `{ id, name, needs: [id], maybe?: [id], degrees: [...], reads(input), *run(job) }`. `reads` returns the part of the question it depends on, as plain data. `job` is `{ input, degree }` and the results it needs under their ids. `run` yields how much it did since the last time, counted in steps and never in seconds, and returns a result.
+- **What fires:** a card has a key made of what it reads, its degree and the keys of what it needs. While the key stays the same the result is kept and the card does not fire. `needs` it waits for; `maybe` only when that card is on.
+- **`wheel(cards)`:** `ask(input, { cylinders, order, stroke, cards: { [id]: { on, degree, seat } } })`, then `fire()` until it gives `null`. One firing is at least `stroke` steps of one card. A cylinder with nothing to do is passed over. A card that throws fails alone, and whoever needs it says so.
+- **The promise:** order, stroke, number of cylinders and wheels, and the speed of the computer change nothing in a result. So a card uses no clock and no chance without a seed. A degree is chosen by a person and written down; nothing lowers it by itself (principle 3 of the pure representation).
+- **`engine({ cards, code, onChange })`** spreads the cards over wheels: `chains(cards)` keeps together what needs each other. `how` adds `wheels`, `drive: "side" | "series"`, `counter` and `pace`. With `code`, the text of a worker that calls `serve(cards, post)`, each wheel has a thread; without one it turns in the page in short pieces. `counter` runs every card once more in the opposite order, and `state().check` says whether every `print` agrees.
+- `record()` is `{ kind: "playced.engine", schemaVersion: 1, cylinders, order, stroke, wheels, drive, cards: [{ id, state, degree, ops, print }] }`. Prints compare results within one version of one browser.
+- `PATTERNS` are the ready-made orders, `readOrder("1-3-4-2", 4)` reads one, `by(n, rule)` sorts cylinders by a number.
+
+## 52. The layers of a scene
+
+Added in 0.8.9.0. `PLAYCED_SCENE.CARDS` (`core/fdip_scene.js`): `form`, `facts`, `scenery`, `wind`, `lines`, `falling`, `balls`. The question is `START`: the body, `wind: { speed, to, ground }`, `falling: { speed, bounce, seed }`, `scenery: { kind, feel, seed }`, `balls: { r, gap, many }`, speeds in metres per second.
+
+- **`PLAYCED_AIR`** (`core/fdip_air.js`). `*flow(f, box, cells, floor)` works out ideal air for the wind along x and along y; `reader(flow, degrees)` mixes the two for any direction, so turning the wind costs nothing. `press` is 1 where the air is stopped and below 0 where it runs past. `*streaks` follows it, `*falling` lets things fall through it.
+- **Act cards:** `ACTS.wind` and `ACTS.falling` say the rule, where it is right, what is not in it, and the case it is held against. The page shows them with the fixed label *Analysis model, not engineering certification*. The tests hold the air against the known answer for a ball.
+- `notes({ body, facts, state, size, degree })` are the hints nobody asked for: `{ id, text, fix? }`.
+
+## 53. Drawing in three dimensions
+
+Added in 0.8.9.0. `PLAYCED_STAGE.on(canvas)` (`core/fdip_stage.js`) gives `draw(items, view, options)`. Items are `{ faces }`, `{ balls }` or `{ lines }` as plain lists of numbers. It uses the graphics chip (WebGL 2), or draws plainly on a canvas where there is none; `?plain` in the address of Bodies asks for that. `view(cam, w, h)` has `put(place)` and `ray(x, y)`, so a press on the picture finds a place in the room.
+
+## 54. The page Bodies
+
+Added in 0.8.9.0. `/bodies` has `getProject`, `openProject`, `openFile`, `takes`, `takeThings` and `addItem({ corners, high, name })` as in sections 42, 45 and 49, and `FDIP.body` with the modules above. What is kept: `playced_bodies_v1`, checked when it is read. A side in `faces/home.json` with `keeps: true` has "Keep" at its top, which makes a project of it.
+
+## 55. At hand
+
+Added in 0.8.10.0. `PLAYCED_HANDY` (`core/fdip_handy.js`) is the part of the basket that belongs to what is open.
+
+- **A note** is `{ id, text, side, project: { id, name }, at }`, kept in `playced_notes_v1`, at most 300 of 20,000 signs. `read` lets only these fields through. Text is shown as text. `fits(note, open)` says whether it belongs to `{ side, project }`: by the id of the project, so a project keeps its notes under a new name.
+- **`PLAYCED_HOME.note({ side, text })`** is for every tool in a pane: it adds the project that is open there. Alone in a window a page uses `PLAYCED_HANDY.save`.
+- `panel(host)` makes the elements; `host` says what is open and how to go somewhere. Plugins you added are those that `/api/plugins` does not call `shipped`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

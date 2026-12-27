@@ -26,19 +26,21 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
+- 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
-- 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
-- 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 
 **What's next**
 
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
+- Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
 **Not yet approved** (waiting for the maintainer)
 
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
+- Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
@@ -1115,3 +1117,36 @@ Claude Sonnet 5.6 read the whole plan and tested 0.7.21.0. Its main point: PlayC
 **A one-page manual for every screen,** also from the review. Worth keeping as rules: one thing has one name; one color has one meaning; what you asked for is the brightest thing in the picture; never a tick beside a false statement; say "best found", not "best", unless a limit is met; do not offer what will not work; no fake waiting.
 
 **Other tools on the same engine:** spread things out as far as possible, a cut list for boards, a check of cut files from other programs, a quote. Each ends with the same three blocks: what you asked, what you got, how close to the edge. Covering an area with circles that may overlap needs new math, and must never be used for smoke detectors, sprinklers or exit lights.
+
+## 22. A workshop in three dimensions (2026-12-27, first step built)
+
+Zeflrur's idea: a much broader studio with a visual engine. The mini studio grows into a maker of bodies in three dimensions, with every tool to build a model from the start, and it gets quicker as tools for the work are added. Around the body run spaces with many directions and factors, such as wind that meets it and scenery.
+
+**The engine is like one with many cylinders.** It fires in whatever pattern and speed you like, with copies in series or running counter to it, set by an equation, so that you have a say in how PlayCED does its most central calculation. Each cylinder has a card, and works on one layer only when what you entered needs it. For a picture, cards go to a wheel of their own with a power supply of its own, from the first degree to the finest. The next card joins the chain it depends on, because too many wheels slow the whole down.
+
+**And what you need lies at hand.** Saved documents, plugins you made, notes and reports are found in one place and belong to the homework or work they were made for. PlayCED gives hints nobody asked for, there for the moment they are needed.
+
+**Built in 0.8.9.0:** Bodies, with layers as cards, wheels with a thread each, firing orders by pattern, list or formula, wheels in series, and the counter wheel, which became a check: everything once more in the opposite order, with the same result.
+
+**Built in 0.8.10.0:** the basket has notes that belong to the tool or project that is open, your projects, and the plugins and pages you added, with one search. A mark on it says when there is a note for what you just opened.
+
+How the words were taken, by Claude, to be corrected by Zeflrur:
+
+| Word | What it became |
+|---|---|
+| Firing pattern | The order of the cylinders. It decides what is ready first and never what comes out, as the roadmap asks of every scheduler (K8.1) |
+| Speed | How long to wait between two firings, and how much work one firing does |
+| Series | One wheel after another, calm for a small computer |
+| Counter | One more wheel that runs the other way round and has to agree |
+| From 1 to n degrees | Each layer has degrees from quick to finest. A person chooses; a slow computer changes nothing |
+| A separate power supply | A thread of its own for each wheel |
+
+Next steps, not yet approved:
+
+- ✦ **Parts and layers from plugins** [M]: a plugin brings a kind of part, or a card such as rain that runs off or light and shadow. Trap: it runs inside the wheels, so it waits for the isolated runtime (K4).
+- ✦ **Balls that pour in** [M]: they fall into the body and roll until they lie still, as in Space. Trap: slow in narrow bodies.
+- ✦ **The body as a unit** [L]: place many copies of a body into a box. Trap: the engine has no geometry for turning bodies in three dimensions yet.
+- ✦ **Stand the cards in the seats yourself** [S]: drag a layer to a cylinder. The engine can do it (`seat`), the page does not offer it.
+- ✦ **Real air behind a body** [L]: friction and swirls. Trap: hours instead of seconds in a browser, so it belongs to the bridge (K10.5).
+- ✦ **Files at hand** [M]: saved runs and reports in the same list, not only what this browser keeps. Trap: a page cannot look into your folders by itself, so the app would have to offer one folder of its own.
+- ✦ **A body over time** [M]: a wheel that turns, a lid that opens, as one more dimension (K5.4).

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.8.10.0 - 2026-12-27 - At hand
+
+### Added
+- **At hand in the basket** ([picture](FEATURES.md#at-hand)): notes that belong to the tool or project you have open, your projects, and the plugins and pages you added, with one search for all of it.
+- A mark on the basket, and one word about it, when there is a note for what you just opened.
+- "Note it down" in Bodies writes what was measured and found into such a note. All notes can be saved as a text.
+
+### Changed
+- When a tool cannot take what another one hands it, the message names that tool, and no longer always the packing box.
+
+## 0.8.9.0 - 2026-12-27 - Bodies
+
+### Added
+- **Bodies**, a third side of the Studio ([picture](FEATURES.md#studio-bodies)): build in three dimensions from boxes, cylinders, cones, balls, rings, ramps and your own outlines, with a height or turned round. Parts are added, cut away, melted together, copied in a circle or a row, and moved by hand in the picture.
+- Walls make a body hollow, a container of your own shape. "Balls inside" finds how many fit, and the engine checks every one.
+- **Layers** around it: scenery, wind with its lines, and things that fall and bounce off. Each has degrees from quick to fine.
+- **An engine with cylinders** ([picture](FEATURES.md#the-engine-behind-the-layers)): choose how many there are, their firing order, also by a formula, their speed, and how many wheels run beside each other or one after another. Only what a change touches fires. A counter wheel does it all in the opposite order and has to come to the same result.
+- Hints nobody asked for: separate pieces, a body that would tip over or hang in the air, walls too thin to show, each with a way to mend it.
+- STL files for 3D printers, the picture, a run with balls, and the body into the packing box.
+- "A body in three dimensions" among the new projects, and three examples: a car in the wind, a vase full of marbles, a house in the snow.
+- "Into a body" on what you draw in Shapes. "Keep" makes a project of what is in Shapes and Bodies.
+
 ## 0.8.8.0 - 2026-12-26 - The Studio opens up
 
 ### Added

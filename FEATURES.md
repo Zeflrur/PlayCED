@@ -10,7 +10,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
 
-- **Calculator** counts and says why, **Studio** makes shapes and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
+- **Calculator** counts and says why, **Studio** makes shapes, bodies and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
 - **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
 - **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
@@ -29,6 +29,21 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 **Carry things:** drag a unit or a container from the basket onto PlayCER, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
+
+## At hand
+**Use it to** keep notes with your work, and find your projects and your own tools without leaving it.
+**Steps:** press "Basket" at the side. Write under "For ..." and press "Keep".
+
+![The basket beside a house in the snow: a note for this project, a line to write another, and the things to carry](docs/images/handy.webp)
+
+- **A note belongs to what is open:** the tool, and the project if it has a name. Open that project again and the note is there. The basket has a yellow mark then, and says so once.
+- **"Other notes"** belong to something else. "Open" leads there.
+- **Your projects** are one press away, the newest first, and so are the plugins and pages you added.
+- **The search** looks through all of it at once, the things you carry too.
+- Press a note to change it or to remove it. "Save the notes as a text" makes a file of them.
+- In [Bodies](#studio-bodies), "Note it down" writes what was measured and found.
+
+Notes stay in this browser and are sent nowhere. The things you carry are in the same basket, [as before](#the-home-screen).
 
 ## The bar at the bottom
 **Use it to** set or look up small things without leaving your tool.
@@ -478,8 +493,8 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ![Ways to begin, and examples for every tool](docs/images/projects.webp)
 
-- **New:** many of one kind, different things in one box, balls in space, numbers and limits, just a calculation, or a shape of your own.
-- **Examples** in every tool: a camera case with foam, oranges in a crate, drones in a corridor, a wind farm at sea, cost and material, and more. Dashed ones are on the roadmap.
+- **New:** many of one kind, different things in one box, balls in space, numbers and limits, just a calculation, a shape of your own, or a body in three dimensions.
+- **Examples** in every tool: a camera case with foam, oranges in a crate, drones in a corridor, a wind farm at sea, a vase full of marbles, cost and material, and more. Dashed ones are on the roadmap.
 - **"Keep"** at the top gives your question a name. It is then under "Your projects". "Save" there makes a file of it, and dropping that file on the home screen opens it.
 - **Nothing gets lost:** a new project takes the place of the one before, and one press brings that back.
 - **"+ Another kind of unit"** on the main screen goes on in the packing box, with your unit and your container.
@@ -501,7 +516,42 @@ A project holds the question and not the answer. The tool works it out again and
 - **"As a filler"** puts in as many as fit in what the other things leave over.
 - Drop a unit or a container from the basket here to change it.
 
-"Solid" means one outline with one height. Free shapes in three dimensions come later. The game builder and a bench for tools and faces are planned, so their circles are dashed.
+"Solid" means one outline with one height. "Into a body" goes on with it in [Bodies](#studio-bodies), where shapes in three dimensions are free. The game builder and a bench for tools and faces are planned, so their circles are dashed.
+
+## Studio: bodies
+**Use it to** build something in three dimensions, print it, fill it, or see what wind and rain make of it.
+**Steps:** press "Studio" on the home screen, then "Bodies". Take a body from "Start from", or press "+ Box" and the others at the top. Press a part to choose it. Drag it, or pull one of its three handles. Drag beside it to turn the view.
+
+![A small car in the wind: the skin shows where the air is held up, and the chosen part has its handles](docs/images/bodies.webp)
+
+- **Parts are worked through in order.** Each is added, cut away from what stands before it, or keeps only what is in both. The arrows in the list change the order.
+- **"Melted on"** rounds the seam between a part and what stands before it.
+- **"How often"** sets a part several times, in a circle or in a row: fins, spokes, holes, windows.
+- **"+ Outline"** takes a gear, a flower or your own rule, and gives it a height or turns it round like clay on a wheel. "Into a body" in [Shapes](#studio-shapes) brings what you drew, and a unit from the basket can be dropped here.
+- **Walls** make it hollow, and "Open at the top" takes the lid away. That is a container of your own.
+- **Layers** stand around it. "Wind" shows where the air is held up and where it runs past. "Things that fall" says how many meet the body and how many stay on it. "Scenery" sets trees, blocks or stones around it, and the wind can feel them. "Balls inside" finds how many fit; the engine checks every one.
+- **Degrees:** each layer goes from quick to fine. You choose, and nothing is made coarser behind your back.
+- **It tells you what you did not ask:** that it is two loose pieces, that it would tip over, that it hangs above the floor. Often one press mends it.
+- **"Cut"** takes the upper part away, so you see inside.
+- **Take it along:** an STL file for a 3D printer, the picture, its outline and height into the [packing box](#packing-box), the balls as a run, or all of it as a project. "Note it down" writes what was found into the [basket](#the-home-screen).
+- Keys: the arrows move the chosen part, Page up and Page down lift it, Ctrl and D copies, Delete removes, Ctrl and Z goes back. On a phone two fingers move and zoom.
+
+The wind is ideal air: it does not rub and does not swirl. It is right in front of a body and wrong behind it, and it gives no drag. "What this is" under each layer says so in full. The most balls means the most that was found, not proven.
+
+## The engine behind the layers
+**Use it to** decide how the work of [Bodies](#studio-bodies) is done, or to watch it.
+**Steps:** open "Engine" at the right of Bodies. Choose the number of cylinders and how they fire.
+
+![A vase cut open with marbles in it, and four wheels of six cylinders that fired 1-5-3-6-2-4](docs/images/bodies-fill.webp)
+
+- **Each layer is a card in a cylinder.** The cylinders fire one after another, and each firing does a fixed amount of work.
+- **Only what your change touches fires.** Turn the wind, and the air itself is kept, because it was worked out for every direction. The layer then says "kept".
+- **The firing order** is a pattern, a list such as 1-3-4-2, or a formula for cylinder k of n.
+- **Wheels:** layers that need each other share a wheel, and every wheel has a thread of its own, so the picture stays smooth. They run beside each other, or one after another when the computer should stay calm.
+- **"Speed"** slows it down until you can watch each firing.
+- **The counter wheel** does everything once more in the opposite order. Both have to come to the same result, down to the last bit.
+
+The order and the speed decide when something is ready, never what comes out. "Save how it was worked out" writes the order, the degrees and a print of every result into a file.
 
 ## Studio: formulas from blocks
 **Use it to** build the formula that places units, without writing one.

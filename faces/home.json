@@ -12,8 +12,9 @@
       { "id": "fits", "name": "How many fit", "says": "A quick answer about units and a container", "path": "/fits" }
     ] },
     { "id": "studio", "name": "Studio", "says": "Make shapes, formulas and more", "branches": true, "modes": [
-      { "id": "shapes", "name": "Shapes", "says": "Draw containers, units and fillers", "path": "/shapes" },
-      { "id": "blocks", "name": "Blocks", "says": "Build a formula out of blocks", "path": "/blocks" }
+      { "id": "shapes", "name": "Shapes", "says": "Draw containers, units and fillers", "path": "/shapes", "keeps": true },
+      { "id": "blocks", "name": "Blocks", "says": "Build a formula out of blocks", "path": "/blocks" },
+      { "id": "bodies", "name": "Bodies", "says": "Build in 3D, with wind and rain", "path": "/bodies", "keeps": true }
     ] },
     { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" },
     { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
@@ -25,6 +26,7 @@
     { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit or a plugin. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
     { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free, a unit or a filler, in the Studio", "opens": "shapes" },
+    { "id": "body", "name": "Build a body", "short": "In three dimensions", "says": "Parts in three dimensions, with wind, falling things and balls inside", "opens": "bodies" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
     { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
   ],
