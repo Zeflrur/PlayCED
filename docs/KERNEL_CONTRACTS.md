@@ -1470,6 +1470,18 @@ Added in 0.8.0.0, additive. `PLAYCED_SPACE(K)` (`core/fdip_space.js`) has no scr
 - **Limits that are shown** (`never`): copies of a box fill space, so no box is fuller than the densest packing, π/√18. Tubes side by side fill π/√12 of space at best, so no tube is fuller than their quotient, 81.65%. Both count half the gap around each ball and each wall. A ball has no such simple limit.
 - The same question gives the same layout. Chance comes from `makeRng(seed, attempt, 0, "poured")`.
 
+## 41. Different things in one box
+
+Added in 0.8.2.0, additive. `PLAYCED_BOX(K, H)` (`core/fdip_box.js`; `H` is `PLAYCED_SHAPES(K)`) has no screen; `faces/box.html` (`/box`) is one.
+
+- **The question** is plain data, described by two tables like section 20. `SETTINGS`: `goal` (`fit`, `smallest`), `grow` (`both`, `depth`), `width`, `depth`, `around` (`none`, `squares`, `cut`), `square`, `gap`, `edge`, `share` (`even`, `whole`), `under`, `attempts`, `seed`. `ITEM`, one for each kind of thing in `items`: `name`, `shape` (`box`, `circle`, `many`, `drawn`), `w`, `d`, `sides`, `round`, `corners`, `amount` or `fill`, `room`, `turn` (`quarter`, `any`, `no`), `high`. `clean(raw)` makes it usable, `lacking(raw)` says what is missing.
+- **What the engine sees:** each thing with its `room` added all around, as a unit of `flat_shapes`; `gap` is the tolerance and `edge` the container's `inset`. So two things lie at least `room + gap + room` apart. For that, `ngon` and `drawn` of section 26 take a `round` of 0 or more, added all around; without it they are what they were.
+- **`prepare(question)`** is a generator like in section 40 and returns `{ q, size, request, missing }`. The search only names places; the stage `box_places` hands them over and the engine refuses what overlaps. The Blueprint keeps `{ question, size, places: [{ k, a, x, y }] }` in `config.legacy.box`: `k` is the thing, `a` degrees, `x` and `y` count from the lower left corner. `fits(blueprint)` gives the `summary`, or `null` when question, box and units do not belong together.
+- **Squares:** `squares(q, size, units)` finds them again from where the things lie: `{ nx, ny, ox, oy, s, holes: [[[i, j]]], out, all, ok }`. `ok` says that no square serves two things, that at least `gap` of whole squares stays between two holes, and `edge` along the walls.
+- **`never(q)`** is a proof, not a guess: each thing with half the gap around it is a piece of its own, and all of them lie in the box less its edge. More area than that cannot fit.
+- The same question gives the same layout. Chance comes from `makeRng(seed, 1, 0, "box")`.
+- The home flower takes more than six doors since this release: the ring gets wider and the doors a little smaller.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

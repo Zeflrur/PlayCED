@@ -11,7 +11,7 @@
 /*__FDIP_FACE_CSS__*/
   html, body { height: 100%; } body { overflow: hidden; display: flex; }
   /* --- The point, and what it opens into: one circle and the six that fit around it. */
-  #flower { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); --d: min(calc(148px * var(--text, 1)), 27vw, 24vh); }
+  #flower { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); --ring: 1; --d: min(calc(148px * var(--text, 1)), 27vw / var(--ring, 1), 24vh / var(--ring, 1)); }
   #flower.over { background: var(--veil); } #bloom { display: grid; place-items: center; min-height: 0; }
   #flower > h1 { margin: 0; padding: 14px 20px 0; font-size: calc(18px * var(--text, 1)); text-align: center; }
   .petal { grid-area: 1 / 1; width: var(--d); height: var(--d); border-radius: 50%; padding: 8px; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.2; font-size: calc(15px * var(--text, 1)); font-weight: 700; color: var(--ink);
@@ -86,9 +86,9 @@ const remember = () => { kept.open = panes.filter(p => !p.room.go).map(p => p.ro
 let quiet = 0; const say = text => { $("say").textContent = text; clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, 4500); };
 
 // --- The point. Six circles of its size fit around it, so there is room for six doors.
-const flower = $("flower"), seed = $("seed"), doors = HOME.rooms.map(r => [r.name, r.says, r]).concat(HOME.planned.map(n => [n, "planned", null])).slice(0, 6);
-doors.forEach(([name, says, r], i) => {
-  const e = make(r ? "button" : "div", name, "petal" + (r ? "" : " planned")), a = (i * 60 - 150) * Math.PI / 180; e.append(make("small", says)); e.style.transform = "translate(calc(var(--d) * " + (1.08 * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (1.08 * Math.sin(a)).toFixed(4) + "))";
+const flower = $("flower"), seed = $("seed"), doors = HOME.rooms.map(r => [r.name, r.says, r]).concat(HOME.planned.map(n => [n, "planned", null])), petals = Math.max(6, doors.length), away = Math.max(1.08, 0.545 / Math.sin(Math.PI / petals));      // more doors stand in a wider ring, never on each other
+flower.style.setProperty("--ring", ((away + 0.5) / 1.58).toFixed(4)); doors.forEach(([name, says, r], i) => {
+  const e = make(r ? "button" : "div", name, "petal" + (r ? "" : " planned")), a = (i * 360 / petals - 150) * Math.PI / 180; e.append(make("small", says)); e.style.transform = "translate(calc(var(--d) * " + (away * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (away * Math.sin(a)).toFixed(4) + "))";
   if (r) { e.dataset.room = r.id; e.addEventListener("click", () => { open(r.id); shut(); }); } $("bloom").append(e);
 });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
@@ -201,7 +201,8 @@ $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket")
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
 $("lookGo").addEventListener("click", () => PLAYCED_LOOK.open()); $("citeGo").addEventListener("click", () => { open("citations"); shut(); });
 window.addEventListener("load", () => {
-  const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard"), a = -Math.PI / 3; dot.style.transform = "translate(calc(var(--d) * " + (1.46 * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (1.46 * Math.sin(a)).toFixed(4) + "))"; if (!news.entry) { dot.hidden = true; return; }
+  const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard"), h = Math.PI / petals, a = 3 * h - 150 * Math.PI / 180, far = away * Math.cos(h) + Math.sqrt(0.57 - (away * Math.sin(h)) ** 2); dot.style.transform = "translate(calc(var(--d) * " + (far * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (far * Math.sin(a)).toFixed(4) + "))";      // between the second and the third door, touching neither
+  if (!news.entry) { dot.hidden = true; return; }
   const smaller = () => { news.seen(); dot.classList.remove("fresh"); card.classList.add("away"); setTimeout(() => { card.hidden = true; }, 350); }, act = (text, fn) => { const b = make("button", text); b.addEventListener("click", fn); return b; }, all = () => { smaller(); PLAYCED_NEWS.open({ since: news.since }); };
   dot.title = "What's new: " + news.entry.title; dot.addEventListener("click", all); if (!news.fresh) return; dot.classList.add("fresh"); card.hidden = false; onGo = smaller;
   const row = make("div"), pic = make("img"); pic.alt = ""; pic.addEventListener("error", () => pic.remove()); pic.src = "/news/" + news.entry.picture + ".webp"; row.append(act("See all that is new", all), act("Make it small", smaller)); card.append(pic, make("h2", news.entry.title), make("small", "New in PlayCED " + news.entry.version), make("p", news.entry.text[0]), row);

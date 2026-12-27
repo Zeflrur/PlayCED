@@ -16,14 +16,14 @@ const PLAYCED_CUT = (function () {
   // A unit is { x, y, r } for a circle. Any other shape also has { corners, round }: its outline is everything within `round` of
   // the shape with these corners, counter-clockwise, already turned and in place; r then reaches its farthest point.
   function shapeOf(u) {                                // corners around 0, 0, not turned
-    const p = u.params, ok = (v) => isNum(v) && v > 0;
-    if (u.shape === "ngon") return ok(p.r) && Number.isInteger(p.n) && p.n > 2 && p.n < 65 ? { corners: Array.from({ length: p.n }, (_, i) => { const a = (2 * i + 1) * Math.PI / p.n - Math.PI / 2; return [p.r * Math.cos(a), p.r * Math.sin(a)]; }), round: 0 } : null;
+    const p = u.params, ok = (v) => isNum(v) && v > 0, more = p.round || 0; if (!isNum(more) || more < 0) return null;
+    if (u.shape === "ngon") return ok(p.r) && Number.isInteger(p.n) && p.n > 2 && p.n < 65 ? { corners: Array.from({ length: p.n }, (_, i) => { const a = (2 * i + 1) * Math.PI / p.n - Math.PI / 2; return [p.r * Math.cos(a), p.r * Math.sin(a)]; }), round: more } : null;
     if (u.shape === "box") {
       const round = p.round || 0; if (!ok(p.w) || !ok(p.h) || !(round >= 0) || 2 * round > Math.min(p.w, p.h) * (1 + 1e-9)) return null; const w = Math.max(0, p.w / 2 - round), h = Math.max(0, p.h / 2 - round), thin = 1e-9 * Math.max(p.w, p.h);
       return { corners: w < thin && h < thin ? [[0, 0]] : h < thin ? [[-w, 0], [w, 0]] : w < thin ? [[0, -h], [0, h]] : [[-w, -h], [w, -h], [w, h], [-w, h]], round };
     }
     if (u.shape !== "drawn" || !Array.isArray(p.corners) || p.corners.length < 3 || p.corners.length > 64 || !p.corners.every(isPoint) || crossesItself(p.corners) || !(Math.abs(areaOf(p.corners)) > 0)) return null;
-    return { corners: areaOf(p.corners) > 0 ? p.corners.map(q => q.slice()) : p.corners.map(q => q.slice()).reverse(), round: 0 };
+    return { corners: areaOf(p.corners) > 0 ? p.corners.map(q => q.slice()) : p.corners.map(q => q.slice()).reverse(), round: more };
   }
   function unitsOf(bp, scale) {                        // null when there is something this cannot read
     const role = new Map((Array.isArray(bp.unitMeta) ? bp.unitMeta : []).map(m => [m.id, m.role])), out = [], other = bp.geometry.id === "flat_shapes";
@@ -121,7 +121,8 @@ const PLAYCED_CUT = (function () {
     return (out > 0 ? -out : Math.min(...v.map(p => nearEdge(p, w)), ...w.map(p => nearEdge(p, v)))) - s.round;
   }
   const besideZone = (s, zone) => !s.corners ? roomBeside(s, zone) : roomBetween(s, zone.corners ? { corners: zone.corners, round: 0 } : zone);
-  const areaIn = (s) => s.corners ? Math.abs(areaOf(s.corners)) + sidesOf(s.corners).reduce((m, [a, b]) => m + Math.hypot(b[0] - a[0], b[1] - a[1]), 0) * s.round + Math.PI * s.round * s.round : Math.PI * s.r * s.r;
+  const inBays = (s) => !(s.round > 0) || s.corners.length < 4 ? 0 : s.corners.reduce((m, p, i) => { const n = s.corners.length, a = s.corners[(i + n - 1) % n], b = s.corners[(i + 1) % n], w = Math.atan2(side(a, p, b), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])); return w < 0 ? m + (Math.tan(-w / 2) + w / 2) * s.round * s.round : m; }, 0);      // where a border bends inward, the strips along both sides share a piece
+  const areaIn = (s) => s.corners ? Math.abs(areaOf(s.corners)) + sidesOf(s.corners).reduce((m, [a, b]) => m + Math.hypot(b[0] - a[0], b[1] - a[1]), 0) * s.round + Math.PI * s.round * s.round - inBays(s) : Math.PI * s.r * s.r;
   // The least room between two straight lines, and between an arc of a quarter turn at most (p to q) and a straight line: 0 where they cross.
   const sideToSide = (p, q, a, b) => side(p, q, a) * side(p, q, b) < 0 && side(a, b, p) * side(a, b, q) < 0 ? 0 : Math.min(toSegment(p[0], p[1], a, b), toSegment(q[0], q[1], a, b), toSegment(a[0], a[1], p, q), toSegment(b[0], b[1], p, q));
   function arcToSide(arc, p, q, a, b) {

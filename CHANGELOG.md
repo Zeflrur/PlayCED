@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.8.2.0 - 2026-12-26 - Packing box
+
+### Added
+- **Packing box**, a new room at home ([picture](FEATURES.md#packing-box)): two boxes, three circles and a shape of your own, each with its own clearance, in one box. Fit them into the box you have, or find the smallest one.
+- **Foam:** squares to pull out, shown and counted, or holes to cut, saved as SVG or DXF.
+- **Fillers:** a thing without a number goes in last, as many as fit.
+- A drawing at true size to lay on the foam, positions for a spreadsheet, and runs that are checked again when they are opened.
+
+### Changed
+- The home flower has room for more than six doors.
+- Shapes with corners can have room added all around (contracts 26 and 41). Saved runs stay as they are.
+
 ## 0.8.1.0 - 2026-12-26 - Honest acknowledgements
 
 No GitHub Release was made of 0.8.0.0. The first one waits until the record below is complete.

@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
-- 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 
 **What's next**
 
@@ -246,7 +246,7 @@ Keep entries through a reload, make "Clear" undoable, and star the ones to keep.
 **Approved pool** ✦ (brainstormed by Claude, Anthropic; all approved; scheduled as each becomes concrete)
 
 - **Canvas:** layer roles, exact entry, snapping, boolean shapes, offset, fillet and chamfer, pattern tools, text, measuring.
-- **Objects:** custom and mixed units, parametric and formula shapes, constraints, components, variants.
+- **Objects:** custom and mixed units (mixed ones since 0.8.2.0, in Packing box), parametric and formula shapes, constraints, components, variants.
 - **Solid and time:** extrude, revolve, stack, slice, unfold, keyframes and animation.
 - **Packages:** Studio Core, Measure and Units, Maker Output, Layout Checker, Parts and Stock, Pattern and Tiling, Shape Math, Classroom, Solid, Motion, Forces, Library and Sharing, Tactile and Access.
 - **Math that helps makers:** "why is there a gap", comparison with sourced best-known values, symmetry detection, size sensitivity, curve fitting, "one more unit", predict then run.

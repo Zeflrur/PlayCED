@@ -25,6 +25,11 @@ The radius is up to 11% above the best known for 2 to 19 equal circles, also wit
 
 ![Backup engine with the goal greyed out](docs/images/backup-engine.webp)
 
+### KI-63 Packing box packs one layer, and the best layout is not proven
+It looks at the things from above and puts nothing on top of anything else. The box is a rectangle without areas to keep free. When not all things fit, another layout may still hold them, unless the page says that it is proven impossible.
+**Steps:** in Packing box, list 17 rectangles of 30 by 20 in a box of 102 by 100, no foam, all gaps and the room around them 0, "Pack the box". It places 15, although the area would be enough for 17.
+**No picture:** only the number.
+
 ### KI-62 Space places balls of one size, and searching with poured balls is slow
 It places at most 20,000 balls, and plugins cannot bring a way of their own yet. The smallest container for 1,000 poured balls takes about half a minute, because each size is poured anew; layers need seconds.
 **Steps:** in Space, goal "Find the smallest container", 1000 balls of radius 1 in a box of 20 by 20, "Poured in", "Place the balls".

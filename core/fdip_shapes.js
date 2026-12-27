@@ -100,23 +100,23 @@ const PLAYCED_SHAPES = function (K) {
   // The shapes, in their own coordinates: middle at 0, 0, not turned.
   // ------------------------------------------------------------------------------------------
   const ngon = (n, r) => Array.from({ length: n }, (_, i) => { const a = -TAU / 4 + TAU / (2 * n) + i * TAU / n; return [r * Math.cos(a), r * Math.sin(a)]; });      // it stands on a flat side
-  const forms = new Map(), formBy = new WeakMap(), sizesOf = (shape, p) => shape === "disk" ? [p.r] : shape === "ngon" ? [p.n, p.r] : shape === "box" ? [p.w, p.h, p.round || 0] : p.corners.flat();
-  const unchanged = (q, shape, p) => { if (q.shape !== shape) return false; const s = q.sizes; if (shape === "disk") return s[0] === p.r; if (shape === "ngon") return s[0] === p.n && s[1] === p.r; if (shape === "box") return s[0] === p.w && s[1] === p.h && s[2] === (p.round || 0); const c = p.corners; if (2 * c.length !== s.length) return false; for (let i = 0; i < c.length; i++) if (c[i][0] !== s[2 * i] || c[i][1] !== s[2 * i + 1]) return false; return true; };
+  const forms = new Map(), formBy = new WeakMap(), sizesOf = (shape, p) => shape === "disk" ? [p.r] : shape === "ngon" ? [p.n, p.r, p.round || 0] : shape === "box" ? [p.w, p.h, p.round || 0] : p.corners.flat().concat(p.round || 0);
+  const unchanged = (q, shape, p) => { if (q.shape !== shape) return false; const s = q.sizes; if (shape === "disk") return s[0] === p.r; if (shape === "ngon") return s[0] === p.n && s[1] === p.r && s[2] === (p.round || 0); if (shape === "box") return s[0] === p.w && s[1] === p.h && s[2] === (p.round || 0); const c = p.corners; if (2 * c.length + 1 !== s.length || s[s.length - 1] !== (p.round || 0)) return false; for (let i = 0; i < c.length; i++) if (c[i][0] !== s[2 * i] || c[i][1] !== s[2 * i + 1]) return false; return true; };
   function formOf(shape, params) {                     // { pieces, round, outline, reach, area, bent }, kept because thousands of units share one
     const quick = formBy.get(params); if (quick && unchanged(quick, shape, params)) return quick.form; const keep = (form) => { formBy.set(params, { shape, sizes: sizesOf(shape, params), form }); return form; };
     const key = shape + JSON.stringify(params); let f = forms.get(key); if (f) return keep(f);
     let core, round = 0;
     if (shape === "disk") { core = [[0, 0]]; round = params.r; }
-    else if (shape === "ngon") core = ngon(params.n, params.r);
+    else if (shape === "ngon") { core = ngon(params.n, params.r); round = params.round || 0; }
     else if (shape === "box") {
       round = params.round || 0; const w = params.w / 2 - round, h = params.h / 2 - round, thin = 1e-12 * Math.max(params.w, params.h);
       core = w <= thin && h <= thin ? [[0, 0]] : h <= thin ? [[-w, 0], [w, 0]] : w <= thin ? [[0, -h], [0, h]] : [[-w, -h], [w, -h], [w, h], [-w, h]];
-    } else { core = params.corners.map(p => [p[0], p[1]]); if (areaOf(core) < 0) core.reverse(); }
+    } else { round = params.round || 0; core = params.corners.map(p => [p[0], p[1]]); if (areaOf(core) < 0) core.reverse(); }
     const list = core.length > 3 && shape === "drawn" ? convexPieces(core) : [core], n = core.length;
     // inner: a circle around the middle that lies wholly inside the shape.
     const inner = n < 3 ? round : list.some(q => q.every((p, i) => cross(p, q[(i + 1) % q.length], [0, 0]) >= 0)) ? core.reduce((m, p, i) => { const q = core[(i + 1) % n], ex = q[0] - p[0], ey = q[1] - p[1], t = Math.max(0, Math.min(1, -(p[0] * ex + p[1] * ey) / (ex * ex + ey * ey))); return Math.min(m, Math.hypot(p[0] + t * ex, p[1] + t * ey)); }, Infinity) + round : 0;
     f = { pieces: list.map(piece), round, inner, outline: core, reach: core.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) + round, bent: list.length > 1,
-      area: Math.abs(areaOf(core)) + aroundOf(core) * round + Math.PI * round * round };
+      area: Math.abs(areaOf(core)) + aroundOf(core) * round + Math.PI * round * round - (round && n > 3 ? core.reduce((m, p, i) => { const a = core[(i + n - 1) % n], b = core[(i + 1) % n], w = Math.atan2(cross(a, p, b), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])); return w < 0 ? m + (Math.tan(-w / 2) + w / 2) * round * round : m; }, 0) : 0) };      // in a bay the two borders meet sooner; exact while no side of a bay vanishes
     if (forms.size > 500) forms.clear(); forms.set(key, f); return keep(f);
   }
   // A form turned and moved to its place: [{ v, axes }]. The kernel hands the same unit object over again and again.
@@ -174,17 +174,18 @@ const PLAYCED_SHAPES = function (K) {
   // ------------------------------------------------------------------------------------------
   // The geometry (contract 3)
   // ------------------------------------------------------------------------------------------
+  const badRound = (p) => !(p.round === undefined || isNum(p.round) && p.round >= 0);      // of a shape with corners: that much is added all around, since 0.8.2.0
   const badParams = (shape, p) => {
     if (!isPlain(p)) return true;
     if (shape === "disk") return !(isNum(p.r) && p.r > 0);
-    if (shape === "ngon") return !(Number.isInteger(p.n) && p.n >= 3 && p.n <= MOST_CORNERS && isNum(p.r) && p.r > 0);
+    if (shape === "ngon") return !(Number.isInteger(p.n) && p.n >= 3 && p.n <= MOST_CORNERS && isNum(p.r) && p.r > 0 && badRound(p) === false);
     if (shape === "box") return !(isNum(p.w) && p.w > 0 && isNum(p.h) && p.h > 0 && (p.round === undefined || isNum(p.round) && p.round >= 0 && p.round <= Math.min(p.w, p.h) / 2 + 1e-9));
-    return !(Array.isArray(p.corners) && p.corners.length >= 3 && p.corners.length <= MOST_CORNERS && p.corners.every(isPoint) && Math.abs(areaOf(p.corners)) > 0);
+    return !(Array.isArray(p.corners) && p.corners.length >= 3 && p.corners.length <= MOST_CORNERS && p.corners.every(isPoint) && Math.abs(areaOf(p.corners)) > 0 && badRound(p) === false);
   };
   const cornersAt = (u) => { const b = body(u); return b.pieces.length === 1 ? b.pieces[0].v : placed({ pieces: [{ v: b.form.outline, axes: [] }] }, b.x, b.y, b.a)[0].v; };
   const geometry = {
     id: "flat_shapes", apiVersion: K.apiVersion, dim: 2, axes: base.axes.map(a => Object.assign({}, a)), orientation: { kind: "angle", length: 1 },
-    shapes: { disk: { paramsSchema: { r: "number>0" }, pairsWith: "*" }, ngon: { paramsSchema: { n: "whole>=3", r: "number>0, middle to corner" }, pairsWith: "*" }, box: { paramsSchema: { w: "number>0", h: "number>0", round: "number>=0" }, pairsWith: "*" }, drawn: { paramsSchema: { corners: "points" }, pairsWith: "*" } },
+    shapes: { disk: { paramsSchema: { r: "number>0" }, pairsWith: "*" }, ngon: { paramsSchema: { n: "whole>=3", r: "number>0, middle to corner", round: "number>=0, added all around" }, pairsWith: "*" }, box: { paramsSchema: { w: "number>0", h: "number>0", round: "number>=0" }, pairsWith: "*" }, drawn: { paramsSchema: { corners: "points", round: "number>=0, added all around" }, pairsWith: "*" } },
     epsilon: EPS, alwaysNumber: true, packSchema: { paramNames: ["r"] }, exact: true, clearanceError: 0,
     validateUnit(u) {
       const e = [];
@@ -195,7 +196,7 @@ const PLAYCED_SHAPES = function (K) {
     },
     canonicalize(u) {
       const p = u.params, a = u.shape === "disk" || !u.orientation ? 0 : zero(+(((u.orientation[0] % TAU) + TAU) % TAU).toFixed(12));
-      const params = u.shape === "disk" ? { r: p.r } : u.shape === "ngon" ? { n: p.n, r: p.r } : u.shape === "box" ? Object.assign({ w: p.w, h: p.h }, p.round ? { round: Math.min(p.round, Math.min(p.w, p.h) / 2) } : {}) : { corners: p.corners.map(q => [zero(q[0]), zero(q[1])]) };
+      const params = u.shape === "disk" ? { r: p.r } : u.shape === "ngon" ? Object.assign({ n: p.n, r: p.r }, p.round ? { round: p.round } : {}) : u.shape === "box" ? Object.assign({ w: p.w, h: p.h }, p.round ? { round: Math.min(p.round, Math.min(p.w, p.h) / 2) } : {}) : Object.assign({ corners: p.corners.map(q => [zero(q[0]), zero(q[1])]) }, p.round ? { round: p.round } : {});
       return { id: u.id, coords: [zero(u.coords[0]), zero(u.coords[1])], orientation: a ? [a] : null, shape: u.shape, params };
     },
     bounds(u, margin) {
@@ -286,7 +287,7 @@ const PLAYCED_SHAPES = function (K) {
   // For other shapes this is the double lattice of Kuperberg and Kuperberg, very good but not always the best there is.
   // ------------------------------------------------------------------------------------------
   const evenForm = (f) => { const v = f.outline; return v.length < 3 || v.length % 2 === 0 && v.every((p, i) => { const q = v[(i + v.length / 2) % v.length]; return Math.hypot(p[0] + q[0], p[1] + q[1]) < 1e-9 * f.reach; }); };
-  const scaled = (shape, p, k) => shape === "disk" ? { r: p.r * k } : shape === "ngon" ? { n: p.n, r: p.r * k } : shape === "box" ? Object.assign({ w: p.w * k, h: p.h * k }, p.round ? { round: p.round * k } : {}) : { corners: p.corners.map(q => [q[0] * k, q[1] * k]) };
+  const scaled = (shape, p, k) => shape === "disk" ? { r: p.r * k } : shape === "ngon" ? Object.assign({ n: p.n, r: p.r * k }, p.round ? { round: p.round * k } : {}) : shape === "box" ? Object.assign({ w: p.w * k, h: p.h * k }, p.round ? { round: p.round * k } : {}) : Object.assign({ corners: p.corners.map(q => [q[0] * k, q[1] * k]) }, p.round ? { round: p.round * k } : {});
   const patterns = new Map(), tidy = (v) => typeof v === "number" ? +v.toFixed(11) : Array.isArray(v) ? v.map(tidy) : isPlain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, tidy(x)])) : v;      // the same shape in another size asks the same question
   // sameWay: every unit stands the same way up, so none is turned upside down.
   // plain: without the search from corner to corner, as before 0.7.21.1, for runs that were saved then.
@@ -628,7 +629,7 @@ const PLAYCED_SHAPES = function (K) {
     return B.map(b => [b.x, b.y]);
   }
 
-  return { geometry, gap, piece, convexPieces, hullOf, formOf, placed, body, between, room, stopAt, areaOf, ngon, pattern, scaled, arrange, stages: { seed, propose, snap, fill },
+  return { geometry, noGo, reachOut, gap, piece, convexPieces, hullOf, formOf, placed, body, between, room, stopAt, areaOf, ngon, pattern, scaled, arrange, stages: { seed, propose, snap, fill },
     register() {
       K.registerGeometry(geometry); const opts = (id, scope) => ({ id, scope, optIn: true, params: () => ({}), meta: { version: "1.0.0" } });
       K.registerStage("seed", seed, opts("shape_seed")); K.registerStage("propose", propose, opts("shape_propose")); K.registerStage("adjust", snap, opts("shape_snap", "step")); K.registerStage("adjust", fill, opts("shape_fill", "settle"));

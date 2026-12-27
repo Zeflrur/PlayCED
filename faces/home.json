@@ -3,7 +3,8 @@
     { "id": "placer", "name": "Placer", "says": "The main screen, to place units", "path": "/", "takes": true },
     { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
     { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" },
-    { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
+    { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" },
+    { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }

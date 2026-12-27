@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
-- 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
 
 **What's next**
 
@@ -70,7 +70,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 9 | Run files, reload, compare | U.5, U.14 | 0.6.5 to 0.7.11 | Done |
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
-| 12 | Showcase examples | K5 | 0.7.21, 0.8.0, next | K5.1 to K5.3 done. **Next:** K5.4 and K5.5 |
+| 12 | Showcase examples | K5 | 0.7.21, 0.8.0, next | K5.1 to K5.3 and Packing box (0.8.2.0) done. **Next:** K5.4 and K5.5 |
 | 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.7.39 | U.8, your own colors and the first steps of U.27 done. Left: a try on a real Deck |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, next | U.9 done. **Next:** 3.16 and 4.1 |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.7.36, next | 4.5 done, 4.12 and 5.2 begun. The rest needs decisions |
@@ -260,7 +260,7 @@ Prepackaged presets that prove the contracts with real-world-shaped problems. Ea
 
 | # | Item | Size | Deliverable |
 |---|---|---|---|
-| K5.1 | **Laser scrap nesting with keep-out holes** | M | 2D polygon geometry (convex shapes, a discrete rotation set) and a sheet container with `holes` (defects, bolt holes) and `inset` (edge margin); kerf as a positive tolerance; Fill mode; metrics: sheet utilisation and units placed; DXF export (3.6) as a stretch goal. Test: no overlaps, no unit touches a hole or margin, golden blueprint hash. Absorbs 3.8 and the scrap-sheet part of 3.16. **Done in 0.7.21.0** as the example "Brackets from a scrap sheet": it needs no code of its own, only settings, so it is an entry in `plugins/examples.js` and not a folder. The test checks the layout, the replay and the cut in place of a hash |
+| K5.1 | **Laser scrap nesting with keep-out holes** | M | 2D polygon geometry (convex shapes, a discrete rotation set) and a sheet container with `holes` (defects, bolt holes) and `inset` (edge margin); kerf as a positive tolerance; Fill mode; metrics: sheet utilisation and units placed; DXF export (3.6) as a stretch goal. Test: no overlaps, no unit touches a hole or margin, golden blueprint hash. Absorbs 3.8 and the scrap-sheet part of 3.16. **Done in 0.7.21.0** as the example "Brackets from a scrap sheet": it needs no code of its own, only settings, so it is an entry in `plugins/examples.js` and not a folder. The test checks the layout, the replay and the cut in place of a hash. **Since 0.8.2.0** different parts go into one box together ("Packing box", contract 41). Left: several layers, boxes that are not rectangles, areas to keep free, a notch for a finger beside each hole |
 | K5.2 | **Anisotropic turbine wake arrays** | M | 2D wake-ellipse geometry: required spacing is larger along the wind axis than across it, with wind direction taken from `orientation`; asymmetric physics resolved conservatively (`min` of both directions); lease polygon with exclusion holes; Fill mode; metric: turbines placed and spacing efficiency. No yield or wake-deficit model, and spacing multiples are cited preset parameters. **Done in 0.7.21.0** as the example "A wind farm at sea": the room of one turbine is a drawn ellipse, half as long and wide as the spacing asks on each side, so no new geometry is needed |
 | K5.3 | **3D sintering Z-slices** | M | 3D geometry (balls, optionally ellipsoids) in a cylinder or box build volume with a floor and a directional settle (gravity-style Adjust plugin until 3.2 lands); a `z-slice` `ViewProjector` with a slider using `geometry.section`, a top-down `shadow` view, and a declarative chart of density per slice. Compare against sourced reference densities. **Done in 0.8.0.0** as the room "Space" (contract 40): box, tube and ball, poured in with a floor, a cut at any height, the view from above and the share of each height. Balls of one size only; ellipsoids stay optional |
 | K5.4 | **4D space-time drone corridors** | M | 4D geometry `[x, y, z, t]`; units are reservation bubbles with spatial and temporal separation, the temporal axis weighted to length-equivalents; corridor container with space-time `holes` (no-fly zones with time windows); `time-slice` and `x-t` projectors; Fill mode counts conflict-free reservations. A slot-allocation demo, not flight dynamics Stretch, not required: a closest-approach table for pairs of movers (IDEAS 12.3). |

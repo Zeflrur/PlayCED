@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.8.1.0",
+ "version": "0.8.2.0",
  "released": "2026-12-26",
- "releases": 85,
+ "releases": 86,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.8.1.0",
-     "releases": 54
+     "to": "0.8.2.0",
+     "releases": 55
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -103,6 +103,7 @@
    "list": [
     "Andrew, A. M. (1979). Another efficient algorithm for convex hulls in two dimensions. *Information Processing Letters, 9*, 216–219.",
     "Bennell, J. A., & Oliveira, J. F. (2008). The geometry of nesting problems: A tutorial. *European Journal of Operational Research, 184*, 397–415. [https://doi.org/10.1016/j.ejor.2006.11.038](https://doi.org/10.1016/j.ejor.2006.11.038) They credit Y. Stoyan and L. Ponomarenko (1977).",
+    "Burke, E. K., Hellier, R. S. R., Kendall, G., & Whitwell, G. (2006). A new bottom-left-fill heuristic algorithm for the two-dimensional irregular packing problem. *Operations Research, 54*, 587–601. [https://doi.org/10.1287/opre.1060.0293](https://doi.org/10.1287/opre.1060.0293)",
     "Douglas, D. H., & Peucker, T. K. (1973). Algorithms for the reduction of the number of points required to represent a digitized line or its caricature. *Cartographica, 10*, 112–122. [https://doi.org/10.3138/FM57-6770-U75U-7727](https://doi.org/10.3138/FM57-6770-U75U-7727)",
     "Ettinger, T. (n.d.). *mulberry32* [Source code]. [gist.github.com/tommyettinger](https://gist.github.com/tommyettinger/46a874533244883189143505d203312c)",
     "Hertel, S., & Mehlhorn, K. (1985). Fast triangulation of the plane with respect to simple polygons. *Information and Control, 64*, 52–76. [hdl.handle.net](https://hdl.handle.net/11858/00-001M-0000-0024-4040-4)",
@@ -126,6 +127,7 @@
     "Kuhn, M. (n.d.). *International standard paper sizes*. [cl.cam.ac.uk/~mgk25](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html) For ISO 216 and ANSI X3.151.",
     "National Institute of Standards and Technology. (2015). *Secure Hash Standard* (FIPS 180-4). [csrc.nist.gov](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)",
     "*Node.js* [Computer software]. [nodejs.org](https://nodejs.org/)",
+    "Pelican Products. (n.d.). *1062 Pick N Pluck foam insert*. [business.pelican.com](https://business.pelican.com/us/en/product/Accessories/1062)",
     "*Pillow* [Computer software]. [python-pillow.github.io](https://python-pillow.github.io/)",
     "*Playwright* [Computer software]. [playwright.dev](https://playwright.dev/)",
     "Rundgren, A., Jordan, B., & Erdtman, S. (2020). *JSON Canonicalization Scheme (JCS)* (RFC 8785). [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc8785)",

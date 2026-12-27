@@ -31,7 +31,7 @@ The "About" window of every page: license, source and credits. window.FDIP_ABOUT
 ## core/fdip_board.js (309 lines)
 The drawing board without a screen: what a drawn border is, whether it is sound, how a click snaps, rounding corners, and finding the edge of a shape in a picture.
 
-- **Used by:** fdip_host.py
+- **Used by:** faces/box.html, fdip_host.py
 - js areaOf(v)
 - js boxOf(v)
 - js onSegment(p, a, b)
@@ -61,10 +61,41 @@ The drawing board without a screen: what a drawn border is, whether it is sound,
 - js paintZones(zones, pieces, off)
 - js paintShape(corners, pieces, off)
 
-## core/fdip_cut.js (323 lines)
+## core/fdip_box.js (253 lines)
+Different things in one packing box: the question, the search for places, the squares of foam to pull out, and what to take along.
+
+- **Uses:** core/fdip_kernel.js
+- **Used by:** faces/box.html, fdip_host.py
+- js check(d, v)
+- js goodCorners(v)
+- js cleanItem(raw)
+- js clean(raw)
+- js lacking(raw)
+- js spec(t, room)
+- js anglesOf(t, extra)
+- js poses(q)
+- js flatLayer(set, W, D, gap, edge)
+- js stateOf(Q)
+- js touched(pieces, r, s, ox, oy)
+- js footprint(set, pose, s)
+- js squareLayer(set, W, D, gap, edge, s)
+- js attempt(q, set, W, D, order, o)
+- js spread(q, set, W, D, list)
+- js search(q)
+- js filled(list, W, D)
+- js propose(view)
+- js prepare(raw)
+- js fits(bp)
+- js summary(q, size, units)
+- js never(q)
+- js squares(q, size, units)
+- js rows(s, per, unit)
+- js outline(u, t, cut, room)
+
+## core/fdip_cut.js (324 lines)
 Cut files: the units and the border of a finished run as SVG or DXF, for laser cutters and CNC machines.
 
-- **Used by:** fdip_host.py
+- **Used by:** faces/box.html, fdip_host.py
 - js shapeOf(u)
 - js unitsOf(bp, scale)
 - js borderOf(bp, scale)
@@ -96,7 +127,7 @@ Cut files: the units and the border of a finished run as SVG or DXF, for laser c
 Draws a finished layout on a canvas.
 
 - **Uses:** core/fdip_kernel.js, core/fdip_look.js
-- **Used by:** faces/calculator.html, faces/home.html, fdip_host.py
+- **Used by:** faces/box.html, faces/calculator.html, faces/home.html, fdip_host.py
 - js fitCanvas(cvs)
 - js watchCanvas(cvs, fn)
 - js layout(cvs, layout, opts)
@@ -108,7 +139,7 @@ Draws a finished layout on a canvas.
 ## core/fdip_kernel.js (4074 lines)
 The PlayCED engine.
 
-- **Used by:** bundle_fdip.py, core/fdip_draw.js, core/fdip_limits.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_space.js, core/fdip_things.js, faces/calculator.html, faces/space.html, fdip_host.py, fdip_launcher.py, plugins/change_and_rerun.js, plugins/cut_files.js, plugins/drawing_board.js, plugins/examples.js, plugins/run_summary.js, plugins/step2b_graph.js, plugins/step2c_replay.js, plugins/step3_series.js, plugins/studio_tools.js, plugins/tolerance_and_clumping.js, plugins/yardsticks.js, tools/generate_api_surface.py, tools/make_repo_map.py
+- **Used by:** bundle_fdip.py, core/fdip_box.js, core/fdip_draw.js, core/fdip_limits.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_space.js, core/fdip_things.js, faces/box.html, faces/calculator.html, faces/space.html, fdip_host.py, fdip_launcher.py, plugins/change_and_rerun.js, plugins/cut_files.js, plugins/drawing_board.js, plugins/examples.js, plugins/run_summary.js, plugins/step2b_graph.js, plugins/step2c_replay.js, plugins/step3_series.js, plugins/studio_tools.js, plugins/tolerance_and_clumping.js, plugins/yardsticks.js, tools/generate_api_surface.py, tools/make_repo_map.py
 - js isPlainJson(v, depth)
 - js jsonClone(v)
 - js zeroFix(n)
@@ -304,7 +335,7 @@ How good is a finished layout?
 Which look a page wears: dark, light, high contrast or that of the computer, colors that stay apart for every eye, and the size of the text.
 
 - **Uses:** core/fdip_palette.js
-- **Used by:** core/fdip_about.js, core/fdip_draw.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, faces/calculator.html, faces/home.html, faces/space.html, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/make_screenshots.py
+- **Used by:** core/fdip_about.js, core/fdip_draw.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, faces/box.html, faces/calculator.html, faces/home.html, faces/space.html, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/make_screenshots.py
 - js ownLook(v)
 - js clean(v)
 - js wear()
@@ -316,7 +347,7 @@ Which look a page wears: dark, light, high contrast or that of the computer, col
 ## core/fdip_menu.js (72 lines)
 The menu of a right-click, a long press or the menu key.
 
-- **Used by:** faces/calculator.html, faces/home.html, faces/space.html, fdip_host.py
+- **Used by:** faces/box.html, faces/calculator.html, faces/home.html, faces/space.html, fdip_host.py
 - js add(menu)
 - js browsersOwn(target, event)
 - js entries(target, event)
@@ -391,11 +422,11 @@ The menu of a right-click, a long press or the menu key.
 - js showPaths()
 - js refresh()
 
-## core/fdip_shapes.js (639 lines)
+## core/fdip_shapes.js (640 lines)
 Units that are not circles: regular polygons, boxes with square or round corners, and any shape that is drawn.
 
 - **Uses:** core/fdip_kernel.js
-- **Used by:** fdip_host.py
+- **Used by:** faces/box.html, fdip_host.py
 - js piece(v)
 - js gap(A, B, enough)
 - js convexPieces(corners)
@@ -478,7 +509,7 @@ Balls in three dimensions: the question, the ways to place them, slices, and wha
 Things that can be carried from one PlayCED screen to another: a unit, a container, or a whole question.
 
 - **Uses:** core/fdip_kernel.js
-- **Used by:** faces/calculator.html, faces/home.html, fdip_host.py
+- **Used by:** faces/box.html, faces/calculator.html, faces/home.html, fdip_host.py
 - js pack(K, what, settings, name)
 - js put(o, key, v)
 - js read(K, raw)
@@ -490,6 +521,30 @@ Things that can be carried from one PlayCED screen to another: a unit, a contain
 - js knock(thing, patience)
 - js send(thing)
 - js listen(take)
+
+## faces/box.html (215 lines)
+Packing box: different things in one box, with foam around them if you like.
+
+- **Uses:** core/fdip_board.js, core/fdip_box.js, core/fdip_cut.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_shapes.js, core/fdip_things.js
+- **Used by:** fdip_host.py
+- js control(d, of, item)
+- js build()
+- js things()
+- js heads()
+- js asThing(t, i)
+- js take(text)
+- js drawing(i)
+- js paint()
+- js solve(ask, mine)
+- js start()
+- js headline(s)
+- js show(t)
+- js narrow(s)
+- js edgeOf(s)
+- js draw()
+- js sheet(s)
+- js cutFile(kind)
+- js openText(text)
 
 ## faces/calculator.html (247 lines)
 The calculator: a second, small face.
@@ -518,7 +573,7 @@ The citation page: how to cite PlayCED, which AI systems helped, and every work 
 - **Used by:** fdip_host.py
 - js written(e, text)
 
-## faces/home.html (220 lines)
+## faces/home.html (221 lines)
 The home screen: one point that opens into the tools.
 
 - **Uses:** core/fdip_draw.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_things.js, fdip_launcher.py
@@ -587,10 +642,10 @@ Space: balls in a box, a tube or a ball, in three dimensions.
 - js tellPicked()
 - js openText(text)
 
-## fdip_host.py (3689 lines)
+## fdip_host.py (3692 lines)
 The app: a server on this computer alone, the main screen (its page is HTML_APP below), and the smaller screens from faces/.
 
-- **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_board.js, core/fdip_cut.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_limits.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_space.js, core/fdip_things.js, faces/calculator.html, faces/citations.html, faces/home.html, faces/playground.html, faces/space.html, plugins/run_summary.js, plugins/yardsticks.js
+- **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_board.js, core/fdip_box.js, core/fdip_cut.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_limits.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_report.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_space.js, core/fdip_things.js, faces/box.html, faces/calculator.html, faces/citations.html, faces/home.html, faces/playground.html, faces/space.html, plugins/run_summary.js, plugins/yardsticks.js
 - **Used by:** bundle_fdip.py, core/fdip_report.js, fdip_launcher.py, fdip_sandbox.py, plugins/change_and_rerun.js, plugins/core_ui_layout.js, plugins/cut_files.js, plugins/drawing_board.js, plugins/examples.js, plugins/hot_reload_plugins.js, plugins/run_summary.js, plugins/screen_parts.js, plugins/step2a_results.js, plugins/step2b_graph.js, plugins/step2c_replay.js, plugins/step3_series.js, plugins/studio_tools.js, plugins/tolerance_and_clumping.js, plugins/version_history.js, plugins/yardsticks.js, tools/bump_version.py, tools/card_table.py, tools/golden_harness.py, tools/make_release.py, tools/make_repo_map.py, tools/make_screenshots.py
 - read_kernel_js(path)
 - request_is_local(headers)
@@ -1139,7 +1194,7 @@ Write docs/REPO_MAP.md: what each file is for, which files it uses and which use
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (659 lines)
+## tools/make_screenshots.py (665 lines)
 Regenerates the README images in docs/images/ from the real running apps.
 
 - **Uses:** core/fdip_look.js, core/fdip_palette.js, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/card_table.py

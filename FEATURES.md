@@ -450,6 +450,22 @@ run you want to keep for good to a file. Untick "Keep my runs in this browser" t
 **Technical notes** sit under the runs: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
+## Packing box
+**Use it to** put different things into one box, bare or with foam around them.
+**Steps:** press "Packing box" on the home screen. List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
+
+![Two boxes, three round tins and a bracket in foam, with the squares to pull out](docs/images/box.webp)
+
+- **Each thing has its own room:** "Free on every side", how it may be turned, and its height if that matters.
+- **"As many as fit in what is left"** makes a thing a filler. It goes in last and takes no place from the others.
+- **Foam with squares to pull out:** the picture shows which squares come out, and how many. Enough foam stays between two holes and along the walls.
+- **Foam to cut:** save the holes as SVG or DXF, moved by the width of your cut.
+- **The box:** use the one you have, or find the smallest. Room that is left over is shared out, so everything lies well protected.
+- **Your own shape:** draw it corner by corner on a grid, or drag a unit over from the basket.
+- **Take it along:** a drawing at true size to lay on the foam, the positions, the picture, or the run as a file.
+
+The engine checks every place: no overlaps, all inside. The smallest box is the smallest that was found, not proven. It packs one layer, seen from above, in a rectangular box.
+
 ## Three dimensions
 **Use it to** see how many balls fit into a box, a tube or a ball, and how they lie.
 **Steps:** press "Space" on the home screen. Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.

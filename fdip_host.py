@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.1.0"
+VERSION = "0.8.2.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1005,6 +1005,7 @@ async function readRunFile(file, use) {
     catch (e) { throw new FileProblem(e instanceof TypeError ? "This is not a saved run: the file is not text." : "This file is too long for this browser to read."); }
     const res = window.FDIP.kernel.importBlueprint(text);
     if (!res.ok) throw new FileProblem((IMPORT_TEXT[res.error.reason] || "This file holds something a saved run cannot hold (" + res.error.reason + ").") + (res.error.path ? " Found at: " + res.error.path.slice(0, 80) : ""));
+    if (res.blueprint.config.legacy && res.blueprint.config.legacy.box) throw new FileProblem("This run has different things in one box. Open it in Packing box, on the home screen.");
     if (res.blueprint.space.dim !== 2) throw new FileProblem("This run is in " + (res.blueprint.space.dim === 3 ? "three dimensions. Open it in Space, on the home screen." : res.blueprint.space.dim + " dimensions, and this screen shows two."));
     const done = await checkRun(res.blueprint, { mode: "fold" }, mine);
     if (!done) { document.getElementById("statusBanner").textContent = "Opening stopped."; return; }
@@ -3447,8 +3448,10 @@ HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", 
 SPACE_JS = page_code(read_page_file("core/fdip_space.js"), "SPACE")      # balls in three dimensions
 SPACE_HTML = (read_page_file("faces/space.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SPACE__*/", SPACE_JS)
               .replace("/*__FDIP_MENU__*/", MENU_JS))
+BOX_HTML = (read_page_file("faces/box.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS)
+            .replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_BOX__*/", page_code(read_page_file("core/fdip_box.js"), "BOX")).replace("/*__FDIP_MENU__*/", MENU_JS))      # different things in one box
 CITATIONS_HTML = read_page_file("faces/citations.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
-FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground"), "/space": (SPACE_HTML, " Space")}
+FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground"), "/space": (SPACE_HTML, " Space"), "/box": (BOX_HTML, " Packing box")}
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------

@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.2.0",
+   "date": "2026-12-26",
+   "title": "Packing box",
+   "text": [
+    "\"Packing box\" on the home screen puts different things into one box: rectangles, circles and shapes you draw.",
+    "With foam it shows which squares to pull out, or saves the holes as a cut file.",
+    "Something small can fill what is left."
+   ],
+   "picture": "box",
+   "more": "packing-box"
+  },
+  {
    "version": "0.8.0.0",
    "date": "2026-12-26",
    "title": "Three dimensions",
