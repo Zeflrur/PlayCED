@@ -65,6 +65,42 @@ class LanesTest(unittest.TestCase):
 
 
 @unittest.skipUnless(has_node(), "Node.js not installed")
+class LongWorkTest(unittest.TestCase):
+    """Contract 59: a card says beforehand what it may cost, a long one asks first, and only results of the question as it stands are written down."""
+    TINY = 'const tiny = Object.assign(ask(S.clean({ parts: [{ kind: "box", w: 1000, d: 1000, h: 1000, at: [0, 0, 500] }] })), { balls: { r: 0.001, gap: 0, many: 0 } });'
+
+    def test_a_long_card_asks_and_the_others_go_on(self):
+        node(self.TINY + r'''
+          const on = Object.fromEntries(C.CARDS.map(c => [c.id, { on: ["form", "facts", "balls"].includes(c.id), degree: 2 }])), w = W.wheel(C.CARDS), go = more => { w.ask(tiny, { most: W.MUCH, cards: Object.assign({}, on, more) }); return w.run(); }, of = (r, id) => r.cards.find(c => c.id === id); let r = go({});
+          assert.deepStrictEqual(["form", "facts", "balls"].map(id => of(r, id).state), ["done", "done", "asks"]); assert(r.rests && of(r, "balls").cost > 1e12 && of(r, "balls").ask, "it says what it would take"); r = go({ balls: { on: true, degree: 2, yes: "something else" } }); assert.strictEqual(of(r, "balls").state, "asks", "the word has to fit this question");
+          w.ask(tiny, { most: W.MUCH, cards: Object.assign({}, on, { balls: { on: true, degree: 2, yes: of(r, "balls").ask } }) }); for (let i = 0; i < 40; i++) w.fire(); assert.strictEqual(of(w.report(), "balls").state, "works", "with a yes it begins, and it can be left between any two strokes"); r = go({ balls: { on: true, degree: 2 } });
+          const small = Object.assign({}, tiny, { balls: { r: 60, gap: 0, many: 0 } }); w.ask(small, { most: W.MUCH, cards: on }); assert.strictEqual(of(w.run(), "balls").state, "done", "and a sensible question is simply answered");
+          for (const b of C.BODIES) for (const c of C.CARDS) if (c.cost) for (let d = 1; d <= c.degrees.length; d++) { const q = ask(b.body), n = c.cost(c.reads(q), d, {}); assert(n > 0 && n < W.MUCH, b.id + " " + c.id + " " + d + ": nothing that is given asks, " + n); }''')
+
+    def test_a_piece_in_a_helper_can_be_dropped(self):
+        """It was one step without a pause: the helper was lost until the page was closed."""
+        node(self.TINY + r'''
+          const cards = C.CARDS.filter(c => c.id === "balls"), got = []; const tell = W.serve(cards, m => { if (m.report.rests) got.push(m); }, W.crew(ports(cards, 2))), how = { cards: allow(cards, {}, { balls: { degree: 2 } }) }; tell({ stamp: 1, input: Object.assign({}, tiny, { balls: { r: 0.01, gap: 0, many: 0 }, body: S.clean({ parts: [{ kind: "ball", r: 3 }, { kind: "ball", r: 1, at: [900, 900, 900] }] }) }), how }); await new Promise(r => setTimeout(r, 300)); assert.strictEqual(got.length, 0);
+          tell({ stamp: 2, input: Object.assign({}, tiny, { balls: { r: 100, gap: 0, many: 0 } }), how }); const late = Date.now() + 8000; while (!got.length && Date.now() < late) await new Promise(r => setTimeout(r, 20)); assert.strictEqual(got.length && got[0].stamp, 2); assert.strictEqual(got[0].values.balls.places.length, 125); tell({ stop: true });''')
+
+    def test_an_old_result_is_never_given_as_the_new_one(self):
+        node(r'''
+          const cards = [{ id: "a", degrees: [1], reads: q => q.x, run: function* (j) { yield 1; if (j.input === 2) throw new Error("no"); return { v: j.input }; } }], how = { cards: { a: {} } }, seen = []; let m = null; await new Promise(done => { m = W.engine({ cards, onChange: s => { if (!s.rests) return; seen.push([s.cards[0].state, m.sure("a") && m.sure("a").v]); if (seen.length === 1) { m.ask({ x: 2 }, how); assert.strictEqual(m.sure("a"), null, "asked, not answered"); assert.strictEqual(m.value("a").v, 1, "the picture keeps the last one"); } else done(); } }); m.ask({ x: 1 }, how); }); assert.deepStrictEqual(seen, [["done", 1], ["failed", null]]); m.stop();
+          const read = U.read(K, U.clean([{ name: "a", rule: "1 / (n - k)", to: "10" }]))[0], w = W.wheel(U.CARDS); w.ask({ cards: [read.ask] }, { cards: some2(1, {}) }); assert.strictEqual(U.explain(K, read, w.run().cards[0].why, {}), "At k = 10: This divides by zero.");
+          const big = U.read(K, U.clean([{ name: "n1", rule: "20000000000", take: "once" }, { name: "a", rule: "k * k", to: "n1 / 4" }])); w.ask({ cards: big.map(x => x.ask) }, { most: W.MUCH, cards: some2(2, {}) }); assert.deepStrictEqual(w.run().cards.slice(0, 2).map(c => [c.state, c.cost]), [["done", 1], ["asks", 1.5e10]], "also when another card says how many");''')
+
+    def test_a_wrong_word_of_the_graphics_chip_is_caught(self):
+        node(r'''
+          const B = S.build(C.BODIES.find(b => b.id === "ball").body); let q = null; drain(A.flow(B.f, B.box, 32, null, undefined, { nodes: function* (l) { return l.map(a => A.nodes(B.f, a)); }, solve: function* (l) { const out = []; for (const x of l) { q = q || Object.assign({}, x, { p: x.p.slice() }); out.push(yield* A.solve(x)); } return out; } }));
+          const go = async (size, native) => { const x = Object.assign({}, q, { p: q.p.slice() }), said = {}, it = L.solved(A, x, { native, chip: true }, (l, why) => { said[l] = why; }, async y => { let s = 7; for (let c = y.L; c < y.L + y.n; c++) { s = s * 16807 % 2147483647; if (y.D[c] > 1e-6) y.p[c] = (s / 2147483647 - 0.5) * size; } return { turns: 1 }; }); let r = it.next(); while (!r.done) r = it.next(r.value && r.value.then ? await r.value : undefined); const a = A.begin(Object.assign({}, x, { p: r.value.p })); return { off: a.left / a.first, said: said.chip, p: r.value.p }; };
+          const plain = drain(A.solve(Object.assign({}, q, { p: q.p.slice() }))); for (const native of [true, false]) for (const size of [0, 1, 1e3, 1e6, 1e12]) { const r = await go(size, native); assert(r.off <= 1.05 * q.tol, size + ": " + r.off); if (r.said) assert.strictEqual(W.print(r.p), W.print(plain.p), "done again as if the chip had never said anything"); else assert(size < 1e6); if (!size) assert.strictEqual(r.said, "", "a sound word is taken"); }''')
+
+    def test_a_full_list_pushes_nothing_out(self):
+        run_node_script("const store = {}, localStorage = { getItem: k => store[k] === undefined ? null : store[k], setItem: (k, v) => { store[k] = v; } };" + module("fdip_handy.js", "HANDY") + module("fdip_projects.js", "PROJECTS").replace('"@@PROJECTS@@"', '{"new":[],"examples":[]}') + r'''
+          for (const [H, make] of [[PLAYCED_HANDY, i => ({ text: "note " + i })], [PLAYCED_PROJECTS, i => ({ name: "p " + i, side: "engine", question: { i } })]]) { let n = 0, one = null; for (; n < 2000; n++) { const s = H.save(make(n)); if (!s) break; one = one || s; } assert(n > 20 && n < 2000, "it says no at some point: " + n); assert.strictEqual(H.list().length, n); assert(H.list().some(x => x.id === one.id), "the oldest is still there"); assert(/all it holds/.test(H.refusal())); assert(H.save(Object.assign({}, one)), "one that is there can still be changed"); H.drop(one.id); assert(H.save(make(n))); }''')
+
+
+@unittest.skipUnless(has_node(), "Node.js not installed")
 class SumsTest(unittest.TestCase):
     def test_chance_rules_agree_in_every_bit(self):
         """Machine code against the plain way, both against the engine's formulas: the same place without a value, the same sum, the same best place."""
@@ -192,12 +228,107 @@ class EnginePageTest(unittest.TestCase):
         self.assertEqual(page.locator('[data-mode="engine"][aria-pressed="true"]').count(), 1)
         self.assertEqual(self.errors, [])
 
+    def open_file(self, side, question):
+        return self.page.evaluate("async ([side, question]) => FDIP.openFile(new File([JSON.stringify({ kind: 'playced.project', schemaVersion: 1, side, name: 'x', question })], 'x.json'))", [side, question])
+
+    def test_a_long_calculation_asks_first_and_can_be_stopped(self):
+        page = self.page
+        page.goto(self.root + "/bodies")
+        self.rests()
+        self.assertTrue(self.open_file("bodies", {"body": {"parts": [{"kind": "box", "w": 1000, "d": 1000, "h": 1000, "at": [0, 0, 500]}]}, "balls": {"r": 0.001, "gap": 0, "many": 0}, "cards": {"balls": {"on": True, "degree": 2}}}))
+        self.rests()
+        self.assertIn("has not begun", page.inner_text("#guard"))
+        self.assertIn("1000", page.inner_text("#measures").replace(",", ""), "the rest is worked out")
+        page.click("#yes-balls")
+        page.click("#guardStop", timeout=8000)
+        self.assertIn("Stopped", page.inner_text("#guard"))
+        page.reload()
+        self.rests()
+        self.assertIn("has not begun", page.inner_text("#guard"), "a yes does not outlive the page")
+        page.uncheck("#on-balls")
+        self.rests()
+        self.assertTrue(page.is_hidden("#guard"))
+        page.goto(self.root + "/engine")
+        self.rests()
+        self.assertTrue(self.open_file("engine", {"cards": [{"name": "c%d" % i, "rule": "sin(k) * sin(k)", "from": "1", "to": "10000000000", "take": "sum"} for i in range(3)]}))
+        self.rests()
+        self.assertEqual(page.inner_text("#c-2-out"), "asks first")
+        page.click("#yes-own1")
+        page.click("#guardStop", timeout=8000)
+        self.assertEqual(page.inner_text("#c-0-out"), "stopped")
+        page.click("#sayDo")
+        self.rests()
+        self.assertEqual(page.inner_text("#c-1-out"), "3.1415968", "opening a file can be taken back")
+        page.click("#c-1-gone")
+        page.click("#sayDo")
+        self.rests()
+        self.assertEqual(page.inner_text("#c-1-out"), "3.1415968")
+        self.assertEqual(self.errors, [])
+
+    def test_a_note_has_only_what_is_worked_out(self):
+        page = self.page
+        notes = lambda: page.evaluate("(JSON.parse(localStorage.getItem('playced_notes_v1')) || []).map(n => n.text)")
+        page.goto(self.root + "/bodies")
+        self.rests()
+        page.evaluate("""() => { FDIP.openProject({ question: { body: { name: "Big block", parts: [{ kind: "box", w: 500, d: 500, h: 500, at: [0, 0, 250] }] } } }); document.getElementById("noteIt").click(); }""")
+        self.assertEqual(notes(), [])
+        self.rests()
+        page.click("#noteIt")
+        self.assertRegex(notes()[0], "Big block: 500(\\.0)? mm by 500")
+        page.goto(self.root + "/engine")
+        self.rests()
+        page.evaluate("""() => FDIP.openProject({ question: { cards: [{ name: "total", rule: "k", to: "10" }] } })""")
+        self.rests()
+        page.fill("#c-0-rule", "1 / (k - 5)")
+        self.rests()
+        page.click("#noteIt")
+        self.assertIn("total = no result", notes()[0])
+        self.assertEqual(self.errors, [])
+
+    def test_a_body_with_very_many_corners_does_not_hold_up_the_page(self):
+        page = self.page
+        page.goto(self.root + "/bodies")
+        self.rests()
+        took = page.evaluate("""() => { const corners = Array.from({ length: 200 }, (_, i) => { const a = Math.PI * i / 100, r = 1 + 0.1 * Math.sin(20 * a); return [r * Math.cos(a), r * Math.sin(a)]; }), part = { kind: "drawn", corners, w: 100, h: 10, many: 60, melt: 60 }, t = performance.now(); FDIP.openProject({ question: { body: { parts: Array.from({ length: 6 }, () => part) } } }); return performance.now() - t; }""")
+        self.assertLess(took, 2500)
+        self.rests()
+        self.assertIn("Surface", page.inner_text("#guard"))
+        page.evaluate("document.getElementById('noteIt').click()")
+        self.assertNotIn("115.6", str(page.evaluate("localStorage.getItem('playced_notes_v1')")), "nothing of the body before")
+        self.assertEqual(self.errors, [])
+
     def test_on_a_phone(self):
         self.page.set_viewport_size({"width": 390, "height": 780})
         self.page.goto(self.root + "/engine")
         self.rests()
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
         self.assertEqual(self.errors, [])
+
+
+class BytesTest(unittest.TestCase):
+    def test_the_machine_code_belongs_to_its_source(self):
+        """Nobody can read the bytes, so they are tied to the source: whoever changes one has to build the other (contract 56) and put both sums here."""
+        import base64
+        import hashlib
+        import os
+        import re
+        import shutil
+        import subprocess
+        import tempfile
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "tools", "wat", "air.wat"), encoding="utf-8") as f:
+            source = f.read()
+        with open(os.path.join(root, "core", "fdip_lanes.js"), encoding="utf-8") as f:
+            made = base64.b64decode(re.search(r'const AIR = "([^"]+)"', f.read()).group(1))
+        self.assertEqual((hashlib.sha256(source.encode()).hexdigest(), hashlib.sha256(made).hexdigest()), ("5da1523cc6e017baead7b36e7a874607aa9321349648477bda51716f2a0bd3f8", "40ccdc5a9b7d15166c4b951ec567b456689a615027188e65eca4775a11fa0837"))
+        if shutil.which("wat2wasm"):
+            with tempfile.TemporaryDirectory() as d:
+                src, out = os.path.join(d, "air.wat"), os.path.join(d, "air.wasm")
+                with open(src, "w", encoding="utf-8") as f:
+                    f.write(source)
+                subprocess.run(["wat2wasm", src, "-o", out], check=True)
+                with open(out, "rb") as f:
+                    self.assertEqual(f.read(), made)
 
 
 class ChipTest(unittest.TestCase):

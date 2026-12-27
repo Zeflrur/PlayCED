@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.8.11.1 - 2026-12-27 - Long work asks first
+
+### Added
+- **A long calculation asks first**, in Bodies and Engine: how many steps, about how long, and that it runs at full power. "Work it out" begins it, "One degree lower" makes it smaller. Nothing is cut short in silence.
+- **Stop**, for whatever has worked for more than a second. "Go on" takes it up again.
+- "Back to what was here" after opening a file of cards or taking a card out.
+- Bodies says so when more than 5,000 balls would fit, which is the most that it places.
+
+### Fixed
+- A small file with very small balls could lock up Bodies, even after a reload. The search for places can be left at any time now, and ends when it has all it may give.
+- "Note it down" and "Into the packing box" could use the result from before a change. They take only what belongs to the question as it stands.
+- A very wrong answer of the graphics chip could pass as finished. The processor works out afresh whether it holds, and does it again without the chip when it does not.
+- A body with very many corners and copies held up the page. It is worked out beside the page now, without the quick surface.
+- With 300 notes or 100 projects kept, saving one more dropped the oldest without a word. It says that the list is full.
+- A rule with `n` in it, such as `1 / (n - k)`, was explained wrongly when it has no value.
+- Files that are too large to be a body or cards are refused before they are read.
+- A stray file with the output of a git command, `et --hard`, is gone.
+
 ## 0.8.11.0 - 2026-12-27 - The engine behind the plus
 
 ### Added

@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
 - 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 - 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
-- 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 
 **What's next**
 
@@ -1133,6 +1133,8 @@ Zeflrur's idea: a much broader studio with a visual engine. The mini studio grow
 
 **Built in 0.8.11.0:** Zeflrur asked for the engine itself behind the "+", and for the advantages of the hardware it can use, so that certain cards run as they were designed. The engine is a side of the Studio now, with cards of your own. Each card says what can help it: other cores, machine code, the graphics chip. The rule: hardware decides how fast, never quietly what comes out.
 
+**After an outside review, 0.8.11.1:** another AI model tested the engine and doubted its scope. Zeflrur decided on 2026-12-27: the wind stays and becomes accurate after 1.0 (U.32), the engine is a frame for calculations that every tool should reach (U.30), what was saved gets a circle of its own (U.29), and what confuses is explained on the spot from the Textbook (U.31). Hard calculations are not capped in silence; they ask first. None of this is to be rushed before the next steps to the release.
+
 How the words were taken, by Claude, to be corrected by Zeflrur:
 
 | Word | What it became |
@@ -1148,6 +1150,11 @@ How the words were taken, by Claude, to be corrected by Zeflrur:
 
 Next steps, not yet approved:
 
+- ✦ **Which way up** [S], from the review: width, depth and height of a body for each side it can lie on, and one is chosen for the packing box. Trap: a side it should not lie on, so it never chooses by itself.
+- ✦ **Say what came out** [S], from the review: one sentence for a screen reader when the engine is done, and the new place after an arrow key. Trap: too much talk. It carries K10.2 to these pages.
+- ✦ **Try one k** [S], from the review: a small table of a rule at the first few k, at the last, and where it has no value.
+- ✦ **A foam cradle from a body** [M], from the review: layers of foam to cut, with room to spare. Trap: it must not promise protection. Such tools exist already.
+- ✦ **A packing plan you can feel** [M], from the review: a printed tray with raised outlines and numbers, for people who do not see the picture. Trap: it is not accessible before a blind person has tried it.
 - ✦ **Parts and layers from plugins** [M]: a plugin brings a kind of part, or a card such as rain that runs off or light and shadow. Trap: it runs inside the wheels, so it waits for the isolated runtime (K4).
 - ✦ **Balls that pour in** [M]: they fall into the body and roll until they lie still, as in Space. Trap: slow in narrow bodies.
 - ✦ **The body as a unit** [L]: place many copies of a body into a box. Trap: the engine has no geometry for turning bodies in three dimensions yet.

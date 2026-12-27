@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.11.1",
+   "date": "2026-12-27",
+   "title": "Long calculations ask first",
+   "text": [
+    "Before a long calculation begins, Bodies and Engine say how many steps it could take and that it draws full power. You decide.",
+    "\"Stop\" ends whatever works, and \"Go on\" takes it up again.",
+    "Notes and the packing box only take results that belong to what you have in front of you now."
+   ],
+   "picture": "asks-first",
+   "more": "studio-the-engine-and-cards-of-your-own"
+  },
+  {
    "version": "0.8.11.0",
    "date": "2026-12-27",
    "title": "The engine, behind the \"+\"",

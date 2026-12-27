@@ -66,12 +66,13 @@ const PLAYCED_SUMS = (() => {
   }
 
   // --- The cards. There are SLOTS places; a place without a card is off. The question: { cards: [{ rule, from, to, take }] }, as read() gives them.
-  const id = i => "own" + (i + 1), called = i => (t => [...uses(t)].filter(n => /^own\d+$/.test(n)))(i);
+  const parts = t => (t.op === "call" && !["abs", "ceil", "floor", "sqrt", "min", "max"].includes(t.name) ? 5 : 1) + (t.args || []).reduce((n, a) => n + parts(a), 0), id = i => "own" + (i + 1), called = i => (t => [...uses(t)].filter(n => /^own\d+$/.test(n)))(i);
   const CARDS = Array.from({ length: SLOTS }, (_, i) => ({
     id: id(i), name: "Card " + (i + 1), degrees: [{ name: "Whole" }], lanes: ["cores", "native"], works: { group }, among: Array.from({ length: i }, (_, j) => id(j)), needs: q => { const c = q.cards[i]; return c ? [...new Set([c.rule, c.from, c.to].flatMap(called))] : []; }, reads: q => q.cards[i] || null,
+    cost: (q, d, got) => { const v = Object.fromEntries(Object.entries(got).map(([n, r]) => [n, r.value])); return Math.max(0, plain(q.to, v)() - plain(q.from, v)() + 1) * parts(q.rule); },
     run: function* (j) {
       const { rule, take } = j.input, values = {}; [rule, j.input.from, j.input.to].flatMap(called).forEach(n => { values[n] = j[n].value; }); const end = t => { const v = plain(t, values)(); if (!Number.isInteger(v) || Math.abs(v) > WHOLE) throw new Error("It has to go from one whole number to another, and " + v + " is none."); return v; }, from = end(j.input.from), to = end(j.input.to), n = Math.max(0, to - from + 1); if (n > MOST) throw new Error("These are more than ten thousand million numbers."); values.n = n;
-      let all = null; for (let i = 0; i < n; i += 64 * GROUP) { const list = []; for (let k = i; k < Math.min(n, i + 64 * GROUP); k += GROUP) list.push({ rule, values, take, from: from + k, n: Math.min(GROUP, n - k) }); for (const g of yield* j.ask("group", list)) { if (g.bad !== undefined) throw new Error("k=" + g.bad); all = join(all, g, take); } }
+      let all = null; for (let i = 0; i < n; i += 64 * GROUP) { const list = []; for (let k = i; k < Math.min(n, i + 64 * GROUP); k += GROUP) list.push({ rule, values, take, from: from + k, n: Math.min(GROUP, n - k) }); for (const g of yield* j.ask("group", list)) { if (g.bad !== undefined) throw new Error("k=" + g.bad + ",n=" + n); all = join(all, g, take); } }
       if (!n && take !== "sum" && take !== "count") throw new Error("There is no number from " + from + " to " + to + "."); const s = all ? all.s + all.c : 0, value = take === "mean" ? s / n : s; if (!Number.isFinite(value)) throw new Error("This grows larger than a number can hold."); return { value, at: all && all.at === all.at ? all.at : null, n };
     }
   }));
@@ -89,7 +90,7 @@ const PLAYCED_SUMS = (() => {
   }
   const clean = raw => (Array.isArray(raw) ? raw : []).slice(0, SLOTS).filter(c => c && typeof c === "object").map(c => Object.fromEntries(Object.keys(EMPTY).map(k => [k, typeof c[k] === "string" ? c[k].slice(0, k === "rule" ? 2000 : 200) : typeof c[k] === "number" ? String(c[k]) : EMPTY[k]])));
   // Why a card gave no value, in words. why: what the engine says; values: the results of the cards by their names.
-  function explain(K, card, why, values) { const m = /^k=(-?[\d.e+]+)$/.exec(why); if (!m) return why; const k = +m[1], e = K.explainExpr(card.tree, Object.assign({}, values, { k })); return "At k = " + k.toLocaleString("en-US") + ": " + (e ? e.message : "this has no value."); }
+  function explain(K, card, why, values) { const m = /^k=(-?[\d.e+]+),n=([\d.e+]+)$/.exec(why); if (!m) return why; const k = +m[1], e = K.explainExpr(card.tree, Object.assign({}, values, { k, n: +m[2] })); return "At k = " + k.toLocaleString("en-US") + ": " + (e ? e.message : "this has no value."); }
 
   // --- Some to start from.
   const EXAMPLES = [

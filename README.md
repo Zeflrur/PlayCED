@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
 
-> **Status: pre-release (v0.8.11.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.8.11.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
 - 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 - 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
-- 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 
 **What's next**
 

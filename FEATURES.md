@@ -551,7 +551,7 @@ The wind is ideal air: it does not rub and does not swirl. It is right in front 
 - **"Speed"** slows it down until you can watch each firing.
 - **The counter wheel** does everything once more in the opposite order. Both have to come to the same result, down to the last bit.
 
-The order and the speed decide when something is ready, never what comes out. "Save how it was worked out" writes the order, the degrees, what helped and a print of every result into a file. "What helps it here" opens the [Engine](#studio-the-engine-and-cards-of-your-own).
+A long calculation asks before it begins, and "Stop" ends whatever works. The order and the speed decide when something is ready, never what comes out. "Save how it was worked out" writes the order, the degrees, what helped and a print of every result into a file. "What helps it here" opens the [Engine](#studio-the-engine-and-cards-of-your-own).
 
 ## Studio: the engine and cards of your own
 **Use it to** let the engine work out something of your own, and to see what this computer can do to help it.
@@ -563,6 +563,7 @@ The order and the speed decide when something is ready, never what comes out. "S
 - **Cards further down use that result by its name.** Only what your change touches is worked out again.
 - **Ten thousand million numbers** is the most for one card. When a rule has no value somewhere, the card says at which k and why.
 - **This computer** lists its cores, whether it runs machine code, and its graphics chip, with the cards that gain by each.
+- **A long calculation asks first.** It says how many steps it could take, about how long, and that it runs at full power. "Work it out" begins it and "Stop" ends it. Saved as a file, it can be opened on a stronger computer ([picture](docs/images/asks-first.webp)).
 - **"Measure it here"** runs each card alone and with each kind of help, and shows the times. The body is the one you have in Bodies. "Use the quickest" keeps the best way for each card.
 
 | Help | What it is | The result |

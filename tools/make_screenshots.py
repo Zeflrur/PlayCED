@@ -554,6 +554,15 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_function("() => !FDIP.engine.measuring()", timeout=120000)
         shot(pg, "engine.webp")
 
+    if not ONLY or "asks-first.webp" in ONLY:
+        pg = fresh("engine")
+        pg.set_viewport_size({"width": 1000, "height": 560})
+        pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.engine.motor.state().rests", timeout=60000)
+        pg.evaluate("""() => FDIP.openProject({ question: { cards: [{ name: "waves", rule: "sin(k)^2 / k", from: "1", to: "10000000000", take: "sum" }, { name: "half", rule: "waves / 2", take: "once" }] } })""")
+        pg.wait_for_selector("#yes-own1")
+        pg.wait_for_timeout(300)
+        shot(pg, "asks-first.webp")
+
     if not ONLY or ONLY & {"bodies.webp", "bodies-fill.webp", "handy.webp"}:
         rests = "() => { const f = document.querySelector('[data-pane=studio] iframe:not(.asleep)'), w = f ? f.contentWindow : window; return w.FDIP && w.FDIP.ready && w.FDIP.body.motor.state().rests; }"
         example = "id => PLAYCED_PROJECTS.examples.find(x => x.id === id)"

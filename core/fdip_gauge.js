@@ -48,8 +48,22 @@ const PLAYCED_GAUGE = (() => {
   // --- What it says when it rests. names(id): what a card is called.
   const LANE = { cores: s => s.helpers + (s.helpers === 1 ? " helper" : " helpers"), native: () => "machine code", chip: () => "the graphics chip" };
   function words(s, e, seq, names) {
-    const ord = seq.map(i => i + 1).join("-"); if (!s.rests) return "Firing in the order " + ord + "." + (s.note ? " " + s.note : ""); const used = Object.keys(LANE).filter(l => s.cards.some(c => c.fired && c.used && c.used[l] === "")).map(l => LANE[l](s)), lost = s.cards.map(c => c.fired && c.used && c.used.chip).find(Boolean), c = s.check; let out = "Firing order " + ord + ". " + (!s.work ? "Nothing had to be worked out again." : big(s.work) + " steps of work in " + s.turns + (s.turns === 1 ? " turn" : " turns") + (used.length ? ", with " + (used.length > 1 ? used.slice(0, -1).join(", ") + " and " + used[used.length - 1] : used[0]) : "") + ".");
+    const ord = seq.map(i => i + 1).join("-"); if (!s.rests) return "Firing in the order " + ord + "." + (s.note ? " " + s.note : ""); const used = Object.keys(LANE).filter(l => s.cards.some(c => c.fired && c.used && c.used[l] === "")).map(l => LANE[l](s)), lost = s.cards.map(c => c.fired && c.used && c.used.chip).find(Boolean), c = s.check; let out = "Firing order " + ord + ". " + (!s.work ? s.cards.some(c => c.state === "asks") ? "It waits for your answer." : "Nothing had to be worked out again." : big(s.work) + " steps of work in " + s.turns + (s.turns === 1 ? " turn" : " turns") + (used.length ? ", with " + (used.length > 1 ? used.slice(0, -1).join(", ") + " and " + used[used.length - 1] : used[0]) : "") + ".");
     if (lost) out += " The graphics chip was not used: " + lost + "."; if (c) out += c.same ? c.near ? " The counter wheel came to the same result: " + c.near.map(x => names(x.id) + " within " + (100 * x.off).toFixed(x.off < 0.001 ? 3 : 2) + "%, as the graphics chip rounds differently").join(", ") + (c.follow.length ? ", and " + c.follow.map(names).join(", ") + " with it" : "") + "; everything else in every bit." : " The counter wheel came to the same result in every bit." : " The counter wheel disagrees about: " + c.odd.map(names).join(", ") + ". Do not rely on this result."; return out + (s.note ? " " + s.note : "");
+  }
+
+  // --- A long calculation is not begun unasked, and whatever works can be stopped. It says what it would take; nothing is cut short in silence.
+  // The time is a guess from 5 billionths of a second for a step, so it is told in round words.
+  const steps = n => n < 1e9 ? big(n) : n < 1e15 ? Math.round(n / 1e9).toLocaleString("en-US") + " thousand million" : "more than a million times a thousand million";
+  function span(n, men) { const t = n * 5e-9 / Math.max(1, men), about = (v, word) => "about " + Math.round(v) + " " + word + (Math.round(v) === 1 ? "" : "s"); return t < 90 ? "about a minute" : t < 5400 ? about(t / 60, "minute") : t < 172800 ? about(t / 3600, "hour") : t < 6e7 ? about(t / 86400, "day") : "years"; }
+  // guard(box, does): what stands in box. does: { names(id), yes(row), lower(row) or null, stop(), go() }. Gives show(state, halted), to call whenever something changed.
+  function guard(box, { names, yes, lower, stop, go }) {
+    let shown = "", since = 0, last = null; const button = (id, text, run, cls) => { const b = make("button", text, cls); b.id = id; b.addEventListener("click", run); return b; };
+    return function show(s, halted) {
+      last = [s, halted]; const t = performance.now(), works = !halted && !s.rests; if (!works) since = 0; else if (!since) { since = t; setTimeout(() => show(...last), 1050); } const long = works && t - since > 1000, asks = halted ? [] : s.cards.filter(c => c.state === "asks"), key = JSON.stringify([!!halted, long, asks.map(c => [c.id, c.ask])]); if (key === shown) return; shown = key; box.hidden = !halted && !long && !asks.length; const rows = [];
+      if (halted) rows.push(make("p", "Stopped. Nothing works in the background."), button("guardGo", "Go on", go)); if (long) rows.push(make("p", "It works, and draws power, until it is done or you stop it."), button("guardStop", "Stop", stop));
+      asks.forEach(c => { const d = make("div"), men = Math.max(1, helpers()), r = make("div", undefined, "row"), less = lower(c); d.dataset.asks = c.id; d.append(make("p", "\"" + names(c.id) + "\" has not begun. It could take " + steps(c.cost) + " steps: " + span(c.cost, men) + " on a computer like this, with " + (men === 1 ? "one core" : men + " cores") + " at full power. That drains a battery. You can also save it as a file and open it on a stronger computer.")); r.append(button("yes-" + c.id, "Work it out", () => yes(c), "primary")); if (less) r.append(button("less-" + c.id, "One degree lower", less)); d.append(r); rows.push(d); }); box.replaceChildren(...rows);
+    };
   }
 
   // --- The picture. pulse(): remembers which cylinder fired when; seen(more) takes what the engine tells.
@@ -63,6 +77,6 @@ const PLAYCED_GAUGE = (() => {
       g.fillStyle = PLAYCED_LOOK.color("soft"); g.font = "11.5px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(counter ? "Counter" : all > 1 ? "Wheel " + (i + 1) : "One wheel", x, h - 5); }
     c.setAttribute("aria-label", all + (all === 1 ? " wheel" : " wheels") + " with " + n + (n === 1 ? " cylinder" : " cylinders") + ", firing in the order " + seq.map(i => i + 1).join("-") + ".");
   }
-  return { KEEP, STROKES, PACES, make, big, choice, tick, start, take, order, panel, hardware, keep, lanes, helpers, usual, allow, listen, words, pulse, picture };
+  return { KEEP, STROKES, PACES, make, big, choice, tick, start, take, order, panel, hardware, keep, lanes, helpers, usual, allow, listen, words, guard, steps, span, pulse, picture };
 })();
 // ==== GAUGE END ====

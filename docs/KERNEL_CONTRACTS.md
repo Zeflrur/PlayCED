@@ -1628,8 +1628,8 @@ Added in 0.8.11.0. **The rule: hardware decides how fast something is done and n
 - **How it is asked:** `cards: { [id]: { lanes: { cores, native, chip } } }`. Without it `USUAL` holds: helpers and machine code on, the graphics chip off. Only `chip` is part of the key of a card, because only it changes bits. Switching the others makes nothing fire.
 - **Helpers:** `helpers` in `how` is the number of threads that do pieces for all wheels, at most 16; `W.helpers(cores)` is the usual number. `crew(ports)` is the end in the wheel, `helper(cards)` the other. Each piece goes over a `MessagePort` between the two, not through the page. A piece that fails, or a helper that dies, costs only time: the wheel does it all itself. What nobody waits for any more is dropped.
 - **`away`** is one more state. When `run` yields a promise, the card is away and its cylinder goes on with other cards. A promise may only bring something that does not depend on when it comes.
-- **Machine code** has to give the same bits as the plain way, which stays the reference. `PLAYCED_LANES.solve` (`core/fdip_lanes.js`) is `PLAYCED_AIR.solve` on the vector unit. Its source is `tools/wat/air.wat`; the bytes stand in the file as text. For that the plain way rounds each step to 32 bits and keeps four sums side by side.
-- **The graphics chip** (WebGPU) only proposes. `solved(air, q, lanes, note)` takes its answer as the place to begin, and the processor works out by itself how far off it is and goes on until `tol` holds. No chip, a chip that is lost, or an answer that is no number leads to the processor. A stand-in that only pretends to be a chip is not used, except with `chip: "soft"`, which the tests use.
+- **Machine code** has to give the same bits as the plain way, which stays the reference. `PLAYCED_LANES.solve` (`core/fdip_lanes.js`) is `PLAYCED_AIR.solve` on the vector unit. Its source is `tools/wat/air.wat`; the bytes stand in the file as text, and a test ties the two together. For that the plain way rounds each step to 32 bits and keeps four sums side by side.
+- **The graphics chip** (WebGPU) only proposes. `solved(air, q, lanes, note)` takes its answer as the place to begin, and the processor goes on until `tol` holds. `solve` counts along how far off it is, and after a very wrong start that count is wrong too. So since 0.8.11.1 it is worked out afresh from the answer itself, and when it does not hold, all is done again without the chip. No chip, a chip that is lost, or an answer that is no number leads to the processor. A stand-in that only pretends to be a chip is not used, except with `chip: "soft"`, which the tests use.
 - **The check:** the counter wheel runs with `PLAIN`, without any lane. A card that used the chip gives `near(a, b)`, how far two results are apart, and `allow`, how far they may be. `state().check` is then `{ same, odd, near: [{ id, off, allow }], follow }`; `follow` are cards that differ only because they need such a one.
 - `look()` says what this computer has. Nothing of it leaves the page, and it is no part of a Blueprint or a record.
 
@@ -1648,6 +1648,18 @@ Added in 0.8.11.0. `PLAYCED_SUMS` (`core/fdip_sums.js`) has 16 places for cards,
 Added in 0.8.11.0. `/engine` has `getProject`, `openProject` and `openFile`, and `FDIP.engine` with the modules above. Its cards are kept in `playced_own_cards_v1`.
 
 `PLAYCED_GAUGE` (`core/fdip_gauge.js`) is what Bodies and Engine share: `start`, `take`, `order` and `panel` for the settings, which belong to a piece of work and are kept with it; `words` and `picture` for what it is doing. `hardware()` is the choice for this computer: `{ helpers, lanes: { [card id]: ... } }` in `playced_engine_v1`, for all pages and no part of a project. `lanes(id)` and `helpers()` read it, `allow` changes it, `listen(then)` hears when another page did.
+
+## 59. Long work asks, and only sure results are written down
+
+Added in 0.8.11.1. It is point 3 of the pure representation: a device that cannot finish a tier says so with an estimate of operations.
+
+- **`cost(reads, degree, got)`** of a card gives the most steps it may take, a step being about 5 billionths of a second. `got` has the results it needs. It is a count and knows nothing of the computer. When it throws, the card begins and fails with its reason; when it gives no number, the card asks.
+- **`most`** in `how` is the limit. Without it there is none. Both pages give `W.MUCH`, 3 thousand million, the same on every computer.
+- **`asks`** is one more state. The card has not begun, cards that need it wait, all others go on, and the wheel rests. Its row in the report has `cost`, and in `ask` a word that fits this question and no other. `cards: { [id]: { yes: word } }` lets it begin; without the word it stops again. A page keeps such a yes only while it is open.
+- **`run` and `works` yield often**, so that a stroke stays short and a helper can drop a piece. When a long card with a yes is no longer wanted, `engine` gives its threads back and starts anew.
+- **`sure(id)`** is the result of the question as it stands, or null. `value(id)` is the last one there was, for a picture that should not go dark. What is saved, noted, sent on or explained takes `sure`.
+- **`PLAYCED_GAUGE.guard(box, does)`** is the question and the Stop button that pages share.
+- A question is plain data with a declared cost, and a result can be checked by whoever gets it. That is what a stronger computer needs to take it over (K6.1, K8.1, K8.2). Nothing is sent anywhere yet.
 
 ## Integrated deltas
 

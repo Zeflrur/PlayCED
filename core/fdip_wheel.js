@@ -36,10 +36,14 @@ const PLAYCED_WHEEL = (() => {
   // job.ask(name, list) and gets the results in order, whoever did them. note(lane, why?) says that a lane was used, or why it was not.
   // A piece that a helper does counts as many steps as here. Where run yields a promise, the card is away: its cylinder goes on with other cards.
   // crew: the helpers of this wheel. awake(): called when a card is back.
+  // cost?(what reads() gave, degree, results it needs) says beforehand how many steps it may take at most, about 5 billionths of a second each. Above how.most
+  // the card asks: it does not begin until how.cards[id].yes holds the word in its report (ask), which fits this question and no other. Nothing is cut short.
   const need = (c, q) => typeof c.needs === "function" ? c.needs(q) : c.needs || [], PLAIN = { cores: false, native: false, chip: false }, USUAL = { cores: true, native: true, chip: false }, later = v => !!v && typeof v.then === "function", steps = v => Math.max(1, v || 0);
   function wheel(cards, crew, awake) {
-    const all = new Map(cards.map(c => [c.id, { card: c, state: "off", key: "", it: null, ops: 0, fired: 0, value: null, print: "", degree: 0, seat: 0, why: "", fresh: false, lanes: PLAIN, used: {}, send: undefined }])); let input = {}, set = { cylinders: 4, order: list(4), stroke: 20000, cards: {} }, at = 0, turns = 0, stops = [];
+    const all = new Map(cards.map(c => [c.id, { card: c, state: "off", key: "", it: null, ops: 0, fired: 0, value: null, print: "", degree: 0, seat: 0, why: "", fresh: false, lanes: PLAIN, used: {}, send: undefined, cost: 0, mark: "" }])); let input = {}, set = { cylinders: 4, order: list(4), stroke: 20000, cards: {} }, at = 0, turns = 0, stops = [];
     const wants = s => need(s.card, input).concat((s.card.maybe || []).filter(id => all.has(id) && all.get(id).state !== "off")), key = s => JSON.stringify([s.card.id, s.degree, s.card.reads ? s.card.reads(input) : null, wants(s).map(id => all.has(id) ? all.get(id).key : "?")].concat(s.lanes.chip ? ["chip"] : []));      // only the graphics chip rounds differently, so only that makes it another question
+    // What it may cost. A card that cannot tell because its question is unsound begins, and fails with the reason; one that gives no number asks.
+    const guess = s => { if (!s.card.cost) return 0; const got = {}; wants(s).forEach(k => { got[k] = all.get(k).value; }); try { const n = s.card.cost(s.card.reads ? s.card.reads(input) : null, s.degree, got); return n >= 0 ? n : Infinity; } catch (e) { return 0; } };
     // A new question. Cards for which nothing changed keep their result and do not fire.
     function ask(next, how) {
       input = next; set = Object.assign({}, set, how); set.cylinders = Math.max(1, Math.min(MOST, Math.round(set.cylinders))); if (!set.order || set.order.length !== set.cylinders) set.order = list(set.cylinders); at = 0; turns = 0; stops = [];
@@ -49,7 +53,7 @@ const PLAYCED_WHEEL = (() => {
     function sort() {      // which cards have to work anew. A card stands behind those it needs, so one pass is enough
       all.forEach((s, id) => {
         if (s.state === "off") return; const its = wants(s), lost = its.find(n => !all.has(n) || ["off", "failed", "lacks"].includes(all.get(n).state)); if (lost) { Object.assign(s, { state: "lacks", why: lost, it: null, value: null, key: "", print: "" }); return; }
-        const k = key(s); if (k !== s.key) Object.assign(s, { key: k, state: "waits", it: null, value: null, print: "", why: "", fresh: false }); if (s.state === "lacks") s.state = "waits"; if (s.state === "waits" && its.every(n => all.get(n).state === "done")) s.state = "ready";
+        const k = key(s); if (k !== s.key) Object.assign(s, { key: k, state: "waits", it: null, value: null, print: "", why: "", fresh: false, cost: 0, mark: print([id, s.degree, s.card.reads ? s.card.reads(input) : null, its.map(n => all.get(n).mark)]) }); if (s.state === "lacks") s.state = "waits"; const waits = s.state === "waits" && its.every(n => all.get(n).state === "done"); if (waits) s.cost = guess(s); const asks = s.cost > (set.most === undefined ? Infinity : set.most) && (set.cards[id] || {}).yes !== s.mark; if (asks && (waits || ["ready", "works", "away"].includes(s.state))) Object.assign(s, { state: "asks", it: null }); else if (!asks && (waits || s.state === "asks")) s.state = "ready";
       });
     }
     // Pieces of a card, done by helpers or right here. Whatever goes wrong with a helper, the pieces are done here.
@@ -75,7 +79,7 @@ const PLAYCED_WHEEL = (() => {
     }
     const some = (...states) => [...all.values()].some(s => states.includes(s.state)), rests = () => !some("ready", "works", "away");
     // What a person or another program wants to know. record: enough to do the same again.
-    const report = () => ({ turns, rests: rests(), cards: [...all.values()].map(s => ({ id: s.card.id, state: s.state, why: s.why, degree: s.degree, seat: s.seat, ops: s.ops, fired: s.fired, print: s.print, used: Object.assign({}, s.used) })) });
+    const report = () => ({ turns, rests: rests(), cards: [...all.values()].map(s => ({ id: s.card.id, state: s.state, why: s.why, degree: s.degree, seat: s.seat, ops: s.ops, fired: s.fired, print: s.print, used: Object.assign({}, s.used), cost: s.cost, ask: s.state === "asks" ? s.mark : "" })) });
     return { ask, fire, rests, waits: () => !some("ready", "works") && some("away"), report, value: id => all.get(id) ? all.get(id).value : null, fresh: () => { const out = {}; all.forEach((s, id) => { if (s.fresh) { out[id] = s.value; s.fresh = false; } }); return out; }, run: () => { while (fire()); return report(); } };
   }
 
@@ -114,7 +118,7 @@ const PLAYCED_WHEEL = (() => {
   function serve(cards, post, men) {
     let stamp = 0, going = false, pace = 0, over = false; const w = wheel(cards, men, () => wake(0));
     const wake = wait => { if (!going && !over) { going = true; setTimeout(loop, wait); } };
-    const loop = () => { const end = performance.now() + 24, did = []; let f = true; while (performance.now() < end && (f = w.fire())) { if (did.length < 40) did.push([f.cylinder, f.id]); if (pace) break; } const r = w.report(); post({ stamp, report: r, did, values: w.fresh() }); going = false; if (!r.rests && !w.waits()) wake(pace); };
+    const loop = () => { const end = performance.now() + 24, did = []; let f = true; while (performance.now() < end && (f = w.fire())) { if (did.length < 40) did.push([f.cylinder, f.id]); if (pace) break; } const r = w.report(); going = false; post({ stamp, report: r, did, values: w.fresh() }); if (!r.rests && !w.waits()) wake(pace); };
     return m => { if (m.stop) { over = true; return; } if (m.lose >= 0) { if (men) men.lose(m.lose); return; } stamp = m.stamp; pace = m.pace || 0; w.ask(m.input, m.how); if (men) men.tidy(); wake(0); };
   }
   // What a thread of the engine runs: it becomes a wheel or a helper, whichever it is told first. The code of a thread ends with a call of this.
@@ -135,11 +139,13 @@ const PLAYCED_WHEEL = (() => {
       if (code && typeof Worker === "function") try { const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), t = new Worker(url); x.thread = true; t.onmessage = e => { x.alive = true; hear(e.data); }; t.onerror = e => { e.preventDefault(); if (x.alive) { slow = e.message || "A wheel stopped."; change([], x, []); return; } slow = "This browser gives no thread of its own, so the wheels turn in the page."; x.thread = false; tell = serve(mine, hear); x.stop = () => tell({ stop: true }); if (x.sent) tell(x.sent); }; tell = m => t.postMessage(m); const ports = counter ? [] : meet(); t.postMessage({ mine: ids, ports }, ports); x.stop = () => { t.terminate(); URL.revokeObjectURL(url); }; } catch (e) { x.thread = false; }
       if (!x.thread) { tell = serve(mine, hear); x.stop = () => tell({ stop: true }); } x.tell = m => { if (m.how) x.sent = m; tell(m); }; return x;
     };
-    const send = x => { x.asked = stamp; x.report = null; const o = how.order && how.order.length === how.cylinders ? how.order : list(how.cylinders); x.tell({ stamp, input, pace: how.pace || 0, how: { cylinders: how.cylinders, order: x.counter ? o.slice().reverse() : o, stroke: how.stroke, cards: x.counter ? Object.fromEntries(cards.map(c => [c.id, Object.assign({}, how.cards[c.id], { lanes: PLAIN })])) : Object.assign({}, how.cards) } }); };
+    const send = x => { x.asked = stamp; x.report = null; const o = how.order && how.order.length === how.cylinders ? how.order : list(how.cylinders); x.tell({ stamp, input, pace: how.pace || 0, how: { cylinders: how.cylinders, order: x.counter ? o.slice().reverse() : o, stroke: how.stroke, most: how.most, cards: x.counter ? Object.fromEntries(cards.map(c => [c.id, Object.assign({}, how.cards[c.id], { lanes: PLAIN })])) : Object.assign({}, how.cards) } }); };
     const next = () => { if (!how || how.drive !== "series") return; const w = wheels.find(x => x.asked !== stamp); if (w && wheels.filter(x => x.asked === stamp).every(x => x.report && x.report.rests)) send(w); };      // in series the next wheel starts when the ones before it rest
     // Fewer wheels than chains: a wheel takes several. More would have nothing to do.
     function spread(n) { const k = Math.max(1, Math.min(n, own.length)), out = list(k).map(() => []); own.forEach((c, i) => out[i % k].push(...c)); return out; }
     function ask(nextInput, nextHow) {
+      // A long calculation that somebody said yes to, and that is no longer wanted, gives its threads back at once.
+      if (how && wheels.length && cards.some(c => (how.cards[c.id] || {}).yes) && !state().rests && cards.some(c => { const a = how.cards[c.id] || {}, b = (nextHow.cards || {})[c.id] || {}; return a.on !== b.on || a.degree !== b.degree || c.reads && JSON.stringify(c.reads(input)) !== JSON.stringify(c.reads(nextInput)); })) stop();
       input = nextInput; const plan = JSON.stringify([nextHow.wheels, !!nextHow.counter, nextHow.helpers || 0]); how = Object.assign({ cylinders: 4, stroke: 20000, wheels: 2, drive: "side", counter: false, helpers: 0, cards: {} }, nextHow); stamp++;
       if (plan !== seen.plan) { stop(); seen.plan = plan; values = {}; if (code && typeof Worker === "function" && typeof MessageChannel === "function") hire(Math.max(0, Math.min(16, Math.round(how.helpers)))); wheels = spread(how.wheels).map(ids => start(ids, false)); if (how.counter) wheels.push(start(cards.map(c => c.id), true)); }
       Object.keys(how.cards).forEach(id => { if (how.cards[id].on === false) delete values[id]; }); if (how.drive === "series") send(wheels[0]); else wheels.forEach(send);
@@ -155,13 +161,17 @@ const PLAYCED_WHEEL = (() => {
       if (other && rests) { const odd = rows.filter(r => { const o = other.report.cards.find(c => c.id === r.id); return !o || o.print !== r.print; }).map(r => r.id); check = compare(odd, other); }
       return { rests, cards: rows, check, threads: wheels.filter(x => x.thread).length, helpers: wheels.some(x => x.thread) ? men.filter(x => !x.lost).length : 0, wheels: main.length, note: slow, turns: main.reduce((s, x) => s + (x.report ? x.report.turns : 0), 0), work: rows.reduce((s, r) => s + r.ops, 0) };
     }
+    // value: the last result there was, for a picture that should not go dark. sure: only the result of the question as it stands, for everything that is written down.
+    const sure = id => { const x = wheels.find(w => !w.counter && w.ids.includes(id)), r = x && x.asked === stamp && x.report && x.report.cards.find(c => c.id === id); return r && r.state === "done" ? values[id] || null : null; };
     const change = (did, x, fresh) => { if (onChange) onChange(state(), { did, wheel: wheels.indexOf(x), counter: x.counter, fresh }); };
     // What a run was asked and what came out, as plain data. The same record means the same result, in this version of the browser.
     const record = () => ({ kind: "playced.engine", schemaVersion: 1, cylinders: how.cylinders, order: (how.order || list(how.cylinders)).map(i => i + 1), stroke: how.stroke, wheels: how.wheels, drive: how.drive, helpers: how.helpers, cards: state().cards.map(({ id, state: s, degree, ops, print: p, used }) => ({ id, state: s, degree, ops, print: p, used: Object.keys(used).filter(l => used[l] === "") })) });
-    return { ask, stop, state, record, value: id => values[id] || null, chains: own };
+    return { ask, stop, state, record, sure, value: id => values[id] || null, chains: own };
   }
   // How many helpers a computer gets when nobody says otherwise: one core stays free for the page. It changes how long things take and nothing else.
   const helpers = cores => cores > 2 ? Math.min(6, cores - 1) : cores === 2 ? 2 : 0;
-  return { MOST, PATTERNS, PLAIN, USUAL, by, readOrder, print, wheel, chains, crew, helper, serve, listen, helpers, engine };
+  // More steps than this and a page asks first: about 15 seconds of one core. It is the same on every computer.
+  const MUCH = 3e9;
+  return { MOST, MUCH, PATTERNS, PLAIN, USUAL, by, readOrder, print, wheel, chains, crew, helper, serve, listen, helpers, engine };
 })();
 // ==== WHEEL END ====

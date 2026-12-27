@@ -80,8 +80,13 @@ const PLAYCED_LANES = (() => {
     } catch (e) { chip = null; return { why: "The chip stopped: " + String(e && e.message || e).slice(0, 160) }; } finally { made.forEach(b => b.destroy()); }
   }
   // Puts the lanes together: the chip proposes, and the processor goes on from there until it is as exact as it has to be. note(lane, why): what was used.
-  function* solved(air, q, lanes, note) {
-    let extra = 0; if (lanes.chip) { const got = yield ask(q, air.begin(q), lanes.chip === "soft"); note("chip", got.why); if (got.turns) { extra = got.turns; yield q.n * extra; } } const fast = lanes.native && native(); if (lanes.native) note("native", fast ? "" : "This browser runs no such code"); const r = yield* (fast ? solve(air, q) : air.solve(q)); return extra ? { p: r.p, turns: r.turns, chip: extra } : r;
+  // solve() counts along how far off it is, and after a very wrong start that count is wrong too. So behind the chip it is worked out afresh from the
+  // answer itself; when it does not hold even after going on, all is done again without the chip. propose: who proposes, for tests.
+  function* solved(air, q, lanes, note, propose) {
+    const fast = lanes.native && native(), run = x => fast ? solve(air, x) : air.solve(x); if (lanes.native) note("native", fast ? "" : "This browser runs no such code"); if (!lanes.chip) return yield* run(q);
+    const begun = q.p.slice(), got = yield (propose || ask)(q, air.begin(q), lanes.chip === "soft"); if (!got.turns) { note("chip", got.why || "It gave no answer"); q.p.set(begun); return yield* run(q); } yield q.n * got.turns;
+    const holds = p => { const a = air.begin(Object.assign({}, q, { p })); return a.left <= q.tol * a.first; }; let r = null; for (let i = 0; i < 2; i++) { r = yield* run(r ? Object.assign({}, q, { p: r.p }) : q); yield q.n; if (holds(r.p)) { note("chip", ""); return { p: r.p, turns: r.turns, chip: got.turns }; } }
+    note("chip", "What it said did not hold, so it was done again without it"); q.p.set(begun); return yield* run(q);
   }
   // What this computer has, for people to read. soft as in open().
   async function look(soft) {

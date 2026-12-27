@@ -236,7 +236,7 @@ Figures that move: each shows one idea about fitting, with one or two numbers to
 - js show()
 - js draw()
 
-## core/fdip_gauge.js (69 lines)
+## core/fdip_gauge.js (83 lines)
 What a page shows of the engine of wheels: its settings, the picture of its wheels, what it says when it is done, and which hardware of this computer may help which card.
 
 - **Uses:** core/fdip_kernel.js, core/fdip_look.js, core/fdip_wheel.js
@@ -249,9 +249,11 @@ What a page shows of the engine of wheels: its settings, the picture of its whee
 - js hardware()
 - js allow(id, lane, yes)
 - js words(s, e, seq, names)
+- js span(n, men)
+- js guard(box, { names, yes, lower, stop, go })
 - js picture(c, { state, settings, seq, flash })
 
-## core/fdip_handy.js (50 lines)
+## core/fdip_handy.js (52 lines)
 What you want at hand while you work: notes that belong to a tool or a project, your projects, and the plugins and pages you made.
 
 - **Used by:** faces/bodies.html, faces/engine.html, faces/home.html, fdip_host.py, tools/make_screenshots.py
@@ -440,7 +442,7 @@ The PlayCED engine.
 - js unitSizeSteps(settings)
 - js fits(r)
 
-## core/fdip_lanes.js (93 lines)
+## core/fdip_lanes.js (98 lines)
 What a computer can do besides counting one number after another: machine code with the vector unit of the processor, the graphics chip, and more cores.
 
 - **Used by:** core/fdip_scene.js, faces/bodies.html, faces/engine.html, fdip_host.py
@@ -448,7 +450,7 @@ What a computer can do besides counting one number after another: machine code w
 - js solve(air, q)
 - js open(soft)
 - js ask(q, a, soft)
-- js solved(air, q, lanes, note)
+- js solved(air, q, lanes, note, propose)
 - js look(soft)
 
 ## core/fdip_limits.js (139 lines)
@@ -521,7 +523,7 @@ The menu of a right-click, a long press or the menu key.
 - js drawTips()
 - js draw(quick)
 
-## core/fdip_projects.js (25 lines)
+## core/fdip_projects.js (26 lines)
 A project: a question with a name, and the tool that answers it.
 
 - **Used by:** faces/home.html, faces/projects.html, faces/sheet.html, faces/textbook.html, fdip_host.py, tools/make_screenshots.py
@@ -565,13 +567,14 @@ A project: a question with a name, and the tool that answers it.
 - js showPaths()
 - js refresh()
 
-## core/fdip_scene.js (78 lines)
+## core/fdip_scene.js (84 lines)
 The cards that make up a scene around a body: its surface, what it measures, the scenery, the wind, lines in it, things that fall, and balls inside.
 
 - **Uses:** core/fdip_air.js, core/fdip_lanes.js, core/fdip_solid.js
 - **Used by:** faces/bodies.html, faces/engine.html, fdip_host.py
 - js scenery(body, ask, many)
 - js together(input, around)
+- js ballCost(q, degree)
 - js notes({ body, facts, state, size, degree })
 
 ## core/fdip_shapes.js (640 lines)
@@ -623,7 +626,7 @@ A sheet: a few lines of formula, a few rules and one example.
 - js report(doc, share)
 - js open(text)
 
-## core/fdip_solid.js (249 lines)
+## core/fdip_solid.js (251 lines)
 Bodies in three dimensions, without a screen: parts that are added, cut away or melted together, walls, the surface as triangles, what a body measures, balls inside it, and files for a 3D printer.
 
 - **Uses:** core/fdip_kernel.js
@@ -700,7 +703,7 @@ Draws faces, balls and moving lines in three dimensions, with the graphics chip 
 - js plain(canvas)
 - js draw(items, v, o)
 
-## core/fdip_sums.js (104 lines)
+## core/fdip_sums.js (105 lines)
 Cards of your own for the engine.
 
 - **Uses:** core/fdip_kernel.js
@@ -730,7 +733,7 @@ Things that can be carried from one PlayCED screen to another: a unit, a contain
 - js send(thing)
 - js listen(take)
 
-## core/fdip_wheel.js (168 lines)
+## core/fdip_wheel.js (178 lines)
 A wheel of cylinders that works through cards.
 
 - **Used by:** core/fdip_gauge.js, faces/bodies.html, faces/engine.html, fdip_host.py
@@ -774,7 +777,7 @@ Blocks: the side of the Studio that builds the formula that places units, out of
 - js place()
 - js paint()
 
-## faces/bodies.html (276 lines)
+## faces/bodies.html (282 lines)
 Bodies: the side of the Studio where things get three dimensions.
 
 - **Uses:** core/fdip_air.js, core/fdip_board.js, core/fdip_gauge.js, core/fdip_handy.js, core/fdip_kernel.js, core/fdip_lanes.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_scene.js, core/fdip_solid.js, core/fdip_stage.js, core/fdip_things.js, core/fdip_wheel.js
@@ -867,13 +870,14 @@ The citation page: how to cite PlayCED, which AI systems helped, and every work 
 - **Used by:** fdip_host.py
 - js written(e, text)
 
-## faces/engine.html (148 lines)
+## faces/engine.html (153 lines)
 Engine: the side of the Studio for the engine of wheels itself.
 
 - **Uses:** core/fdip_gauge.js, core/fdip_handy.js, core/fdip_lanes.js, core/fdip_menu.js, core/fdip_scene.js, core/fdip_solid.js, core/fdip_sums.js, core/fdip_wheel.js
 - **Used by:** fdip_host.py
 - js lay(raw)
 - js ask()
+- js undoable(words, was)
 - js field(i, key, label)
 - js cards()
 - js results()
@@ -882,6 +886,7 @@ Engine: the side of the Studio for the engine of wheels itself.
 - js measure()
 - js findings()
 - js put()
+- js openText(text)
 - js settings()
 
 ## faces/fits.html (247 lines)
@@ -1604,7 +1609,7 @@ Write docs/REPO_MAP.md: what each file is for, which files it uses and which use
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (782 lines)
+## tools/make_screenshots.py (791 lines)
 Regenerates the README images in docs/images/ from the real running apps.
 
 - **Uses:** core/fdip_handy.js, core/fdip_look.js, core/fdip_palette.js, core/fdip_projects.js, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/card_table.py

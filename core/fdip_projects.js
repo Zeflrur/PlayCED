@@ -16,9 +16,10 @@ const PLAYCED_PROJECTS = (function (given) {
     return { kind: "playced.project", schemaVersion: 1, id: /^[a-z0-9]{4,20}$/.test(p.id || "") ? p.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || "Project", side: p.side, at: Number.isFinite(p.at) ? p.at : Date.now(), question: JSON.parse(question) };
   }
   const list = () => { try { const l = JSON.parse(localStorage.getItem(KEEP)); return Array.isArray(l) ? l.map(read).filter(Boolean).slice(0, MOST) : []; } catch (e) { return []; } }, write = l => { try { localStorage.setItem(KEEP, JSON.stringify(l.slice(0, MOST))); return true; } catch (e) { return false; } };
-  // Keeps one under its id, newest first; returns it, or null when this browser keeps nothing.
-  function save(p) { const q = read(Object.assign({ kind: "playced.project", schemaVersion: 1 }, p, { at: Date.now() })); return q && write([q].concat(list().filter(x => x.id !== q.id))) ? q : null; }
+  // Keeps one under its id, newest first; returns it, or null when this browser keeps nothing or the list is full. It never pushes an old one out; refusal() says why.
+  const full = () => list().length >= MOST, refusal = () => full() ? "There are " + MOST + " projects, which is all it holds. Save some as files and take them out first." : "This browser keeps nothing.";
+  function save(p) { const q = read(Object.assign({ kind: "playced.project", schemaVersion: 1 }, p, { at: Date.now() })); return q && (list().some(x => x.id === q.id) || !full()) && write([q].concat(list().filter(x => x.id !== q.id))) ? q : null; }
   const drop = id => write(list().filter(x => x.id !== id)), get = id => list().find(x => x.id === id) || null;
-  return { given, read, list, save, drop, get, fresh: given.new, examples: given.examples };
+  return { given, read, list, save, refusal, drop, get, fresh: given.new, examples: given.examples };
 })("@@PROJECTS@@");
 // ==== PROJECTS END ====

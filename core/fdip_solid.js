@@ -141,7 +141,7 @@ const PLAYCED_SOLID = (() => {
     } return { who, normals, work: 18 * F };
   }
   // ask(name, list): a generator that has a list of pieces done, here or elsewhere, and gives their results in order. Without one they are done here.
-  const here = S => { const own = { sample: a => sample(S.f, a), cross: a => cross(S.f, a), dress: a => dress(S, a), stack: a => stack(S.room, a), deep: a => deep(S.room, a) }; return function* (name, list) { const out = []; for (const a of list) { const r = own[name](a); out.push(r); yield r.work; } return out; }; };
+  const here = S => { const own = { sample: a => sample(S.f, a), cross: a => cross(S.f, a), dress: a => dress(S, a), stack: a => stack(S.room, a), deep: a => deep(S.room, a) }; return function* (name, list) { const out = []; for (const a of list) { if (name === "stack") { out.push(yield* own.stack(a)); continue; } const r = own[name](a); out.push(r); yield r.work; } return out; }; };
   const layers = (n, by) => Array.from({ length: Math.ceil(n / by) }, (_, i) => ({ from: i * by, to: Math.min(n, (i + 1) * by) }));
   function* surface(body, cells, ask) {
     const S = build(body); if (S.empty) return { points: new Float32Array(0), normals: new Float32Array(0), who: new Uint8Array(0), faces: new Uint32Array(0), h: 0 }; ask = ask || here(S);
@@ -194,17 +194,19 @@ const PLAYCED_SOLID = (() => {
     { name: "square layers, each in the hollows of the one below", a: [1, 0, 0], b: [0, 1, 0], c: k => [(k & 1) * 0.5, (k & 1) * 0.5, k * ROOT(0.5)] }, { name: "square layers, straight on top of each other", a: [1, 0, 0], b: [0, 1, 0], c: k => [0, 0, k] }
   ], frac = v => v - Math.floor(v);
   const plan = (box, { r, gap }) => ({ d: (2 * r + gap) * (1 + 1e-12), lo: box.min.map(v => v + r), s: box.size.map(v => v - 2 * r), deep: -r * (1 - 1e-9) });
-  // The best of the tries from..to: neat layers of one kind, in one direction, from one place.
-  function stack(room, { box, r, gap, from, to }) {
-    const { d, lo, s, deep } = plan(box, { r, gap }); let best = [], kind = 0, work = 0, more = false;
+  // The best of the tries from..to: neat layers of one kind, in one direction, from one place. It pauses often, so that it can be stopped, and ends when
+  // there is room for more than it may give back: no other try can be better then.
+  function* stack(room, { box, r, gap, from, to }) {
+    const { d, lo, s, deep } = plan(box, { r, gap }); let best = [], kind = 0, work = 0, more = false, spin = 0, told = 0;
     for (let t = from; t < to; t++) {
       const K = STACKS[t % STACKS.length], up = Math.floor(t / STACKS.length) % 3, turn = [[0, 1, 2], [1, 2, 0], [2, 0, 1]][up], n = Math.floor(t / 12), go = n ? [0.8191725134, 0.6710436067, 0.5497004779].map(g => frac(n * g) * d) : [0, 0, 0], L = turn.map(k => s[k]), out = []; let over = false;
-      for (let k = -1; k * K.c(1)[2] * d <= L[2] + d; k++) { const c = K.c(k + 6); for (let j = -2; j * K.b[1] * d <= L[1] + 2 * d; j++) for (let i = -Math.ceil(L[1] / d) - 2; i * d <= L[0] + 2 * d; i++) {
+      scan: for (let k = -1; k * K.c(1)[2] * d <= L[2] + d; k++) { const c = K.c(k + 6); for (let j = -2; j * K.b[1] * d <= L[1] + 2 * d; j++) for (let i = -Math.ceil(L[1] / d) - 2; i * d <= L[0] + 2 * d; i++) {
+        if (!(++spin & 1023)) { yield Math.max(work - told, 128); told = work; }
         const x = (i + j * K.b[0] + c[0]) * d - go[0], y = (j * K.b[1] + c[1]) * d - go[1], z = (c[2] - K.c(6)[2]) * d - go[2], e = 1e-9 * d; if (x < -e || y < -e || z < -e || x > L[0] + e || y > L[1] + e || z > L[2] + e) continue;
-        const p = [0, 0, 0]; p[turn[0]] = lo[turn[0]] + x; p[turn[1]] = lo[turn[1]] + y; p[turn[2]] = lo[turn[2]] + z; work++; if (room(p[0], p[1], p[2]) <= deep) { if (out.length < BALLS) out.push(p); else over = true; }
-      } } if (out.length > best.length) { best = out; kind = t % STACKS.length; more = over; }
+        const p = [0, 0, 0]; p[turn[0]] = lo[turn[0]] + x; p[turn[1]] = lo[turn[1]] + y; p[turn[2]] = lo[turn[2]] + z; work++; if (room(p[0], p[1], p[2]) <= deep) { if (out.length < BALLS) out.push(p); else { over = true; break scan; } }
+      } } if (out.length > best.length) { best = out; kind = t % STACKS.length; more = over; } if (over) break;
     }
-    return { places: Float64Array.from(best.flat()), kind, more, work };
+    yield work - told;    return { places: Float64Array.from(best.flat()), kind, more, work };
   }
   // Which places of a fine grid are deep enough for a ball, layers from..to. count: how many places the grid has along x and y.
   function deep(room, { box, r, gap, e, count, from, to }) { const { lo, deep: least } = plan(box, { r, gap }), out = []; for (let k = from; k < to; k++) for (let j = 0; j < count[1]; j++) for (let i = 0; i < count[0]; i++) if (room(lo[0] + i * e, lo[1] + j * e, lo[2] + k * e) <= least) out.push(lo[0] + i * e, lo[1] + j * e, lo[2] + k * e); return { places: Float64Array.from(out), work: (to - from) * count[0] * count[1] }; }
