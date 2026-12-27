@@ -33,8 +33,8 @@ class CalculatorFileTest(unittest.TestCase):
             with self.subTest(path):
                 self.assertNotIn("__FDIP_", face, "every part a page asks for is there")
                 self.assertLessEqual(face.count(fdip_host.KERNEL_JS), 1)
-                if path != "/home":
-                    self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""), "only the home screen asks the server for something")
+                if path not in ("/home", "/shapes"):
+                    self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""), "only the home screen asks the server for something, and Shapes for its tools, which are plugins")
 
     def test_a_standalone_build_carries_it_too(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -45,7 +45,9 @@ class CalculatorFileTest(unittest.TestCase):
             for d in ("plugins", "core", "faces", "data"):
                 shutil.rmtree(os.path.join(tmp, d))
             alone = load("fdip_standalone_calculator", os.path.join(tmp, "fdip_standalone.py"))
-            self.assertEqual(alone.FACES, fdip_host.FACES, "every page is the same in the one file")
+            self.assertEqual({k: v for k, v in alone.FACES.items() if k != "/shapes"}, {k: v for k, v in fdip_host.FACES.items() if k != "/shapes"}, "every page is the same in the one file")
+            self.assertEqual((sorted(alone.DRAWING), fdip_host.DRAWING), (["drawing_board", "studio_tools"], {}), "without a folder for plugins it carries the drawing tools")
+            self.assertIn(json.dumps(alone.DRAWING["studio_tools"])[:4000].replace("</", "<\\/"), alone.FACES["/shapes"][0])
             self.assertEqual(alone.DRAW_JS, fdip_host.DRAW_JS)
 
 

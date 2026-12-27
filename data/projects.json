@@ -7,7 +7,8 @@
     { "side": "box", "icon": "box", "name": "Different things in one box", "says": "With fillers, and foam to protect them" },
     { "side": "space", "icon": "space", "name": "Balls in space", "says": "In a box, a tube or a ball" },
     { "side": "sheet", "icon": "numbers", "name": "Numbers and limits", "says": "Cost, material, or anything else with a formula" },
-    { "side": "calculate", "icon": "keys", "name": "Just a calculation", "says": "With every step and its reason" }
+    { "side": "calculate", "icon": "keys", "name": "Just a calculation", "says": "With every step and its reason" },
+    { "side": "shapes", "icon": "outline", "name": "A shape of your own", "says": "Draw a container, a solid unit or a filler, also from a formula" }
   ],
   "examples": [
     { "id": "foam-case", "side": "box", "icon": "box", "tag": "Packing", "name": "A camera case with foam", "says": "Two lenses, a camera and four batteries, with squares of foam to pull out.",

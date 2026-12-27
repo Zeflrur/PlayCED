@@ -485,7 +485,7 @@ class HomeTest(test_run_history.HistoryPageTest):
                 page.reload()
                 page.wait_for_selector("#flower.open")
                 page.add_style_tag(content=".petal { transition: none !important; }")
-                at = page.evaluate("() => [...document.querySelectorAll('.petal')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2]; })")
+                at = page.evaluate("() => [...document.querySelectorAll('.petal:not([hidden])')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2]; })")
                 self.assertEqual(len(at), n + 3)
                 for i, a in enumerate(at):
                     self.assertTrue(a[0] - a[2] > -1 and a[0] + a[2] < size["width"] + 1 and a[1] - a[2] > -1, (size, n, a))

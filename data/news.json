@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.8.0",
+   "date": "2026-12-26",
+   "title": "The Studio opens up",
+   "text": [
+    "Press \"Studio\" and it opens into circles of its own: shapes in the middle, blocks beside them, and what is planned.",
+    "\"Shapes\" has all the drawing tools at full size. A new one draws from a formula: a flower, a gear, an egg.",
+    "Give a unit a height and it is solid. Send it to the packing box, or let it fill what is left."
+   ],
+   "picture": "studio-shapes",
+   "more": "studio-shapes"
+  },
+  {
    "version": "0.8.7.0",
    "date": "2026-12-26",
    "title": "A Textbook to read up on it",

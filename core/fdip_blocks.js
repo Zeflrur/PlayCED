@@ -3,7 +3,7 @@
 //
 // Formulas as blocks: a block holds other blocks, and the whole is a formula of the engine (fdip-expr@1, contract 21). Text and
 // blocks are two views of the same tree, so nothing is lost on the way from one to the other. No screen in here. Contract 44.
-// Uses: the engine (K). Used by: faces/studio.html.
+// Uses: the engine (K). Used by: faces/blocks.html.
 
 // ==== BLOCKS BEGIN ====
 const PLAYCED_BLOCKS = function (K) {

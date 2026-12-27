@@ -60,6 +60,12 @@ const PLAYCED_BOARD = (function () {
     const mid = boxOf(w).middle; w = w.map(p => [round(p[0] - mid[0]), round(p[1] - mid[1])]);
     return { points: w, R: round(w.reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0) + 5e-7), middle: mid };
   }
+  // A drawn border with its areas as settings of a container, measured from its middle. zones left out: the ones there are stay (kept).
+  function asContainer(points, zones, kept) {
+    const b = points ? settle(points) : null, list = zones === undefined ? kept || [] : zones, m = b && zones !== undefined ? b.middle : [0, 0]; if (!Array.isArray(list)) throw new Error("The areas to keep free are not a list.");
+    const own = list.map(z => { const bad = zoneProblems(z); if (bad.length) { const e = new Error("An area to keep free cannot be used: " + bad[0].code); e.code = bad[0].code; throw e; } return moveZone(z.corners ? { corners: tidy(z.corners) } : z, -m[0], -m[1]); });
+    return Object.assign(b ? { polygon: b.points, R: b.R, shape: "custom" } : {}, { zones: own, bounded: true });
+  }
   const fromCorner = (v) => { const b = boxOf(v); return b ? v.map(p => [round(p[0] - b.min[0]), round(p[1] - b.min[1])]) : []; };      // measured from its own lower left
 
   // --- Drawing
@@ -144,6 +150,18 @@ const PLAYCED_BOARD = (function () {
     { id: "cut", name: "Cut corners", make: (w, h) => { const c = Math.min(w, h) / 4; return [[c, 0], [w - c, 0], [w, c], [w, h - c], [w - c, h], [c, h], [0, h - c], [0, c]]; } },
     { id: "half", name: "Half circle", make: (w) => { const r = w / 2; return Array.from({ length: 37 }, (_, i) => [r + r * Math.cos(i * Math.PI / 36), r * Math.sin(i * Math.PI / 36)]); } },
   ].map(s => ({ id: s.id, name: s.name, make: (w, h) => s.make(w, h).map(p => p.map(round)) }));
+
+  // --- An outline by a rule: how far the edge is from the middle, for every direction a, from 0 to a full turn. It never crosses itself.
+  const OUTLINES = [
+    ["flower", "Flower", "1 + 0.15 * cos(6 * a)"], ["gear", "Gear", "1 + 0.08 * max(-1, min(1, 3 * sin(12 * a)))"], ["squircle", "Between circle and square", "(abs(cos(a)) ^ 4 + abs(sin(a)) ^ 4) ^ (-1 / 4)"], ["sides", "Any number of sides", "cos(pi / 7) / cos(a % (tau / 7) - pi / 7)"],
+    ["clover", "Clover", "0.65 + 0.35 * abs(cos(2 * a))"], ["egg", "Egg", "1 / sqrt(cos(a) ^ 2 / (1.3 + 0.2 * cos(a)) ^ 2 + sin(a) ^ 2)"], ["heart", "Heart", "1.35 - 0.85 * sin(a) + 0.5 * sin(a) * sqrt(abs(cos(a))) / (sin(a) + 1.4)"], ["saw", "Saw blade", "1 + 0.12 * (a * 24 / tau % 1)"],
+  ].map(([id, name, text]) => ({ id, name, text }));
+  // f: a function of the angle. Gives { ok, corners, lost } across as wide as asked, or { ok: false, at } with the direction where it gives no length.
+  function outlineBy(f, across, most) {
+    const n = 2880, r = Array.from({ length: n }, (_, i) => f(i * TAU / n)), bad = r.findIndex(v => !isNum(v) || v <= 0); if (bad >= 0) return { ok: false, at: bad * TAU / n, value: r[bad] };
+    const all = r.map((v, i) => [v * Math.cos(i * TAU / n), v * Math.sin(i * TAU / n)]), b = boxOf(all), k = across / b.size[0]; if (!isNum(k) || !(k > 0)) return { ok: false, at: 0, value: NaN }; const v = all.map(p => [(p[0] - b.min[0]) * k, (p[1] - b.min[1]) * k]);
+    for (let slack = across / 4000; ; slack *= 1.6) { const thin = simplify(v, slack); if (thin.length <= (most || 400)) { const own = boxOf(thin), fit = across / own.size[0], out = thin.map(p => p.map((c, i) => round((c - own.min[i]) * fit))); return problems(out).length ? { ok: false, at: 0, value: NaN } : { ok: true, corners: out, lost: slack }; } }
+  }
 
   // --- Steps back and forward. A state is plain data.
   function history(first, most) {
@@ -303,6 +321,6 @@ const PLAYCED_BOARD = (function () {
   // The other way round: everything within lo and hi that was not kept free is kept free, and the areas become the room.
   const reverseZones = (zones, lo, hi) => areasOf(combine([[[[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]]]].concat(zones.map(linesOf)), has => has(0) && !zones.some((_, k) => has(k + 1))));
 
-  return { hull, sweep, combine, withoutHoles, paintZones, paintShape, reverseZones, asUnit, areaOf, boxOf, crossings, tidy, problems, settle, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners, balance, turnZone, mirrorZone, stretchZone, levelBy };
+  return { hull, sweep, combine, withoutHoles, paintZones, paintShape, reverseZones, asUnit, areaOf, boxOf, crossings, tidy, problems, settle, asContainer, fromCorner, snap, nearest, nearestSide, toward, bearing, simplify, roundCorners, STARTS, OUTLINES, outlineBy, history, shapeAt, zoneProblems, moveZone, inZone, repeatRound, repeatCorners, balance, turnZone, mirrorZone, stretchZone, levelBy };
 })();
 // ==== BOARD END ====

@@ -1507,7 +1507,7 @@ Added in 0.8.3.0. `PLAYCED_BAR` (`core/fdip_bar.js`) stands at the bottom of the
 
 ## 44. Formulas as blocks
 
-Added in 0.8.4.0. `PLAYCED_BLOCKS(K)` (`core/fdip_blocks.js`) has no screen; `faces/studio.html` (`/studio`) is one. It is a view of `fdip-expr@1` (section 21), not yet of `fdip.blocks` (section 14), which describes whole rules and stays as it is.
+Added in 0.8.4.0. `PLAYCED_BLOCKS(K)` (`core/fdip_blocks.js`) has no screen; `faces/studio.html` (`/studio`) is one. (Since 0.8.8.0 it is `faces/blocks.html` at `/blocks`.) It is a view of `fdip-expr@1` (section 21), not yet of `fdip.blocks` (section 14), which describes whole rules and stays as it is.
 
 - **The tree** is the engine's: `{ op, args, name?, value? }` without places in a text, and with holes `{ op: "hole", type: "num" | "bool", args: [] }`. `read(text, type)` makes one, `text(tree)` writes it with no more brackets than needed. The engine and JavaScript read that text as the same tree and get the same number, bit for bit; a test holds this on thousands of random trees. `check(tree, type)` cleans one that comes from outside, or gives `null`.
 - **`TABLE`** drives the shelf, the kinds, the text and the words: `{ id, group, op, name?, takes, gives, show, say, says }`, or `{ id, group, gives, label, text, says }` for a ready-made one. Only names and functions of `FORMULA_PARAMS` have a block, so what is built always runs in PlayCER without being run as code.
@@ -1560,6 +1560,18 @@ Added in 0.8.7.0. `data/textbook.json` holds the chapters, `faces/textbook.html`
 - **`PLAYCED_HOME.point({ side, at }, stay)`** opens a tool beside the one that asks and puts a frame around the control `at`, a selector. It gives a sentence when the place is not in sight. `stay` is the id of the tool that keeps its place; `project({ ..., stay })` and `open(id, stay)` know it too. `side: "home"` means the home screen itself.
 - **Circles that are new:** the home screen keeps `knew`, the circles it had when you last changed something. One that is not in it is added once.
 - What is kept is `playced_textbook_v1`: `{ read: { [chapter]: true }, now }`.
+
+## 49. The Studio and its sides
+
+Added in 0.8.8.0.
+
+- **A room with `branches: true`** in `faces/home.json` opens into circles when its circle is pressed. Its first side is the point in the middle; its other sides, and every entry of `planned` with `in: ROOM`, stand around it. "All tools" and Esc lead back. From an address or a menu the room opens at once.
+- An entry of `adds` can have `opens: SIDE`.
+- **`PLAYCED_BENCH(own, gone)`** (`core/fdip_bench.js`) keeps the parts of the drawing window and their order for the main screen and for `/shapes`: `register`, `list`, `arrange`. Contract 35 stays as it is.
+- **`faces/shapes.html`** stands in for the main screen: it runs the plugins that call `registerStudioPart` or `registerBorderMaker` and gives them `registerBorderMaker`, `registerStudioPart`, `getStudioParts`, `arrangeStudio`, `openPluginModal`, `closePluginModal`, `watchCanvas`, `fitCanvas`, `unitPath`, `getSettings`, `setSettings`, `addMenu`, `color`, `board`, `limits` and `kernel`. A plugin that needs more is left out there, and the page says so. Safe mode has no drawing tools, as on the main screen. A single-file build has no folder for plugins, so there the page carries the two built-in ones.
+- **`PLAYCED_BOARD.outlineBy(f, across, most)`** makes an outline from a distance for every direction, `OUTLINES` are the ready-made ones, and `asContainer(points, zones, kept)` turns a border with its areas into settings.
+- **`FDIP.addItem(item)`** of the packing box takes one thing with all it can say (`shape`, `corners`, `high`, `amount`, `fill`, `name`). `PLAYCED_HOME.give(side, item)` opens the side and hands it over.
+- What is kept: `playced_shapes_v1` holds what waits below, `playced_blocks_v1` the formula of the block page, `playced_studio_v1` only the arrangement.
 
 ## Integrated deltas
 

@@ -65,7 +65,10 @@ def run_node_script(js_body, payload=None):
 
 
 def enter(page, tool):
-    """Goes to a tool from the home screen: through its circle if it has one, else behind the "+". PlayCER opens on its flat side."""
+    """Goes to a tool from the home screen: through its circle if it has one, else behind the "+". PlayCER opens on its flat side, and the
+    sides of the Studio stand in circles of their own."""
+    if tool in ("shapes", "blocks"):
+        page.click('.petal[data-room="studio"]')
     if page.locator('.petal[data-room="%s"]' % tool).count():
         page.click('.petal[data-room="%s"]' % tool)
         if tool == "placer" and page.get_attribute('[data-pane="placer"]', "data-mode") == "projects":

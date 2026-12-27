@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
-- 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 
@@ -126,7 +126,7 @@ Face = which parts go where
 | U.9 | "What's new" window: version, highlights, pictures, where to get help | M | The host draws it; plugins supply text and embedded images. **Done in 0.7.35.0** (contract 36) |
 | U.12 | ✦ **Stop after this attempt:** keep a result without waiting for every attempt | S | The saved attempts are whole ones |
 | U.14 | Run history you can return to, with pausing | M | Done in 0.7.10.0 |
-| U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. **Scale from the drawing:** the grid has a unit (px, mm, cm, in or custom), so the first dot after the origin gives a real distance. Units made here carry that size, and it replaces the fixed default of 16 when a sweep has no size. Design: IDEAS sections 9 and 11 |
+| U.15 | **Design Studio, its own app:** layers with roles, brush, erase, image import, shapes with sizes, select and lasso, undo | L | Started from the launcher. Real dimensions (px, mm, in) use the one units system of 3.9 and U.6. Sends a design to the placer. No-go zones (3.8) and the drawing part of U.7 live here. Will host the block builder (K7.4). First version 2D. **Scale from the drawing:** the grid has a unit (px, mm, cm, in or custom), so the first dot after the origin gives a real distance. Units made here carry that size, and it replaces the fixed default of 16 when a sweep has no size. Design: IDEAS sections 9 and 11. **First step in 0.8.8.0:** "Shapes" in the Studio (contract 49) has every tool of the mini studio at full size, outlines from a formula, a height for solid units, and fillers for the packing box. Left: layers, and units that are not one outline with one height |
 | U.16 | ✦ **One plugin panel** shared by the host, sandbox and launcher: same list, health, on/off and reload notice; on/off is saved with the install, not in one browser (KI-12) | M | The bundler honours it too |
 | U.17 | ✦ **Safe start:** open the app with all plugins off, from the launcher or the address | S | The way back when a plugin breaks the screen, including History & Health. Extends `FDIP_SAFE_MODE=1`, which already starts the host with plugins off from the command line; this adds the launcher button and an address option |
 | U.18 | ✦ **Removing a plugin can be undone**, and turning one off warns if another needs it | S-M | Builds on 2.7 |

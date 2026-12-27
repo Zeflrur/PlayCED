@@ -173,7 +173,7 @@ class StudioPageTest(test_run_history.HistoryPageTest):
         page = self.page
         self.sheet()
         self.open(".border-maker")
-        self.assertEqual(self.tools(), ["Select", "Lasso", "Pen", "Freehand", "Shapes", "Brush", "Round area", "Picture", "Arrange"])
+        self.assertEqual(self.tools(), ["Select", "Lasso", "Pen", "Freehand", "Shapes", "Formula", "Brush", "Round area", "Picture", "Arrange"])
         page.click("#boardTool-shapes")
         page.click("#boardStart-l")
         before = self.say()
@@ -183,7 +183,7 @@ class StudioPageTest(test_run_history.HistoryPageTest):
         page.click("#arrange-help")
         self.assertEqual(page.evaluate("document.activeElement.id"), "arrange-help", "the keyboard stays where it was")
         page.click("#boardArranged")
-        want = ["Select", "Lasso", "Pen", "Brush", "Shapes", "Round area", "Picture", "Arrange"]
+        want = ["Select", "Lasso", "Pen", "Shapes", "Brush", "Formula", "Round area", "Picture", "Arrange"]
         self.assertEqual((self.tools(), page.locator("#boardPanels [data-part=help]").count(), self.say()), (want, 0, before), "the drawing is as it was")
         page.click("#boardTool-lasso", button="right")
         page.click("#playcedMenu button[aria-label='Take it out']")
@@ -195,7 +195,7 @@ class StudioPageTest(test_run_history.HistoryPageTest):
         page.click("#boardArrange")
         page.click("#boardUsual")
         page.click("#boardArranged")
-        self.assertEqual(len(self.tools()), 9)
+        self.assertEqual(len(self.tools()), 10)
         wide = "() => Math.round(document.getElementById('pluginModalBody').getBoundingClientRect().width) === innerWidth"
         page.click("#boardLarge")
         self.assertTrue(page.evaluate(wide))
@@ -236,7 +236,7 @@ class StudioPageTest(test_run_history.HistoryPageTest):
         page.click("#boardWindow button:has-text('Close')")
         page.evaluate("unloadPlugin('pack')")
         self.open(".border-maker")
-        self.assertEqual(self.tools(), ["Select", "Lasso", "Pen", "Freehand", "Shapes", "Brush", "Round area", "Picture", "Arrange"])
+        self.assertEqual(self.tools(), ["Select", "Lasso", "Pen", "Freehand", "Shapes", "Formula", "Brush", "Round area", "Picture", "Arrange"])
         page.click("#boardWindow button:has-text('Close')")
         for bad in ("{ id: 'x y', apiVersion: 1, name: 'x', place: 'tools', make() {} }", "{ id: 'x', apiVersion: 1, name: 'x', place: 'attic', make() {} }", "{ id: 'x', apiVersion: 1, name: 'x', place: 'tools' }", "{ id: 'brush', apiVersion: 1, name: 'x', place: 'tools', make() {} }"):
             self.assertRaises(Exception, page.evaluate, "() => { FDIP.registerStudioPart(%s); }" % bad)

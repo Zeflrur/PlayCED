@@ -7,10 +7,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "drawing_board", version: "2.1.0",
+      name: "drawing_board", version: "2.1.1",
       title: "Mini studio", summary: "The window to draw your own border, areas to keep free and units. Its tools are parts that can be arranged, left out or replaced.",
       features: ["One window for the container, the areas and the unit", "Tools at the left, what the chosen one can do at the right", "Shows how many units would fit while you draw", "Shows how a unit fits together with others", "Undo, redo, and your last drawing is kept", "A menu on right-click", "Arrange: your own order of tools and panels"],
-      requires: ["registerBorderMaker", "openPluginModal", "watchCanvas", "fitCanvas", "getSettings", "setSettings", "getStudioParts", "arrangeStudio", "color", "board", "limits"]
+      requires: ["registerBorderMaker", "openPluginModal", "watchCanvas", "fitCanvas", "unitPath", "getSettings", "setSettings", "getStudioParts", "arrangeStudio", "color", "board", "limits"]
     },
     validate(api) {
       const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "board" || fn === "limits" ? "object" : "function"));

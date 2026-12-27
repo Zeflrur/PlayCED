@@ -63,7 +63,7 @@ class StudioPageTest(unittest.TestCase):
 
     def test_building_by_pressing_typing_and_dragging(self):
         page = self.page
-        page.goto(self.root + "/studio")
+        page.goto(self.root + "/blocks")
         text = lambda w: page.input_value("#text-" + w)
         self.assertEqual((text("r"), page.input_value("#starter")), ("r_step * sqrt(n + offset)", "swirl"), "it starts with the formula PlayCED starts with")
         page.select_option("#starter", "empty")
@@ -127,8 +127,8 @@ class StudioPageTest(unittest.TestCase):
     def test_the_picture_the_way_to_playcer_and_coming_back(self):
         page = self.page
         page.goto(self.root + "/home")
-        enter(page, "studio")
-        inside = page.frame_locator("[data-pane=studio] iframe")
+        enter(page, "blocks")
+        inside = page.frame_locator("[data-pane=studio] iframe:not(.asleep)")
         inside.locator("#starter").select_option("linear")
         self.assertRegex(inside.locator("#says").inner_text(), r"^Unit 7: 32 from the middle, 315\u00b0 around\. \d+ units lie on an earlier one\.")
         inside.locator("#values").check()
@@ -157,7 +157,7 @@ class StudioPageTest(unittest.TestCase):
         inside.locator("#text-r").wait_for(timeout=30000)
         self.assertEqual(inside.locator("#text-r").input_value(), "r_step * (1 + floor(n / 9))", "it is there again")
         inside.locator("#drawing").click()
-        placer.locator("#pluginModalBackdrop.open").wait_for(timeout=30000)
+        inside.locator("#boardCanvas").wait_for(timeout=30000)      # the other side of the Studio
         self.assertEqual(self.errors, [])
 
 

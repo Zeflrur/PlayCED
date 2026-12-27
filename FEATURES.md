@@ -10,7 +10,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
 
-- **Calculator** counts and says why, **Studio** builds formulas from blocks, **Playground** has a game, and **Textbook** explains it all.
+- **Calculator** counts and says why, **Studio** makes shapes and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
 - **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
 - **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
@@ -167,6 +167,7 @@ The small pictures show what each is now. All numbers are below, under "Size and
 | Pen | P | Corner after corner. Drag one to move it, click a side to add one |
 | Freehand | F | The whole shape in one go |
 | Shapes | S | Ready-made shapes, your last drawing, and the container you have |
+| Formula | M | An outline from a rule, such as `1 + 0.15 * cos(6 * a)` for a flower |
 | Brush | B | Paints areas to keep free, or rubs them out. On a border or a unit it adds to the shape or cuts from it |
 | Round area | O | A bolt hole, a knot, a stain |
 | Picture | I | Traces a shape in a photo or a scan |
@@ -475,9 +476,9 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 **Use it to** say what you want to solve and have the right tool open with it.
 **Steps:** press PlayCER on the home screen. Choose something new, or an example. "Projects" at the top of PlayCER leads back here.
 
-![Four ways to begin, and examples for every tool](docs/images/projects.webp)
+![Ways to begin, and examples for every tool](docs/images/projects.webp)
 
-- **New:** many of one kind, different things in one box, balls in space, or numbers and limits.
+- **New:** many of one kind, different things in one box, balls in space, numbers and limits, just a calculation, or a shape of your own.
 - **Examples** in every tool: a camera case with foam, oranges in a crate, drones in a corridor, a wind farm at sea, cost and material, and more. Dashed ones are on the roadmap.
 - **"Keep"** at the top gives your question a name. It is then under "Your projects". "Save" there makes a file of it, and dropping that file on the home screen opens it.
 - **Nothing gets lost:** a new project takes the place of the one before, and one press brings that back.
@@ -485,9 +486,26 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 A project holds the question and not the answer. The tool works it out again and checks it. To keep an answer, use "Save run".
 
+## Studio: shapes
+**Use it to** design containers, units and fillers with room to draw, and to hand them to the tools.
+**Steps:** press "Studio" on the home screen. It opens into circles of its own. Press "Shapes" in the middle. Draw, then press "Use this".
+
+![The circles of the Studio: Shapes in the middle, Blocks and the planned Game builder beside it](docs/images/studio-circles.webp)
+
+![A gear from a formula, how gears fit together, and below it a container and a solid unit that wait](docs/images/studio-shapes.webp)
+
+- **Every tool of the [mini studio](#the-mini-studio)** is here, at full size. What you arrange in one is arranged in the other, and tools that plugins add come along.
+- **"Formula"** draws an outline from a rule: how far the edge is from the middle in every direction. Take a flower, a gear, an egg or a saw blade, and change its formula. It is in the mini studio too.
+- **What you use waits below** as a container and a unit. Place it in PlayCER, or keep it in the basket under a name.
+- **A height makes a unit solid.** "Into the packing box" puts it there with its height and how many you need.
+- **"As a filler"** puts in as many as fit in what the other things leave over.
+- Drop a unit or a container from the basket here to change it.
+
+"Solid" means one outline with one height. Free shapes in three dimensions come later. The game builder and a bench for tools and faces are planned, so their circles are dashed.
+
 ## Studio: formulas from blocks
 **Use it to** build the formula that places units, without writing one.
-**Steps:** press "Studio" on the home screen. Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in PlayCER" hands it on.
+**Steps:** press "Studio" on the home screen, then "Blocks". Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in PlayCER" hands it on.
 
 ![The swirl as blocks, with what each one gives for unit 7, beside the picture](docs/images/studio.webp)
 
@@ -498,7 +516,7 @@ A project holds the question and not the answer. The tool works it out again and
 - **The picture** shows the formula alone, with units that lie on each other in red, or what the engine makes of it.
 - Dragging works too, and so does the keyboard: the arrows walk through the blocks, Delete takes one out, Ctrl and Z goes back.
 
-It builds formulas for the flat side of PlayCER. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" opens the drawing window.
+It builds formulas for the flat side of PlayCER. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" goes to [Shapes](#studio-shapes).
 
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.

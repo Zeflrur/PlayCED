@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
-     Studio: where things are made. Its first bench builds the formula that places units, out of blocks. The blocks come from
+     Blocks: the side of the Studio that builds the formula that places units, out of blocks. The blocks come from
      core/fdip_blocks.js; the engine works them out and places. This page shows them and hands the formula on (contract 44). -->
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>@@PRODUCT_NAME@@ Studio</title>
+<title>@@PRODUCT_NAME@@ Blocks</title>
 <style>
 /*__FDIP_FACE_CSS__*/
   main { display: grid; grid-template-columns: 236px minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; padding: 14px 20px 30px; max-width: 1500px; margin: 0 auto; align-items: start; } header { max-width: 1500px; }
@@ -26,9 +26,9 @@
 </head>
 <body>
 <header>
-  <h1>@@PRODUCT_NAME@@ Studio</h1>
+  <h1>@@PRODUCT_NAME@@ Blocks</h1>
   <p>Build the formula that places units, out of blocks.</p>
-  <a id="wayHome" href="/home#open=studio" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+  <a id="wayHome" href="/home#open=blocks" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
   <section id="shelf" aria-label="Blocks to take"></section>
@@ -62,7 +62,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 <script>
 "use strict";
 {
-const K = window.FDIP.kernel, B = window.FDIP.blocks = PLAYCED_BLOCKS(K), D = PLAYCED_DRAW, $ = id => document.getElementById(id), KEEP = "playced_studio_v1", TWO = ["r", "t"];
+const K = window.FDIP.kernel, B = window.FDIP.blocks = PLAYCED_BLOCKS(K), D = PLAYCED_DRAW, $ = id => document.getElementById(id), KEEP = "playced_blocks_v1", TWO = ["r", "t"];
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, say = t => { $("say").textContent = t; }, short = v => typeof v === "boolean" ? v ? "yes" : "no" : Number.isFinite(v) ? String(+v.toPrecision(Math.abs(v) >= 1000 ? 6 : 4)) : "no value", key = p => p.join("."), unkey = s => s ? s.split(".").map(Number) : [];
 
 // --- What is on the bench: two trees, which place is marked, and the numbers the picture uses. Every change is one step back.
@@ -149,7 +149,7 @@ $("copy").addEventListener("click", async () => { const text = "r(n) = " + B.tex
 PLAYCED_MENU.add({ id: "blocks", where: ".blk", items: ({ at: e }) => { const b = e.closest(".blk"); marks(b.dataset.which, unkey(b.dataset.path)); return [PLAYCED_MENU.press($("takeOut")), PLAYCED_MENU.press($("inside")), "-", PLAYCED_MENU.press($("back")), PLAYCED_MENU.press($("on"))]; } });
 
 D.watchCanvas(pic, paint); PLAYCED_LOOK.onChange(paint);
-try { const was = JSON.parse(localStorage.getItem(KEEP)), r = was && B.check(was.r, "num"), t = was && B.check(was.t, "num"); if (r && t) { now = { r, t }; NUMBERS.forEach(([id, , , low, high]) => { if (was.num && was.num[id] >= low && was.num[id] <= high) num[id] = was.num[id]; }); num.many = Math.round(num.many); at = Math.max(1, Math.min(num.many, Math.round(was.at) || 1)); view = was.view === "engine" ? "engine" : "formula"; values = was.values === true; } } catch (e) {}
+try { const was = JSON.parse(localStorage.getItem(KEEP) || localStorage.getItem("playced_studio_v1")), r = was && B.check(was.r, "num"), t = was && B.check(was.t, "num"); if (r && t) { now = { r, t }; NUMBERS.forEach(([id, , , low, high]) => { if (was.num && was.num[id] >= low && was.num[id] <= high) num[id] = was.num[id]; }); num.many = Math.round(num.many); at = Math.max(1, Math.min(num.many, Math.round(was.at) || 1)); view = was.view === "engine" ? "engine" : "formula"; values = was.values === true; } } catch (e) {}
 $("values").checked = values; NUMBERS.forEach(([id]) => { $("num-" + id).value = String(num[id]); }); draw();
 }
 </script>

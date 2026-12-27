@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
-- 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 
 **What's next**
 
@@ -1066,7 +1066,7 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Next step | Size | Waits for |
 |---|---|---|
 | PlayCED opens with the home screen | S | A decision |
-| Rooms for the block coder and the studio (U.15) | L each | First step in 0.8.4.0: formulas from blocks. The drawing part still opens in PlayCER |
+| Rooms for the block coder and the studio (U.15) | L each | First step in 0.8.4.0: formulas from blocks. The drawing part has its own side since 0.8.8.0. Left: layers |
 | The classroom as a branch: its own rooms, ready-made things and rules, from a file a teacher gives | M | What a first class needs |
 | More examples in Projects with each step of the roadmap: drones in time (K5.4), patterns in many dimensions (K5.5), balls of several sizes | S each | Those steps |
 | Drawings and formulas as things too: a border from the drawing board, a formula from the playground (now the formula sheet) | S | |
@@ -1083,7 +1083,7 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 - The calculator becomes a much more traditional one with a PlayCED twist: what it could do before, together with what the playground had, such as ready-made block math, the reasons behind a formula, and its limits. *Built in 0.8.6.0.*
 - The Playground becomes the place for games. *First game in 0.8.6.0; the game builder is K7.10.*
 - A sixth circle for tutorials: help facts, walks through the features, and how to set up a problem. It is the textbook to read when the lesson was not clear enough, or outside class. The Classroom is for assignments. *Built in 0.8.7.0 under the name Textbook.*
-- Pressing Studio opens its own circles, its kin. In the middle, designing intricate containers, 3D units and fillers with everything the mini studio has, but expanded. On one side the block coder, on the other the game builder.
+- Pressing Studio opens its own circles, its kin. In the middle, designing intricate containers, 3D units and fillers with everything the mini studio has, but expanded. On one side the block coder, on the other the game builder. *Built in 0.8.8.0, with the game builder still planned.*
 - Later, the Studio is also the place for code, modules and the looks of tools and faces (K7.11).
 
 All of it follows the same rules: easy to see, made of parts, safe, clear, and surprisingly neat and useful.

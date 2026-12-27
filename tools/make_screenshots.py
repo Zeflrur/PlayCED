@@ -415,7 +415,7 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg = fresh("projects")
     shot(pg, "projects.webp")
 
-    pg = fresh("studio")
+    pg = fresh("blocks")
     pg.check("#values")
     pg.click('#tree-r [data-path="1"]', position={"x": 4, "y": 10})
     shot(pg, "studio.webp")
@@ -523,6 +523,27 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg = fresh("textbook#chapter=jump")
         pg.set_viewport_size({"width": 1040, "height": 640})
         shot(pg, "textbook-figure.webp")
+
+    if not ONLY or "studio-circles.webp" in ONLY or "studio-shapes.webp" in ONLY:
+        pg = fresh("home")
+        pg.set_viewport_size({"width": 1000, "height": 640})
+        pg.click('.petal[data-room="studio"]')
+        pg.wait_for_timeout(900)
+        if not ONLY or "studio-circles.webp" in ONLY:
+            save_picture(Image, pg.locator("#flower").screenshot(), "studio-circles.webp")
+        pg.close()
+        pg = fresh("shapes")
+        pg.set_viewport_size({"width": 1280, "height": 780})
+        for kind, rule, use in (("border", "flower", True), ("unit", "gear", True)):
+            pg.click("#boardKind-" + kind)
+            pg.click("#boardTool-formula")
+            pg.click("#boardRule-" + rule)
+            pg.wait_for_timeout(300)
+            pg.click("#boardUse")
+            pg.wait_for_timeout(400)
+        pg.fill("#high", "12")
+        pg.click("#boardTool-formula")
+        shot(pg, "studio-shapes.webp")
 
     pg = fresh("fits")
     for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):

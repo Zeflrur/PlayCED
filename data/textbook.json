@@ -69,17 +69,37 @@
    "says": "Build the rule that places units, without code",
    "body": [
     "Every unit has a number: 0, 1, 2 and so on. A formula turns that number into a place: how far from the middle, and in which direction.",
-    {"open": {"side": "studio"}, "label": "Open the Studio"},
+    {"open": {"side": "blocks"}, "label": "Open the Studio"},
     {
      "steps": [
-      {"do": "Choose something to start with.", "show": {"side": "studio", "at": "#starter"}},
-      {"do": "Move \"Unit\". The picture shows where that unit stands, and every block shows the number it gives.", "show": {"side": "studio", "at": "#unitNo"}},
-      {"do": "Press a block in the formula, then one on the shelf. The new one goes around it or into it.", "show": {"side": "studio", "at": "#take-sqrt"}},
-      {"do": "\"Undo\" goes back as often as you like, so nothing can break.", "show": {"side": "studio", "at": "#back"}},
-      {"do": "\"Place it in PlayCER\" hands the formula on. The engine then makes sure that nothing overlaps.", "show": {"side": "studio", "at": "#place"}}
+      {"do": "Choose something to start with.", "show": {"side": "blocks", "at": "#starter"}},
+      {"do": "Move \"Unit\". The picture shows where that unit stands, and every block shows the number it gives.", "show": {"side": "blocks", "at": "#unitNo"}},
+      {"do": "Press a block in the formula, then one on the shelf. The new one goes around it or into it.", "show": {"side": "blocks", "at": "#take-sqrt"}},
+      {"do": "\"Undo\" goes back as often as you like, so nothing can break.", "show": {"side": "blocks", "at": "#back"}},
+      {"do": "\"Place it in PlayCER\" hands the formula on. The engine then makes sure that nothing overlaps.", "show": {"side": "blocks", "at": "#place"}}
      ]
     },
     {"next": ["turn"]}
+   ]
+  },
+  {
+   "id": "gear",
+   "part": "steps",
+   "name": "Draw a shape",
+   "says": "By hand or from a formula, and on to the tools",
+   "body": [
+    "The Studio draws containers and units. Every tool there is also in the mini studio of PlayCER.",
+    {"open": {"side": "shapes"}, "label": "Open Shapes"},
+    {
+     "steps": [
+      {"do": "Say what you design: a container, areas to keep free, or a unit. Press \"Unit\".", "show": {"side": "shapes", "at": "#boardKind-unit"}},
+      {"do": "\"Formula\" draws an outline from a rule. Press it, then \"Gear\".", "show": {"side": "shapes", "at": "#boardTool-formula"}},
+      {"do": "In the rule, *a* is the direction. Write 9 where the 12 stands, and the gear has nine teeth."},
+      {"do": "\"Use this shape\" puts it on the shelf below. It says how well such units fit together, too.", "show": {"side": "shapes", "at": "#boardUse"}},
+      {"do": "On the shelf, give it a height and it is solid. Then send it to the packing box, or place it in PlayCER.", "show": {"side": "shapes", "at": "#made"}}
+     ]
+    },
+    {"next": ["case", "turn"]}
    ]
   },
   {
@@ -251,7 +271,7 @@
      "how": "360 / phi ^ 2",
      "why": "phi is (1 + √5) / 2, the golden ratio."
     },
-    {"open": {"side": "studio"}, "label": "Build it out of blocks"},
+    {"open": {"side": "blocks"}, "label": "Build it out of blocks"},
     {"open": {"side": "flat", "example": "sunflower"}, "label": "See it in PlayCER"},
     {"next": ["blocks"]}
    ],

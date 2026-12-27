@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.8.8.0 - 2026-12-26 - The Studio opens up
+
+### Added
+- **The Studio opens into circles of its own** ([picture](FEATURES.md#studio-shapes)): "Shapes" in the middle, "Blocks" beside it, and dashed circles for the game builder and for tools and faces.
+- **Shapes:** every tool of the mini studio at full size. What you made waits below as a container or a unit, with a name.
+- "Formula", a new drawing tool, also in the mini studio: an outline from a rule, with eight to start from.
+- "A shape of your own" among the new projects.
+- A height makes a unit solid, and "As a filler" lets it fill what other things leave over, both in the packing box.
+
+### Changed
+- The block page moved from `/studio` to `/blocks`. "Draw a shape" behind the "+" opens the Studio.
+
+### Fixed
+- Fixes KI-64: since 0.8.4.0 the Studio and the "Arrange" of the mini studio kept their choices under the same name, so each could wipe out the other's. A formula you had there is found again.
+
 ## 0.8.7.0 - 2026-12-26 - Textbook
 
 ### Added

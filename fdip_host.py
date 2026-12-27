@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.7.0"
+VERSION = "0.8.8.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -1881,11 +1881,8 @@ function openBorder(m, start) {
 // Corners in the engine's numbers, or null to keep the container there is; and the areas to keep free, measured the same way.
 // Throws when they cannot be used.
 function useBorder(points, zones) {
-  const B = PLAYCED_BOARD, b = points ? B.settle(points) : null, list = zones === undefined ? readSettings().zones : zones; if (!Array.isArray(list)) throw new Error("The areas to keep free are not a list.");
-  const own = list.map(z => { const bad = B.zoneProblems(z); if (bad.length) { const e = new Error("An area to keep free cannot be used: " + bad[0].code); e.code = bad[0].code; throw e; } const m = b && zones !== undefined ? b.middle : [0, 0]; return B.moveZone(z.corners ? { corners: B.tidy(z.corners) } : z, -m[0], -m[1]); });
-  if (b) { setSetting("polygon", b.points); setSetting("R", b.R); setSetting("shape", "custom"); }
-  setSetting("zones", own); setSetting("bounded", true); closeAsk();
-  document.getElementById("statusBanner").textContent = (b ? "Your border is in place." : "Saved: " + window.FDIP.kernel.zonesText(own).replace("none", "nothing is kept free") + ".") + " Start a sweep to fill it.";
+  const c = PLAYCED_BOARD.asContainer(points, zones, readSettings().zones); Object.keys(c).forEach(k => setSetting(k, c[k])); closeAsk();
+  document.getElementById("statusBanner").textContent = (points ? "Your border is in place." : "Saved: " + window.FDIP.kernel.zonesText(c.zones).replace("none", "nothing is kept free") + ".") + " Start a sweep to fill it.";
 }
 // The corners of a unit of your own shape. It has room for 64, so a finer drawing is made simpler; returns how far a line moved.
 function useUnit(points) {
@@ -2161,16 +2158,6 @@ function fillPlaces(only) {                          // only: the start of a pla
 }
 function recordChanged() { partRecord = undefined; attemptViews.clear(); attemptRows = null; shownAttempt = null; fillPlaces(); }
 
-// --- Parts of the mini studio (contract 35): every tool, every setting of a tool and every panel is one. The window itself only has
-// the drawing. Which parts are left out, and their order, is the person's choice and stays in this browser.
-const STUDIO_PLACES = ["tools", "options", "side", "top"], STUDIO_KEY = "playced_studio_v1", studioParts = new Map();
-let studioFace = { off: [], order: {} };
-try { const f = JSON.parse(localStorage.getItem(STUDIO_KEY)), ids = v => Array.isArray(v) ? v.filter(x => typeof x === "string") : []; if (f) { studioFace.off = ids(f.off); STUDIO_PLACES.forEach(p => { if (f.order && f.order[p]) studioFace.order[p] = ids(f.order[p]); }); } } catch (e) {}
-function studioOrder(place) {                          // the person's order; a part that came later stands behind its usual neighbour
-  const usual = Array.from(studioParts.values()).filter(p => p.place === place).map((p, i) => [Number.isFinite(p.order) ? p.order : 100, i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
-  const row = (studioFace.order[place] || []).map(id => usual.find(p => p.id === id)).filter(Boolean); usual.forEach((p, i) => { if (!row.includes(p)) row.splice(i ? row.indexOf(usual[i - 1]) + 1 : 0, 0, p); }); return row;
-}
-
 // --- Looking at another attempt. The places of the results window can show any attempt of the run, not only the winner. The run
 // itself stays what it is: saving and checking it always means the whole run and its real winner. Contract 29
 let shownAttempt = null, attemptRows = null;            // null: the winner
@@ -2274,24 +2261,10 @@ window.FDIP = {
   },
   // A part of the mini studio: { id, apiVersion: 1, name, place: "tools" | "options" | "side" | "top", make(studio) -> what it does, and
   // order?, kinds?, of? (the tools whose setting it is), replaces? (the id of a part it stands in for), icon?, title? }. Contract 35
-  registerStudioPart: (part) => {
-    const words = v => v === undefined || Array.isArray(v) && v.every(x => typeof x === "string");
-    if (!part || typeof part.id !== "string" || !/^[\w-]{1,40}$/.test(part.id) || part.apiVersion !== 1 || typeof part.name !== "string" || !part.name || !STUDIO_PLACES.includes(part.place) || typeof part.make !== "function" || !words(part.of) || !words(part.kinds) || part.replaces !== undefined && typeof part.replaces !== "string" || part.replaces === part.id)
-      throw new Error("A studio part needs id (letters, digits, - and _), apiVersion 1, name, place (" + STUDIO_PLACES.join(", ") + ") and make(studio). of and kinds are lists, replaces is another part's id.");
-    own("studio part", part.id); if (studioParts.has(part.id)) throw new Error("There is already a studio part called " + part.id + ". Give yours its own id; with replaces it can stand in for the other one.");
-    studioParts.set(part.id, part); onPluginUnload(() => { if (studioParts.get(part.id) === part) studioParts.delete(part.id); });
-  },
+  registerStudioPart: (part) => studioBench.register(part),
   // All of them in order: { part, shown, stoodInBy }. arrangeStudio({ id, shown }), arrangeStudio({ id, by: -1 or 1 }) or arrangeStudio("usual").
-  getStudioParts: () => STUDIO_PLACES.flatMap(studioOrder).map((part, i, all) => { const other = all.find(p => p.replaces === part.id && !studioFace.off.includes(p.id)); return { part, shown: !studioFace.off.includes(part.id), stoodInBy: other ? other.id : null }; }),
-  arrangeStudio: (change) => {
-    if (change === "usual") studioFace = { off: [], order: {} };
-    else {
-      const part = change && studioParts.get(change.id); if (!part) throw new Error("There is no studio part called " + (change && change.id) + ".");
-      if (typeof change.shown === "boolean") studioFace.off = studioFace.off.filter(x => x !== part.id).concat(change.shown ? [] : [part.id]);
-      if (change.by) { const row = studioOrder(part.place).map(p => p.id), at = row.indexOf(part.id), to = Math.max(0, Math.min(row.length - 1, at + Math.sign(change.by))); row.splice(to, 0, row.splice(at, 1)[0]); studioFace.order[part.place] = row; }
-    }
-    try { localStorage.setItem(STUDIO_KEY, JSON.stringify(studioFace)); } catch (e) {}
-  },
+  getStudioParts: () => studioBench.list(),
+  arrangeStudio: (change) => studioBench.arrange(change),
   // Entries for the menu of a right-click: { id, where: a CSS selector, items({ target, at, event }) -> [{ label, run, note?, keys?, off?, on? } | "-"] }. Contract 33
   addMenu: (menu) => { own("menu", menu && menu.id); const undo = PLAYCED_MENU.add(menu); onPluginUnload(undo); return undo; },
   // Which parts are where. showPart(place, id, false) takes one out of one place; the choice is kept in this browser.
@@ -2682,9 +2655,13 @@ function evalCustomFormula(expr, n, rStep, r0, R, offset) {
 /*__FDIP_CUT__*/
 /*__FDIP_LIMITS__*/
 /*__FDIP_BOARD__*/
+/*__FDIP_BENCH__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_MENU__*/
 const { fitCanvas: fitCanvasToCss, watchCanvas } = PLAYCED_DRAW, C = PLAYCED_LOOK.color;
+// --- Parts of the mini studio (contract 35): every tool, every setting of a tool and every panel is one. The window itself only has
+// the drawing. Which parts are left out, and their order, is the person's choice and stays in this browser.
+const studioBench = PLAYCED_BENCH(own, onPluginUnload);      // core/fdip_bench.js
 
 window.FDIP.kernel.FORMULAS.forEach(f => window.FDIP.registerFormula(f.id, f.label, f.r, f.t));
 
@@ -3455,10 +3432,11 @@ BLOCKS_JS = page_code(read_page_file("core/fdip_blocks.js"), "BLOCKS")      # fo
 CALC_JS = page_code(read_page_file("core/fdip_calc.js"), "CALC")      # the calculator without a screen
 COINS_JS = page_code(read_page_file("core/fdip_coins.js"), "COINS")      # the game "Make room" without a screen
 FIGURES_JS = page_code(read_page_file("core/fdip_figures.js"), "FIGURES")      # figures that move, for the textbook
+BENCH_JS = page_code(read_page_file("core/fdip_bench.js"), "BENCH")      # which tools the drawing window has, and their order
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the formula sheet
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in FITS_PARTS)}
 
 
@@ -3469,8 +3447,11 @@ def with_parts(page):
 HTML_APP = with_parts(HTML_APP)
 HOME_HTML = with_parts(read_page_file("faces/home.html")).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/"))
 CITATIONS_HTML = with_parts(read_page_file("faces/citations.html")).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
+# The drawing tools are plugins. A single-file build has no folder for them, so it carries these two for the page "Shapes".
+ALONE = not os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "fdip_board.js"))
+DRAWING = {"drawing_board": read_page_file("plugins/drawing_board.js", False), "studio_tools": read_page_file("plugins/studio_tools.js", False)} if ALONE else {}
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(read_page_file("faces/calculator.html")), " Calculator"), "/sheet": (with_parts(read_page_file("faces/sheet.html")), " Formula sheet"), "/fits": (with_parts(read_page_file("faces/fits.html")), " How many fit"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
-         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/studio": (with_parts(read_page_file("faces/studio.html")), " Studio"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"),
+         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"),
          "/playground": (with_parts(read_page_file("faces/playground.html")).replace('"@@GAMES@@"', read_page_file("data/games.json").strip().replace("</", "<\\/")), " Playground"),
          "/textbook": (with_parts(read_page_file("faces/textbook.html")).replace('"@@TEXTBOOK@@"', read_page_file("data/textbook.json").strip().replace("</", "<\\/")), " Textbook")}
 

@@ -11,7 +11,10 @@
       { "id": "sheet", "name": "Formula sheet", "says": "Your own formulas and limits on an example", "path": "/sheet" },
       { "id": "fits", "name": "How many fit", "says": "A quick answer about units and a container", "path": "/fits" }
     ] },
-    { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" },
+    { "id": "studio", "name": "Studio", "says": "Make shapes, formulas and more", "branches": true, "modes": [
+      { "id": "shapes", "name": "Shapes", "says": "Draw containers, units and fillers", "path": "/shapes" },
+      { "id": "blocks", "name": "Blocks", "says": "Build a formula out of blocks", "path": "/blocks" }
+    ] },
     { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" },
     { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
   ],
@@ -21,13 +24,15 @@
   "adds": [
     { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit or a plugin. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
-    { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free or a unit, in the drawing window of PlayCER", "in": "flat", "press": "#unitDrawBtn" },
+    { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free, a unit or a filler, in the Studio", "opens": "shapes" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
     { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
   ],
   "doors": ["placer", "calculator", "studio", "playground", "textbook", "classroom"],
   "planned": [
-    { "id": "classroom", "name": "Classroom", "says": "Assignments from a teacher" }
+    { "id": "classroom", "name": "Classroom", "says": "Assignments from a teacher" },
+    { "id": "builder", "name": "Game builder", "says": "A level of your own for the Playground", "in": "studio" },
+    { "id": "makers", "name": "Tools and faces", "says": "Build a tool, a module or its look", "in": "studio" }
   ],
   "workshop": [
     { "id": "sandbox", "name": "Sandbox", "short": "Try a plugin before you use it", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },

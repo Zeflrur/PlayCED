@@ -89,6 +89,10 @@ class TextbookPageTest(unittest.TestCase):
             self.assertNotIn("**", page.inner_text("article"))
             for cvs in page.locator("article canvas").all():
                 self.assertGreater(cvs.evaluate("c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1]); return s.size; }"), 3, c["id"])
+        page.click("[data-chapter=practice]")
+        page.locator(".ask input").first.fill("900 / 72")
+        page.locator(".ask input").first.press("Enter")
+        self.assertIn("only whole ones count", page.locator(".ask .told").first.inner_text())
         page.click("[data-chapter=jump]")
         page.locator(".figure input").evaluate("e => { e.value = 25.3; e.dispatchEvent(new Event('input')); }")
         self.assertIn("91 discs of 25.3 mm", page.inner_text(".figure .says"))

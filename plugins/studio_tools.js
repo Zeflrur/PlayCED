@@ -7,7 +7,7 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "studio_tools", version: "1.1.0",
+      name: "studio_tools", version: "1.2.0",
       title: "Studio tools", summary: "The tools of the mini studio: select, lasso, pen, freehand, ready-made shapes, brush, round areas and tracing a picture.",
       features: ["Select: move, turn, mirror, stretch, copy and paste a whole shape", "Lasso: choose some corners, or all the others", "Pen: corners that snap to a grid and to straight lines", "Brush: paint areas to keep free, or add to a shape and cut from it", "Reverse: what was kept free becomes the room", "Ready-made shapes with small pictures", "Finds the edge of a shape in a picture", "Real sizes: type a length, a place or a total width", "Every tool and panel can be moved, left out or replaced"],
       requires: ["registerStudioPart", "color"]
@@ -182,6 +182,26 @@
             box_.replaceChildren(...(s.old && s.kind !== "zones" ? [tile("boardLast", "Last drawing", s.old.points, () => { s.change({ points: s.old.points, closed: true, fixed: false, zones: s.old.zones }); s.choose("whole"); s.fit(); }, "What you drew last time")] : []),
               ...(own ? [tile("boardStart-own", "Container now", own, () => { s.change({ points: own.map(p => p.slice()), closed: true, fixed: false }); s.choose("whole"); s.fit(); }, "The container you have, as corners you can move")] : []), ...B.STARTS.map(q => tile("boardStart-" + q.id, q.name, q.make(80, 60), () => take(q.make))));
           }
+        };
+      });
+
+      // Formula: the outline from a rule, in the formula language of the engine. It never runs as code.
+      const rule = { text: "" };                               // stays as it was while the page is open
+      part("tools", "formula", "Formula", { order: 55, letter: "m", title: "An outline from a formula: a flower, a gear, an egg", icon: "M3 17c2 3 4 1 5-4s3-8 5-5M12 14l6 6M18 14l-6 6" }, s => {
+        const { board: B, ui } = s; let text, says, tiles, wide; const shape = (t, across, most) => { const p = s.kernel.parseExpr(t); if (!p.ok) return { ok: false, message: p.message }; const strange = (p.names || []).filter(n => !["a", "pi", "tau", "phi", "e"].includes(n)); if (strange.length) return { ok: false, message: "It knows a, the direction, and not " + strange.join(", ") + "." };
+          const f = s.kernel.compileExpr(p.tree), o = B.outlineBy(a => f({ a, pi: Math.PI, tau: 2 * Math.PI, phi: (1 + Math.sqrt(5)) / 2, e: Math.E }), across, most); return o.ok ? o : { ok: false, message: "At " + Math.round(o.at * 180 / Math.PI) + " degrees it gives no length above 0." }; };
+        function take() {
+          const all = s.whole(), area = s.kind === "zones", b = s.done() && s.points().length > 2 && B.boxOf(s.points()), size = parseFloat(wide.value) * s.per, o = shape(rule.text, size > 0 ? size : 100, s.forUnit ? 64 : 400); if (!o.ok) { says.textContent = o.message; return; } const own = B.boxOf(o.corners), at = b ? b.min : area ? [0, 1].map(k => all.middle[k] - own.size[k] / 2) : [0, 0];
+          says.textContent = s.many(o.corners.length, "corner") + "."; if (s.round()) s.pickLayer(-1, true); s.set(o.corners.map(p => [six(p[0] + at[0]), six(p[1] + at[1])]), true, -1); if (!area) s.fit();
+        }
+        return {
+          hint: () => "Say how far the edge is from the middle, for every direction a. Only the shape counts; the size stands below.",
+          mount(box) {
+            tiles = ui.line(box); B.OUTLINES.forEach(q => { const o = shape(q.text, 80, 200), b = ui.make("button", undefined, "width:92px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:400;"); b.id = "boardRule-" + q.id; b.append(picture(o.corners, 40), ui.make("span", q.name)); b.addEventListener("click", () => { rule.text = text.value = q.text; take(); }); tiles.append(b); });
+            const l = ui.make("label", "Distance for the direction a"); l.htmlFor = "boardRule"; text = ui.make("input", undefined, "width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;"); text.id = "boardRule"; text.spellcheck = false; text.value = rule.text; text.placeholder = "1 + 0.15 * cos(6 * a)"; text.addEventListener("input", () => { rule.text = text.value; }); text.addEventListener("change", take); box.append(l, text);
+            const row = ui.line(box); wide = ui.number(row, "boardRuleWide", "Across" + s.label, null, "How wide the shape becomes"); wide.style.width = "90px"; ui.button(row, "boardRuleGo", "Draw it", take); says = ui.make("div"); says.className = "studio-soft"; says.id = "boardRuleSays"; says.setAttribute("role", "status"); box.append(says);
+          },
+          look() { const b = s.done() && s.points().length > 2 ? B.boxOf(s.points()).size[0] : s.kind === "zones" ? s.whole().size[0] / 4 : s.usual[0]; ui.fill(wide, s.typed(b), true); }
         };
       });
 
