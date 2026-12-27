@@ -12,7 +12,8 @@
       { "id": "fits", "name": "How many fit", "says": "A quick answer about units and a container", "path": "/fits" }
     ] },
     { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" },
-    { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" }
+    { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" },
+    { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
@@ -24,9 +25,9 @@
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
     { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
   ],
-  "doors": ["placer", "calculator", "studio", "playground", "classroom"],
+  "doors": ["placer", "calculator", "studio", "playground", "textbook", "classroom"],
   "planned": [
-    { "id": "classroom", "name": "Classroom", "says": "Lessons and exercises" }
+    { "id": "classroom", "name": "Classroom", "says": "Assignments from a teacher" }
   ],
   "workshop": [
     { "id": "sandbox", "name": "Sandbox", "short": "Try a plugin before you use it", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },

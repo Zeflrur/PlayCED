@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.8.7.0 - 2026-12-26 - Textbook
+
+### Added
+- **Textbook** ([picture](FEATURES.md#textbook)), the sixth circle: 17 short chapters and a list of words. Walks through each tool with "Show me", ideas with eight figures that move, how to set up a problem, and questions that check your answer.
+- A new circle of PlayCED appears once in a home screen you have changed yourself. Take it away, and it stays away.
+
 ## 0.8.6.0 - 2026-12-26 - Calculator and Playground
 
 ### Added

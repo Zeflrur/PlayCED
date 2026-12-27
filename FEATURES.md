@@ -10,7 +10,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
 
-- **Calculator** counts and says why, **Studio** builds formulas from blocks, and **Playground** has a game.
+- **Calculator** counts and says why, **Studio** builds formulas from blocks, **Playground** has a game, and **Textbook** explains it all.
 - **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
 - **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
@@ -588,6 +588,23 @@ This page uses the engine alone. The main screen also runs plugins such as clump
 - "Ask PlayCER the same question" goes on with your number of coins in PlayCER.
 
 A game of your own and "Rescue this" are planned. The best known sizes come from [Packomania](SOURCES.md).
+
+## Textbook
+**Use it to** read up on something: how a tool works, why things fit the way they do, or how to set up a problem.
+**Steps:** press "Textbook" on the home screen. Choose a chapter. "Show me" lights up the place in the tool beside it.
+
+![A chapter on the left, and the place it talks about lit up in PlayCER](docs/images/textbook.webp)
+
+- **First steps** walk through a tool. The tool stands beside the book, and "Show me" puts a frame around the button a step talks about.
+- **The ideas:** why circles leave gaps, why one hair too large costs a whole row, what the edge and the cut take, coins in a ring, the sunflower, and balls in layers. Every figure moves.
+- **Set up a problem:** what to write down first, how to guess before you ask, seven short questions, and what to do when money decides.
+- **Words** says what unit, kerf, seed and the others mean here.
+- A question takes a number or a calculation, such as `104 - 91`. "Tell me" shows the way to the answer.
+- A tick marks what you have read. "Find a word" looks through everything.
+
+![A figure that moves: discs on a sheet, and the number that jumps](docs/images/textbook-figure.webp)
+
+Every number that comes from someone else names its source at the end of the chapter. The Textbook is for reading on your own. The Classroom, for assignments, is planned.
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.

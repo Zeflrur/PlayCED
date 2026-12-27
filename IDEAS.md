@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
-- 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 
 **What's next**
 
@@ -1082,7 +1082,7 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 - PlayCER begins like "make a new project" and shows examples of every kind: packing, a solution in three dimensions, cost and material, a corridor for drones or windmills. More are added as the roadmap is built. *Built in 0.8.5.0.*
 - The calculator becomes a much more traditional one with a PlayCED twist: what it could do before, together with what the playground had, such as ready-made block math, the reasons behind a formula, and its limits. *Built in 0.8.6.0.*
 - The Playground becomes the place for games. *First game in 0.8.6.0; the game builder is K7.10.*
-- A sixth circle for tutorials: help facts, walks through the features, and how to set up a problem. It is the textbook to read when the lesson was not clear enough, or outside class. The Classroom is for assignments.
+- A sixth circle for tutorials: help facts, walks through the features, and how to set up a problem. It is the textbook to read when the lesson was not clear enough, or outside class. The Classroom is for assignments. *Built in 0.8.7.0 under the name Textbook.*
 - Pressing Studio opens its own circles, its kin. In the middle, designing intricate containers, 3D units and fillers with everything the mini studio has, but expanded. On one side the block coder, on the other the game builder.
 - Later, the Studio is also the place for code, modules and the looks of tools and faces (K7.11).
 

@@ -1549,6 +1549,18 @@ Added in 0.8.6.0. `data/games.json` lists the games of the Playground: `{ id, na
 - The engine plays by the same rules as everyone: `runPipeline` with the goal "fit", by formula or in rows.
 - What is kept is `playced_games_v1`: `{ now, room: { [coins]: { ratio, strokes } } }`. A score below the best known is not read back.
 
+## 48. The Textbook and its figures
+
+Added in 0.8.7.0. `data/textbook.json` holds the chapters, `faces/textbook.html` (`/textbook`, `#chapter=ID`) shows them.
+
+- **A chapter** is `{ id, part, name, says, body, sources }`. A body is a list of: a text, in which `**bold**` and `*slanted*` are the only marks; `{ figure, start }`; `{ steps: [{ do, show }] }`; `{ open, label }`, a project (section 45) or only a side; `{ ask, answer, within, unit, how, why }`; `{ next: [id] }`. Text stays text, so a chapter cannot bring code.
+- **`words`** is `[{ word, says, see }]` from A to Z, where `see` is a chapter.
+- **Held by tests:** `how` is a formula that gives `answer`, every link and source exists, and every `show` is found and in sight when the walk is done in order. Whoever renames a control changes the walk with it.
+- **A figure** (`PLAYCED_FIGURES`, `core/fdip_figures.js`) is `{ id, name, inputs, work(v), says(v, r), draw(p, v, r) }`. `work` gives plain numbers, which a test holds against the engine. `mount(box, id, { color, onChange, scale }, start)` puts one into any page, also into a page of your own (`/*__FDIP_FIGURES__*/`).
+- **`PLAYCED_HOME.point({ side, at }, stay)`** opens a tool beside the one that asks and puts a frame around the control `at`, a selector. It gives a sentence when the place is not in sight. `stay` is the id of the tool that keeps its place; `project({ ..., stay })` and `open(id, stay)` know it too. `side: "home"` means the home screen itself.
+- **Circles that are new:** the home screen keeps `knew`, the circles it had when you last changed something. One that is not in it is added once.
+- What is kept is `playced_textbook_v1`: `{ read: { [chapter]: true }, now }`.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

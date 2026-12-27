@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
 - 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
-- 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 
 **What's next**
 
@@ -436,7 +436,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.10 | **Robustness score** ✦: jitter sizes/positions by +/- x % many times and report how efficiency degrades | M | Tells engineers if a layout survives real tolerances |
 | 3.11 | **Undo and redo** ✦ | S | Compare (0.6.8.0) and keeping runs through a reload (0.7.10.0) are done; "Use settings" in the run history is the large step back |
 | 3.12 | **Auto-Discover formulas** ✦: built-in optimiser (random search, then evolutionary) tunes a formula's constants for a given container and N; runs headless from the launcher | M-L | Possible genuinely new results |
-| 3.14 | **Teaching mode** ✦: guided tour, annotated "why does efficiency jump around (sawtooth)?", classroom experiments, printable handouts | M | Authoring and playback delivered by K7.9; the guided-tour content ships as built-in lessons |
+| 3.14 | **Teaching mode** ✦: guided tour, annotated "why does efficiency jump around (sawtooth)?", classroom experiments, printable handouts | M | Authoring and playback delivered by K7.9; the guided-tour content ships as built-in lessons. **First step in 0.8.7.0:** the Textbook (contract 48) has walks with "Show me", the sawtooth as a figure that moves, and questions with answers. Handouts and assignments stay with K7.9 |
 | 3.15 | `workstation_mode.js`: Steam Deck vs ultrawide defaults; hotkeys (Space run/pause, Esc close, 1-9 inspect attempt) plus **gamepad navigation, colour-blind-safe palettes, large-text mode, shipped Steam Input profile** ✦ | M | |
 | 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack |
 | 3.17 | **ABSORBED by K2.1** - `schemaVersion` in stored/exported blueprints; reproducibility stamp (engine version + all parameters) in every export ✦ | S | Delivered through the Blueprint `recipe` and `stamp` |

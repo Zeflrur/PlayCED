@@ -511,6 +511,19 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_function("() => document.getElementById('press').textContent === 'Press together' && FDIP.game.stars()[10]", timeout=30000)
         shot(pg, "playground.webp")
 
+    if not ONLY or "textbook.webp" in ONLY or "textbook-figure.webp" in ONLY:
+        pg = fresh("home#open=textbook")
+        pg.set_viewport_size({"width": 1360, "height": 760})
+        book = pg.frame_locator('[data-pane="textbook"] iframe')
+        book.locator(".open button").first.click()
+        pg.wait_for_timeout(4000)
+        book.locator("ol.walk button").nth(3).click()
+        pg.wait_for_timeout(1200)
+        shot(pg, "textbook.webp")
+        pg = fresh("textbook#chapter=jump")
+        pg.set_viewport_size({"width": 1040, "height": 640})
+        shot(pg, "textbook-figure.webp")
+
     pg = fresh("fits")
     for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):
         pg.check('input[name="goal"][value="%s"]' % goal)

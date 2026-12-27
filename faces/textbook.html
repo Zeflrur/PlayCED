@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Textbook: first steps in every tool, the ideas behind them, how to set up a problem, and what the words mean.
+     The chapters are data/textbook.json, the moving figures core/fdip_figures.js (contract 48). This page shows them. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Textbook</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  body { container-type: inline-size; } main { display: grid; grid-template-columns: 250px minmax(0, 720px); gap: 26px; justify-content: center; padding: 12px 20px 60px; max-width: 1100px; margin: 0 auto; align-items: start; } header { max-width: 1100px; }
+  #contents { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; border: 0; padding: 0; margin: 0; } #contents > summary { display: none; } #contents h3 { font-size: 12.5px; margin: 14px 0 3px; color: var(--soft); font-weight: 600; } #find { margin: 0 0 4px; }
+  #list button { display: flex; gap: 7px; width: 100%; text-align: start; background: none; border: 0; border-radius: 7px; padding: 5px 9px; font-size: 14px; line-height: 1.35; } #list button:hover { background: var(--deep); } #list [aria-current=page] { background: var(--chosen); } #list i { flex: none; width: 13px; color: var(--leaf); font-style: normal; } #none { color: var(--soft); font-size: 13.5px; }
+  article { font-size: 16px; line-height: 1.6; } article:focus { outline: none; } article h2 { font-size: 25px; line-height: 1.25; margin: 0; } article .says { color: var(--soft); margin: 4px 0 20px; } article p { margin: 0 0 14px; } article .where { color: var(--soft); font-size: 12.5px; margin: 0 0 3px; }
+  .figure { margin: 4px 0 20px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; } .figure canvas { display: block; width: 100%; height: 300px; } .figure .slide { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(84px, auto); gap: 12px; align-items: center; margin-top: 8px; font-size: 14px; } .figure .slide input { padding: 0 !important; accent-color: var(--mark); } .figure .slide b { text-align: end; font-variant-numeric: tabular-nums; } .figure .says { margin: 10px 0 0; color: var(--ink); font-size: 15px; min-height: 3.1em; }
+  ol.walk { list-style: none; counter-reset: s; margin: 0 0 18px; padding: 0; } ol.walk li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); } ol.walk li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--deep); font-size: 13px; font-weight: 700; } ol.walk button { padding: 4px 11px; font-size: 13.5px; }
+  .open { margin: 0 0 18px; } .open button { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; padding: 8px 17px; } .ask { margin: 0 0 18px; padding: 13px 15px; border-inline-start: 4px solid var(--mark); background: var(--card); border-radius: 0 11px 11px 0; } .ask label { display: block; margin-bottom: 9px; } .ask form { display: flex; flex-wrap: wrap; gap: 8px; } .ask input { width: 190px; } .ask .told { margin: 9px 0 0; } .ask .told:empty { display: none; } .ask .right { color: var(--good-ink); } :root[data-look=light] .ask .right { color: var(--good-edge); }
+  .next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; } .next button { font-size: 14px; padding: 5px 12px; } .sources { color: var(--soft); font-size: 12.5px; margin-top: 18px; } dl.words { margin: 0; } dl.words dt { font-weight: 700; margin-top: 13px; } dl.words dd { margin: 1px 0 0; } dl.words button { background: none; border: 0; padding: 0 0 0 5px; color: var(--sky); text-decoration: underline; font-size: 13.5px; } #say { position: sticky; bottom: 8px; margin: 0; } #say:not(:empty) { padding: 8px 13px; background: var(--deep); border: 1px solid var(--edge); border-radius: 9px; }
+  @container (max-width: 800px) { main { display: block; padding-inline: 14px; } #contents { position: static; max-height: none; margin-bottom: 18px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; } #contents > summary { display: list-item; } #contents[open] > summary { margin-bottom: 8px; } .figure canvas { height: 250px; } ol.walk li { grid-template-columns: 26px minmax(0, 1fr); } ol.walk button { grid-column: 2; justify-self: start; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Textbook</h1>
+  <p>To read up on it: first steps, the ideas, and how to set up a problem.</p>
+  <a id="wayHome" href="/home#open=textbook" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <details id="contents" open><summary>All chapters</summary><input id="find" type="search" placeholder="Find a word" aria-label="Find a word" /><nav id="list" aria-label="Chapters"></nav><p id="none" hidden>Nothing here has that word.</p></details>
+  <div><article id="page" tabindex="-1"></article><p id="say" role="status"></p></div>
+</main>
+<script>
+window.FDIP = {}; const COLOR = PLAYCED_LOOK.color;
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+// file: core/fdip_kernel.js
+/*__FDIP_KERNEL__*/
+/*__FDIP_BLOCKS__*/
+/*__FDIP_CALC__*/
+/*__FDIP_FIGURES__*/
+/*__FDIP_PROJECTS__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const BOOK = "@@TEXTBOOK@@", K = window.FDIP.kernel, CALC = PLAYCED_CALC(K, PLAYCED_BLOCKS(K)), $ = id => document.getElementById(id), KEEP = "playced_textbook_v1", chapter = id => BOOK.chapters.find(c => c.id === id);
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })();
+let read = {}, now = "", quiet = 0; try { const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (was.read && typeof was.read === "object") BOOK.chapters.map(c => c.id).concat("words").forEach(id => { if (was.read[id]) read[id] = true; }); now = String(was.now || ""); } catch (e) {}
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ read, now })); } catch (e) {} }, say = t => { $("say").textContent = t; clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, 6000); };
+// Text with **bold** and *slanted* words. It becomes text and nothing else, so a chapter from someone else cannot bring code.
+const rich = (e, t) => { t.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).forEach(s => e.append(/^\*\*/.test(s) ? make("strong", s.slice(2, -2)) : /^\*./.test(s) ? make("em", s.slice(1, -1)) : s)); return e; };
+
+// --- What a chapter can hold. A new kind is one more line here and in contract 48.
+const PARTS = {
+  text: t => rich(make("p"), t),
+  figure(b) { const box = make("div"); PLAYCED_FIGURES.mount(box, b.figure, { color: COLOR, onChange: PLAYCED_LOOK.onChange, scale: PLAYCED_LOOK.scale }, b.start); return box; },
+  steps(b) { const ol = make("ol", undefined, "walk"); b.steps.forEach(s => { const li = make("li"); li.append(rich(make("span"), s.do)); if (s.show) { const go = make("button", "Show me"); go.addEventListener("click", () => show(s.show)); li.append(go); } ol.append(li); }); return ol; },
+  open(b) { const p = make("p", undefined, "open"), go = make("button", b.label); go.addEventListener("click", () => open(b.open)); p.append(go); return p; },
+  ask(b, i) {
+    const box = make("div", undefined, "ask"), form = make("form"), l = make("label", b.ask), inp = make("input"), go = make("button", "Check"), tell = make("button", "Tell me"), told = make("p", undefined, "told"); inp.id = "answer-" + i; l.htmlFor = inp.id; inp.autocomplete = "off"; inp.spellcheck = false; inp.placeholder = b.unit ? "in " + b.unit : "a number or 3 * 4"; go.type = "submit"; told.setAttribute("role", "status");
+    const why = () => b.why + " In short: " + b.how + " = " + CALC.show(b.answer) + "."; form.addEventListener("submit", e => { e.preventDefault(); const r = CALC.read(inp.value, { degrees: false }), v = r.ok && !r.asks.length ? CALC.value(r.tree, {}) : NaN; if (!Number.isFinite(v)) { told.className = "told"; told.textContent = inp.value.trim() ? "That is not a number yet." : "Type a number, or a calculation."; return; } const right = Math.abs(v - b.answer) <= (b.within || 1e-9); told.className = right ? "told right" : "told"; told.textContent = right ? "\u2713 Right. " + why() : "Not yet. " + (Math.abs(v - b.answer) <= Math.abs(b.answer) * 0.1 ? "You are close." : "Try once more, or press \"Tell me\"."); });
+    tell.addEventListener("click", () => { told.className = "told"; told.textContent = why(); }); form.append(inp, go, tell); box.append(l, form, told); return box; },
+  next(b) { const d = make("div", undefined, "next"); d.append("Read on:"); b.next.forEach(id => { const go = make("button", chapter(id).name); go.addEventListener("click", () => turn(id)); d.append(go); }); return d; },
+};
+// Opens a question in its tool, beside the book when there is room. Without the home screen it goes there first.
+function open(x) { if (home) return x.question || x.example ? home.project(Object.assign({ stay: "textbook" }, x, x.example && !["flat"].includes(x.side) ? given(x) : {})) : home.open(x.side, "textbook"); try { if (x.question || x.example) localStorage.setItem("playced_project_next_v1", JSON.stringify(Object.assign({}, x, x.example && x.side !== "flat" ? given(x) : {}))); } catch (e) {} location.href = "/home#open=" + x.side; }
+const given = x => { const e = PLAYCED_PROJECTS.examples.find(e => e.id === x.example); return { example: undefined, name: e.name, question: e.question, unit: e.unit }; };
+async function show(x) { if (!home) { say("Open the Textbook from the home screen, and it can show you the place."); return; } const t = await home.point(x, "textbook"); if (t) say(t); }
+
+// --- Turning pages.
+function turn(id, still) {
+  const c = chapter(id), words = id === "words"; if (!c && !words) id = BOOK.chapters[0].id; const it = chapter(id), page = $("page"), part = BOOK.parts.find(p => p.id === (words ? "words" : it.part)); now = id; page.replaceChildren(make("p", part.name, "where"), make("h2", words ? "Words" : it.name), make("p", words ? part.says : it.says, "says"));
+  if (words) { const dl = make("dl", undefined, "words"); BOOK.words.forEach(w => { const dd = make("dd", w.says); if (w.see) { const go = make("button", "Read more"); go.setAttribute("aria-label", "Read more about " + w.word); go.addEventListener("click", () => turn(w.see)); dd.append(go); } dl.append(make("dt", w.word), dd); }); page.append(dl); }
+  else { it.body.forEach((b, i) => { const kind = typeof b === "string" ? "text" : Object.keys(PARTS).find(k => k in b); if (kind) page.append(PARTS[kind](b, i)); }); if (it.sources) { const s = make("p", "From: ", "sources"); it.sources.forEach((x, i) => { const a = make("a", x.text); a.href = x.url; a.target = "_blank"; a.rel = "noopener"; s.append(i ? "; " : "", a); }); page.append(s); } }
+  if (!still) { window.scrollTo(0, 0); page.focus({ preventScroll: true }); if (matchMedia("(max-width: 800px)").matches) $("contents").open = false; read[id] = true; } keep(); contents();
+}
+const holds = (c, t) => JSON.stringify([c.name, c.says, c.body]).toLowerCase().includes(t);
+function contents() {
+  const t = $("find").value.trim().toLowerCase(), nav = $("list"); nav.replaceChildren(); BOOK.parts.forEach(p => {
+    const row = (id, name) => { const b = make("button"); b.append(make("i", read[id] ? "\u2713" : ""), make("span", name)); if (read[id]) b.querySelector("i").setAttribute("aria-label", "read"); b.dataset.chapter = id; if (id === now) b.setAttribute("aria-current", "page"); b.addEventListener("click", () => turn(id)); return b; };
+    const rows = p.id === "words" ? BOOK.words.some(w => !t || (w.word + " " + w.says).toLowerCase().includes(t)) ? [row("words", t ? "Words: " + BOOK.words.filter(w => (w.word + " " + w.says).toLowerCase().includes(t)).map(w => w.word).slice(0, 4).join(", ") : "Words from A to Z")] : [] : BOOK.chapters.filter(c => c.part === p.id && (!t || holds(c, t))).map(c => row(c.id, c.name)); if (rows.length) nav.append(make("h3", p.name), ...rows); });
+  $("none").hidden = !!nav.children.length;
+}
+$("find").addEventListener("input", contents); { const small = matchMedia("(max-width: 800px)"), fit = () => { $("contents").open = !small.matches; }; fit(); small.addEventListener("change", fit); }
+PLAYCED_MENU.add({ id: "chapter", where: "#list button", items: ({ at }) => [{ label: "Read it", run: () => turn(at.dataset.chapter) }, { label: read[at.dataset.chapter] ? "Not read yet" : "I know this", run: () => { if (read[at.dataset.chapter]) delete read[at.dataset.chapter]; else read[at.dataset.chapter] = true; keep(); contents(); } }] });
+const asked = () => (/(?:^|[#&])chapter=([\w-]+)/.exec(location.hash) || [])[1]; window.addEventListener("hashchange", () => { if (asked()) turn(asked()); }); window.FDIP.chapter = id => turn(id); turn(asked() || now || BOOK.chapters[0].id, !asked());
+}
+</script>
+</body>
+</html>

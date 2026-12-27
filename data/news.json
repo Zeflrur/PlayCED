@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.7.0",
+   "date": "2026-12-26",
+   "title": "A Textbook to read up on it",
+   "text": [
+    "First steps in every tool, with the tool beside the book. \"Show me\" lights up the button it talks about.",
+    "Figures that move: see why discs that are one hair too large cost you a whole row.",
+    "How to set up a problem, seven short questions, and what the words mean."
+   ],
+   "picture": "textbook",
+   "more": "textbook"
+  },
+  {
    "version": "0.8.6.0",
    "date": "2026-12-26",
    "title": "A calculator that says why",
