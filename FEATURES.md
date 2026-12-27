@@ -551,7 +551,27 @@ The wind is ideal air: it does not rub and does not swirl. It is right in front 
 - **"Speed"** slows it down until you can watch each firing.
 - **The counter wheel** does everything once more in the opposite order. Both have to come to the same result, down to the last bit.
 
-The order and the speed decide when something is ready, never what comes out. "Save how it was worked out" writes the order, the degrees and a print of every result into a file.
+The order and the speed decide when something is ready, never what comes out. "Save how it was worked out" writes the order, the degrees, what helped and a print of every result into a file. "What helps it here" opens the [Engine](#studio-the-engine-and-cards-of-your-own).
+
+## Studio: the engine and cards of your own
+**Use it to** let the engine work out something of your own, and to see what this computer can do to help it.
+**Steps:** press "+" on the home screen, then "Run the engine". Or open the Studio, then "Engine". "Start from" has four examples, "New card" makes one of yours.
+
+![Three cards that count golden points to find pi, the wheel that ran them, and what helped each card on this computer](docs/images/engine.webp)
+
+- **A card is a rule for every whole number k** from one number to another, such as `1 / k^2`. It keeps one result: the sum, the mean, the least, the most, or how often the rule is true. "The least" and "the most" also say at which k. "Work it out once" is a card without k.
+- **Cards further down use that result by its name.** Only what your change touches is worked out again.
+- **Ten thousand million numbers** is the most for one card. When a rule has no value somewhere, the card says at which k and why.
+- **This computer** lists its cores, whether it runs machine code, and its graphics chip, with the cards that gain by each.
+- **"Measure it here"** runs each card alone and with each kind of help, and shows the times. The body is the one you have in Bodies. "Use the quickest" keeps the best way for each card.
+
+| Help | What it is | The result |
+|---|---|---|
+| Helpers | Other cores do pieces of a card at the same time | the same in every bit |
+| Machine code | The inner loop as WebAssembly, for the wind and your own cards | the same in every bit |
+| Graphics chip | Thousands of cells at once, for the wind, through WebGPU | as exact, but not the same in the last digits |
+
+Hardware decides how fast something is done, never quietly what comes out. That is why the graphics chip is off until you switch it on: it proposes, and the processor checks and finishes. With "Check with a counter wheel" the page says how far apart the two are.
 
 ## Studio: formulas from blocks
 **Use it to** build the formula that places units, without writing one.

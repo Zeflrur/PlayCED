@@ -1389,6 +1389,7 @@ window.FDIP.kernel = (function () {
     min: [-1, Math.min], max: [-1, Math.max], hypot: [-1, Math.hypot], pow: [2, (a, b) => a ** b] };
   const EXPR_CONSTS = { pi: Math.PI, tau: KTAU, phi: KPHI, PI: Math.PI, TAU: KTAU, PHI: KPHI }, EXPR_MOST = { text: 2000, depth: 120 };
   const EXPR_SIGNS = { "\u00d7": "*", "\u00b7": "*", "\u00f7": "/", "\u2212": "-", "\u2264": "<=", "\u2265": ">=", "\u2260": "!=", "\u03c0": "pi", "\u03c4": "tau", "\u03c6": "phi" };
+  const EXPR_WORDS = { and: "&&", or: "||", not: "!" };
   const EXPR_COMPARE = { "<": "lt", "<=": "le", ">": "gt", ">=": "ge", "==": "eq", "=": "eq", "===": "eq", "!=": "ne", "!==": "ne" };
   const EXPR_OPS = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b, mod: (a, b) => a % b, pow: (a, b) => a ** b, neg: a => -a,
     lt: (a, b) => a < b, le: (a, b) => a <= b, gt: (a, b) => a > b, ge: (a, b) => a >= b, eq: (a, b) => a === b, ne: (a, b) => a !== b, not: a => !a };
@@ -1406,7 +1407,7 @@ window.FDIP.kernel = (function () {
         if (/\s/.test(c)) { i++; continue; }
         if (hasOwn(EXPR_SIGNS, c)) { const t = EXPR_SIGNS[c]; toks.push({ kind: /[a-z]/.test(t) ? "name" : "sign", t, at: i, to: i + 1 }); js = false; i++; continue; }
         if ((m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(rest))) { if (/^0\d/.test(m[0])) js = false; toks.push({ kind: "num", t: m[0], v: Number(m[0]), at: i, to: i + m[0].length }); i += m[0].length; continue; }
-        if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) { const word = { and: "&&", or: "||", not: "!" }[m[0]]; if (word) js = false; toks.push({ kind: word ? "sign" : "name", t: word || m[0], at: i, to: i + m[0].length }); i += m[0].length; continue; }
+        if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) { const word = hasOwn(EXPR_WORDS, m[0]) && EXPR_WORDS[m[0]]; if (word) js = false; toks.push({ kind: word ? "sign" : "name", t: word || m[0], at: i, to: i + m[0].length }); i += m[0].length; continue; }
         if ((m = /^(?:===|!==|\*\*|<=|>=|==|!=|&&|\|\||[-+*\/%^()<>=!?:,])/.exec(rest))) { if (m[0] === "^" || m[0] === "=") js = false; toks.push({ kind: "sign", t: m[0], at: i, to: i + m[0].length }); i += m[0].length; continue; }
         throw wrong(i, "\"" + c + "\" does not belong in a formula.");
       }

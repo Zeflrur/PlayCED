@@ -24,32 +24,54 @@ const PLAYCED_AIR = (() => {
 
   // --- The air. f: the rule of the body (above 0 is air), box: what it takes up, cells: along the longest side, floor: the height of the ground or null.
   // The wind from the west and the wind from the south are worked out once; every other direction and speed is made of those two.
-  function* flow(f, box, cells, floor, exact) {
-    const before = cells >= 40 ? yield* flow(f, box, cells / 2, floor, exact) : null;
+  // nodes: the rule in the places of the layers from..to of a grid. Blocks that are farther from the body than they are wide need one question only.
+  // At the sides of the room there is only air, whatever stands there: as much has to leave as comes in, or there is no answer.
+  function nodes(f, { lo, h, n, from, to }) {
+    const [nx, ny] = n, mx = nx + 1, my = ny + 1, v = new Float32Array(mx * my * (to - from)), far = 3.5 * Math.sqrt(3) * h * 1.0001, B = 8; let work = 0;
+    for (let c = from; c < to; c += B) for (let b = 0; b < my; b += B) for (let a = 0; a < mx; a += B) { const d = f(lo[0] + (a + 3.5) * h, lo[1] + (b + 3.5) * h, lo[2] + (c + 3.5) * h), skip = Math.abs(d) > far; work += skip ? 1 : 512;
+      for (let k = c; k < Math.min(c + B, to); k++) for (let j = b; j < Math.min(b + B, my); j++) for (let i = a; i < Math.min(a + B, mx); i++) v[i + mx * (j + my * (k - from))] = i < 2 || j < 2 || i > nx - 2 || j > ny - 2 ? h : skip ? d : f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); }
+    return { v, work };
+  }
+  // solve: a small push p in every cell so that each loses as much air as it gets, by conjugate gradients (SOURCES.md). q: { n, X, L, E, F, G, D, b, p, tol }.
+  // E, F, G: how open the way is from a cell to the next one along x, y and z, D their sum; the next cells along y and z are X and L places away. A layer of
+  // nothing lies around them all, so the inner loop needs no questions. b: what is out of balance, p: where to begin; n is a multiple of four.
+  // The numbers have 32 bits and only the sums 64: that is exact enough for tol, and memory, not arithmetic, is what a computer waits for here. For the same
+  // reason a turn goes through the cells in stretches of one layer. Every fourth place has a sum of its own, because the machine code (tools/wat/air.wat)
+  // does four at a time and has to come to the same bits.
+  const f32 = Math.fround;
+  function begin(q) { const { n, L, D, b, p } = q, M = n + 2 * L, I = new Float32Array(M), r = new Float32Array(M), s = new Float32Array(M), w = new Float32Array(M), sum = [0, 0, 0, 0]; let first = 0, left = 0; for (let c = L; c < L + n; c++) I[c] = D[c] > 1e-6 ? 1 / D[c] : 0; times(q, p, w, L, L + n, [0, 0, 0, 0]); for (let c = L; c < L + n; c++) { r[c] = I[c] ? b[c] - w[c] : 0; s[c] = r[c] * I[c]; sum[(c - L) % 4] += r[c] * s[c]; first = Math.max(first, Math.abs(b[c])); left = Math.max(left, Math.abs(r[c]), Math.abs(s[c])); } return { I, r, s, w, rz: sum[0] + sum[1] + (sum[2] + sum[3]), first, left }; }
+  function times({ X, L, E, F, G, D }, s, to, from, end, sum) { let [x, y, z, u] = sum; for (let c = from; c < end; c++) { const v = f32(f32(f32(f32(f32(f32(f32(D[c] * s[c]) - f32(E[c - 1] * s[c - 1])) - f32(E[c] * s[c + 1])) - f32(F[c - X] * s[c - X])) - f32(F[c] * s[c + X])) - f32(G[c - L] * s[c - L])) - f32(G[c] * s[c + L])); to[c] = v; const t = x + s[c] * v; x = y; y = z; z = u; u = t; } sum[0] = x; sum[1] = y; sum[2] = z; sum[3] = u; }
+  // Goes on until nothing is out of balance by more than tol, as a share of the largest at the start. A cell with a narrow opening counts by how fast its
+  // air would have to run, so that the smallest gaps are right too.
+  function* solve(q) {
+    const { n, L, p, tol } = q, { I, r, s, w, rz: at, first, left: now } = begin(q), end = L + n, H = L + 3 & ~3; let rz = at, turns = 0, by = null, left = now; yield n;
+    for (; turns < 2000 && left >= tol * first && rz > 0; turns++) {
+      const sum = [0, 0, 0, 0], turn = (from, to) => { for (let c = from; c < to; c++) s[c] = f32(r[c] * I[c]) + f32(by * s[c]); }; if (by !== null) turn(L, Math.min(end, L + H));
+      for (let c = L; c < end; c += H) { if (by !== null) turn(Math.min(end, c + H), Math.min(end, c + 2 * H)); times(q, s, w, c, Math.min(end, c + H), sum); } const sq = sum[0] + sum[1] + (sum[2] + sum[3]); if (!(sq > 0)) break;
+      const go = f32(rz / sq); let x = 0, y = 0, z = 0, u = 0; left = 0; for (let c = L; c < end; c++) { p[c] = p[c] + f32(go * s[c]); const v = f32(r[c] - f32(go * w[c])), k = f32(v * I[c]); r[c] = v; left = Math.max(left, Math.abs(v), Math.abs(k)); const t = x + v * k; x = y; y = z; z = u; u = t; }
+      const next = x + y + (z + u); yield n; by = f32(next / rz); rz = next;
+    } return { p, turns };
+  }
+  // by: who does the pieces. nodes(list) and solve(list) are generators that give the results in order; without them it is all done here.
+  function* flow(f, box, cells, floor, exact, by) {
+    by = by || { nodes: function* (l) { const out = []; for (const a of l) { const r = nodes(f, a); out.push(r); yield r.work; } return out; }, solve: function* (l) { const out = []; for (const q of l) out.push(yield* solve(q)); return out; } };
+    const before = cells >= 40 ? yield* flow(f, box, cells / 2, floor, exact, by) : null;
     const S = Math.max(...box.size), side = 1.1 * S, lo = [box.min[0] - side, box.min[1] - side, floor === null ? box.min[2] - side : floor], hi = [box.max[0] + side, box.max[1] + side, Math.max(box.max[2], lo[2] + 0.2 * S) + side], h = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / cells, n = [0, 1, 2].map(k => Math.max(4, Math.ceil((hi[k] - lo[k]) / h))), [nx, ny, nz] = n, N = nx * ny * nz, mx = nx + 1, my = ny + 1;
-    // At the sides of the room there is only air, whatever stands there: as much has to leave as comes in, or there is no answer.
-    const node = new Float32Array(mx * my * (nz + 1)), at = (i, j, k) => i + mx * (j + my * k); let work = 0;
-    for (let k = 0; k <= nz; k++) { for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) node[at(i, j, k)] = i < 2 || j < 2 || i > nx - 2 || j > ny - 2 ? h : f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); work += mx * my; if (work > 8000) { yield work; work = 0; } }
+    const node = new Float32Array(mx * my * (nz + 1)), at = (i, j, k) => i + mx * (j + my * k), slabs = []; for (let k = 0; k <= nz; k += 8) slabs.push({ lo, h, n, from: k, to: Math.min(nz + 1, k + 8) }); (yield* by.nodes(slabs)).forEach((r, i) => node.set(r.v, slabs[i].from * mx * my));
     // How far each face between two cells is open: ax between i-1 and i, and so on. The faces at the edge of the room are open, and the wind goes through them as it was.
     const AX = new Float32Array(mx * ny * nz), AY = new Float32Array(nx * my * nz), AZ = new Float32Array(nx * ny * (nz + 1)), X = (i, j, k) => i + mx * (j + ny * k), Y = (i, j, k) => i + nx * (j + my * k), Z = (i, j, k) => i + nx * (j + ny * k);
     for (let k = 0; k <= nz; k++) { for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const a = node[at(i, j, k)];
       if (j < ny && k < nz) AX[X(i, j, k)] = open4(a, node[at(i, j + 1, k)], node[at(i, j + 1, k + 1)], node[at(i, j, k + 1)]); if (i < nx && k < nz) AY[Y(i, j, k)] = open4(a, node[at(i + 1, j, k)], node[at(i + 1, j, k + 1)], node[at(i, j, k + 1)]); if (i < nx && j < ny) AZ[Z(i, j, k)] = open4(a, node[at(i + 1, j, k)], node[at(i + 1, j + 1, k)], node[at(i, j + 1, k)]);
     } yield mx * my; }
-    // Each cell must lose as much air as it gets. What the wind itself does not balance at the body, a small push does. E, F, G: how open the way
-    // is from a cell to the next one along x, y and z; a layer of nothing lies around them all, so the inner loop needs no questions.
-    const L = nx * ny, M = N + 2 * L, E = new Float32Array(M), F = new Float32Array(M), G = new Float32Array(M), diag = new Float32Array(M), west = new Float64Array(M), south = new Float64Array(M);
-    for (let k = 0, c = L; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) { const a = AX[X(i, j, k)], b = AX[X(i + 1, j, k)], d = AY[Y(i, j, k)], e = AY[Y(i, j + 1, k)]; if (i < nx - 1) E[c] = b; if (j < ny - 1) F[c] = e; if (k < nz - 1) G[c] = AZ[Z(i, j, k + 1)]; diag[c] = E[c] + E[c - 1] + F[c] + F[c - nx] + G[c] + G[c - L]; west[c] = b - a; south[c] = e - d; }
+    // Each cell must lose as much air as it gets. What the wind itself does not balance at the body, a small push does.
+    const L = nx * ny, n4 = N + 3 & ~3, M = n4 + 2 * L, E = new Float32Array(M), F = new Float32Array(M), G = new Float32Array(M), D = new Float32Array(M), west = new Float32Array(M), south = new Float32Array(M);
+    for (let k = 0, c = L; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) { const a = AX[X(i, j, k)], b = AX[X(i + 1, j, k)], d = AY[Y(i, j, k)], e = AY[Y(i, j + 1, k)]; if (i < nx - 1) E[c] = b; if (j < ny - 1) F[c] = e; if (k < nz - 1) G[c] = AZ[Z(i, j, k + 1)]; D[c] = E[c] + E[c - 1] + F[c] + F[c - nx] + G[c] + G[c - L]; west[c] = b - a; south[c] = e - d; }
     yield N; const out = { lo, h, n, floor, cells, way: [], push: [] };
+    // They begin with the answer of a coarser grid, which already knows what happens far from the body.
+    const start = w => { const p = new Float32Array(M); if (before) { const b = before.push[w], [bx, by2, bz] = before.n, g = before.h / h; for (let k = 0, c = L; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) if (D[c] > 1e-6) p[c] = g * mix(b, bx, by2, bz, ((lo[0] - before.lo[0]) / h + i + 0.5) / g - 0.5, ((lo[1] - before.lo[1]) / h + j + 0.5) / g - 0.5, ((lo[2] - before.lo[2]) / h + k + 0.5) / g - 0.5); } return p; };
+    const done = yield* by.solve([west, south].map((b, w) => ({ n: n4, X: nx, L, E, F, G, D, b, p: start(w), tol: exact || 5e-4 })));
     for (const rhs of [west, south]) {
-      // Conjugate gradients. They begin with the answer of a coarser grid, which already knows what happens far from the body.
-      const p = new Float64Array(M), r = new Float64Array(M), z = new Float64Array(M), s = new Float64Array(M), q = new Float64Array(M), times = (from, to) => { let sum = 0; for (let c = L; c < N + L; c++) { const v = diag[c] * from[c] - E[c - 1] * from[c - 1] - E[c] * from[c + 1] - F[c - nx] * from[c - nx] - F[c] * from[c + nx] - G[c - L] * from[c - L] - G[c] * from[c + L]; to[c] = v; sum += from[c] * v; } return sum; };
-      if (before) { const b = before.push[out.way.length], [bx, by, bz] = before.n, g = before.h / h; for (let k = 0, c = L; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, c++) if (diag[c] > 1e-6) p[c] = g * mix(b, bx, by, bz, ((lo[0] - before.lo[0]) / h + i + 0.5) / g - 0.5, ((lo[1] - before.lo[1]) / h + j + 0.5) / g - 0.5, ((lo[2] - before.lo[2]) / h + k + 0.5) / g - 0.5); }
-      times(p, q); let rz = 0, first = 0; for (let c = L; c < N + L; c++) { const ok = diag[c] > 1e-6; r[c] = ok ? rhs[c] - q[c] : 0; z[c] = ok ? r[c] / diag[c] : 0; s[c] = z[c]; rz += r[c] * z[c]; first = Math.max(first, Math.abs(rhs[c])); } yield N;
-      for (let t = 0; t < 2000 && first > 0 && rz > 0; t++) {
-        const sq = times(s, q); if (!(sq > 0)) break; const a = rz / sq; let next = 0, left = 0; for (let c = L; c < N + L; c++) { p[c] += a * s[c]; const v = r[c] -= a * q[c]; if (v > left) left = v; else if (-v > left) left = -v; const y = diag[c] > 1e-6 ? v / diag[c] : 0; z[c] = y; next += v * y; }
-        yield N; if (left < (exact || 5e-4) * first) break; const b = next / rz; rz = next; for (let c = L; c < N + L; c++) s[c] = z[c] + b * s[c];
-      }
-      const P = p.subarray(L, L + N); out.push.push(Float32Array.from(P));
+      const P = done[out.way.length].p.subarray(L, L + N); out.push.push(Float32Array.from(P));
       const U = new Float32Array(AX.length), V = new Float32Array(AY.length), W = new Float32Array(AZ.length), wx = rhs === west ? 1 : 0, wy = 1 - wx, shut = 0.02;
       for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i <= nx; i++) U[X(i, j, k)] = AX[X(i, j, k)] < shut ? NaN : wx + (i > 0 && i < nx ? P[Z(i, j, k)] - P[Z(i - 1, j, k)] : 0);
       for (let k = 0; k < nz; k++) for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) V[Y(i, j, k)] = AY[Y(i, j, k)] < shut ? NaN : wy + (j > 0 && j < ny ? P[Z(i, j, k)] - P[Z(i, j - 1, k)] : 0);
@@ -110,6 +132,6 @@ const PLAYCED_AIR = (() => {
     }
     return { at, frames: FRAMES, many, r, time, hits: Float32Array.from(hits), met, on, landed };
   }
-  return { ACTS, FRAMES, GRAVITY, open4, flow, reader, press, streaks, falling };
+  return { ACTS, FRAMES, GRAVITY, open4, nodes, begin, solve, flow, reader, press, streaks, falling };
 })();
 // ==== AIR END ====

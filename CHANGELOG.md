@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 0.8.11.0 - 2026-12-27 - The engine behind the plus
+
+### Added
+- **Engine**, a fourth side of the Studio, and "Run the engine" behind the "+" ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)). Give it a circle at home if you use it often.
+- **Cards of your own** on the engine: a rule for every whole number k, up to ten thousand million of them, of which it keeps the sum, the mean, the least, the most, or how often it is true. Cards use each other's results by name. Four examples to start from.
+- **Hardware helps where it pays.** Other cores do pieces of a card at the same time, and the inner loops of the wind and of your own cards run as machine code. Both give the same result in every bit, so they are on from the start.
+- **The graphics chip** can work out the wind, where the browser offers it (WebGPU). It rounds differently, so the processor checks its answer and finishes it, and it is only used when you switch it on.
+- "This computer" says what there is, "Measure it here" shows for each card what helps how much, and "Use the quickest" keeps that choice for Bodies too.
+- The engine says what helped, the saved record lists it, and "Helpers" can be set or switched off.
+
+### Changed
+- The wind at its finest is about three to four times as quick as before (measured with two cores), and the cells next to a very small gap are right too.
+- The counter wheel works without any help from hardware, so it checks that as well.
+
+### Fixed
+- A formula with a name such as `constructor` in it was refused with a garbled message. It says now that it does not know the name.
+
 ## 0.8.10.0 - 2026-12-27 - At hand
 
 ### Added

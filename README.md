@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
 
-> **Status: pre-release (v0.8.10.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.8.11.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,11 +18,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 - 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
-- 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 
 **What's next**
 
@@ -41,6 +41,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 **Bugs you may notice**
 
 - Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
 
@@ -76,6 +77,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
 - A studio to draw containers, solid units and fillers, by hand or from a formula, and to build formulas out of blocks.
 - Bodies in three dimensions from parts, for a 3D printer or as a container to fill, with wind, rain and scenery around them.
+- An engine for rules of your own, over thousands of millions of numbers, that uses all cores and shows what your hardware gains.
 - Notes, projects and your own tools at hand beside whatever is open.
 - A packing box for different things at once, with foam: squares to pull out, or a cut file.
 - Three dimensions: balls in neat layers, poured in, or by a formula, with slices to look inside.

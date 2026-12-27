@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 - 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
 - 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 - 0.8.7.0: Textbook, a sixth circle: first steps with the tool beside you, the ideas with figures that move, how to set up a problem, and what the words mean ([picture](FEATURES.md#textbook)).
-- 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 
 **What's next**
 
@@ -49,6 +49,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 **Bugs you may notice**
 
 - Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
 
@@ -1130,6 +1131,8 @@ Zeflrur's idea: a much broader studio with a visual engine. The mini studio grow
 
 **Built in 0.8.10.0:** the basket has notes that belong to the tool or project that is open, your projects, and the plugins and pages you added, with one search. A mark on it says when there is a note for what you just opened.
 
+**Built in 0.8.11.0:** Zeflrur asked for the engine itself behind the "+", and for the advantages of the hardware it can use, so that certain cards run as they were designed. The engine is a side of the Studio now, with cards of your own. Each card says what can help it: other cores, machine code, the graphics chip. The rule: hardware decides how fast, never quietly what comes out.
+
 How the words were taken, by Claude, to be corrected by Zeflrur:
 
 | Word | What it became |
@@ -1140,6 +1143,8 @@ How the words were taken, by Claude, to be corrected by Zeflrur:
 | Counter | One more wheel that runs the other way round and has to agree |
 | From 1 to n degrees | Each layer has degrees from quick to finest. A person chooses; a slow computer changes nothing |
 | A separate power supply | A thread of its own for each wheel |
+| Hardware specific advantages | Lanes: a card names the kinds of help that suit it, and the page measures them on your computer |
+| Modular | A card is one rule with one result, and the next card can build on it |
 
 Next steps, not yet approved:
 
@@ -1147,6 +1152,9 @@ Next steps, not yet approved:
 - ✦ **Balls that pour in** [M]: they fall into the body and roll until they lie still, as in Space. Trap: slow in narrow bodies.
 - ✦ **The body as a unit** [L]: place many copies of a body into a box. Trap: the engine has no geometry for turning bodies in three dimensions yet.
 - ✦ **Stand the cards in the seats yourself** [S]: drag a layer to a cylinder. The engine can do it (`seat`), the page does not offer it.
+- ✦ **Cards from the main screen** [M]: put a sweep on the engine as a card, so that its attempts run on all cores. Trap: plugins would have to run in the helpers, so it waits for K4.
+- ✦ **The surface on the graphics chip** [M]: asking a body in thousands of places at once. Trap: every kind of part needs its rule a second time, in the language of the chip.
+- ✦ **Fewer turns for the wind** [M]: solve it coarse and fine at once (multigrid). Trap: small gaps between cells need care, or it never ends.
 - ✦ **Real air behind a body** [L]: friction and swirls. Trap: hours instead of seconds in a browser, so it belongs to the bridge (K10.5).
 - ✦ **Files at hand** [M]: saved runs and reports in the same list, not only what this browser keeps. Trap: a page cannot look into your folders by itself, so the app would have to offer one folder of its own.
 - ✦ **A body over time** [M]: a wheel that turns, a lid that opens, as one more dimension (K5.4).

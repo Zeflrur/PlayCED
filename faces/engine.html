@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Engine: the side of the Studio for the engine of wheels itself. Cards of your own run on it; the page shows what this computer has, which card
+     gains by what, and measures it when asked. The rules are in core/fdip_wheel.js, fdip_sums.js and fdip_lanes.js (contracts 51, 56 and 57). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Engine</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  header, main { max-width: 1320px; } main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 20px 30px; margin: 0 auto; align-items: start; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; } h2 { font-size: 16px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; } h2 span { display: flex; gap: 7px; } h3 { font-size: 14.5px; margin: 0; } section p { margin: 5px 0; color: var(--soft); font-size: 13.5px; line-height: 1.45; } .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; } .row button, h2 button { padding: 5px 12px; font-size: 13.5px; }
+  #computer { grid-column: 1 / -1; } #has { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; } .has { padding: 9px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); } .has b { display: block; font-size: 17px; line-height: 1.3; } .has span { font-size: 12.5px; color: var(--soft); } .has small { display: block; font-size: 12.5px; color: var(--pale); line-height: 1.35; margin-top: 3px; } .has.none b { color: var(--soft); }
+  .own { border-top: 1px solid var(--line); padding: 11px 0 9px; } .own:first-child { border-top: 0; padding-top: 2px; } .own .top { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1.1fr) minmax(0, 1.5fr) auto; gap: 8px; align-items: center; } .own output { font: 600 17px/1.3 ui-monospace, monospace; text-align: right; overflow-wrap: anywhere; } .own output.no { font: 13px/1.35 system-ui, sans-serif; color: var(--warn); } .own output.wait { font: 13px/1.35 system-ui, sans-serif; color: var(--soft); }
+  .own .range { display: grid; grid-template-columns: auto minmax(60px, 0.6fr) auto minmax(60px, 0.6fr) auto minmax(0, 3fr); gap: 7px; align-items: center; margin-top: 7px; font-size: 13.5px; color: var(--soft); } .own input { padding: 5px 8px; font-size: 13.5px; } .own .top input { font-weight: 600; } .own .range input { font-family: ui-monospace, monospace; } .own select { padding: 5px 6px; font-size: 13.5px; }  .own .foot { display: block; margin-top: 5px; min-height: 1.3em; font-size: 12.5px; color: var(--soft); } .own .foot.lack { color: var(--warn); } .own .out { padding: 2px 9px; } .own.once .range > :not(.rule) { display: none; } .own.once .range { grid-template-columns: minmax(0, 1fr); }
+  #wheels { width: 100%; height: 150px; display: block; border-radius: 9px; background: var(--paper); } #engine { font-size: 13.5px; } #engine .field { margin: 6px 0; } #engine select, #engine input:not([type=checkbox]) { padding: 4px 7px; font-size: 13.5px; } .field.half { grid-template-columns: minmax(0, 1fr) 150px; }
+  #helps { grid-column: 1 / -1; } #bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 10px; } .test { padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); } .test h3 small { font-weight: 400; color: var(--soft); } .way { display: grid; grid-template-columns: 22px 104px minmax(0, 1fr) 62px; gap: 8px; align-items: center; font-size: 13px; margin: 5px 0; min-height: 22px; } .way input { width: 17px; height: 17px; justify-self: start; } .way i { display: block; height: 9px; border-radius: 5px; background: var(--grid); min-width: 2px; } .way.best i { background: var(--leaf); } .way span { color: var(--soft); font-size: 12.5px; line-height: 1.3; } .way b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; } .test p { margin: 6px 0 0; }
+  #say { min-height: 1.4em; margin: 0; } dialog { width: min(620px, 94vw); max-height: 90vh; overflow: auto; padding: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 13px; } dialog::backdrop { background: var(--veil); } dialog p { color: var(--soft); font-size: 13.5px; } .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .grid button { text-align: left; display: grid; gap: 2px; } .grid small { color: var(--soft); font-size: 12.5px; line-height: 1.35; }
+  @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } #computer { order: 2; } #wheelCard { order: 1; } #helps { order: 3; } }
+  @media (max-width: 560px) { #has { grid-template-columns: 1fr 1fr; } .own .top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; } .own output { grid-column: 1 / -1; grid-row: 2; text-align: left; } .own .range { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); } .own .range .take, .own .range .rule { grid-column: 1 / -1; } #has .has { padding: 8px 10px; } .has b { font-size: 15px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Engine</h1>
+  <p>Cards of your own on the wheels, and what this computer can do to help them.</p>
+  <a id="wayHome" href="/home#open=engine" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <section id="ownCard"><h2>Cards of your own <span><button type="button" id="startsGo">Start from</button> <button type="button" class="primary" id="cardNew">New card</button></span></h2>
+    <p>Each works out a rule for every whole number k and keeps one result. Cards further down can use that result by its name. n is how many numbers there are.</p>
+    <div id="cards"></div><div class="row"><button type="button" id="noteIt">Note it down</button><button type="button" id="saveCards">Save as a file</button><button type="button" id="openCards">Open a file</button><input type="file" id="cardsFile" accept=".json,application/json" hidden /></div><p id="say" role="status" aria-live="polite"></p></section>
+  <section id="wheelCard"><h2>The wheel</h2><canvas id="wheels" role="img"></canvas><p id="engineSays"></p><details id="settings"><summary>Cylinders, order, helpers</summary><div id="engine"></div></details></section>
+  <section id="computer"><h2>This computer</h2><div id="has"></div></section>
+  <section id="helps"><h2>What helps which card <span><button type="button" class="primary" id="measure">Measure it here</button> <button type="button" id="quickest" disabled>Use the quickest</button></span></h2>
+    <p>Hardware decides how fast something is done, never quietly what comes out. Helpers and machine code give the same result in every bit, so they are on. The graphics chip rounds differently: it proposes, the processor checks and finishes, and it is only used when you switch it on. The body and the degrees are those you have in Bodies.</p><p id="benchSays" role="status" aria-live="polite"></p><div id="bench"></div>
+    <p>The other cards (measures, lines in the wind, things that fall) are done so quickly that nothing would gain by it.</p></section>
+</main>
+<dialog id="starts"><h2>Start from</h2><p>This takes the place of the cards you have. "Back to what was here" brings them back.</p><div class="grid" id="startGrid"></div><div class="row"><button type="button" id="startsShut">Close</button></div></dialog>
+<script id="wheelParts">
+/*__FDIP_WHEEL__*/
+/*__FDIP_SOLID__*/
+/*__FDIP_AIR__*/
+/*__FDIP_LANES__*/
+/*__FDIP_SCENE__*/
+/*__FDIP_SUMS__*/
+</script>
+<script>
+window.FDIP = {};
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+// file: core/fdip_kernel.js
+/*__FDIP_KERNEL__*/
+/*__FDIP_HANDY__*/
+/*__FDIP_GAUGE__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const K = window.FDIP.kernel, W = PLAYCED_WHEEL, SC = PLAYCED_SCENE, U = PLAYCED_SUMS, L = PLAYCED_LANES, G = PLAYCED_GAUGE, { make, big } = G, $ = id => document.getElementById(id), KEEP = "playced_own_cards_v1", copy = o => JSON.parse(JSON.stringify(o)), home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })();
+let quiet = 0; const say = (t, does, run) => { $("say").textContent = t; clearTimeout(quiet); if (does) { const b = make("button", does); b.id = "sayDo"; b.addEventListener("click", run); $("say").append(" ", b); } if (t) quiet = setTimeout(() => { $("say").textContent = ""; }, does ? 20000 : 9000); };
+const CODE = $("wheelParts").textContent + "\n;PLAYCED_WHEEL.listen(PLAYCED_SCENE.CARDS.concat(PLAYCED_SUMS.CARDS));";
+
+// --- What is in hand: the cards, as text, and the settings of the wheel.
+const first = () => ({ cards: copy(U.EXAMPLES[1].cards), engine: Object.assign(G.start(), { wheels: 1 }) }); let now = first(), read = [], state = null, asked = 0, took = 0; const flash = G.pulse(), keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(now)); } catch (e) {} };
+function lay(raw) { if (!raw || typeof raw !== "object" || !Array.isArray(raw.cards)) return false; now = { cards: U.clean(raw.cards), engine: G.take(raw.engine, first().engine) }; return true; }
+const nameOf = id => { const i = U.CARDS.findIndex(c => c.id === id); return now.cards[i] && now.cards[i].name || "Card " + (i + 1); }, valueOf = i => motor.value(U.id(i)), values = () => Object.fromEntries(now.cards.map((c, i) => [c.name, valueOf(i)]).filter(x => x[1]).map(([n, v]) => [n, v.value])), number = v => Number.isInteger(v) && Math.abs(v) < 1e15 ? v.toLocaleString("en-US") : String(+v.toPrecision(13)), seconds = ms => ms < 9.5 ? ms.toFixed(1) + " ms" : ms < 950 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(ms < 9950 ? 2 : 1) + " s";
+
+// --- The wheel that runs them.
+const motor = W.engine({ cards: U.CARDS, code: CODE, onChange: (s, more) => { state = s; flash.seen(more); if (s.rests && asked) { took = performance.now() - asked; asked = 0; } results(); soon(); } });
+const wired = () => Object.fromEntries(U.CARDS.map((c, i) => [c.id, { on: i < now.cards.length && !read[i].lack, degree: 1, lanes: G.lanes("own") }]));
+function ask() { const e = now.engine; read = U.read(K, now.cards); asked = performance.now(); motor.ask({ cards: read.map(r => r.ask || null) }, { cylinders: e.cylinders, order: G.order(K, e).order, stroke: e.stroke, wheels: e.wheels, drive: e.drive, counter: e.counter, pace: e.pace, helpers: G.helpers(), cards: wired() }); state = motor.state(); results(); soon(); }
+let later = 0; const tell = wait => { keep(); clearTimeout(later); if (wait) later = setTimeout(ask, 260); else ask(); };
+
+// --- The cards on the page.
+function field(i, key, label) { const n = make("input"); n.id = "c-" + i + "-" + key; n.value = now.cards[i][key]; n.spellcheck = false; n.autocapitalize = "off"; n.autocomplete = "off"; n.setAttribute("aria-label", label); n.setAttribute("aria-describedby", "c-" + i + "-foot"); n.addEventListener("input", () => { now.cards[i][key] = n.value; tell(true); }); return n; }
+function cards() {
+  $("cards").replaceChildren(...now.cards.map((c, i) => {
+    const box = make("div", undefined, "own"), top = make("div", undefined, "top"), range = make("div", undefined, "range"), take = make("select"), out = make("output"), gone = make("button", "\u00d7", "out"), foot = make("small", "", "foot"); box.dataset.card = i; take.id = "c-" + i + "-take"; take.setAttribute("aria-label", "What to keep"); U.TAKES.forEach(t => { const o = make("option", t.name); o.value = t.id; take.append(o); }); take.value = c.take; const once = () => box.classList.toggle("once", c.take === "once"); once(); take.addEventListener("change", () => { c.take = take.value; once(); tell(); });
+    out.id = "c-" + i + "-out"; out.setAttribute("aria-live", "off"); gone.id = "c-" + i + "-gone"; gone.title = "Take this card out"; gone.setAttribute("aria-label", "Take out " + (c.name || "this card")); gone.addEventListener("click", () => { now.cards.splice(i, 1); cards(); tell(); }); foot.id = "c-" + i + "-foot"; const rule = field(i, "rule", "Rule"), from = field(i, "from", "From"), to = field(i, "to", "To"), of = make("span", "take", "take"); rule.classList.add("rule");
+    top.append(field(i, "name", "Name"), take, out, gone); range.append(make("span", "k from"), from, make("span", "to"), to, of, rule); box.append(top, range, foot); return box;
+  }), ...(now.cards.length ? [] : [make("p", "No cards yet. \"New card\" makes one, \"Start from\" brings some that are ready.")])); $("cardNew").disabled = now.cards.length >= U.SLOTS;
+}
+function results() {
+  if (!state) return; now.cards.forEach((c, i) => {
+    const out = $("c-" + i + "-out"), foot = $("c-" + i + "-foot"), r = read[i], s = state.cards.find(x => x.id === U.id(i)), v = valueOf(i); if (!out || !r) return; const put = (t, cls, f, warn) => { out.textContent = t; out.className = cls; foot.textContent = f; foot.classList.toggle("lack", !!warn); };
+    if (r.lack) return put("", "no", (r.lack.field === "rule" ? "" : { name: "Name: ", from: "From: ", to: "To: " }[r.lack.field]) + r.lack.message, true); if (s.state === "failed") return put("no result", "no", U.explain(K, r, s.why, values()), true); if (s.state === "lacks") return put("waits", "wait", "It needs " + nameOf(s.why) + ", which has no result.", true);
+    if (s.state !== "done" || !v) return put("works\u2026", "wait", s.ops ? big(s.ops) + " numbers so far" : ""); put(number(v.value), "", c.take === "once" ? s.fired ? "Worked out once" : "Worked out once. Kept: nothing it needs has changed" : v.n.toLocaleString("en-US") + (v.n === 1 ? " number" : " numbers") + (v.at !== null && v.n > 1 ? c.take === "count" ? ", the first at k = " + v.at.toLocaleString("en-US") : ", at k = " + v.at.toLocaleString("en-US") : "") + (s.fired ? "" : ". Kept: nothing it needs has changed"));
+  });
+  const o = G.order(K, now.engine), used = state.cards.some(c => c.fired); $("engineSays").textContent = o.says || !now.cards.length && "It rests: there are no cards." || G.words(state, now.engine, o.order, nameOf) + (state.rests && used && took ? " Done in " + seconds(took) + "." : "");
+}
+let waiting = 0; const soon = () => { if (!waiting) waiting = requestAnimationFrame(t => { waiting = 0; if (state) G.picture($("wheels"), { state, settings: now.engine, seq: G.order(K, now.engine).order, flash }); if (flash.live(t)) soon(); }); }; $("wheels")._fdipRedraw = soon; new ResizeObserver(soon).observe($("wheels"));
+$("cardNew").addEventListener("click", () => { const taken = now.cards.map(c => c.name), name = [..."abcdefghijlmopqrstuvwxyz"].find(x => !taken.includes(x)); now.cards.push(Object.assign({}, U.EMPTY, { name, rule: "1 / k" })); cards(); tell(); const i = $("c-" + (now.cards.length - 1) + "-rule"); i.focus(); i.select(); i.scrollIntoView({ block: "nearest" }); });
+function starts() { $("startGrid").replaceChildren(...U.EXAMPLES.map(x => { const b = make("button"); b.type = "button"; b.id = "start-" + x.id; b.append(make("b", x.name), make("small", x.says)); b.addEventListener("click", () => { const was = copy(now.cards); now.cards = copy(x.cards); $("starts").close(); cards(); tell(); if (was.length) say(x.name + " is here.", "Back to what was here", () => { now.cards = was; cards(); tell(); say(""); }); }); return b; })); }
+$("startsGo").addEventListener("click", () => { starts(); $("starts").showModal(); }); $("startsShut").addEventListener("click", () => $("starts").close()); $("starts").addEventListener("click", e => { if (e.target === $("starts")) $("starts").close(); });
+
+// --- What this computer has.
+let has = null; function computer() {
+  const c = has || { cores: navigator.hardwareConcurrency || 0, native: L.native(), chip: { name: "", why: "Looking\u2026" }, memory: 0 }, chip = !!c.chip.name && !c.chip.why, tile = (id, head, value, good, none) => { const d = make("div", undefined, "has" + (none ? " none" : "")); d.id = "has-" + id; d.append(make("span", head), make("b", value), make("small", good)); return d; }, users = lane => BENCH.filter(b => b.lanes.includes(lane)).map(b => b.name).join(", ");
+  $("has").replaceChildren(tile("cores", "Cores", c.cores ? c.cores + (c.cores === 1 ? " thread" : " threads") + " at once" : "Not told", G.helpers() ? L.LANES[0].good + ". For: " + users("cores") + "." : "No helpers are set, so nothing is shared out.", !c.cores), tile("native", "Machine code", c.native ? "Runs here" : "None", c.native ? L.LANES[1].good + ". For: " + users("native") + "." : "This browser runs no such code. The plain way gives the same result.", !c.native),
+    tile("chip", "Graphics chip", chip ? c.chip.name : "None to use", chip ? L.LANES[2].good + ". For: " + users("chip") + "." : c.chip.why + ".", !chip), ...(c.memory ? [tile("memory", "Memory", c.memory + (c.memory >= 8 ? " GB or more" : " GB"), "The finest wind takes about 0.1 GB in each helper.")] : []));
+}
+
+// --- What helps which card. ways: how it can be done; the last one is everything that gives the same bits.
+const BENCH = ["form", "scenery", "wind", "balls"].map(id => { const c = SC.CARDS.find(x => x.id === id); return { id, name: c.name, card: c, lanes: c.lanes, ids: [id] }; }).concat({ id: "own", name: "Your cards", lanes: ["cores", "native"], ids: U.CARDS.map(c => c.id) }), OFF = { cores: false, native: false, chip: false }; let times = {}, going = null;
+const bodies = () => { let raw = null; try { raw = JSON.parse(localStorage.getItem("playced_bodies_v1")); } catch (e) {} const body = raw && PLAYCED_SOLID.clean(raw.body) || SC.BODIES[0].body, q = Object.assign(copy(SC.START), { body }); ["scenery", "balls", "wind", "falling"].forEach(k => { if (raw && raw[k] && typeof raw[k] === "object") Object.keys(q[k]).forEach(f => { if (typeof raw[k][f] === typeof q[k][f] && (typeof q[k][f] !== "number" || Number.isFinite(raw[k][f]))) q[k][f] = raw[k][f]; }); }); return { q, name: body.name || "Mug", degree: id => { const c = SC.CARDS.find(x => x.id === id), d = raw && raw.cards && raw.cards[id] && raw.cards[id].degree; return Number.isInteger(d) && d > 0 && d <= c.degrees.length ? d : c.usual; } }; };
+const ways = b => { const same = b.lanes.filter(l => l !== "chip" && (l !== "cores" || G.helpers() > 0) && (l !== "native" || L.native())), out = [{ id: "alone", name: "Alone", lanes: OFF }, ...same.map(l => ({ id: l, name: L.LANES.find(x => x.id === l).name, lane: l, lanes: Object.assign({}, OFF, { [l]: true }) }))]; if (b.lanes.includes("chip")) out.push({ id: "chip", name: "Graphics chip", lane: "chip", none: has && has.chip.why ? has.chip.why : "", lanes: { cores: false, native: true, chip: true } }); if (same.length > 1) out.push({ id: "all", name: same.length > 2 ? "All of these" : "Both", lanes: Object.assign({}, OFF, Object.fromEntries(same.map(l => [l, true]))) }); return out; };
+function bench() {
+  const here = bodies(); $("bench").replaceChildren(...BENCH.map(b => {
+    const box = make("div", undefined, "test"), h = make("h3", b.name + " "), t = times[b.id] || {}, list = ways(b), top = Math.max(...list.map(w => t[w.id] || 0)), same = list.filter(w => w.id !== "chip" && t[w.id]), least = same.length > 1 ? Math.min(...same.map(w => t[w.id])) : 0, on = G.lanes(b.id), says = make("p"); box.dataset.card = b.id; h.append(make("small", b.card ? here.name + ", " + b.card.degrees[here.degree(b.id) - 1].name.toLowerCase() : now.cards.length + (now.cards.length === 1 ? " card" : " cards"))); box.append(h);
+    list.forEach(w => { const r = make("div", undefined, "way" + (least && t[w.id] === least && w.id !== "chip" ? " best" : "")), l = make("label", w.name), mark = make(w.lane ? "input" : "span"), bar = make("span"), num = make("b", t[w.id] ? seconds(t[w.id]) : ""); if (w.lane) { mark.type = "checkbox"; mark.id = "lane-" + b.id + "-" + w.lane; l.htmlFor = mark.id; mark.checked = !!on[w.lane] && !w.none; mark.disabled = !!w.none; mark.addEventListener("change", () => { G.allow(b.id, w.lane, mark.checked); if (b.id === "own") tell(); }); l.title = L.LANES.find(x => x.id === w.lane).says; }
+      if (w.none) bar.textContent = "None to use here"; else if (t[w.id]) { const i = make("i"); i.style.width = Math.max(1, 100 * t[w.id] / top) + "%"; bar.append(i); } r.append(mark, l, bar, num); box.append(r); });
+    if (t.odd) { says.textContent = t.odd; says.style.color = "var(--warn)"; } else if (t.alone && least) says.textContent = (least < 0.9 * t.alone ? (t.alone / least).toFixed(1) + " times as fast as alone, with the same result in every bit." : "Too little work to gain by help. The result is the same in every bit.") + (t.off !== undefined ? " The graphics chip came within " + (100 * t.off).toFixed(3) + "% of the wind." : ""); if (says.textContent) box.append(says); return box;
+  }));
+}
+// Runs each card in each way, twice when it is quick, and takes the shorter time. The results are compared: helpers and machine code have to give the same bits.
+async function measure() {
+  if (going) { going.stop = true; going.cut(); return; } const run = going = { stop: false }, here = bodies(), all = SC.CARDS.concat(U.CARDS), h = Math.max(G.helpers(), 0); times = {}; $("measure").textContent = "Stop"; $("quickest").disabled = true; let wake = null; run.cut = () => { m.stop(); if (wake) wake(null); }; const m = W.engine({ cards: all, code: CODE, onChange: s => { if (s.rests && wake) { const w = wake; wake = null; w(s); } } }), q = Object.assign({ cards: read.map(r => r.ask || null) }, here.q);
+  const go = (b, lanes) => run.stop ? null : new Promise(done => { wake = done; m.ask(q, { cylinders: now.engine.cylinders, order: G.order(K, now.engine).order, stroke: 20000, wheels: 4, helpers: h, cards: Object.fromEntries(all.map(c => [c.id, { on: !!b && b.ids.includes(c.id) && (b.id !== "own" || wired()[c.id].on), degree: b && b.card ? here.degree(b.id) : 1, lanes }])) }); });
+  try {
+    for (const b of BENCH) { if (b.id === "own" && !read.some(r => r.ask)) continue; const t = times[b.id] = {}; let first = null, kept = null;
+      for (const w of ways(b)) { if (w.none) continue; if (run.stop) return; $("benchSays").textContent = b.name + ": " + w.name.toLowerCase() + "\u2026"; let best = Infinity, spent = 0; for (let i = 0; i < 3 && !run.stop && (i === 0 || spent < 1200); i++) { if (!await go(null, OFF)) return; const at = performance.now(), s = await go(b, w.lanes), ms = performance.now() - at; if (!s) return; spent += ms; best = Math.min(best, ms); const rows = s.cards.filter(c => b.ids.includes(c.id)), print = rows.map(c => c.print).join(), lost = rows.map(c => c.used.chip).find(Boolean); if (w.id === "chip") { if (lost) { t.odd = "The graphics chip was not used: " + lost + "."; best = NaN; break; } if (b.card.near && kept) { t.off = b.card.near(kept, m.value(b.id)); if (!(t.off <= b.card.allow)) t.odd = "The graphics chip comes to something else here. Leave it off."; } } else if (first === null) { first = print; kept = b.card ? m.value(b.id) : null; } else if (print !== first) t.odd = w.name + " came to another result than alone. This must not happen: leave it off, and report it."; }
+        if (best > 0 && !run.stop) t[w.id] = best; bench(); } }
+    $("benchSays").textContent = "Measured on this computer just now, with " + h + (h === 1 ? " helper" : " helpers") + ". Other programs that are at work make it slower."; $("quickest").disabled = false;
+  } finally { m.stop(); going = null; $("measure").textContent = "Measure it here"; if (run.stop) $("benchSays").textContent = "Stopped."; bench(); }
+}
+$("measure").addEventListener("click", measure);
+// Only lanes that give the same bits are chosen by time. The graphics chip stays as you have it.
+$("quickest").addEventListener("click", () => { BENCH.forEach(b => { const t = times[b.id]; if (!t || t.odd || !t.alone) return; const list = ways(b).filter(w => w.id !== "chip" && t[w.id]), best = list.reduce((a, w) => t[w.id] < t[a.id] ? w : a); b.lanes.filter(l => l !== "chip").forEach(l => G.allow(b.id, l, best.lanes[l])); }); bench(); tell(); $("benchSays").textContent = "Chosen and kept on this computer, here and in Bodies. The results stay the same in every bit."; });
+
+// --- Taking it along.
+const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+function findings() { const out = now.cards.map((c, i) => { const v = valueOf(i); return c.name + " = " + (v ? number(v.value) : "no result") + "  (" + (U.TAKES.find(t => t.id === c.take) || U.TAKES[0]).name.toLowerCase() + ": " + c.rule + (c.take === "once" ? "" : ", k from " + c.from + " to " + c.to) + ")"; }); BENCH.forEach(b => { const t = times[b.id]; if (t && t.alone) out.push(b.name + " here: " + ways(b).filter(w => t[w.id]).map(w => w.name.toLowerCase() + " " + seconds(t[w.id])).join(", ") + "."); }); return out.join("\n"); }
+$("noteIt").addEventListener("click", () => { const n = { side: "engine", text: findings() }; if (!n.text) return say("There is nothing to note yet."); if (home && home.note) { if (!home.note(n)) say("This browser keeps nothing."); return; } say(PLAYCED_HANDY.save(n) ? "Noted. It is in the basket of the home screen." : "This browser keeps nothing."); });
+$("saveCards").addEventListener("click", () => save(new Blob([JSON.stringify({ kind: "playced.project", schemaVersion: 1, side: "engine", name: now.cards.length ? now.cards[0].name : "Cards", at: Date.now(), question: now }, null, 1)], { type: "application/json" }), "engine-cards.playced-project.json")); $("openCards").addEventListener("click", () => $("cardsFile").click()); $("cardsFile").addEventListener("change", async () => { const f = $("cardsFile").files[0]; $("cardsFile").value = ""; if (f) openText(await f.text()); });
+function put() { cards(); settings(); ask(); bench(); computer(); } function openText(text) { let d = null; try { d = JSON.parse(text); } catch (e) {} if (d && d.kind === "playced.project" && d.side === "engine" && lay(d.question)) { put(); keep(); say("Opened."); return true; } say("There are no cards for the engine in it."); return false; }
+function settings() { $("engine").replaceChildren(G.panel(now.engine, (what, wait) => { tell(wait); if (what === "helpers") { bench(); computer(); } })); }
+Object.assign(window.FDIP, { openFile: async f => openText(await f.text()), getProject: () => copy(now), openProject: p => { if (!p.question) now = Object.assign(first(), { cards: [] }); else if (!lay(p.question)) return false; put(); keep(); return true; }, engine: { motor, wheel: W, sums: U, lanes: L, code: CODE, times: () => copy(times), measuring: () => !!going } });
+PLAYCED_MENU.add({ id: "card", where: ".own", items: ({ at }) => { const i = +at.dataset.card, go = f => () => { f(); cards(); tell(); }; return [{ label: "Copy", off: now.cards.length >= U.SLOTS, run: go(() => { const c = copy(now.cards[i]); let n = 2; while (now.cards.some(x => x.name === c.name.slice(0, 20) + "_" + n)) n++; c.name = c.name.slice(0, 20) + "_" + n; now.cards.splice(i + 1, 0, c); }) }, { label: "Move up", off: i === 0, run: go(() => { now.cards.splice(i - 1, 0, now.cards.splice(i, 1)[0]); }) }, { label: "Move down", off: i === now.cards.length - 1, run: go(() => { now.cards.splice(i + 1, 0, now.cards.splice(i, 1)[0]); }) }, { label: "Take it out", run: go(() => { now.cards.splice(i, 1); }) }]; } });
+G.listen(() => { settings(); tell(); bench(); computer(); }); window.addEventListener("storage", e => { if (e.key === "playced_bodies_v1" && !going) { times = Object.fromEntries(Object.entries(times).filter(([id]) => id === "own")); bench(); } });
+try { lay(JSON.parse(localStorage.getItem(KEEP))); } catch (e) {} put(); window.FDIP.ready = true; L.look().then(x => { has = x; computer(); bench(); });
+window.addEventListener("pagehide", () => { if (going) { going.stop = true; going.cut(); } motor.stop(); }); window.addEventListener("pageshow", e => { if (e.persisted) ask(); });
+}
+</script>
+</body>
+</html>

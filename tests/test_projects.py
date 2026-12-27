@@ -35,7 +35,7 @@ class ProjectDataTest(unittest.TestCase):
                 if x["side"] == "flat" and "id" in x:
                     self.assertEqual(flat[x["example"]], x["name"], "the same name as on the main screen")
         self.assertEqual({x["example"] for x in GIVEN["examples"] if x.get("example")}, set(flat), "no example of the main screen is missing here")
-        body = module("fdip_shapes.js", "SHAPES") + module("fdip_box.js", "BOX") + module("fdip_space.js", "SPACE") + module("fdip_sheet.js", "SHEET") + "".join(module("fdip_%s.js" % n, n.upper()) for n in ("wheel", "solid", "air", "scene")) + r"""
+        body = module("fdip_shapes.js", "SHAPES") + module("fdip_box.js", "BOX") + module("fdip_space.js", "SPACE") + module("fdip_sheet.js", "SHEET") + "".join(module("fdip_%s.js" % n, n.upper()) for n in ("wheel", "solid", "air", "lanes", "scene")) + r"""
           const H = PLAYCED_SHAPES(K); H.register(); const T = { box: PLAYCED_BOX(K, H), space: PLAYCED_SPACE(K) };
           for (const x of PAYLOAD) { if (T[x.side]) { const q = T[x.side].clean(x.question); assert.deepStrictEqual(T[x.side].lacking(q), [], x.name); for (const k of Object.keys(x.question)) if (typeof x.question[k] !== "object") assert.strictEqual(q[k], x.question[k], x.name + ": " + k + " is taken as it stands"); }
             else if (x.side === "bodies") { const b = PLAYCED_SOLID.clean(x.question.body); assert(b, x.name); x.question.body.parts.forEach((p, i) => Object.keys(p).forEach(k => { if (k !== "corners") assert.deepStrictEqual(b.parts[i][k], p[k], x.name + ": " + k); })); Object.keys(x.question.cards).forEach(id => assert(PLAYCED_SCENE.CARDS.some(c => c.id === id && x.question.cards[id].degree <= c.degrees.length), id)); }

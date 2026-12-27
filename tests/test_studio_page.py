@@ -47,7 +47,7 @@ class StudioPageTest(unittest.TestCase):
         names = lambda: page.evaluate("() => [...document.querySelectorAll('.petal')].filter(e => e.offsetParent).map(e => e.firstChild.textContent)")
         all_ = names()
         page.click('.petal[data-room="studio"]')
-        self.assertEqual(names(), ["Shapes", "All tools", "Blocks", "Bodies", "Game builder", "Tools and faces"])
+        self.assertEqual(names(), ["Shapes", "All tools", "Blocks", "Bodies", "Engine", "Game builder", "Tools and faces"])
         self.assertEqual(page.inner_text("#flower h1"), "PlayCED Studio")
         page.wait_for_timeout(700)
         at = page.evaluate("() => [...document.querySelectorAll('.petal')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2]; })")

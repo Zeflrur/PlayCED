@@ -69,6 +69,12 @@ it does not declare, or a custom energy term has settings of its own.
 `FDIP.blueprint.verify(FDIP.blueprint.get(), {mode: "recompute", allowSeedCode: true})`.
 **No picture:** console output only.
 
+### KI-67 The graphics chip was never timed on a real one
+The program for the graphics chip is right on the stand-in of the browser, which counts the same way. How much time it saves, and whether every
+maker's chip takes it, was not seen yet. It is off until you switch it on, and the processor checks what it says.
+**Steps:** open "Engine" on a computer with WebGPU, press "Measure it here" and look at "Graphics chip" under "Wind". "Note it down" keeps the times.
+**No picture:** the numbers are what is missing.
+
 ## Cleanup
 
 ### KI-5 The old Python sweep is still in the launcher

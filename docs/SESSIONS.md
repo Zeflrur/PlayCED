@@ -189,7 +189,7 @@ Specified in the roadmap under Phase K5. Needs row 11.
 - Colour-blind-safe palette and large-text option; a text description of the layout for screen readers (K10.2 stage 1).
 - Plain-language tooltips for R_out, r0 and jitter; touch targets of at least 44 px on the Deck.
 
-Beside this row, asked for by Zeflrur on 2026-12-27: Bodies (U.28, 0.8.9.0) and what lies at hand in the basket (0.8.10.0). What is left of U.28 is listed in IDEAS 22.
+Beside this row, asked for by Zeflrur on 2026-12-27: Bodies (U.28, 0.8.9.0) and what lies at hand in the basket (0.8.10.0); and the engine behind the "+" with help from the hardware (0.8.11.0). What is left of U.28 is listed in IDEAS 22.
 
 ## 14. "What's new" window and plugin guide (U.9, 3.16, 4.1)
 

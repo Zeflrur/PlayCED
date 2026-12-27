@@ -66,7 +66,7 @@ def save_picture(Image, png_bytes, name, true_colors=False):
         return print(f"  {name}: {os.path.getsize(os.path.join(OUT, name)) // 1024} KB")
     im = im.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     path = os.path.join(OUT, name)
-    im.convert("RGB").save(path, "WEBP", lossless=True, quality=80, method=5)      # a quarter smaller than PNG, and every point the same
+    im.convert("RGB").save(path, "WEBP", lossless=True, quality=100, method=6)      # a quarter smaller than PNG, and every point the same
     print(f"  {name}: {os.path.getsize(path) // 1024} KB")
 
 
@@ -545,6 +545,14 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.fill("#high", "12")
         pg.click("#boardTool-formula")
         shot(pg, "studio-shapes.webp")
+
+    if not ONLY or "engine.webp" in ONLY:
+        pg = fresh("engine")
+        pg.set_viewport_size({"width": 1180, "height": 1165})
+        pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.engine.motor.state().rests", timeout=60000)
+        pg.click("#measure")
+        pg.wait_for_function("() => !FDIP.engine.measuring()", timeout=120000)
+        shot(pg, "engine.webp")
 
     if not ONLY or ONLY & {"bodies.webp", "bodies-fill.webp", "handy.webp"}:
         rests = "() => { const f = document.querySelector('[data-pane=studio] iframe:not(.asleep)'), w = f ? f.contentWindow : window; return w.FDIP && w.FDIP.ready && w.FDIP.body.motor.state().rests; }"

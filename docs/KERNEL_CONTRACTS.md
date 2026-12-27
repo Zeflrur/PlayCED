@@ -1588,18 +1588,19 @@ Added in 0.8.9.0. `PLAYCED_SOLID` (`core/fdip_solid.js`) has no screen and no en
 Added in 0.8.9.0. `PLAYCED_WHEEL` (`core/fdip_wheel.js`) works through any cards, not only those of Bodies. It is the small sister of K8.1, inside one browser.
 
 - **A card** is `{ id, name, needs: [id], maybe?: [id], degrees: [...], reads(input), *run(job) }`. `reads` returns the part of the question it depends on, as plain data. `job` is `{ input, degree }` and the results it needs under their ids. `run` yields how much it did since the last time, counted in steps and never in seconds, and returns a result.
+- `needs` can also be a function of the input, for cards that a person wires up (since 0.8.11.0). `among` then lists every id it can give, so that `chains` keeps them together.
 - **What fires:** a card has a key made of what it reads, its degree and the keys of what it needs. While the key stays the same the result is kept and the card does not fire. `needs` it waits for; `maybe` only when that card is on.
 - **`wheel(cards)`:** `ask(input, { cylinders, order, stroke, cards: { [id]: { on, degree, seat } } })`, then `fire()` until it gives `null`. One firing is at least `stroke` steps of one card. A cylinder with nothing to do is passed over. A card that throws fails alone, and whoever needs it says so.
 - **The promise:** order, stroke, number of cylinders and wheels, and the speed of the computer change nothing in a result. So a card uses no clock and no chance without a seed. A degree is chosen by a person and written down; nothing lowers it by itself (principle 3 of the pure representation).
-- **`engine({ cards, code, onChange })`** spreads the cards over wheels: `chains(cards)` keeps together what needs each other. `how` adds `wheels`, `drive: "side" | "series"`, `counter` and `pace`. With `code`, the text of a worker that calls `serve(cards, post)`, each wheel has a thread; without one it turns in the page in short pieces. `counter` runs every card once more in the opposite order, and `state().check` says whether every `print` agrees.
-- `record()` is `{ kind: "playced.engine", schemaVersion: 1, cylinders, order, stroke, wheels, drive, cards: [{ id, state, degree, ops, print }] }`. Prints compare results within one version of one browser.
+- **`engine({ cards, code, onChange })`** spreads the cards over wheels: `chains(cards)` keeps together what needs each other. `how` adds `wheels`, `drive: "side" | "series"`, `counter` and `pace`. With `code`, the text of a worker that ends with `PLAYCED_WHEEL.listen(cards)`, each wheel has a thread; without one it turns in the page in short pieces. `counter` runs every card once more in the opposite order, and `state().check` says whether every `print` agrees.
+- `record()` is `{ kind: "playced.engine", schemaVersion: 1, cylinders, order, stroke, wheels, drive, helpers, cards: [{ id, state, degree, ops, print, used }] }`, the last of each since 0.8.11.0. Prints compare results within one version of one browser.
 - `PATTERNS` are the ready-made orders, `readOrder("1-3-4-2", 4)` reads one, `by(n, rule)` sorts cylinders by a number.
 
 ## 52. The layers of a scene
 
 Added in 0.8.9.0. `PLAYCED_SCENE.CARDS` (`core/fdip_scene.js`): `form`, `facts`, `scenery`, `wind`, `lines`, `falling`, `balls`. The question is `START`: the body, `wind: { speed, to, ground }`, `falling: { speed, bounce, seed }`, `scenery: { kind, feel, seed }`, `balls: { r, gap, many }`, speeds in metres per second.
 
-- **`PLAYCED_AIR`** (`core/fdip_air.js`). `*flow(f, box, cells, floor)` works out ideal air for the wind along x and along y; `reader(flow, degrees)` mixes the two for any direction, so turning the wind costs nothing. `press` is 1 where the air is stopped and below 0 where it runs past. `*streaks` follows it, `*falling` lets things fall through it.
+- **`PLAYCED_AIR`** (`core/fdip_air.js`). `*flow(f, box, cells, floor, exact?, by?)` works out ideal air for the wind along x and along y; `reader(flow, degrees)` mixes the two for any direction, so turning the wind costs nothing. `press` is 1 where the air is stopped and below 0 where it runs past. `*streaks` follows it, `*falling` lets things fall through it.
 - **Act cards:** `ACTS.wind` and `ACTS.falling` say the rule, where it is right, what is not in it, and the case it is held against. The page shows them with the fixed label *Analysis model, not engineering certification*. The tests hold the air against the known answer for a ball.
 - `notes({ body, facts, state, size, degree })` are the hints nobody asked for: `{ id, text, fix? }`.
 
@@ -1618,6 +1619,35 @@ Added in 0.8.10.0. `PLAYCED_HANDY` (`core/fdip_handy.js`) is the part of the bas
 - **A note** is `{ id, text, side, project: { id, name }, at }`, kept in `playced_notes_v1`, at most 300 of 20,000 signs. `read` lets only these fields through. Text is shown as text. `fits(note, open)` says whether it belongs to `{ side, project }`: by the id of the project, so a project keeps its notes under a new name.
 - **`PLAYCED_HOME.note({ side, text })`** is for every tool in a pane: it adds the project that is open there. Alone in a window a page uses `PLAYCED_HANDY.save`.
 - `panel(host)` makes the elements; `host` says what is open and how to go somewhere. Plugins you added are those that `/api/plugins` does not call `shipped`.
+
+## 56. Hardware lanes
+
+Added in 0.8.11.0. **The rule: hardware decides how fast something is done and never quietly what comes out.** It is the same rule as for a scheduler (K8.1), and it keeps principle 3 of the pure representation: a degree is never picked from machine speed.
+
+- **A card says what can help it:** `lanes`, some of `cores`, `native` and `chip`, and `works: { [name]: *piece(plain, lanes, note) }`. In `run` it calls `yield* job.ask(name, list)` and gets the results in order, whoever did them. A piece yields the same steps everywhere, so `ops` agree too. `note(lane, why?)` records that a lane was used, or why it was not; `used` in the report has it.
+- **How it is asked:** `cards: { [id]: { lanes: { cores, native, chip } } }`. Without it `USUAL` holds: helpers and machine code on, the graphics chip off. Only `chip` is part of the key of a card, because only it changes bits. Switching the others makes nothing fire.
+- **Helpers:** `helpers` in `how` is the number of threads that do pieces for all wheels, at most 16; `W.helpers(cores)` is the usual number. `crew(ports)` is the end in the wheel, `helper(cards)` the other. Each piece goes over a `MessagePort` between the two, not through the page. A piece that fails, or a helper that dies, costs only time: the wheel does it all itself. What nobody waits for any more is dropped.
+- **`away`** is one more state. When `run` yields a promise, the card is away and its cylinder goes on with other cards. A promise may only bring something that does not depend on when it comes.
+- **Machine code** has to give the same bits as the plain way, which stays the reference. `PLAYCED_LANES.solve` (`core/fdip_lanes.js`) is `PLAYCED_AIR.solve` on the vector unit. Its source is `tools/wat/air.wat`; the bytes stand in the file as text. For that the plain way rounds each step to 32 bits and keeps four sums side by side.
+- **The graphics chip** (WebGPU) only proposes. `solved(air, q, lanes, note)` takes its answer as the place to begin, and the processor works out by itself how far off it is and goes on until `tol` holds. No chip, a chip that is lost, or an answer that is no number leads to the processor. A stand-in that only pretends to be a chip is not used, except with `chip: "soft"`, which the tests use.
+- **The check:** the counter wheel runs with `PLAIN`, without any lane. A card that used the chip gives `near(a, b)`, how far two results are apart, and `allow`, how far they may be. `state().check` is then `{ same, odd, near: [{ id, off, allow }], follow }`; `follow` are cards that differ only because they need such a one.
+- `look()` says what this computer has. Nothing of it leaves the page, and it is no part of a Blueprint or a record.
+
+## 57. Cards of your own
+
+Added in 0.8.11.0. `PLAYCED_SUMS` (`core/fdip_sums.js`) has 16 places for cards, `own1` to `own16`, on any wheel.
+
+- **A card** is `{ name, rule, from, to, take }`, all text. `take` is `sum`, `mean`, `least`, `most`, `count` or `once`. `rule` is a formula of section 21 with `k`, `n` (how many numbers there are) and the names of the cards above it; `from` and `to` may use those names too. So there are no circles.
+- **`read(K, cards)`** gives for each `{ tree, ask }`, or `{ lack: { field, message, at? } }`. `ask` is plain data, and the names in it are places, so another name is no new question. `clean(raw)` lets only these fields through, as text. `explain(K, card, why, values)` turns a failure into words. A rule from a stranger is as safe as any formula: it never runs as code.
+- **The result** is `{ value, at, n }`. At most 10¹⁰ numbers.
+- **Always the same pieces:** 65,536 numbers each, 16 to a group, put together in order, with what rounding loses kept (SOURCES.md). So helpers change nothing.
+- **Machine code:** `build(tree, values, take)` writes a WebAssembly module for one rule. What the processor does by itself is written out; `sin`, `hypot` and other powers are called, so they are the very same function. A power of 2, 3 or 4 is a product in both ways, which can differ from the calculator in the last bit. `slow` is the plain way. The tests hold both against each other and against `compileExpr` on thousands of chance formulas.
+
+## 58. The page Engine, and what pages show of the engine
+
+Added in 0.8.11.0. `/engine` has `getProject`, `openProject` and `openFile`, and `FDIP.engine` with the modules above. Its cards are kept in `playced_own_cards_v1`.
+
+`PLAYCED_GAUGE` (`core/fdip_gauge.js`) is what Bodies and Engine share: `start`, `take`, `order` and `panel` for the settings, which belong to a piece of work and are kept with it; `words` and `picture` for what it is doing. `hardware()` is the choice for this computer: `{ helpers, lanes: { [card id]: ... } }` in `playced_engine_v1`, for all pages and no part of a project. `lanes(id)` and `helpers()` read it, `allow` changes it, `listen(then)` hears when another page did.
 
 ## Integrated deltas
 

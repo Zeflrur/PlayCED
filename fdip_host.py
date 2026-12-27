@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.10.0"
+VERSION = "0.8.11.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -3437,13 +3437,16 @@ BENCH_JS = page_code(read_page_file("core/fdip_bench.js"), "BENCH")      # which
 WHEEL_JS = page_code(read_page_file("core/fdip_wheel.js"), "WHEEL")      # wheels of cylinders that work through cards
 SOLID_JS = page_code(read_page_file("core/fdip_solid.js"), "SOLID")      # bodies in three dimensions
 AIR_JS = page_code(read_page_file("core/fdip_air.js"), "AIR")      # wind around a body, and things that fall on it
+LANES_JS = page_code(read_page_file("core/fdip_lanes.js"), "LANES")      # machine code and the graphics chip, for the cards that gain by it
 SCENE_JS = page_code(read_page_file("core/fdip_scene.js"), "SCENE")      # the cards that make up a scene around a body
+SUMS_JS = page_code(read_page_file("core/fdip_sums.js"), "SUMS")      # cards of your own for the engine
+GAUGE_JS = page_code(read_page_file("core/fdip_gauge.js"), "GAUGE")      # what a page shows of the engine, and what hardware may help it
 STAGE_JS = page_code(read_page_file("core/fdip_stage.js"), "STAGE")      # draws three dimensions
 HANDY_JS = page_code(read_page_file("core/fdip_handy.js"), "HANDY")      # notes, projects and your own tools, in the basket
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the formula sheet
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "SCENE": SCENE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in FITS_PARTS)}
 
 
@@ -3458,7 +3461,7 @@ CITATIONS_HTML = with_parts(read_page_file("faces/citations.html")).replace('"@@
 ALONE = not os.path.isfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "fdip_board.js"))
 DRAWING = {"drawing_board": read_page_file("plugins/drawing_board.js", False), "studio_tools": read_page_file("plugins/studio_tools.js", False)} if ALONE else {}
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(read_page_file("faces/calculator.html")), " Calculator"), "/sheet": (with_parts(read_page_file("faces/sheet.html")), " Formula sheet"), "/fits": (with_parts(read_page_file("faces/fits.html")), " How many fit"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
-         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"), "/bodies": (with_parts(read_page_file("faces/bodies.html")), " Bodies"),
+         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"), "/bodies": (with_parts(read_page_file("faces/bodies.html")), " Bodies"), "/engine": (with_parts(read_page_file("faces/engine.html")), " Engine"),
          "/playground": (with_parts(read_page_file("faces/playground.html")).replace('"@@GAMES@@"', read_page_file("data/games.json").strip().replace("</", "<\\/")), " Playground"),
          "/textbook": (with_parts(read_page_file("faces/textbook.html")).replace('"@@TEXTBOOK@@"', read_page_file("data/textbook.json").strip().replace("</", "<\\/")), " Textbook")}
 

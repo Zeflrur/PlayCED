@@ -9,7 +9,8 @@
     { "side": "sheet", "icon": "numbers", "name": "Numbers and limits", "says": "Cost, material, or anything else with a formula" },
     { "side": "calculate", "icon": "keys", "name": "Just a calculation", "says": "With every step and its reason" },
     { "side": "shapes", "icon": "outline", "name": "A shape of your own", "says": "Draw a container, a solid unit or a filler, also from a formula" },
-    { "side": "bodies", "icon": "solid", "name": "A body in three dimensions", "says": "Build it from parts, print it, fill it, or stand it in the wind" }
+    { "side": "bodies", "icon": "solid", "name": "A body in three dimensions", "says": "Build it from parts, print it, fill it, or stand it in the wind" },
+    { "side": "engine", "icon": "numbers", "name": "A rule over many numbers", "says": "Sum, count or find the best of up to ten thousand million, on all cores" }
   ],
   "examples": [
     { "id": "foam-case", "side": "box", "icon": "box", "tag": "Packing", "name": "A camera case with foam", "says": "Two lenses, a camera and four batteries, with squares of foam to pull out.",

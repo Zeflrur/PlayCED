@@ -108,38 +108,60 @@ const PLAYCED_SOLID = (() => {
 
   // --- The surface as triangles. Each small cell of a grid that the surface goes through gets one corner, laid where the surface planes in it
   // meet, so edges stay sharp (dual contouring, SOURCES.md). A block of cells that is farther from the surface than it is wide is skipped.
-  function* sample(f, box, cells, pad) {
-    const h = Math.max(...box.size) / cells, n = box.size.map(s => Math.ceil(s / h) + 2 * pad + 1), o = box.min.map((v, k) => v - (pad + [0.137, 0.291, 0.373][k]) * h), v = new Float32Array(n[0] * n[1] * n[2]), B = 8, far = 3.5 * Math.sqrt(3) * h * 1.0001; let work = 0;
-    for (let c = 0; c < n[2]; c += B) for (let b = 0; b < n[1]; b += B) { for (let a = 0; a < n[0]; a += B) {
-      const d = f(o[0] + (a + 3.5) * h, o[1] + (b + 3.5) * h, o[2] + (c + 3.5) * h), skip = Math.abs(d) > far, A = Math.min(a + B, n[0]), Q = Math.min(b + B, n[1]), C = Math.min(c + B, n[2]); work++;
-      for (let k = c; k < C; k++) for (let j = b; j < Q; j++) { const row = n[0] * (j + n[1] * k); if (skip) v.fill(d, row + a, row + A); else for (let i = a; i < A; i++) v[row + i] = f(o[0] + i * h, o[1] + j * h, o[2] + k * h); } if (!skip) work += (A - a) * (Q - b) * (C - c);
-    } if (work > 4000) { yield work; work = 0; } } yield work; return { h, n, o, v };
+  // The work is cut into pieces that take plain data and need nothing from each other, so any thread can do any of them and the result stays
+  // the same bit for bit: `sample` some layers of the grid, `cross` the edges that go through the surface, `dress` some faces.
+  const B = 8, grid = (box, cells, pad) => { const h = Math.max(...box.size) / cells; return { h, n: box.size.map(s => Math.ceil(s / h) + 2 * pad + 1), o: box.min.map((v, k) => v - (pad + [0.137, 0.291, 0.373][k]) * h) }; };
+  // The rule in every place of the layers from..to. from is a whole number of blocks.
+  function sample(f, { h, n, o, from, to }) {
+    const [nx, ny] = n, v = new Float32Array(nx * ny * (to - from)), far = 3.5 * Math.sqrt(3) * h * 1.0001; let work = 0;
+    for (let c = from; c < to; c += B) for (let b = 0; b < ny; b += B) for (let a = 0; a < nx; a += B) {
+      const d = f(o[0] + (a + 3.5) * h, o[1] + (b + 3.5) * h, o[2] + (c + 3.5) * h), skip = Math.abs(d) > far, A = Math.min(a + B, nx), Q = Math.min(b + B, ny), C = Math.min(c + B, to); work++;
+      for (let k = c; k < C; k++) for (let j = b; j < Q; j++) { const row = nx * (j + ny * (k - from)); if (skip) v.fill(d, row + a, row + A); else for (let i = a; i < A; i++) v[row + i] = f(o[0] + i * h, o[1] + j * h, o[2] + k * h); } if (!skip) work += (A - a) * (Q - b) * (C - c);
+    }
+    return { v, work };
   }
   const slope = (f, x, y, z, e) => { const a = f(x + e, y - e, z - e), b = f(x - e, y - e, z + e), c = f(x - e, y + e, z - e), d = f(x + e, y + e, z + e), gx = a - b - c + d, gy = -a - b + c + d, gz = -a + b - c + d, l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; return [gx / l, gy / l, gz / l]; };
-  function* surface(body, cells) {
-    const S = build(body); if (S.empty) return { points: new Float32Array(0), normals: new Float32Array(0), who: new Uint8Array(0), faces: new Uint32Array(0), h: 0 };
-    const f = S.f, g = yield* sample(f, S.box, cells, 2), { h, n, o, v } = g, [nx, ny] = n, step = [1, nx, nx * ny], eps = h * 1e-3, cellAt = new Int32Array(v.length).fill(-1), sums = [], edges = []; let work = 0;
-    for (let k = 1; k < n[2] - 1; k++) { for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-      const q = i + nx * (j + ny * k), a = v[q]; work++;
-      for (let axis = 0; axis < 3; axis++) {
+  // Where the edges that begin in the layers from..to go through the surface, and which way it looks there. v: the rule in these layers and the next one.
+  function cross(f, { h, n, o, from, to, v }) {
+    const [nx, ny] = n, step = [1, nx, nx * ny], eps = h * 1e-3, edges = [], at = []; let work = 0;
+    for (let k = Math.max(1, from); k < Math.min(n[2] - 1, to); k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+      const q = i + nx * (j + ny * (k - from)), a = v[q]; for (let axis = 0; axis < 3; axis++) {
         const b = v[q + step[axis]]; if (a < 0 === b < 0) continue; const p = [o[0] + i * h, o[1] + j * h, o[2] + k * h], s = p[axis]; let lo = 0, hi = 1, fl = a, fh = b, t = fl / (fl - fh);
         for (let r = 0; r < 6; r++) { t = r % 3 === 2 ? (lo + hi) / 2 : lo + (hi - lo) * fl / (fl - fh); p[axis] = s + t * h; const m = f(p[0], p[1], p[2]); if (Math.abs(m) < 1e-6 * h) break; if (m < 0 === fl < 0) { lo = t; fl = m; } else { hi = t; fh = m; } }
-        p[axis] = s + t * h; const g3 = slope(f, p[0], p[1], p[2], eps), dot = g3[0] * p[0] + g3[1] * p[1] + g3[2] * p[2], u = (axis + 1) % 3, w = (axis + 2) % 3, four = [q, q - step[u], q - step[u] - step[w], q - step[w]]; edges.push(four, a < 0); work += 24;
-        for (const c of four) { let m = cellAt[c]; if (m < 0) { m = cellAt[c] = sums.length; sums.push({ c, s: new Float64Array(13) }); } const x = sums[m].s; x[0] += g3[0] * g3[0]; x[1] += g3[0] * g3[1]; x[2] += g3[0] * g3[2]; x[3] += g3[1] * g3[1]; x[4] += g3[1] * g3[2]; x[5] += g3[2] * g3[2]; x[6] += g3[0] * dot; x[7] += g3[1] * dot; x[8] += g3[2] * dot; x[9] += p[0]; x[10] += p[1]; x[11] += p[2]; x[12]++; }
+        p[axis] = s + t * h; const g = slope(f, p[0], p[1], p[2], eps); edges.push(6 * (q + from * nx * ny) + 2 * axis + (a < 0 ? 1 : 0)); at.push(p[0], p[1], p[2], g[0], g[1], g[2]); work += 24;
       }
-    } if (work > 20000) { yield work >> 2; work = 0; } }
+    }
+    return { edges: Float64Array.from(edges), at: Float64Array.from(at), work: work + ((to - from) * nx * ny >> 2) };
+  }
+  // Each corner of a face has a direction of its own, asked a little inside the face, so edges look sharp and round things round. corners: twelve numbers for each face.
+  function dress(S, { corners, eps }) {
+    const F = corners.length / 12, normals = new Float32Array(12 * F), who = new Uint8Array(F); for (let q = 0; q < F; q++) {
+      const c = 12 * q, mid = [0, 1, 2].map(k => (corners[c + k] + corners[c + 3 + k] + corners[c + 6 + k] + corners[c + 9 + k]) / 4); who[q] = Math.max(0, S.who(mid[0], mid[1], mid[2]));
+      for (let i = 0; i < 4; i++) { const a = c + 3 * i, d = slope(S.f, corners[a] + (mid[0] - corners[a]) * 0.3, corners[a + 1] + (mid[1] - corners[a + 1]) * 0.3, corners[a + 2] + (mid[2] - corners[a + 2]) * 0.3, eps); normals[a] = d[0]; normals[a + 1] = d[1]; normals[a + 2] = d[2]; }
+    } return { who, normals, work: 18 * F };
+  }
+  // ask(name, list): a generator that has a list of pieces done, here or elsewhere, and gives their results in order. Without one they are done here.
+  const here = S => { const own = { sample: a => sample(S.f, a), cross: a => cross(S.f, a), dress: a => dress(S, a), stack: a => stack(S.room, a), deep: a => deep(S.room, a) }; return function* (name, list) { const out = []; for (const a of list) { const r = own[name](a); out.push(r); yield r.work; } return out; }; };
+  const layers = (n, by) => Array.from({ length: Math.ceil(n / by) }, (_, i) => ({ from: i * by, to: Math.min(n, (i + 1) * by) }));
+  function* surface(body, cells, ask) {
+    const S = build(body); if (S.empty) return { points: new Float32Array(0), normals: new Float32Array(0), who: new Uint8Array(0), faces: new Uint32Array(0), h: 0 }; ask = ask || here(S);
+    const g = grid(S.box, cells, 2), { h, n, o } = g, [nx, ny] = n, N = nx * ny, step = [1, nx, N], slabs = layers(n[2], B), v = new Float32Array(N * n[2]), cellAt = new Int32Array(v.length).fill(-1), sums = [], edges = [];
+    (yield* ask("sample", slabs.map(s => Object.assign({}, g, s)))).forEach((r, i) => v.set(r.v, slabs[i].from * N));
+    const found = yield* ask("cross", slabs.map(s => Object.assign({ v: v.slice(s.from * N, (s.to + 1) * N) }, g, s)));
+    for (const r of found) for (let e = 0; e < r.edges.length; e++) {
+      const code = r.edges[e], q = Math.floor(code / 6), axis = code % 6 >> 1, [px, py, pz, gx, gy, gz] = r.at.subarray(6 * e, 6 * e + 6), dot = gx * px + gy * py + gz * pz, u = step[(axis + 1) % 3], w = step[(axis + 2) % 3], four = [q, q - u, q - u - w, q - w]; edges.push(four, code % 2 === 1);
+      for (const c of four) { let m = cellAt[c]; if (m < 0) { m = cellAt[c] = sums.length; sums.push({ c, s: new Float64Array(13) }); } const x = sums[m].s; x[0] += gx * gx; x[1] += gx * gy; x[2] += gx * gz; x[3] += gy * gy; x[4] += gy * gz; x[5] += gz * gz; x[6] += gx * dot; x[7] += gy * dot; x[8] += gz * dot; x[9] += px; x[10] += py; x[11] += pz; x[12]++; }
+    } yield edges.length;
     // The corner of each cell: where its planes meet, held near their middle when they say little.
     const place = new Float64Array(3 * sums.length); sums.forEach(({ c, s }, m) => {
       const e = 0.02, mx = s[9] / s[12], my = s[10] / s[12], mz = s[11] / s[12], A = s[0] + e, B = s[1], C = s[2], D = s[3] + e, E = s[4], F = s[5] + e, rx = s[6] - s[0] * mx - B * my - C * mz, ry = s[7] - B * mx - s[3] * my - E * mz, rz = s[8] - C * mx - E * my - s[5] * mz, a = D * F - E * E, b = C * E - B * F, d = B * E - C * D, det = A * a + B * b + C * d || 1;
       const x = [mx + (a * rx + b * ry + d * rz) / det, my + (b * rx + (A * F - C * C) * ry + (B * C - A * E) * rz) / det, mz + (d * rx + (B * C - A * E) * ry + (A * D - B * B) * rz) / det], at = [c % nx, Math.floor(c / nx) % ny, Math.floor(c / nx / ny)]; for (let k = 0; k < 3; k++) { const low = o[k] + at[k] * h; place[3 * m + k] = Math.max(low, Math.min(low + h, x[k])); }
     }); yield sums.length;
-    // Four corners around every crossed edge make a face. Each corner of a face has a direction of its own, asked a little inside the face, so edges look sharp and round things round.
-    const F = edges.length / 2, points = new Float32Array(12 * F), normals = new Float32Array(12 * F), who = new Uint8Array(F), faces = new Uint32Array(4 * F); work = 0;
-    for (let q = 0; q < F; q++) {
-      const four = edges[2 * q].map(c => cellAt[c]); if (!edges[2 * q + 1]) four.reverse(); const mid = [0, 1, 2].map(k => four.reduce((s, m) => s + place[3 * m + k], 0) / 4); who[q] = Math.max(0, S.who(mid[0], mid[1], mid[2]));
-      four.forEach((m, i) => { const p = [place[3 * m], place[3 * m + 1], place[3 * m + 2]], d = slope(f, p[0] + (mid[0] - p[0]) * 0.3, p[1] + (mid[1] - p[1]) * 0.3, p[2] + (mid[2] - p[2]) * 0.3, eps); faces[4 * q + i] = m; for (let k = 0; k < 3; k++) { points[12 * q + 3 * i + k] = p[k]; normals[12 * q + 3 * i + k] = d[k]; } }); work += 18; if (work > 4000) { yield work; work = 0; }
-    }
-    return { points, normals, who, faces, h };
+    // Four corners around every crossed edge make a face.
+    const F = edges.length / 2, corners = new Float64Array(12 * F), normals = new Float32Array(12 * F), who = new Uint8Array(F), faces = new Uint32Array(4 * F);
+    for (let q = 0; q < F; q++) { const four = edges[2 * q].map(c => cellAt[c]); if (!edges[2 * q + 1]) four.reverse(); four.forEach((m, i) => { faces[4 * q + i] = m; for (let k = 0; k < 3; k++) corners[12 * q + 3 * i + k] = place[3 * m + k]; }); } yield F;
+    const some = layers(F, 1200); (yield* ask("dress", some.map(s => ({ corners: corners.slice(12 * s.from, 12 * s.to), eps: h * 1e-3 })))).forEach((r, i) => { normals.set(r.normals, 12 * some[i].from); who.set(r.who, some[i].from); });
+    return { points: Float32Array.from(corners), normals, who, faces, h };
   }
   const each = (m, fn) => { for (let q = 0; q < m.who.length; q++) for (const [a, b, c] of [[0, 1, 2], [0, 2, 3]]) fn(12 * q + 3 * a, 12 * q + 3 * b, 12 * q + 3 * c, q); };
 
@@ -171,19 +193,29 @@ const PLAYCED_SOLID = (() => {
     { name: "honeycomb layers", a: [1, 0, 0], b: [0.5, ROOT(3) / 2, 0], c: k => [(k % 3) * 0.5, (k % 3) * ROOT(3) / 6, k * ROOT(2 / 3)] }, { name: "honeycomb layers, every second alike", a: [1, 0, 0], b: [0.5, ROOT(3) / 2, 0], c: k => [(k & 1) * 0.5, (k & 1) * ROOT(3) / 6, k * ROOT(2 / 3)] },
     { name: "square layers, each in the hollows of the one below", a: [1, 0, 0], b: [0, 1, 0], c: k => [(k & 1) * 0.5, (k & 1) * 0.5, k * ROOT(0.5)] }, { name: "square layers, straight on top of each other", a: [1, 0, 0], b: [0, 1, 0], c: k => [0, 0, k] }
   ], frac = v => v - Math.floor(v);
-  function* fill(room, box, { r, gap, many, tries }) {
-    const d = (2 * r + gap) * (1 + 1e-12), want = Math.min(many || BALLS, BALLS), lo = box.min.map(v => v + r), s = box.size.map(v => v - 2 * r), deep = -r * (1 - 1e-9); if (s.some(v => v < -1e-9 * r)) return { places: [], words: "", more: false }; let best = [], words = "", work = 0, more = false;
-    for (let t = 0; t < tries; t++) {
-      const K = STACKS[t % STACKS.length], up = Math.floor(t / STACKS.length) % 3, turn = [[0, 1, 2], [1, 2, 0], [2, 0, 1]][up], n = Math.floor(t / 12), go = n ? [0.8191725134, 0.6710436067, 0.5497004779].map(g => frac(n * g) * d) : [0, 0, 0], L = turn.map(k => s[k]), out = []; more = false;
-      for (let k = -1; k * K.c(1)[2] * d <= L[2] + d; k++) { const c = K.c(k + 6); for (let j = -Math.ceil(2); j * K.b[1] * d <= L[1] + 2 * d; j++) for (let i = -Math.ceil(L[1] / d) - 2; i * d <= L[0] + 2 * d; i++) {
-        const q = [i + j * K.b[0] + c[0], j * K.b[1] + c[1], c[2] - K.c(6)[2]].map((v, m) => v * d - (go[m] || 0)); if (q[0] < -1e-9 * d || q[1] < -1e-9 * d || q[2] < -1e-9 * d || q[0] > L[0] + 1e-9 * d || q[1] > L[1] + 1e-9 * d || q[2] > L[2] + 1e-9 * d) continue;
-        const p = [0, 0, 0]; turn.forEach((axis, m) => { p[axis] = lo[axis] + q[m]; }); work++; if (room(p[0], p[1], p[2]) <= deep) { if (out.length < BALLS) out.push(p); else more = true; }
-      } if (work > 3000) { yield work; work = 0; } } if (out.length > best.length) { best = out; words = K.name; } if (best.length >= BALLS) { more = true; break; }
+  const plan = (box, { r, gap }) => ({ d: (2 * r + gap) * (1 + 1e-12), lo: box.min.map(v => v + r), s: box.size.map(v => v - 2 * r), deep: -r * (1 - 1e-9) });
+  // The best of the tries from..to: neat layers of one kind, in one direction, from one place.
+  function stack(room, { box, r, gap, from, to }) {
+    const { d, lo, s, deep } = plan(box, { r, gap }); let best = [], kind = 0, work = 0, more = false;
+    for (let t = from; t < to; t++) {
+      const K = STACKS[t % STACKS.length], up = Math.floor(t / STACKS.length) % 3, turn = [[0, 1, 2], [1, 2, 0], [2, 0, 1]][up], n = Math.floor(t / 12), go = n ? [0.8191725134, 0.6710436067, 0.5497004779].map(g => frac(n * g) * d) : [0, 0, 0], L = turn.map(k => s[k]), out = []; let over = false;
+      for (let k = -1; k * K.c(1)[2] * d <= L[2] + d; k++) { const c = K.c(k + 6); for (let j = -2; j * K.b[1] * d <= L[1] + 2 * d; j++) for (let i = -Math.ceil(L[1] / d) - 2; i * d <= L[0] + 2 * d; i++) {
+        const x = (i + j * K.b[0] + c[0]) * d - go[0], y = (j * K.b[1] + c[1]) * d - go[1], z = (c[2] - K.c(6)[2]) * d - go[2], e = 1e-9 * d; if (x < -e || y < -e || z < -e || x > L[0] + e || y > L[1] + e || z > L[2] + e) continue;
+        const p = [0, 0, 0]; p[turn[0]] = lo[turn[0]] + x; p[turn[1]] = lo[turn[1]] + y; p[turn[2]] = lo[turn[2]] + z; work++; if (room(p[0], p[1], p[2]) <= deep) { if (out.length < BALLS) out.push(p); else over = true; }
+      } } if (out.length > best.length) { best = out; kind = t % STACKS.length; more = over; }
     }
+    return { places: Float64Array.from(best.flat()), kind, more, work };
+  }
+  // Which places of a fine grid are deep enough for a ball, layers from..to. count: how many places the grid has along x and y.
+  function deep(room, { box, r, gap, e, count, from, to }) { const { lo, deep: least } = plan(box, { r, gap }), out = []; for (let k = from; k < to; k++) for (let j = 0; j < count[1]; j++) for (let i = 0; i < count[0]; i++) if (room(lo[0] + i * e, lo[1] + j * e, lo[2] + k * e) <= least) out.push(lo[0] + i * e, lo[1] + j * e, lo[2] + k * e); return { places: Float64Array.from(out), work: (to - from) * count[0] * count[1] }; }
+  function* fill(room, box, { r, gap, many, tries }, ask) {
+    const { d, s } = plan(box, { r, gap }), want = Math.min(many || BALLS, BALLS); if (s.some(v => v < -1e-9 * r)) return { places: [], words: "", more: false }; ask = ask || here({ room }); let got = null; const some = layers(tries, 4).map(x => Object.assign({ box, r, gap }, x));
+    for (let i = 0; i < some.length && !(got && got.places.length >= 3 * BALLS); i += 16) for (const x of yield* ask("stack", some.slice(i, i + 16))) if (!got || x.places.length > got.places.length) got = x;      // the first of the best, whoever found it
+    const best = []; for (let i = 0; i < got.places.length; i += 3) best.push([got.places[i], got.places[i + 1], got.places[i + 2]]); let more = got.more;
     const cells = new Map(), key = (x, y, z) => x + "," + y + "," + z, at = v => Math.floor(v / d), put = p => { const k = key(at(p[0]), at(p[1]), at(p[2])); if (cells.has(k)) cells.get(k).push(p); else cells.set(k, [p]); }, clear = p => { const c = p.map(at); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (const b of cells.get(key(c[0] + i, c[1] + j, c[2] + k)) || []) if ((p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2 + (p[2] - b[2]) ** 2 < d * d) return false; return true; };
-    best.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]); best.forEach(put); const neat = best.length, e = Math.max(d / 5, Math.cbrt(Math.max(s[0], d) * Math.max(s[1], d) * Math.max(s[2], d) / 250000));
-    for (let z = 0; z <= s[2] + 1e-9 && best.length < want; z += e) { for (let y = 0; y <= s[1] + 1e-9; y += e) for (let x = 0; x <= s[0] + 1e-9; x += e) { const p = [lo[0] + x, lo[1] + y, lo[2] + z]; work++; if (best.length < want && room(p[0], p[1], p[2]) <= deep && clear(p)) { best.push(p); put(p); } } if (work > 3000) { yield work; work = 0; } } yield work;
-    best.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]); return { places: best.slice(0, want), words: neat ? words + (best.length > neat && want > neat ? ", and " + (Math.min(best.length, want) - neat) + " more where there was still room" : "") : "one by one, wherever there is room", more: more || best.length > want };
+    const low = (a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]; best.sort(low).forEach(put); const neat = best.length, e = Math.max(d / 5, Math.cbrt(Math.max(s[0], d) * Math.max(s[1], d) * Math.max(s[2], d) / 250000)), count = s.map(v => Math.floor((v + 1e-9) / e) + 1), list = layers(count[2], 6).map(x => Object.assign({ box, r, gap, e, count }, x));
+    if (best.length < want) for (const x of yield* ask("deep", list)) { for (let i = 0; i < x.places.length && best.length < want; i += 3) { const p = [x.places[i], x.places[i + 1], x.places[i + 2]]; if (clear(p)) { best.push(p); put(p); } } yield x.places.length / 3; }
+    best.sort(low); return { places: best.slice(0, want), words: neat ? STACKS[got.kind].name + (best.length > neat && want > neat ? ", and " + (Math.min(best.length, want) - neat) + " more where there was still room" : "") : "one by one, wherever there is room", more: more || best.length > want };
   }
 
   // --- The engine checks the balls (contract 3): its own geometry for balls, with one more kind of container, "body".
@@ -207,10 +239,10 @@ const PLAYCED_SOLID = (() => {
     each(m, (a, b, c) => { const u = [0, 1, 2].map(k => p[b + k] - p[a + k]), w = [0, 1, 2].map(k => p[c + k] - p[a + k]), g = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...g) || 1, at = 84 + 50 * n++; [...g.map(x => x / l), p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]].forEach((x, i) => v.setFloat32(at + 4 * i, x, true)); }); return out;
   }
   // Seen from above: the outline that holds all of it, for the packing box.
-  function footprint(m, most) { const pts = []; for (let i = 0; i < m.points.length; i += 3) pts.push([m.points[i], m.points[i + 1]]); let v = hull(pts); const n = most || 64; while (v.length > n) { let at = 0, least = Infinity; v.forEach((q, i) => { const a = v[(i + v.length - 1) % v.length], b = v[(i + 1) % v.length], c = v[(i + 2) % v.length], x = cross(a, q, b, c); if (x && x.lost < least) { least = x.lost; at = i; } }); const a = v[(at + v.length - 1) % v.length], q = v[at], b = v[(at + 1) % v.length], c = v[(at + 2) % v.length], x = cross(a, q, b, c); if (!x) break; const j = (at + 1) % v.length; v[at] = x.at; v.splice(j, 1); } return v; }
+  function footprint(m, most) { const pts = []; for (let i = 0; i < m.points.length; i += 3) pts.push([m.points[i], m.points[i + 1]]); let v = hull(pts); const n = most || 64; while (v.length > n) { let at = 0, least = Infinity; v.forEach((q, i) => { const a = v[(i + v.length - 1) % v.length], b = v[(i + 1) % v.length], c = v[(i + 2) % v.length], x = meet(a, q, b, c); if (x && x.lost < least) { least = x.lost; at = i; } }); const a = v[(at + v.length - 1) % v.length], q = v[at], b = v[(at + 1) % v.length], c = v[(at + 2) % v.length], x = meet(a, q, b, c); if (!x) break; const j = (at + 1) % v.length; v[at] = x.at; v.splice(j, 1); } return v; }
   // The side from q to b goes, its neighbours grow until they meet: the outline only gets larger, so nothing sticks out of it.
-  function cross(a, q, b, c) { const u = [q[0] - a[0], q[1] - a[1]], w = [b[0] - c[0], b[1] - c[1]], det = u[0] * w[1] - u[1] * w[0]; if (Math.abs(det) < 1e-12) return null; const t = ((b[0] - q[0]) * w[1] - (b[1] - q[1]) * w[0]) / det; if (!(t > 0)) return null; const at = [q[0] + u[0] * t, q[1] + u[1] * t]; return { at, lost: Math.abs((q[0] - at[0]) * (b[1] - at[1]) - (q[1] - at[1]) * (b[0] - at[0])) / 2 }; }
+  function meet(a, q, b, c) { const u = [q[0] - a[0], q[1] - a[1]], w = [b[0] - c[0], b[1] - c[1]], det = u[0] * w[1] - u[1] * w[0]; if (Math.abs(det) < 1e-12) return null; const t = ((b[0] - q[0]) * w[1] - (b[1] - q[1]) * w[0]) / det; if (!(t > 0)) return null; const at = [q[0] + u[0] * t, q[1] + u[1] * t]; return { at, lost: Math.abs((q[0] - at[0]) * (b[1] - at[1]) - (q[1] - at[1]) * (b[0] - at[0])) / 2 }; }
 
-  return { KINDS, OPS, COLORS, STACKS, BALLS, COPIES, MOST, GEOMETRY, middled, clean, cleanPart, flatten, build, around, surface, facts, volumeOf, slope, hit, fill, register, request, stl, footprint, hull, turned };
+  return { KINDS, OPS, COLORS, STACKS, BALLS, COPIES, MOST, GEOMETRY, middled, clean, cleanPart, flatten, build, around, sample, cross, dress, stack, deep, layers, surface, facts, volumeOf, slope, hit, fill, register, request, stl, footprint, hull, turned };
 })();
 // ==== SOLID END ====

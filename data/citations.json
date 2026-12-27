@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.8.10.0",
+ "version": "0.8.11.0",
  "released": "2026-12-27",
- "releases": 94,
+ "releases": 95,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.8.10.0",
-     "releases": 63
+     "to": "0.8.11.0",
+     "releases": 64
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -112,6 +112,7 @@
     "Hestenes, M. R., & Stiefel, E. (1952). Methods of conjugate gradients for solving linear systems. *Journal of Research of the National Bureau of Standards, 49*, 409–436. [nvlpubs.nist.gov](https://nvlpubs.nist.gov/nistpubs/jres/049/jresv49n6p409_A1b.pdf)",
     "Ju, T., Losasso, F., Schaefer, S., & Warren, J. (2002). Dual contouring of Hermite data. *ACM Transactions on Graphics, 21*, 339–346. [people.engr.tamu.edu/schaefer](https://people.engr.tamu.edu/schaefer/research/dualcontour.pdf)",
     "Kirkpatrick, S., Gelatt, C. D., & Vecchi, M. P. (1983). Optimization by simulated annealing. *Science, 220*, 671–680. [https://doi.org/10.1126/science.220.4598.671](https://doi.org/10.1126/science.220.4598.671)",
+    "Klein, A. (2006). A generalized Kahan-Babuška-summation-algorithm. *Computing, 76*, 279–293. [https://doi.org/10.1007/s00607-005-0139-x](https://doi.org/10.1007/s00607-005-0139-x)",
     "Kuperberg, G., & Kuperberg, W. (1990). Double-lattice packings of convex bodies in the plane. *Discrete & Computational Geometry, 5*, 389–397. [https://doi.org/10.1007/BF02187800](https://doi.org/10.1007/BF02187800)",
     "Machado, G. M., Oliveira, M. M., & Fernandes, L. A. F. (2009). A physiologically-based model for simulation of color vision deficiency. *IEEE Transactions on Visualization and Computer Graphics, 15*, 1291–1298. [inf.ufrgs.br/~oliveira](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)",
     "Meisters, G. H. (1975). Polygons have ears. *American Mathematical Monthly, 82*, 648–651. [https://doi.org/10.2307/2319703](https://doi.org/10.2307/2319703)",
@@ -130,6 +131,7 @@
     "Autodesk. (n.d.). *DXF reference*. [help.autodesk.com](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/index.htm)",
     "*ezdxf* [Computer software]. [ezdxf.readthedocs.io](https://ezdxf.readthedocs.io/)",
     "Google. (n.d.). *Block design* [Blockly guides]. [developers.google.com](https://developers.google.com/blockly/guides/design/blocks)",
+    "Google. (n.d.). *Running parallel computations on the GPU* [Chrome for Developers]. [developer.chrome.com](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/data-parallel-computation)",
     "Kuhn, M. (n.d.). *International standard paper sizes*. [cl.cam.ac.uk/~mgk25](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html) For ISO 216 and ANSI X3.151.",
     "Library of Congress. (n.d.). *STL (STereoLithography) file format family*. [loc.gov](https://loc.gov/preservation/digital/formats/fdd/fdd000504.shtml)",
     "National Institute of Standards and Technology. (2015). *Secure Hash Standard* (FIPS 180-4). [csrc.nist.gov](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)",
@@ -138,6 +140,7 @@
     "*Pillow* [Computer software]. [python-pillow.github.io](https://python-pillow.github.io/)",
     "*Playwright* [Computer software]. [playwright.dev](https://playwright.dev/)",
     "Rundgren, A., Jordan, B., & Erdtman, S. (2020). *JSON Canonicalization Scheme (JCS)* (RFC 8785). [rfc-editor.org](https://www.rfc-editor.org/rfc/rfc8785)",
+    "WebAssembly. (n.d.). *Nondeterminism in WebAssembly*. [webassembly.org](https://www.webassembly.org/docs/nondeterminism/)",
     "Wikipedia. (n.d.). *Firing order*. [en.wikipedia.org](https://en.wikipedia.org/wiki/Firing_order)",
     "World Wide Web Consortium. (2011). *Scalable Vector Graphics (SVG) 1.1* (2nd ed.). [w3.org](https://www.w3.org/TR/SVG11/)",
     "World Wide Web Consortium. (2023). *Web Content Accessibility Guidelines (WCAG) 2.2*. [w3.org](https://www.w3.org/TR/WCAG22/)"

@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.11.0",
+   "date": "2026-12-27",
+   "title": "The engine, behind the \"+\"",
+   "text": [
+    "Press \"+\", then \"Run the engine\": give it a rule of your own, and it works through up to ten thousand million numbers.",
+    "Your computer's other cores and machine code help it now, in Bodies too, with the same result in every bit.",
+    "\"Measure it here\" shows what helps which card on your computer. The graphics chip can do the wind when you switch it on."
+   ],
+   "picture": "engine",
+   "more": "studio-the-engine-and-cards-of-your-own"
+  },
+  {
    "version": "0.8.10.0",
    "date": "2026-12-27",
    "title": "What you need lies at hand",
