@@ -20,10 +20,14 @@ import make_release  # noqa: E402
 from tests import test_news  # noqa: E402
 
 
-def committed_copy(folder):
+def committed_copy(folder, complete=True):
     """What lies in this folder now, as one commit of its own, so the test also works on unfinished work."""
     copy = os.path.join(folder, "repo")
     shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", "dist", "bundles", "runs", "*_standalone.py"))
+    page = Path(copy, "data", "citations.json")
+    data = json.loads(page.read_text(encoding="utf-8"))
+    data["record"] = {"complete": complete, "confirmed": None, "missing": []}
+    page.write_text(json.dumps(data), encoding="utf-8")
     for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "t"]):
         subprocess.run(["git", *cmd], cwd=copy, check=True, capture_output=True)
     return copy
@@ -59,6 +63,14 @@ class ReleaseFilesTest(unittest.TestCase):
             refused = run()
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn("not committed", refused.stderr)
+
+    def test_nothing_is_made_before_the_record_of_models_is_complete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = committed_copy(tmp, complete=False)
+            done = subprocess.run([sys.executable, os.path.join("tools", "make_release.py"), "--out", os.path.join(tmp, "out")], cwd=copy, capture_output=True, text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("record of AI models is not complete", done.stderr)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "out")))
 
     def test_after_one_point_zero_it_is_no_pre_release(self):
         self.assertNotIn("pre-release", make_release.notes("1.0.0.0", "x", [], [("a", "b", "c")], "https://example.com"))

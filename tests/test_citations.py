@@ -62,6 +62,8 @@ class CitationPageTest(unittest.TestCase):
         text = page.inner_text("main")
         self.assertNotIn("](", text, "every link was understood")
         self.assertNotIn("*", text)
+        for t in data["record"]["missing"] if not data["record"]["complete"] else []:
+            self.assertIn(t, text, "what is missing is said")
         for w in (w for h in data["helpers"] for w in h["worked"]):
             self.assertIn(w["model"], text)
         self.assertIn("(Version %s) [Computer software]" % fdip_host.VERSION, page.inner_text("[data-way=APA]"))

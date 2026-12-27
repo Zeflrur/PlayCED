@@ -512,7 +512,7 @@ The calculator: a second, small face.
 - js show(t)
 - js save(t)
 
-## faces/citations.html (87 lines)
+## faces/citations.html (91 lines)
 The citation page: how to cite PlayCED, which AI systems helped, and every work it builds on.
 
 - **Used by:** fdip_host.py
@@ -1038,10 +1038,10 @@ Card Table, stage 2: a local page that shows the task cards as stacks.
 - js draw()
 - js flip()
 
-## tools/check_docs.py (328 lines)
+## tools/check_docs.py (336 lines)
 Check the docs: links, pictures, formatting, the shared status block and that no approved idea is lost.
 
-- **Uses:** tools/bump_version.py
+- **Uses:** tools/bump_version.py, tools/find_models.py
 - **Used by:** tools/make_release.py
 - _mask_fences(text)
 - _mask_code(text)
@@ -1058,6 +1058,7 @@ Check the docs: links, pictures, formatting, the shared status block and that no
 - check_content(root)
 - _links(text)
 - check_citations(root)
+- check_record(root)
 - write_docs(root)
 - main(argv=None)
 
@@ -1068,6 +1069,25 @@ Check the open task cards in tasks/open: required fields, and no two cards ownin
 - parse(path)
 - check(folder)
 - main(argv)
+
+## tools/find_models.py (245 lines)
+Which AI models helped with PlayCED: reads chat exports on this computer and adds what they say to the citation page.
+
+- **Used by:** tools/check_docs.py
+- maker_of(model)
+- day_of(value)
+- walk(node)
+- chats_in(data)
+- look(chat, words)
+- texts(path)
+- parse(name, text)
+- find(paths, words)
+- together(chats)
+- read(root)
+- write(root, data)
+- add(root, rows, how)
+- status(data)
+- main(argv, root=ROOT)
 
 ## tools/generate_api_surface.py (120 lines)
 Generates and checks API_SURFACE.md from fdip_host.py and fdip_sandbox.py, and the plugin list in FEATURES.md from what each plugin says about itself.
@@ -1094,7 +1114,7 @@ Build audit_pack.txt: what a reviewer needs to audit recent work, and nothing mo
 - build(since, max_chars)
 - main(argv)
 
-## tools/make_release.py (108 lines)
+## tools/make_release.py (109 lines)
 Everything a GitHub Release needs, in one folder.
 
 - **Uses:** bundle_fdip.py, fdip_host.py, fdip_launcher.py, tools/check_docs.py

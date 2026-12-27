@@ -42,8 +42,9 @@
 <section class="band soft" id="helpers"><div class="in">
   <h2>AI systems that helped to build it</h2>
   <p>They are credited so that everyone can see how PlayCED was made. An AI cannot be an author, so the reference names the company behind it. These systems are not authors, owners or licensors of this project.</p>
+  <p id="record" role="note"></p>
   <dl id="who"></dl>
-  <p style="margin-top:18px">The exact models of Gemini, ChatGPT and Grok were not written down at the time.</p>
+  <div id="outside" hidden><h3>Outside this repository</h3><p>Models that helped in other chats and projects, before or beside the releases.</p><ul class="refs"></ul></div>
 </div></section>
 <section class="band" id="works"><div class="in">
   <h2>Works it builds on</h2>
@@ -72,8 +73,11 @@ $("version").textContent = DATA.version; $("where").href = at + "/blob/main/SOUR
 });
 DATA.helpers.forEach(h => {
   const row = make("div"), who = make("dt", h.name), did = make("dd"); who.append(make("span", h.maker));
-  h.worked.forEach(w => did.append(make("p", w.model + (w.from === w.to ? " worked on release " + w.to + "." : " worked on " + w.releases + " releases, from " + w.from + " to " + w.to + ".")))); did.append(make("p", h.did)); h.cite.forEach(c => did.append(written(make("p", undefined, "ref"), c))); row.append(who, did); $("who").append(row);
+  h.worked.forEach(w => did.append(make("p", w.model + (w.from === w.to ? " worked on release " + w.to + "." : " worked on " + w.releases + " releases that are known, from " + w.from + " to " + w.to + ".")))); did.append(make("p", h.did)); h.cite.forEach(c => did.append(written(make("p", undefined, "ref"), c))); row.append(who, did); $("who").append(row);
 });
+const open = DATA.record && !DATA.record.complete ? DATA.record.missing || [] : null, note = $("record");
+if (open) { note.append(make("b", "This record is not complete yet."), " AI systems also helped earlier than the first release named here, and outside this project. Still to be found out:"); const l = make("ul"); open.forEach(t => l.append(make("li", t))); note.after(l); } else note.textContent = "Checked by Zeflrur on " + DATA.record.confirmed + ".";
+(DATA.outside || []).forEach(o => { $("outside").hidden = false; const when = o.from ? o.from === o.to || !o.to ? o.from : o.from + " to " + o.to : ""; $("outside").querySelector("ul").append(make("li", o.model + (o.maker ? " (" + o.maker + ")" : "") + (o.did ? ". " + o.did.replace(/\.$/, "") : "") + (when ? ". " + when : "") + (o.chats ? ". " + o.chats + (o.chats === 1 ? " chat" : " chats") : "") + ". Known because it was " + o.how + ".")); });
 DATA.works.forEach(w => { const list = make("ul", undefined, "refs"); w.list.forEach(t => list.append(written(make("li"), t))); $("lists").append(make("h3", w.group), list); });
 // One disc for each release, placed by Vogel's sunflower rule: number n at the distance of its root, turned by the golden angle.
 const N = DATA.releases, svg = $("swirl"), step = 93 / Math.sqrt(N - 0.5), spot = i => [step * Math.sqrt(i + 0.5), i * Math.PI * (3 - Math.sqrt(5)) - Math.PI / 2], middle = i => { const [r, a] = spot(i); return [r * Math.cos(a), r * Math.sin(a)]; };

@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.8.0.0",
+ "version": "0.8.1.0",
  "released": "2026-12-26",
- "releases": 84,
+ "releases": 85,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.8.0.0",
-     "releases": 53
+     "to": "0.8.1.0",
+     "releases": 54
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -53,6 +53,16 @@
    ]
   }
  ],
+ "record": {
+  "complete": false,
+  "confirmed": null,
+  "missing": [
+   "Which AI models helped before release 0.6.4.0 and in chats outside this repository, and with what.",
+   "The exact models of Gemini, ChatGPT and Grok.",
+   "Releases 0.7.26.1 to 0.7.33.0 are counted for Claude Opus 5.6, but their commits only say \"Claude\"."
+  ]
+ },
+ "outside": [],
  "works": [
   {
    "group": "Numbers and proofs",

@@ -288,6 +288,14 @@ def check_citations(root):
     return problems
 
 
+def check_record(root):
+    """What a Release waits for besides: Zeflrur has said that the record of AI models is complete (tools/find_models.py)."""
+    record = json.loads((Path(root) / "data" / "citations.json").read_text(encoding="utf-8")).get("record") or {}
+    if record.get("complete") is True and not record.get("missing"):
+        return []
+    return ["The record of AI models is not complete: " + t for t in record.get("missing") or ["Zeflrur has not said yet that it is. See tools/find_models.py --status"]]
+
+
 def write_docs(root):
     """Copy the status block and record sections that are new or longer. Never lowers a recorded size."""
     root = Path(root)

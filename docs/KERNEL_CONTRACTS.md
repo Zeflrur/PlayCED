@@ -1437,6 +1437,7 @@ Added in 0.7.37.0, additive.
 - `data/citations.json` is the citation page (`/citations`): `version`, `released`, `releases` (how many the changelog has), `by` (who worked on the last one), `doi` once there is one, `helpers` and `works`. A reference is text with two signs: `*slanted*` and `[words](https address)`.
 - `helpers[].worked[]` is `{ model, from, to, releases }`: which model worked on which releases. `tools/bump_version.py --by WHO` writes it. WHO is a model of a helper that is listed (`name`, or one of `called`), or "Zeflrur" for work done by hand.
 - `works[].list` and `SOURCES.md` name the same works, also when a method was only studied. `check_citations` in `tools/check_docs.py` compares them, and `tools/make_release.py` makes nothing while they differ.
+- **Since 0.8.1.0:** `record` is `{ complete, confirmed, missing: [text] }`, and `outside` lists models that helped elsewhere: `{ model, maker, from, to, chats, did, how }`, where `how` is "read from a chat export" or "said by Zeflrur". `tools/find_models.py` writes both. `check_record` keeps `tools/make_release.py` from making anything until `complete` is true and `missing` is empty.
 - **The way back.** The Control Center tells a build that is not the current one its own file name (`FDIP_OTHER_BUILD`), and its home screen shows a strip with a link to `/go/current`. So does safe mode. A build that does not know this name gets the page `/older` of the Control Center instead, and a window of its own.
 
 ## 38. A report of a problem

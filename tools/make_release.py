@@ -7,7 +7,8 @@
 
 It takes the last commit, not what lies around unfinished, and writes to dist/VERSION/: the two single-file programs, their SHA-256
 checksums, and RELEASE_NOTES.md. The notes come from data/news.json: what a person would notice since the last Release (--since, or
-everything). It publishes nothing; it prints the steps.
+everything). It publishes nothing; it prints the steps. It makes nothing while the citation page or the
+record of AI models (tools/find_models.py --status) is not complete.
 """
 import hashlib
 import io
@@ -53,7 +54,7 @@ def notes(version, title, entries, files, source):
 def make(since=None, out=None):
     if git("status", "--porcelain").strip():
         raise SystemExit("There are changes that are not committed. Commit them first, so that the Release is what the tag says.")
-    wrong = check_docs.check_citations(ROOT)
+    wrong = check_docs.check_citations(ROOT) + check_docs.check_record(ROOT)
     if wrong:
         raise SystemExit("The citation page is not ready for a Release:\n  " + "\n  ".join(wrong))
     with tempfile.TemporaryDirectory() as tmp:

@@ -2,9 +2,18 @@
 
 ## Unreleased
 
-## 0.8.0.0 - 2026-12-26 - Tier: Three dimensions
+## 0.8.1.0 - 2026-12-26 - Honest acknowledgements
 
-This is the first number that is also a GitHub Release, marked as a pre-release.
+No GitHub Release was made of 0.8.0.0. The first one waits until the record below is complete.
+
+### Added
+- **The citation page says what is still missing** in the record of AI models: help from before 0.6.4.0 and from outside this repository, and models whose exact name was not written down.
+- `tools/find_models.py` reads chat exports on your computer and finds which model each chat used. It writes only model, maker, dates and the number of chats, and only when you say so. `--note` takes what you know yourself.
+
+### Changed
+- `tools/make_release.py` makes nothing before Zeflrur has said that this record is complete.
+
+## 0.8.0.0 - 2026-12-26 - Tier: Three dimensions
 
 ### Added
 - **Space**, a new room at home ([picture](FEATURES.md#three-dimensions)): balls in a box, a tube or a ball. Place a number of them, fill the container, or find the smallest one, also when only its height may change.

@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 - 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 - 0.7.37.0: the citation page, which model worked on which release, news as a small circle at home, and a way back from every other build ([picture](FEATURES.md#citations)).
-- 0.7.36.0: "Report a problem", forms on GitHub, and a tool that makes a GitHub Release ([picture](FEATURES.md#report-a-problem)).
 
 **What's next**
 
@@ -499,7 +499,7 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 | 4.9 | **Hub client in the launcher**: browse and search `catalog.json` (static file, hashes, tags, badges, previews), offline snapshot for Steam Deck, install = download -> hash must match -> preview -> confirm -> install -> hot-reload, keep the last 3 versions with one-click rollback ✦, revocation check | L | Builds on 4.8; the catalog is signed with the catalog key (K4.5) |
 | 4.10 | **Formula packs** ✦ (JSON data, run through 4.3), the safest thing for non-coders to share; same review path, lighter | M | |
 | 4.11 | **Challenges** ✦ ranked by verified recipes | S | Needs 4.4 and Solve Mode |
-| 4.12 | **Repo hygiene** ✦: `CITATION.cff` + Zenodo DOI, code of conduct, issue/PR templates, `CODEOWNERS`, `good first issue` labels | S each | `CITATION.cff`, forms, `CODEOWNERS` and the way to a DOI are done (0.7.36.0), and the citation page with its gate (0.7.37.0). Left: a code of conduct, which needs an address of the maintainer, and labels. Cheap; makes the repo look and feel maintained. Per-result bundles with DOI-ready metadata are K10.3 |
+| 4.12 | **Repo hygiene** ✦: `CITATION.cff` + Zenodo DOI, code of conduct, issue/PR templates, `CODEOWNERS`, `good first issue` labels | S each | `CITATION.cff`, forms, `CODEOWNERS` and the way to a DOI are done (0.7.36.0), and the citation page with its gate (0.7.37.0). **Goal (Zeflrur, 2026-12-26): every AI model that helped is identified and recorded, also from before 0.6.4.0 and from outside this repository.** Its tool and gate are done (0.8.1.0); the exports and the answers are to come, and the first GitHub Release waits for them. Left: a code of conduct, which needs an address of the maintainer, and labels. Cheap; makes the repo look and feel maintained. Per-result bundles with DOI-ready metadata are K10.3 |
 | 4.13 | Translations (JSON string tables) ✦ | M | Contribution without writing code |
 
 **Honest limits.** No review can prove a plugin harmless: harmful behaviour can be hidden or delayed. That is why the design layers defences (static scan, behaviour in a disposable VM, two human reviewers, hash pinning, permission previews, revocation, Safe Mode, rollback) instead of trusting any single check.

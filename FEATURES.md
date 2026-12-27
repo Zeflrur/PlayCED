@@ -60,7 +60,7 @@ Going on to a tool makes it small too, so it never waits for an answer. A plugin
 
 ![The citation page: one disc for each release, in a sunflower swirl](docs/images/citations.webp)
 
-It names the AI systems that helped, with the model and the releases it worked on, and every paper, standard and tool that PlayCED uses. Where each one is used is in [SOURCES.md](SOURCES.md).
+It names the AI systems that helped, with the model and the releases as far as they are known, says what is still missing in that record, and names every paper, standard and tool that PlayCED uses. Where each one is used is in [SOURCES.md](SOURCES.md).
 
 ## Report a problem
 **Use it to** show what went wrong, so that somebody can mend it.
