@@ -103,7 +103,7 @@ class MenuPageTest(test_run_history.HistoryPageTest):
 
 
 class CalculatorMenuTest(test_faces.FacePageTest):
-    PAGE = "calculator"
+    PAGE = "fits"
 
     def test_the_answer_and_the_earlier_ones(self):
         page = self.page

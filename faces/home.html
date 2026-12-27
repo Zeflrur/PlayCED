@@ -137,7 +137,7 @@ async function bring(file) {
   let d = null; try { d = JSON.parse(await file.text()); } catch (e) { return say("This file cannot be read: it is no JSON."); } if (!d || typeof d !== "object") return say("There is nothing in this file that PlayCED knows.");
   if (d.kind === "fdip.thing") { if (keep(d) && $("basket").hidden && panes.length) $("bag").click(); return; } if (d.kind === "playced.look") { const l = PLAYCED_LOOK.own.read(d); if (!l) return say("This is no look."); PLAYCED_LOOK.own.save(l); PLAYCED_LOOK.set({ look: "own", mine: l }); return say("Wearing \"" + l.name + "\". \"More looks\" in the bar has the others."); }
   if (d.kind === "playced.project") { const q = PLAYCED_PROJECTS.read(d); if (!q) return say("This is no project."); return project(q); }
-  if (d.kind === "playced.sheet") return to("playground"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : "flat"); say("There is nothing in this file that PlayCED knows.");
+  if (d.kind === "playced.sheet") return to("sheet"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : "flat"); say("There is nothing in this file that PlayCED knows.");
 }
 $("bring").addEventListener("change", () => { const f = $("bring").files[0]; $("bring").value = ""; if (f) bring(f); }); T.accept(flower, raw => keep(raw), list => bring(list[0]), on => flower.classList.toggle("drop", on)); T.accept($("tools"), raw => keep(raw), list => { $("tools").close(); bring(list[0]); });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never

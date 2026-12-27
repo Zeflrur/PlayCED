@@ -164,7 +164,7 @@ class RealSizesPageTest(test_run_history.HistoryPageTest):
     def test_the_calculator_uses_the_same_unit(self):
         page = self.page
         page.select_option("#unitSelect", "in")
-        page.goto(page.url.rstrip("/") + "/calculator")
+        page.goto(page.url.rstrip("/") + "/fits")
         page.wait_for_selector("#unit")
         self.assertEqual(page.input_value("#unit"), "in")
         self.assertIn("Unit radius (in)", page.inner_text("#fields"))

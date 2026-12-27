@@ -2,201 +2,111 @@
 <html lang="en">
 <head>
 <!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
-     The playground: a formula, a rule and an example go in, a report comes out. Everything is worked out by core/fdip_sheet.js;
-     this page only shows it. -->
+     Playground: games about fitting. The first is "Make room": bring coins into the smallest ring, against the engine and against the best anyone has published.
+     The rules are in core/fdip_coins.js, the levels in data/games.json (contract 47). This page shows them. -->
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@@PRODUCT_NAME@@ Playground</title>
 <style>
 /*__FDIP_FACE_CSS__*/
-  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
-  form, #report, #basket { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  textarea { font: 14px/1.55 ui-monospace, monospace; resize: vertical; min-height: 5.2em; white-space: pre-wrap; } textarea.short { min-height: 3em; }
-  .bar { display: flex; gap: 8px; margin-bottom: 12px; } .bar select { flex: 1; } .bar button, .acts button { font-size: 13.5px; white-space: nowrap; }
-  .block { display: block; margin-top: 12px; } .block > span { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; } .block small, .soft { color: var(--soft); font-size: 13px; }
-  .wrong { color: var(--warn); font-size: 13.5px; margin: 6px 0 0; }
-  h2 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.15; margin: 0; overflow-wrap: anywhere; } h3 { font-size: 16px; margin: 26px 0 4px; } h3 + .soft { margin: 0 0 10px; }
-  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; } #say { min-height: 1.4em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
-  .rule { display: grid; grid-template-columns: 22px minmax(0, 1fr); margin-top: 10px; } .rule b { font-weight: 600; } .rule i { font-style: normal; font-weight: 700; } .yes i { color: var(--good-ink); } .no i, .no b { color: var(--wrong-ink); } .open i { color: var(--warn); }
-  .row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1.3fr); gap: 4px 16px; align-items: center; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; font-weight: 400; }
-  .row[aria-pressed=true] { background: var(--info); border-color: var(--sky); } .row strong { font-weight: 600; overflow-wrap: anywhere; } .row small { color: var(--soft); font-size: 13px; }
-  .span { position: relative; height: 18px; } .span::before { content: ""; position: absolute; inset: 0 auto 0 var(--mid); width: 1px; background: var(--soft); } .span span { position: absolute; top: 3px; height: 12px; min-width: 2px; border-radius: 3px; } .less { background: var(--rows); } .more { background: var(--best); }
-  .key { display: flex; gap: 16px; font-size: 13px; color: var(--soft); margin: 0 10px 6px; } .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  svg { display: block; width: 100%; height: 220px; margin-top: 8px; } svg text { fill: var(--soft); font-size: 12px; }
-  .steps { margin: 8px 0 0; padding: 0; list-style: none; font: 13.5px/1.6 ui-monospace, monospace; } .steps li { padding: 4px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .steps small { color: var(--soft); font-family: system-ui, sans-serif; }
-  #basket { margin-top: 18px; } #basket h3 { margin-top: 0; } .wide { overflow-x: auto; } table { border-collapse: collapse; font-size: 13.5px; } th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; } th { color: var(--soft); font-weight: 600; } td button { font-size: 12.5px; padding: 3px 8px; }
-  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } }
-  @media (max-width: 560px) { .row { grid-template-columns: minmax(0, 1fr); } .span { height: 16px; } }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 360px); gap: 14px; padding: 12px 20px 30px; max-width: 1300px; margin: 0 auto; align-items: start; } header { max-width: 1300px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; } h2 { font-size: 16px; margin: 0 0 4px; } h3 { font-size: 13px; margin: 16px 0 7px; color: var(--soft); font-weight: 600; } .soft { color: var(--soft); font-size: 13.5px; margin: 0; }
+  #table { display: block; width: 100%; height: min(68vh, 640px); border-radius: 12px; background: var(--paper); touch-action: none; cursor: grab; } #table.held { cursor: grabbing; } #table:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; } #press { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; padding-inline: 18px; } #say { min-height: 1.5em; margin: 10px 0 0; }
+  #score { margin: 10px 0 0; display: grid; gap: 7px; } #score div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 11px; border-radius: 9px; background: var(--deep); border-inline-start: 4px solid var(--line); } #score dt { color: var(--soft); font-size: 13.5px; } #score dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; } #score small { grid-column: 1 / -1; color: var(--soft); font-size: 12.5px; } #score .you { border-color: var(--best); } #score .engine { border-color: var(--rows); } #score .known { border-color: var(--good-edge); }
+  #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(47px, 1fr)); gap: 6px; } #levels button { padding: 5px 0 4px; line-height: 1.15; font-size: 15px; } #levels small { display: block; font-size: 10px; letter-spacing: 1px; color: var(--warn); min-height: 12px; } #levels [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); }
+  #games { display: grid; gap: 6px; } #games .later { border: 1px dashed var(--edge); border-radius: 9px; padding: 7px 11px; color: var(--soft); font-size: 13.5px; } #games .later b { display: block; } #stars { color: var(--warn); }
+  @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } #table { height: 56vh; } }
 </style>
 </head>
 <body>
 <header>
   <h1>@@PRODUCT_NAME@@ Playground</h1>
-  <p>Write a formula and a rule. It works out your example and shows what matters.</p>
+  <p>Games about fitting. You play against the engine, and it can be beaten.</p>
   <a id="wayHome" href="/home#open=playground" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
-  <form id="ask" novalidate>
-    <div class="bar"><select id="starter" aria-label="Start with"></select><button type="button" id="open">Open</button><button type="button" id="save">Save</button><input type="file" id="file" accept=".json" hidden /></div>
-    <label class="block" for="title"><span>Name</span></label><input id="title" type="text" maxlength="200" />
-    <label class="block" for="formula"><span>Formula <small>one step on each line</small></span></label><textarea id="formula" rows="5" spellcheck="false" autocapitalize="off"></textarea>
-    <label class="block" for="rule"><span>Rule <small>what must be true, if anything</small></span></label><textarea id="rule" class="short" rows="2" spellcheck="false" autocapitalize="off"></textarea>
-    <div id="wrong" role="status" aria-live="polite"></div>
-    <div class="block"><span>Example <small>your numbers</small></span></div><div id="example"></div>
-    <details><summary>What can I write?</summary><p class="soft">Arithmetic: + - * / % ^ and brackets. Compare with &lt; &lt;= &gt; &gt;= = !=, join with and, or, not. Choose with x &gt; 3 ? 10 : 20. Numbers with a name: pi, tau, phi. After # comes a note.</p><p class="soft" id="functions"></p></details>
-  </form>
-  <div>
-    <section id="report">
-      <p class="soft" id="name" style="margin:0 0 4px"></p><h2 id="headline" aria-live="polite">Fill in a formula</h2><div id="rules"></div>
-      <div id="rest">
-        <h3>What matters most</h3>
-        <div class="key"><span><i class="less"></i><span id="lessKey"></span></span><span><i class="more"></i><span id="moreKey"></span></span><label>Change by <select id="share" style="width:auto;padding:2px 6px"><option value="0.01">1%</option><option value="0.1" selected>10%</option><option value="0.25">25%</option><option value="0.5">50%</option></select></label></div>
-        <div id="impact"></div>
-        <h3 id="curveTitle"></h3><p class="soft" id="curveNote"></p><svg id="curve" role="img"></svg>
-        <details><summary>Step by step</summary><ol class="steps" id="steps"></ol></details>
-        <details><summary>How this was worked out</summary><p class="soft" id="method"></p></details>
-      </div>
-      <div class="acts"><button type="button" id="keep">Keep this example</button><button type="button" id="copy">Copy the report</button></div><p id="say" role="status"></p>
-    </section>
-    <section id="basket" hidden><h3>Kept examples</h3><p class="soft">Change the formula and they are all worked out again.</p><div class="wide"><table id="kept"></table></div><div class="acts"><button type="button" id="copyKept">Copy as a table</button><button type="button" id="saveKept">Save all in a file</button></div></section>
-  </div>
+  <section>
+    <h2 id="title">Make room</h2><p class="soft" id="how">Push the coins around with your finger or the mouse. The ring always holds them all. Make it as small as you can, then press them together.</p>
+    <canvas id="table" tabindex="0" role="application" aria-describedby="how keysHelp" style="margin-top:10px"></canvas>
+    <div class="acts"><button type="button" id="press">Press together</button><button type="button" id="undo">Undo</button><button type="button" id="again">Throw them again</button><button type="button" id="showEngine" aria-pressed="false">Show the engine's layout</button></div>
+    <p id="say" role="status"></p>
+  </section>
+  <section aria-label="Score and levels">
+    <h2>Level: <span id="level"></span></h2>
+    <dl id="score"></dl>
+    <h3>How many coins <span id="stars"></span></h3><div id="levels" role="group" aria-label="How many coins"></div>
+    <details><summary>What is this about?</summary><p class="soft">This is how records are found: lay something out, press it, change one thing, press again. "Press together" finds the best place near your layout, never a quite different one. That part is yours.</p><p class="soft">Three stars are as good as the best layout anyone has published, two are within 2 percent, one is within 6. The best known sizes come from Eckard Specht's Packomania. For most numbers above 14 nobody has proven that there is no better one.</p><div class="acts"><button type="button" id="toPlacer">Ask PlayCER the same question</button></div></details>
+    <details><summary>Keys</summary><p class="soft" id="keysHelp">N and P choose a coin, the arrows push it, with Shift further. Enter presses together. Z goes back.</p></details>
+    <h3>Next games</h3><div id="games"></div>
+  </section>
 </main>
 <script>
-window.FDIP = {};
+window.FDIP = {}; const COLOR = PLAYCED_LOOK.color;
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 // file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
-/*__FDIP_SHEET__*/
-/*__FDIP_PROJECTS__*/
+/*__FDIP_LIMITS__*/
+/*__FDIP_COINS__*/
+/*__FDIP_MENU__*/
 </script>
 <script>
 "use strict";
 {
-const S = PLAYCED_SHEET, $ = id => document.getElementById(id), KEEP = "playced_playground_v1", NS = "http://www.w3.org/2000/svg";
-const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const words = name => name.replace(/_/g, " "), num = v => v === null || v === undefined ? "none" : S.short(v), pct = v => +(v * 100).toPrecision(2) + "%";
-const near = v => { const t = +v.toPrecision(4); return (Math.abs(t - v) <= 1e-9 * Math.abs(v) ? "" : "about ") + num(t); }, round = v => num(+v.toPrecision(6)), SIGN = { le: "<=", lt: "<", ge: ">=", gt: ">", eq: "=", ne: "!=" };
+const GAMES = "@@GAMES@@".games, GAME = GAMES.find(g => g.id === "room"), LEVELS = GAME.coins, K = window.FDIP.kernel, C = PLAYCED_COINS, $ = id => document.getElementById(id), KEEP = "playced_games_v1", BEST = n => LIMITS.knownSize(n, 1, 2, 0);
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, say = t => { $("say").textContent = t; }, show = x => x.toFixed(4), more = (a, b) => { const p = (a / b - 1) * 100; return p < 0.05 ? "the same size" : p.toFixed(p < 1 ? 2 : 1) + "% larger"; }, STAR = k => "\u2605".repeat(k);
 
-const STARTERS = PLAYCED_PROJECTS.examples.filter(x => x.side === "sheet").map(x => x.question).concat({ title: "", formula: "", rule: "", example: {} });
-STARTERS.forEach((s, i) => { const o = make("option", s.title || "Empty page"); o.value = String(i); $("starter").appendChild(o); });
-$("functions").textContent = "Functions: " + window.FDIP.kernel.EXPR_FUNCS.join(", ") + ".";
+// --- The game: how many coins, where they lie, what was done, and your best of every level.
+let n = LEVELS[0], coins = [], back = [], strokes = 0, seed = 1, records = {}, now = null, held = -1, grip = null, picked = 0, pressing = null, engine = {}, seeEngine = false, view = null, asked = 0;
+const plain = () => coins.map(c => [+c.x.toFixed(9), +c.y.toFixed(9)]), state = () => ({ game: GAME.id, coins: n, at: plain(), strokes, seed }), keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ now: state(), room: records })); } catch (e) {} };
+// Lays a kept or opened state on the table. It may come from a file, so everything in it is looked at.
+function lay(s) { const at = s && Array.isArray(s.at) ? s.at : [], fits = s && LEVELS.includes(s.coins) && at.length === s.coins && at.every(p => Array.isArray(p) && p.length === 2 && p.every(v => Number.isFinite(v) && Math.abs(v) < 1000)); if (!fits) return false; stop(); n = s.coins; seed = Number.isFinite(s.seed) ? Math.abs(Math.trunc(s.seed)) : 1; strokes = Number.isFinite(s.strokes) ? Math.max(0, Math.trunc(s.strokes)) : 0; coins = at.map(([x, y]) => ({ x, y })); C.apart(coins, 400); back = []; picked = 0; fresh(); return true; }
+function start(count, other) { stop(); n = count; seed = other ? seed + 1 : n; coins = C.thrown(n, seed * 101 + n); strokes = 0; back = []; picked = 0; say(""); fresh(); }
+function fresh() { view = null; seeEngine = false; $("level").textContent = n + " coins"; settle(true); ask(); }
+function settle(quiet) {      // after every move: measure, keep, tell
+  now = C.worth(coins); const best = BEST(n), had = records[n], got = C.stars(now.ratio, best); if (!quiet && (!had || now.ratio < had.ratio - 1e-9)) { records[n] = { ratio: now.ratio, strokes }; if (got > (had ? C.stars(had.ratio, best) : 0)) say(got === 3 ? "Three stars. " + (proven(n) ? "This is proven: nobody can do better." : "As good as the best anyone has published.") : got === 2 ? "Two stars, within 2 percent of the best." : "One star, within 6 percent of the best."); if (engine[n] && now.ratio < engine[n].ratio - 1e-6 && !(had && had.ratio < engine[n].ratio - 1e-6)) say($("say").textContent + " You beat the engine."); }
+  board(); levels(); draw(); keep();
+}
+const proven = k => LIMITS.leastCircle(k, 1, 2) > BEST(k) * (1 - 5e-4);
+const save = () => { back.push(plain()); if (back.length > 200) back.shift(); }, stop = () => { pressing = null; $("press").textContent = "Press together"; held = -1; };
+function board() {
+  const best = BEST(n), e = engine[n], mine = records[n], row = (cls, name, value, note) => { const d = make("div", undefined, cls); d.append(make("dt", name), make("dd", value)); if (note) d.append(make("small", note)); return d; };
+  $("score").replaceChildren(row("you", "Your ring now", show(now.ratio), more(now.ratio, best).replace("the same size", "as small as the best known") + (/larger/.test(more(now.ratio, best)) ? " than the best known" : "") + ", after " + strokes + (strokes === 1 ? " move" : " moves")), row("you", "Your best", mine ? show(mine.ratio) + " " + STAR(C.stars(mine.ratio, best)) : "none yet", mine ? "with " + mine.strokes + (mine.strokes === 1 ? " move" : " moves") : ""), row("engine", "The engine", e ? show(e.ratio) : "thinking", e ? mine && mine.ratio < e.ratio - 1e-6 ? "You beat it by " + ((e.ratio / mine.ratio - 1) * 100).toFixed(2) + "%." : "Placed one after another by a formula or in rows." : ""), row("known", "Best known", show(best), proven(n) ? "Proven: it cannot be smaller." : "Nobody has proven that this is the smallest.")); $("showEngine").disabled = !e; $("showEngine").setAttribute("aria-pressed", String(seeEngine)); $("undo").disabled = !back.length;
+}
+function levels() { $("levels").replaceChildren(...LEVELS.map(k => { const s = records[k] ? C.stars(records[k].ratio, BEST(k)) : 0, b = make("button", String(k)); b.append(make("small", STAR(s))); b.setAttribute("aria-label", k + " coins, " + s + " stars"); b.setAttribute("aria-pressed", String(k === n)); b.addEventListener("click", () => { start(k); $("levels").children[LEVELS.indexOf(k)].focus(); }); return b; })); $("stars").textContent = "\u2605 " + LEVELS.reduce((a, k) => a + (records[k] ? C.stars(records[k].ratio, BEST(k)) : 0), 0) + " of " + 3 * LEVELS.length; }
 
-let doc = null, fields = new Map(), picked = null, last = null, timer = 0;       // fields: input name -> its box
-const share = () => parseFloat($("share").value);
-function load(d) {
-  doc = { title: d.title, formula: d.formula, rule: d.rule, example: Object.assign({}, d.example), kept: (d.kept || []).map(x => Object.assign({}, x)) };
-  $("title").value = doc.title; $("formula").value = doc.formula; $("rule").value = doc.rule; fields.clear(); $("example").replaceChildren(); picked = null; say(""); update();
+// --- The engine plays too: its smallest container for as many circles, by formula or in rows, whichever is smaller.
+const question = () => ({ solveMode: "fit", targetN: n, r0: 10, shape: "circle", mode: "tangent", stepDown: false, rowsToo: true, topSeedCheck: false, length: "none", forces: [] });
+async function ask() { if (engine[n]) return; const count = n, mine = ++asked; try { const s = K.cleanSettings(question()); s.forces = []; const out = await K.runPipeline(Object.assign(K.requestFrom(s), { background: true })).result, units = out.blueprint ? out.blueprint.finalUnits : []; if (units.length !== count) return; const at = units.map(u => ({ x: u.coords[0] / s.r0, y: u.coords[1] / s.r0 })); engine[count] = Object.assign({ at }, C.worth(at)); } catch (e) { console.error(e); } if (mine === asked) { board(); draw(); } }
+
+// --- The table. The view stays still while you push, and follows afterwards.
+const cvs = $("table");
+function draw() {
+  const w = cvs.clientWidth, h = cvs.clientHeight; if (!w || !now) return; const k = Math.min(3, (devicePixelRatio || 1) * PLAYCED_LOOK.scale), g = cvs.getContext("2d"), want = Math.min(w, h) / 2 / (now.ring * 1.06 + 0.35); if (cvs.width !== Math.round(w * k) || cvs.height !== Math.round(h * k)) { cvs.width = Math.round(w * k); cvs.height = Math.round(h * k); } if (!view || held < 0) view = { x: now.x, y: now.y, s: want }; const X = x => w / 2 + (x - view.x) * view.s, Y = y => h / 2 - (y - view.y) * view.s; view.w = w; view.h = h;
+  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); const ring = (x, y, r, color, wide, dash) => { g.beginPath(); g.setLineDash(dash || []); g.arc(X(x), Y(y), r * view.s, 0, TAU); g.strokeStyle = color; g.lineWidth = wide; g.stroke(); g.setLineDash([]); };
+  ring(now.x, now.y, BEST(n), COLOR("good-edge"), 2, [3, 6]); const e = engine[n]; if (e) ring(now.x, now.y, e.ratio, COLOR("rows"), 2, [12, 7]);
+  coins.forEach((c, i) => { g.beginPath(); g.arc(X(c.x), Y(c.y), view.s, 0, TAU); g.globalAlpha = seeEngine ? 0.25 : 1; g.fillStyle = COLOR("unit"); g.fill(); g.lineWidth = 1.5; g.strokeStyle = COLOR("unit-edge"); g.stroke(); g.globalAlpha = 1; if (i === held || i === picked && document.activeElement === cvs) { g.beginPath(); g.arc(X(c.x), Y(c.y), view.s * 0.78, 0, TAU); g.strokeStyle = COLOR("mark"); g.lineWidth = 3; g.stroke(); } });
+  if (seeEngine && e) e.at.forEach(c => { g.beginPath(); g.arc(X(now.x + c.x - e.x), Y(now.y + c.y - e.y), view.s, 0, TAU); g.strokeStyle = COLOR("rows"); g.lineWidth = 2.5; g.stroke(); });
+  ring(now.x, now.y, now.ring, COLOR("best"), 3.5); g.font = "12.5px system-ui, sans-serif"; g.textBaseline = "middle"; g.textAlign = "left"; [["best", "Your ring", []], ["rows", "The engine", [8, 5]], ["good-edge", "Best known", [2, 5]]].forEach(([c, t, d], i) => { const y = 16 + i * 18; g.beginPath(); g.setLineDash(d); g.moveTo(12, y); g.lineTo(36, y); g.strokeStyle = COLOR(c); g.lineWidth = 2.5; g.stroke(); g.setLineDash([]); g.fillStyle = COLOR("soft"); g.fillText(t, 43, y); }); cvs.setAttribute("aria-label", n + " coins in a ring of " + show(now.ratio) + ".");
 }
-// One box for every number the formula asks for. A box stays as it is while you type elsewhere.
-function askNumbers(names) {
-  for (const [n, f] of fields) if (!names.includes(n)) { f.row.remove(); fields.delete(n); }
-  names.forEach((n, i) => {
-    if (!fields.has(n)) {
-      const row = make("div", undefined, "field"), label = make("label", words(n)), box = make("input");
-      box.type = "number"; box.step = "any"; box.id = "x-" + n; label.htmlFor = box.id; box.value = Number.isFinite(doc.example[n]) ? String(doc.example[n]) : "";
-      box.addEventListener("input", () => { const v = parseFloat(box.value); if (isFinite(v)) doc.example[n] = v; else delete doc.example[n]; later(); });
-      row.append(label, box); fields.set(n, { row, box });
-    }
-    if ($("example").children[i] !== fields.get(n).row) $("example").insertBefore(fields.get(n).row, $("example").children[i] || null);
-  });
-}
-function later() { clearTimeout(timer); timer = setTimeout(update, 60); }
-function update() {
-  clearTimeout(timer);
-  doc.title = $("title").value; doc.formula = $("formula").value; doc.rule = $("rule").value;
-  const sheet = S.read(doc); askNumbers(sheet.inputs);
-  ["formula", "rule"].forEach(id => { const t = $(id); t.style.height = "auto"; t.style.height = Math.min(420, t.scrollHeight + 4) + "px"; });
-  try { localStorage.setItem(KEEP, S.save(doc)); } catch (e) {}
-  const r = last = S.report(doc, share()), empty = !doc.formula.trim();
-  $("wrong").replaceChildren(...(empty ? [] : r.problems).slice(0, 4).map(p => make("p", (p.where === "example" ? "" : (p.where === "rule" ? "Rule" : "Formula") + ", line " + p.line + ": ") + p.message, "wrong")));
-  $("name").textContent = doc.title;
-  $("headline").textContent = empty ? "Fill in a formula" : r.ok ? words(r.result.name) + " = " + round(r.result.value) : r.problems.every(p => p.where === "example") ? "Fill in the example" : "Not worked out yet";
-  $("rest").hidden = !r.ok; $("keep").disabled = $("copy").disabled = !r.ok;
-  $("rules").replaceChildren(...(r.ok ? r.rules : []).map(ruleLine));
-  if (r.ok) { drawImpact(r); drawCurve(r, sheet); $("steps").replaceChildren(...r.steps.map(s => { const li = make("li", s.name + " = " + s.filled + " = " + num(s.value)); if (s.note) li.append(" ", make("small", s.note)); return li; })); $("method").textContent = r.method; }
-  drawKept(sheet);
-}
-function ruleText(x) { return x.holds === null ? x.problem : (x.sides ? round(x.sides[0]) + " " + SIGN[x.op] + " " + round(x.sides[1]) : x.filled) + (x.room === null || !isFinite(x.room) ? "" : x.holds ? x.room > 0 ? ", " + near(x.room) + " to spare" : ", exactly at the limit" : ", off by " + near(Math.abs(x.room))); }
-function ruleLine(x) {
-  const d = make("div", undefined, "rule " + (x.holds === null ? "open" : x.holds ? "yes" : "no")), t = make("div");
-  t.append(make("b", (x.holds === null ? "Cannot tell: " : x.holds ? "Holds: " : "Broken: ") + x.text), make("div", ruleText(x), "soft")); if (x.note) t.append(make("div", x.note, "soft"));
-  d.append(make("i", x.holds === null ? "?" : x.holds ? "\u2713" : "\u2717"), t); return d;
-}
-// What a number may do before the rules change their mind.
-function reachText(r, name) {
-  const x = r.reach.find(y => y.name === name); if (!x) return "";
-  if (x.holds) return x.down === null && x.up === null ? "The rules hold as far as was tried" : x.down === null ? "The rules hold up to " + near(x.up) : x.up === null ? "The rules hold down to " + near(x.down) : "The rules hold from " + near(x.down) + " to " + near(x.up);
-  return x.down === null && x.up === null ? "This one alone cannot mend it" : "The rules would hold from " + [[x.down, " down"], [x.up, " up"]].filter(v => v[0] !== null).map(v => near(v[0]) + v[1]).join(", or from ");
-}
-function drawImpact(r) {
-  const base = r.result.value, all = r.impact.flatMap(x => [x.down.value, x.up.value]).filter(v => v !== null).concat(base), lo = Math.min(...all), hi = Math.max(...all), wide = hi - lo || 1, at = v => (v - lo) / wide * 100;
-  $("lessKey").textContent = pct(share()) + " less"; $("moreKey").textContent = pct(share()) + " more";
-  if (!r.impact.some(x => x.name === picked)) picked = r.impact.length ? r.impact[0].name : null;
-  $("impact").replaceChildren(...r.impact.map(x => {
-    const row = make("button", undefined, "row"), left = make("div"), span = make("div", undefined, "span"), right = make("small", reachText(r, x.name));
-    const part = v => v === null ? "no answer" : (v >= base ? "+" : "-") + (base === 0 ? num(Math.abs(v - base)) : pct(Math.abs((v - base) / base)));
-    row.type = "button"; row.setAttribute("aria-pressed", String(x.name === picked)); row.addEventListener("click", () => { picked = x.name; update(); });
-    left.append(make("strong", words(x.name)), " ", make("small", x.change === 0 ? "changes nothing" : part(x.down.value) + " / " + part(x.up.value)));
-    span.style.setProperty("--mid", at(base) + "%");
-    [["less", x.down.value], ["more", x.up.value]].forEach(([cls, v]) => { if (v === null || v === base) return; const b = make("span", undefined, cls); b.style.left = Math.min(at(v), at(base)) + "%"; b.style.width = Math.abs(at(v) - at(base)) + "%"; b.title = num(v); span.appendChild(b); });
-    row.append(left, span, right); return row;
-  }));
-}
-function drawCurve(r, sheet) {
-  const svg = $("curve"); svg.replaceChildren(); svg.style.display = $("curveTitle").hidden = !picked ? "none" : ""; if (!picked) { $("curveTitle").hidden = true; $("curveNote").textContent = ""; return; }
-  $("curveTitle").hidden = false; svg.style.display = "block";
-  const now = r.example[picked], from = now > 0 ? 0 : now < 0 ? 2 * now : -1, to = now > 0 ? 2 * now : now < 0 ? 0 : 1, pts = S.curve(sheet, r.example, picked, from, to, 201), W = Math.max(280, svg.clientWidth || 640), H = 220, L = 58, R = 14, T = 12, B = 34;
-  const mid = r.result.value, ys = pts.map(p => p.y).filter(v => v !== null), sorted = ys.slice().sort((a, b) => a - b), cut = q => sorted[Math.floor(q * (sorted.length - 1))], wild = sorted.length > 4 && sorted.at(-1) - sorted[0] > 8 * (cut(0.85) - cut(0.15));      // a spike must not flatten the rest
-  let lo = Math.min(mid, wild ? cut(0.15) : sorted[0]), hi = Math.max(mid, wild ? cut(0.85) : sorted.at(-1)); const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.1 || 1; lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad; hi += pad;
-  const px = x => L + (x - from) / (to - from) * (W - L - R), py = y => T + (hi - y) / (hi - lo) * (H - T - B), add = (tag, a, text) => { const e = document.createElementNS(NS, tag); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (text !== undefined) e.textContent = text; svg.appendChild(e); return e; };
-  svg.setAttribute("viewBox", "0 0 " + W + " " + H); const step = px(pts[1].x) - px(pts[0].x), ruled = sheet.rules.length > 0;
-  if (ruled) for (let i = 0; i < pts.length;) { if (pts[i].holds !== false) { i++; continue; } let j = i; while (j + 1 < pts.length && pts[j + 1].holds === false) j++; const a = Math.max(L, px(pts[i].x) - step / 2), b = Math.min(W - R, px(pts[j].x) + step / 2); add("rect", { x: a, y: T, width: b - a, height: H - T - B, fill: "var(--wrong-edge)", "fill-opacity": 0.45 }); i = j + 1; }
-  for (let g = 0; g <= 3; g++) { const v = lo + (hi - lo) * g / 3; add("line", { x1: L, x2: W - R, y1: py(v), y2: py(v), stroke: "var(--edge-soft)" }); add("text", { x: L - 8, y: py(v) + 4, "text-anchor": "end" }, String(+v.toPrecision(3))); }
-  let path = "", pen = false; pts.forEach(p => { if (p.y === null || p.y < lo || p.y > hi) { pen = false; return; } path += (pen ? "L" : "M") + px(p.x).toFixed(1) + " " + py(p.y).toFixed(1); pen = true; });
-  add("path", { d: path, fill: "none", stroke: "var(--sky)", "stroke-width": 2.5, "stroke-linejoin": "round" });
-  add("line", { x1: px(now), x2: px(now), y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 4" }); add("circle", { cx: px(now), cy: py(mid), r: 5.5, fill: "var(--ink)", stroke: "var(--chosen)", "stroke-width": 2 });
-  [[from, "start"], [now, "middle"], [to, "end"]].forEach(([x, a], i) => { if (i !== 1 || (x !== from && x !== to)) add("text", { x: px(x), y: H - B + 18, "text-anchor": a }, num(x) + (i === 1 ? " now" : "")); });
-  $("curveTitle").textContent = words(r.result.name) + " when " + words(picked) + " changes";
-  $("curveNote").textContent = !ruled ? "" : pts.some(p => p.holds === false) ? "Red: a rule is broken there." : "No rule breaks in this range."; svg.setAttribute("aria-label", $("curveTitle").textContent + ". Now " + num(mid) + " at " + num(now) + ". " + reachText(r, picked));
-}
-// --- Kept examples: a basket of numbers. Their answers always come from the formula as it is now.
-function keptRows(sheet) { return doc.kept.map(k => { const r = sheet.ok && sheet.inputs.every(n => Number.isFinite(k[n])) ? S.run(sheet, k) : null; return { k, r, ok: r && r.ok }; }); }
-function keptTable(sheet) {
-  const head = sheet.inputs.map(words).concat(sheet.steps.length ? [words(sheet.steps.at(-1).name)] : [], sheet.rules.length ? ["rules"] : []);
-  return [head].concat(keptRows(sheet).map(x => sheet.inputs.map(n => Number.isFinite(x.k[n]) ? num(x.k[n]) : "missing").concat(sheet.steps.length ? [x.ok ? num(x.r.result.value) : "none"] : [], sheet.rules.length ? [!x.ok || x.r.rules.some(y => y.holds === null) ? "cannot tell" : x.r.rules.every(y => y.holds) ? "hold" : "broken"] : [])));
-}
-function drawKept(sheet) {
-  $("basket").hidden = !doc.kept.length; if (!doc.kept.length) return;
-  const rows = keptTable(sheet);
-  $("kept").replaceChildren(...rows.map((cells, i) => {
-    const tr = make("tr"); cells.forEach(c => tr.appendChild(make(i ? "td" : "th", c))); const end = make(i ? "td" : "th", i ? undefined : "");
-    if (i) [["Use", () => { doc.example = Object.assign({}, doc.kept[i - 1]); fields.forEach((f, n) => { f.box.value = Number.isFinite(doc.example[n]) ? String(doc.example[n]) : ""; }); update(); }], ["Remove", () => { doc.kept.splice(i - 1, 1); update(); }]].forEach(([t, fn]) => { const b = make("button", t); b.type = "button"; b.style.marginLeft = "6px"; b.setAttribute("aria-label", t + " example " + i); b.addEventListener("click", fn); end.appendChild(b); });
-    tr.appendChild(end); return tr;
-  }));
-}
-const say = text => { $("say").textContent = text; }, copy = async (text, done) => { try { await navigator.clipboard.writeText(text); say(done); } catch (e) { say("This browser did not allow copying."); } };
-function reportText(r) {
-  return [r.title || "Report", "", ...r.steps.map(s => s.name + " = " + s.filled + " = " + num(s.value) + (s.note ? "   (" + s.note + ")" : "")), "", ...r.rules.map(x => (x.holds === null ? "Cannot tell: " : x.holds ? "Holds: " : "Broken: ") + x.text + "   (" + ruleText(x) + ")"), "",
-    "What matters most, each number changed alone by " + pct(r.share) + ":", ...r.impact.map(x => "- " + words(x.name) + ": " + num(x.down.value) + " to " + num(x.up.value) + (reachText(r, x.name) ? ". " + reachText(r, x.name) : "")), "", r.method].join("\n").replace(/\n{3,}/g, "\n\n");
-}
-function saveFile() {
-  update();                                          // what is on screen now, also when typed a moment ago
-  const a = make("a"); a.href = URL.createObjectURL(new Blob([S.save(doc)], { type: "application/json" })); a.download = (doc.title || "sheet").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60).replace(/ +/g, "-").toLowerCase() + ".playced-sheet.json"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. Anyone can open it here; it holds text and numbers only.");
-}
-["title", "formula", "rule"].forEach(id => $(id).addEventListener("input", later));
-$("share").addEventListener("change", update); $("ask").addEventListener("submit", e => { e.preventDefault(); update(); });
-$("starter").addEventListener("change", () => load(STARTERS[+$("starter").value]));
-$("keep").addEventListener("click", () => { update(); if (!last.ok || doc.kept.length >= S.MOST.kept) return; const one = Object.assign({}, last.example); if (doc.kept.some(k => JSON.stringify(k) === JSON.stringify(one))) return say("This example is kept already."); doc.kept.push(one); update(); say("Kept."); });
-$("copy").addEventListener("click", () => copy(reportText(last), "Copied.")); $("copyKept").addEventListener("click", () => copy(keptTable(S.read(doc)).map(l => l.join("\t")).join("\n"), "Copied. Paste it into a spreadsheet."));
-$("save").addEventListener("click", saveFile); $("saveKept").addEventListener("click", saveFile);
-$("open").addEventListener("click", () => $("file").click());
-window.FDIP.getProject = () => { update(); return JSON.parse(S.save(doc)); }; window.FDIP.openProject = p => { const r = p.question ? S.open(S.save(p.question)) : { ok: true, sheet: STARTERS[STARTERS.length - 1] }; if (!r.ok) { say(r.message); return false; } load(r.sheet); $("starter").value = String(Math.max(0, STARTERS.findIndex(s => s.title === r.sheet.title))); return true; };      // contract 45
-window.FDIP.openFile = async f => { const r = f.size > 2e6 ? { ok: false, message: "This file is too large to be a sheet." } : S.open(await f.text()); if (!r.ok) return say(r.message); load(r.sheet); say("Opened " + f.name + "."); };      // for the home screen too
-$("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) window.FDIP.openFile(f); });
-if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("curve").clientWidth; if (n && n !== w) { w = n; if (last && last.ok) drawCurve(last, S.read(doc)); } }).observe($("report")); }
-let was = null; try { was = S.open(localStorage.getItem(KEEP) || ""); } catch (e) {}
-if (was && was.ok && was.sheet.formula.trim()) { load(was.sheet); $("starter").value = String(Math.max(0, STARTERS.findIndex(s => s.title === was.sheet.title))); } else load(STARTERS[0]);
+const spot = e => { const r = cvs.getBoundingClientRect(); return { x: view.x + (e.clientX - r.left - view.w / 2) / view.s, y: view.y - (e.clientY - r.top - view.h / 2) / view.s }; };
+cvs.addEventListener("pointerdown", e => { if (e.button) return; const p = spot(e); let near = 1.15; stop(); coins.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < near) { near = d; held = i; } }); if (held < 0) return settle(true); picked = held; grip = { x: coins[held].x - p.x, y: coins[held].y - p.y, moved: false }; cvs.setPointerCapture(e.pointerId); cvs.classList.add("held"); draw(); });
+cvs.addEventListener("pointermove", e => { if (held < 0 || !grip) return; if (!grip.moved) { save(); grip.moved = true; } const p = spot(e), c = coins[held], tx = p.x + grip.x, ty = p.y + grip.y, far = Math.hypot(tx - c.x, ty - c.y), parts = Math.min(40, Math.ceil(far / 0.5)) || 1, x = c.x, y = c.y; for (let i = 1; i <= parts; i++) { c.x = x + (tx - x) * i / parts; c.y = y + (ty - y) * i / parts; C.apart(coins, 40, 0, held); } now = C.worth(coins); board(); draw(); });
+const release = () => { if (held < 0) return; const did = grip && grip.moved; held = -1; grip = null; cvs.classList.remove("held"); if (did) { C.apart(coins, 2000); strokes++; settle(); } else draw(); }; cvs.addEventListener("pointerup", release); cvs.addEventListener("pointercancel", release);
+cvs.addEventListener("focus", draw); cvs.addEventListener("blur", draw);
+cvs.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], key = e.key.toLowerCase(); if (way) { stop(); if (!e.repeat) { save(); strokes++; } const by = e.shiftKey ? 0.5 : 0.1, c = coins[picked]; c.x += way[0] * by; c.y += way[1] * by; C.apart(coins, 200, 0, picked); C.apart(coins, 400); settle(); }
+  else if (key === "n" || key === "p") { picked = (picked + (key === "n" ? 1 : n - 1)) % n; draw(); } else if (key === "enter") press(); else if (key === "z") undo(); else return; e.preventDefault(); });
+
+function press() { if (pressing) return stop(); save(); strokes++; const step = pressing = C.presser(coins), still = matchMedia("(prefers-reduced-motion: reduce)").matches; $("press").textContent = "Stop"; say(""); (function go() { if (pressing !== step) return settle(); const t = performance.now(); let done = false; do done = step(); while (!done && performance.now() - t < (still ? 60 : 6)); now = C.worth(coins); if (done) { stop(); return settle(); } board(); draw(); requestAnimationFrame(go); })(); }
+function undo() { stop(); const at = back.pop(); if (!at) return; coins = at.map(([x, y]) => ({ x, y })); strokes = Math.max(0, strokes - 1); say(""); settle(true); }
+$("press").addEventListener("click", press); $("undo").addEventListener("click", undo); $("again").addEventListener("click", () => start(n, true)); $("showEngine").addEventListener("click", () => { seeEngine = !seeEngine; board(); draw(); });
+$("toPlacer").addEventListener("click", () => { const p = { side: "flat", name: n + " coins in a ring", question: question() }; let home = null; try { home = window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) {} if (home) return home.project(p); try { localStorage.setItem("playced_project_next_v1", JSON.stringify(p)); } catch (e) {} location.href = "/home#open=flat"; });
+$("games").append(...GAMES.filter(g => g.planned).map(g => { const d = make("div", undefined, "later"); d.append(make("b", g.name), g.says + ". Planned, not built yet."); return d; }));
+PLAYCED_MENU.add({ id: "table", where: "#table", items: () => ["press", "undo", "again", "showEngine"].map(id => PLAYCED_MENU.press($(id), $(id).textContent)) });
+new ResizeObserver(() => { view = null; draw(); }).observe(cvs); PLAYCED_LOOK.onChange(draw);
+Object.assign(window.FDIP, { getProject: state, openProject: p => { if (!p.question) { start(n, true); return true; } return lay(p.question); }, game: { state, stars: () => records, engine: () => engine[n] || null } });
+let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {} if (was && was.room && typeof was.room === "object") LEVELS.forEach(k => { const r = was.room[k]; if (r && Number.isFinite(r.ratio) && r.ratio >= BEST(k) * (1 - 1e-6)) records[k] = { ratio: r.ratio, strokes: Number.isFinite(r.strokes) ? r.strokes : 0 }; }); if (!lay(was && was.now)) start(7);
 }
 </script>
 </body>

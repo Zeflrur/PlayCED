@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.8.6.0 - 2026-12-26 - Calculator and Playground
+
+### Added
+- **A real calculator** ([picture](FEATURES.md#calculator)): keys, a tape, a memory, angles in degrees or radians, and lines as people write them, such as `2pi`, `√16` and `200 + 10%`. Every step has its reason, every number can be moved, and it says from where to where there is an answer.
+- Formulas to take, the ready-made blocks and your formula from the Studio, straight into the calculator. The tape can become a formula sheet.
+- **A first game** in the Playground ([picture](FEATURES.md#playground)): "Make room". Bring 3 to 37 coins into the smallest ring, against the engine and against the best anyone has published.
+- "Just a calculation" among the new projects.
+
+### Changed
+- The calculator has three sides: "Calculate", "Formula sheet" (the playground of before) and "How many fit" (the calculator of before). Their pages are `/calculator`, `/sheet` and `/fits`, and what this browser kept in them is still there.
+- Pictures for the guide may take 3.4 MB together instead of 3.
+
 ## 0.8.5.0 - 2026-12-26 - Projects
 
 ### Added

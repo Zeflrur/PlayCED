@@ -21,11 +21,11 @@ except ImportError:
 
 class CalculatorFileTest(unittest.TestCase):
     def test_it_carries_the_engine_and_nothing_of_the_main_screen(self):
-        page = fdip_host.FACES["/calculator"][0]
+        page = fdip_host.FACES["/fits"][0]
         self.assertEqual((page.count(fdip_host.KERNEL_JS), page.count(fdip_host.DRAW_JS)), (1, 1))
         self.assertEqual((fdip_host.HTML_APP.count(fdip_host.KERNEL_JS), fdip_host.HTML_APP.count(fdip_host.DRAW_JS)), (1, 1))
         self.assertNotIn("__FDIP_", page)
-        with open(os.path.join(ROOT, "faces", "calculator.html"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "faces", "fits.html"), encoding="utf-8") as f:
             own = f.read()
         for name in ("getSessions", "viewportGrid", "toggleRunBtn", "sidebar", "/api/"):
             self.assertNotIn(name, own)
@@ -85,7 +85,7 @@ class FacePageTest(unittest.TestCase):
 
 
 class CalculatorPageTest(FacePageTest):
-    PAGE = "calculator"
+    PAGE = "fits"
 
     def ask(self, goal, **fields):
         page, before = self.page, self.page.locator("#rows li").count()
@@ -166,7 +166,7 @@ class CalculatorPageTest(FacePageTest):
 
 
 class PlaygroundPageTest(FacePageTest):
-    PAGE = "playground"
+    PAGE = "sheet"
 
     def write(self, formula, rule="", **example):
         self.page.fill("#formula", formula)

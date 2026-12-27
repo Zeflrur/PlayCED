@@ -68,7 +68,7 @@ class ProjectPageTest(unittest.TestCase):
                     page.click('[data-pane="placer"] [data-mode=projects]')
                 inside.locator("#example-" + x["id"]).click()
                 if x["side"] == "sheet":
-                    sheet = page.frame_locator('[data-pane="playground"] iframe')
+                    sheet = page.frame_locator('[data-pane="calculator"] iframe:not(.asleep)')
                     sheet.locator("#name:text-is('%s')" % x["name"]).wait_for(timeout=30000)
                     self.assertRegex(sheet.locator("#headline").inner_text(), r"= ")
                     continue

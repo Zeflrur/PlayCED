@@ -474,10 +474,10 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.wait_for_timeout(4500)
     shot(pg, "home-tools.webp")
 
-    pg = fresh("playground")
+    pg = fresh("sheet")
     pg.click("#keep")
     pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
-    shot(pg, "playground.webp")
+    shot(pg, "formula-sheet.webp")
 
     pg = fresh()
     pg.evaluate("FDIP.setSettings({ length: 'mm', shape: 'hexagon', unit: 'capsule', unitWidth: 40, unitHeight: 18, zones: [{ at: [0, 0], r: 40 }, { at: [70, 60], r: 20 }] })")
@@ -492,7 +492,26 @@ def feature_and_issue_shots(browser, Image, host_url):
     save_picture(Image, pg.screenshot(clip={"x": 0, "y": 500, "width": 380, "height": 300}), "sidebar-card.webp")
     pg.close()
 
-    pg = fresh("calculator")
+    if not ONLY or "calculator.webp" in ONLY:
+        pg = fresh("calculator")
+        pg.set_viewport_size({"width": 1240, "height": 720})
+        for line in ("rows = floor(210 / 24)", "200 + 10%"):
+            pg.fill("#line", line)
+            pg.press("#line", "Enter")
+        pg.fill("#line", "3 * sqrt(9 - 4) + 2pi")
+        pg.locator("#chips button").nth(2).click()
+        shot(pg, "calculator.webp")
+
+    if not ONLY or "playground.webp" in ONLY:
+        pg = fresh("playground")
+        pg.set_viewport_size({"width": 1100, "height": 700})
+        pg.locator("#levels button[aria-label^='10 coins']").click()
+        pg.wait_for_function("() => FDIP.game.engine()", timeout=30000)
+        pg.click("#press")
+        pg.wait_for_function("() => document.getElementById('press').textContent === 'Press together' && FDIP.game.stars()[10]", timeout=30000)
+        shot(pg, "playground.webp")
+
+    pg = fresh("fits")
     for n, (goal, units) in enumerate((("fill", None), ("fit", "19"), ("size", "30"))):
         pg.check('input[name="goal"][value="%s"]' % goal)
         if units:
@@ -500,7 +519,7 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.click("#go")
         pg.wait_for_function("n => document.querySelectorAll('#rows li').length > n && document.getElementById('go').textContent === 'Calculate'", arg=n, timeout=60000)
     pg.evaluate("() => { document.activeElement.blur(); window.scrollTo(0, 0); }")
-    shot(pg, "calculator.webp")
+    shot(pg, "fits.webp")
 
     # A run saved to a file, opened again, and the rerun question it asks first.
     pg = fresh()

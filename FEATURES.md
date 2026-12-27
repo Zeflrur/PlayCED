@@ -10,9 +10,10 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
 
+- **Calculator** counts and says why, **Studio** builds formulas from blocks, and **Playground** has a game.
 - **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
-- **Open a file** takes a saved run, a look, a playground sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
+- **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
 - **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
 - Dashed circles are planned and not built yet.
 
@@ -25,7 +26,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![The basket, the calculator and the main screen beside each other](docs/images/home-tools.webp)
 
-**Carry things:** drag a unit or a container from the basket onto PlayCER, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator, "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
+**Carry things:** drag a unit or a container from the basket onto PlayCER, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
 
@@ -254,7 +255,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 - The green neighbours show how the shape fits together with others like it. The text says how much they cover side by side, and how many your container would hold.
 - A unit can have 64 corners. A finer drawing is made simpler, and the window says how far a line may have moved.
 - "Fit" and the size search keep its proportions. To change its size, type another width or height in the window.
-- The calculator has the ready-made shapes only.
+- "How many fit" has the ready-made shapes only.
 
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
@@ -273,7 +274,7 @@ To put rows beside the formulas, press "Compare with other formulas" in the resu
 
 ![A layout in inches, with an edge margin and a ruler in the corner](docs/images/real-sizes.webp)
 
-Every screen then shows real lengths and areas, pictures get a small ruler, and the calculator uses the same unit. Changing the unit changes only how sizes are
+Every screen then shows real lengths and areas, pictures get a small ruler, and "How many fit" uses the same unit. Changing the unit changes only how sizes are
 shown, never the layout: PlayCED counts in millimetres and a saved run says so, so it opens at the right size for someone who works in another unit.
 
 "Edge margin" keeps a strip free along the edge of the container, also when you fill it or look for the smallest one.
@@ -335,7 +336,7 @@ them is now. Small gap fillers are not counted.
 
 ## How good is it?
 **Use it to** know whether a layout can still get better, and by how much at most.
-**Steps:** open the results. The panel stands beside the picture, and beside each answer of the calculator.
+**Steps:** open the results. The panel stands beside the picture, and beside each answer of [How many fit](#how-many-fit).
 
 ![A layout beside its yardsticks](docs/images/yardsticks.webp)
 
@@ -531,30 +532,62 @@ Every ball is checked by the engine: no overlaps, all inside. The smallest conta
 It places balls of one size, up to 20,000. Other shapes and more dimensions come later.
 
 ## Calculator
-**Use it to** get a quick answer without the main screen: does this many fit, how many fit, how small can the container be, how large can a unit be.
-**Steps:** press "Calculator" on the home screen, or under the title of the main screen. Pick a question, fill in what you know, press Calculate.
-Leave out a value and it offers to work that one out.
+**Use it to** work something out as on any calculator, and see why the answer is what it is.
+**Steps:** press "Calculator" on the home screen. Type, or press the keys. "=" keeps the line on the tape.
 
-![The calculator with three answers](docs/images/calculator.webp)
+![Keys on the left, every step with its reason in the middle, the tape on the right](docs/images/calculator.webp)
 
-Each answer shows the layout, the summary and the layout check. "Your calculations" keeps them while the page is open: show one again, change its
-question, save it as a run for the main screen, or copy the whole list into a spreadsheet. "More settings" holds overlap or gap, the formula and the rest.
-Answers found by searching say so; they are not proven to be the smallest or largest. It places units [in rows](#place-in-rows) unless you choose a formula under "More settings".
+- **It reads what people write:** `2pi`, `3(4 + 5)`, `√16`, `5²`, `200 + 10%`, `sin(30)` in degrees. It counts while you type.
+- **"Why it is so"** shows every step in order, with the rule behind it: "Times before plus", "Brackets go first".
+- **"What if a number were another one?"** Press a number of your line and move it. The curve shows the answer along it. Below stands from where to where there is an answer at all, and why not beyond.
+- **"Looks like"** tells when an answer is a fraction, a part of π or a square root: 0.7071 looks like √2/2.
+- **Names:** `side = 3 * 4` keeps 12 as `side`. For a name it does not know, it asks for a number.
+- **"Formulas to take"** has the usual formulas, the ready-made blocks, and what you built in the [Studio](#studio-formulas-from-blocks).
+- **"Make a sheet of it"** turns the tape into a [formula sheet](#formula-sheet), where one changed number changes every line.
 
-The calculator uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
+The engine does the sums with the same formulas as everywhere in PlayCED, and nothing you type can run as code. "From where to where" is found by trying, up to ten times the number, so a very narrow gap can be missed.
+"Formula sheet" and "How many fit" stand at the top of the calculator.
 
-## Playground
+## Formula sheet
 **Use it to** try a formula and a rule of your own on an example, about anything: paint, circles, a swing.
-**Steps:** press "Playground" on the home screen, or under the title of the main screen. Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
+**Steps:** press "Calculator" on the home screen, then "Formula sheet". Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
 such as `cost <= budget`. A box appears for every number that is missing. The report follows as you type.
 
-![A sheet about paint and its report](docs/images/playground.webp)
+![A sheet about paint and its report](docs/images/formula-sheet.webp)
 
 The report says what comes out, whether the rule holds and with how much to spare. "What matters most" changes each number alone and shows how far the answer moves. Beside it stands how far that
 number can go before the rule breaks, or what would mend it. Press a number to see the answer along it. "Step by step" shows every line with its numbers filled in.
 
 "Keep this example" puts it in a table below; change the formula and all kept examples are worked out again. "Save" writes a small file that anyone can open here. It holds text and
 numbers only, and nothing in it can run as code. The report is about your example; it is not a proof for other numbers.
+
+## How many fit
+**Use it to** get a quick answer: how many fit, how small the container can be, how large a unit can be.
+**Steps:** press "Calculator" on the home screen, then "How many fit". Pick a question, fill in what you know, press Calculate.
+Leave out a value and it offers to work that one out.
+
+![Three answers about units and a container](docs/images/fits.webp)
+
+Each answer shows the layout, the summary and the layout check. "Your calculations" keeps them while the page is open: show one again, change its
+question, save it as a run for the main screen, or copy the whole list into a spreadsheet. "More settings" holds overlap or gap, the formula and the rest.
+Answers found by searching say so; they are not proven to be the smallest or largest. It places units [in rows](#place-in-rows) unless you choose a formula under "More settings".
+
+This page uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
+
+## Playground
+**Use it to** play. The first game is "Make room".
+**Steps:** press "Playground" on the home screen. Choose how many coins. Push them around, then press "Press together".
+
+![Ten coins in a ring, against the engine and the best known](docs/images/playground.webp)
+
+- **The ring** always holds all your coins. Make it as small as you can.
+- **"Press together"** finds the best place near your layout, never a quite different one. That part is yours.
+- **You play against the engine,** which has to follow a formula or rows. It can be beaten. "Show the engine's layout" lays its coins over yours.
+- **Three stars** are as good as the best layout anyone has published. Where it says "Proven", nobody can do better.
+- By keyboard: N and P choose a coin, the arrows push it, Enter presses, Z goes back.
+- "Ask PlayCER the same question" goes on with your number of coins in PlayCER.
+
+A game of your own and "Rescue this" are planned. The best known sizes come from [Packomania](SOURCES.md).
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.

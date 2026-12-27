@@ -1527,6 +1527,28 @@ Added in 0.8.5.0. A project is a question with a name and the tool that answers 
 - A room can have more names, `also: [id]`. A project uses `sheet` and `fits`, so the tools behind them can move.
 - `LENGTH_UNITS` has `m`. Lengths inside stay in millimetres.
 
+## 46. The calculator
+
+Added in 0.8.6.0. `PLAYCED_CALC(K, B)` (`core/fdip_calc.js`) has no screen; `faces/calculator.html` (`/calculator`) is one. It uses the engine's formulas (`fdip-expr@1`, section 21) and the blocks (section 44), so a line can never run as code.
+
+- **`read(line, { known, degrees })`** gives `{ ok, name, tree, type, names, asks, notes, text }`, or `{ ok: false, at, message }`. It takes `√`, `²`, `³`, `×`, `÷`, `°`, `ln` and products without a sign. `50%` is 50 / 100; after `+` or `-` it is a share of what stands before. `name = ...` gives the line a name. `asks` lists names without a number.
+- **`steps(tree, known)`** is `[{ text, value, why, name? }]` in the order of working, and its last value is `value(tree, known)`. A test holds every step against the whole.
+- **`numbers(tree)`** and **`withNumber(tree, path, v)`** find and change a number. **`room(tree, path, known)`** says from where to where there is an answer, `{ from, to, fromHolds, toHolds, low, high }`, with `null` for "as far as was tried". It is found by trying 2,000 places each way and halving, so it is a finding and not a proof.
+- **`looksLike(v)`** names a fraction, a part of pi or a root only when it agrees in 12 digits and the numbers in it are small. A test holds 4,000 chance numbers against it.
+- **`toSheet(lines, known)`** makes a sheet (`core/fdip_sheet.js`) of the tape, every line a step.
+- What is kept is `playced_calc_v1`: `{ tape: [{ line, degrees }], line, names, degrees }`. Answers are worked out again.
+- The room `calculator` has the sides `calculate`, `sheet` and `fits` in `faces/home.json`.
+
+## 47. Games
+
+Added in 0.8.6.0. `data/games.json` lists the games of the Playground: `{ id, name, says, coins }`, or `{ id, name, says, planned: true, needs }`, where `needs` is found in ROADMAP.md.
+
+- **`PLAYCED_COINS`** (`core/fdip_coins.js`) is the first game without a screen. A coin has the radius 1. `around(points)` is the smallest circle around points, `apart(points, rounds, wall, held)` pushes coins off each other, `presser(points)` gives a function that presses a little with each call, `thrown(n, seed)` lays out a start that is the same for the same number.
+- **`worth(points)`** is the score: how many times as wide as a coin the ring is. Coins that overlap count as that much smaller, so an overlap gains nothing. A test holds hundreds of layouts against the best known.
+- `stars(ratio, best)`: within 0.1, 2 and 6 percent of the best known in `data/circles_in_circle.json`. The page says "Proven" only where `leastCircle` (section 23) reaches the same size.
+- The engine plays by the same rules as everyone: `runPipeline` with the goal "fit", by formula or in rows.
+- What is kept is `playced_games_v1`: `{ now, room: { [coins]: { ratio, strokes } } }`. A score below the best known is not read back.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

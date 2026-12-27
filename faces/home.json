@@ -6,15 +6,19 @@
       { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" },
       { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
     ] },
-    { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator", "also": ["fits"] },
-    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground", "also": ["sheet"] },
-    { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" }
+    { "id": "calculator", "name": "Calculator", "says": "It counts, and says why", "modes": [
+      { "id": "calculate", "name": "Calculate", "says": "Keys, a tape, and the reasons", "path": "/calculator" },
+      { "id": "sheet", "name": "Formula sheet", "says": "Your own formulas and limits on an example", "path": "/sheet" },
+      { "id": "fits", "name": "How many fit", "says": "A quick answer about units and a container", "path": "/fits" }
+    ] },
+    { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" },
+    { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
   ],
   "adds": [
-    { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a playground sheet, a unit or a plugin. You can also drop it here", "do": "file" },
+    { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit or a plugin. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
     { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free or a unit, in the drawing window of PlayCER", "in": "flat", "press": "#unitDrawBtn" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },

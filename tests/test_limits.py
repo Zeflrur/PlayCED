@@ -101,7 +101,7 @@ class YardstickPageTest(test_run_history.HistoryPageTest):
 
     def test_the_calculator_has_them_too(self):
         page = self.page
-        page.goto(page.url.rstrip("/") + "/calculator")
+        page.goto(page.url.rstrip("/") + "/fits")
         page.wait_for_selector("#go")
         page.check("input[value=fill]")
         page.click("#go")

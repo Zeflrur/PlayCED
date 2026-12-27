@@ -59,7 +59,7 @@ class RepoMapTest(unittest.TestCase):
         self.assertIn("core/fdip_kernel.js", row("fdip_host.py", "Uses"))
         self.assertIn("core/fdip_look.js", row("core/fdip_report.js", "Uses"))
         self.assertIn("core/fdip_about.js", row("core/fdip_report.js", "Used by"))
-        self.assertIn("faces/calculator.html", row("core/fdip_draw.js", "Used by"))
+        self.assertIn("faces/fits.html", row("core/fdip_draw.js", "Used by"))
 
 
 class ShortcutTest(unittest.TestCase):

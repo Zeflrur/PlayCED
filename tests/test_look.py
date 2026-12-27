@@ -160,7 +160,7 @@ class LookPageTest(unittest.TestCase):
 
     def test_one_choice_for_every_pane_and_picture(self):
         page = self.page
-        page.goto(self.root + "/home#open=placer,calculator")
+        page.goto(self.root + "/home#open=flat,calculator")
         placer = page.frame_locator('[data-pane="placer"] iframe')
         placer.locator(".border-maker").wait_for()
         inside = lambda js: page.evaluate("() => { const w = document.querySelector('[data-pane=\"placer\"] iframe').contentWindow, d = w.document; return %s; }" % js)
@@ -244,7 +244,7 @@ class LookPageTest(unittest.TestCase):
 
     def test_a_larger_pane_still_knows_where_the_mouse_is(self):
         page = self.page
-        page.goto(self.root + "/home#open=placer")
+        page.goto(self.root + "/home#open=flat")
         placer = page.frame_locator('[data-pane="placer"] iframe')
         placer.locator(".border-maker").wait_for()
         page.evaluate("PLAYCED_LOOK.set({ text: 1.5 })")

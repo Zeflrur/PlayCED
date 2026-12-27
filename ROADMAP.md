@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
-- 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 
 **What's next**
 
@@ -26,7 +26,6 @@
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
-- The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -307,6 +306,8 @@ A visual builder for geometry, solver and projector rules that compiles an audit
 | K7.7 | **Math and real-world atlas (`fdip.atlas@1`)** | M | Data-only presets (IR, sliders and an analogy note with citations) for split-complex `j*j = +1`, Cayley-Dickson algebras, nested fibre bundles, fractional (Hausdorff-style) dimension, multifractals and branch-cut parity. Each has a golden check against a hand-written reference rule |
 | K7.8 | **Axiom-sweep solver mode** | M-L | A `SolverMode` that sweeps structure-constants entries or metric signatures; each sweep point is one `AttemptSpec`, so it rides `BatchExecutor` and stays reproducible. Invariant probes report which classical laws break (commutativity, associativity, triangle inequality, parity), plus heuristic structure estimates |
 | K7.9 | **Lesson builder and player (`fdip.lesson@1`)** | L | Offline authoring and course-player plugin, **separate from the community forum**. Teachers record milestones (Blueprint, blocks, locked or guided projector controls, markdown) into portable `.playced-lesson.json` bundles. Auto-grading uses `Blueprint.verify` and host-recomputed metrics. Absorbs the authoring side of 3.14 |
+| K7.10 | **Game builder** | M | Asked for by Zeflrur on 2026-12-26, details in a later brainstorm. Lay out a level, set the goal and give it to a friend: a file with numbers and formulas, no code. Stands beside the block coder in the Studio, and its games are played in the Playground. **First step in 0.8.6.0:** the Playground with "Make room", its levels in `data/games.json` (contract 47) |
+| K7.11 | **Studio for tools and faces** | L | Zeflrur's idea of 2026-12-26, much later: build code, modules and the look of tools and faces in the Studio, not only formulas. Waits for K7.1 to K7.4, the parts of a face (F.3) and the isolated runtime (K4) |
 
 **Decided by the maintainer, 2026-12-24,** on the condition that no block restricts another: anyone can add a block of a different kind and switch the first one off (Tier F, rule 5).
 

@@ -2,244 +2,152 @@
 <html lang="en">
 <head>
 <!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
-     The calculator: a second, small face. It uses the engine, the drawing code and the run summary part, and nothing
-     from the main screen. Its controls come from the engine's own table of settings (contract 20). -->
+     Calculator: keys and a tape as on any calculator, and beside them why the answer is what it is and what each number may become.
+     The reading, the steps and the limits come from core/fdip_calc.js; the engine does the sums. This page shows them (contract 46). -->
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>@@PRODUCT_NAME@@ Calculator</title>
 <style>
 /*__FDIP_FACE_CSS__*/
-  main { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1180px; margin: 0 auto; align-items: start; }
-  form, #answer, #tape li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  form { padding: 16px; }
-  #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; font-size: 16px; } #go.busy { background: var(--wrong-edge); border-color: var(--wrong-edge); color: var(--on-wrong); }
-  #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } #ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  #answer { padding: 18px 20px; } h2 { font-size: clamp(22px, 3vw, 32px); line-height: 1.15; margin: 0 0 14px; } #asked { margin: -8px 0 14px; color: var(--soft); }
-  #carry { margin: 0 0 14px; color: var(--soft); font-size: 13.5px; } #carried button { margin: 2px 4px 2px 0; padding: 3px 10px; font-size: 13px; }
-  .result { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; } canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: var(--bg); }
-  h3 { font-size: 15px; margin: 24px 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; } ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  #tape li { padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; } #tape li.on { border-color: var(--sky); } #tape strong { font-weight: 600; }
-  #tape .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } #tape .acts button { font-size: 13px; padding: 4px 10px; } #tape .was { color: var(--soft); font-size: 13px; }
-  @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } }
-  @media (max-width: 560px) { .result, #tape li { grid-template-columns: minmax(0, 1fr); } #tape .acts { justify-content: flex-start; } }
+  main { display: grid; grid-template-columns: minmax(320px, 370px) minmax(0, 1.2fr) minmax(0, 0.9fr); gap: 14px; padding: 12px 20px 30px; max-width: 1400px; margin: 0 auto; align-items: start; } header { max-width: 1400px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; } h2 { font-size: 15px; margin: 0 0 8px; } h3 { font-size: 13px; margin: 16px 0 6px; color: var(--soft); font-weight: 600; } .soft { color: var(--soft); font-size: 13px; margin: 0; }
+  #screen { background: var(--paper); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; margin-bottom: 10px; } #line { font: 18px/1.4 ui-monospace, monospace; border: 0; background: none; padding: 2px 0; } #line:focus { outline: none; } #screen:focus-within { border-color: var(--sky); } #result { display: block; min-height: 46px; font-size: 32px; line-height: 1.3; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } #result.wait { color: var(--soft); } #aside { display: block; min-height: 1.4em; text-align: end; color: var(--soft); font-size: 13px; } #aside.lack { color: var(--warn); }
+  #keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } #keys button { padding: 0; height: 38px; font-size: 15px; border-radius: 9px; } #keys .digit { background: var(--deep); font-size: 18px; height: 44px; } #keys .sign { height: 44px; font-size: 18px; color: var(--sky); } #keys #key-equals { grid-column: span 2; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #keys button[aria-pressed=true] { background: var(--chosen); border-color: var(--sky); }
+  #steps { margin: 0; padding: 0; list-style: none; counter-reset: n; } #steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } #steps li::before { counter-increment: n; content: counter(n); color: var(--soft); font-size: 12px; line-height: 22px; } #steps small { grid-column: 2; color: var(--soft); font-size: 13px; }
+  #chips { display: flex; flex-wrap: wrap; gap: 6px; } #chips button { padding: 3px 12px; border-radius: 99px; font-variant-numeric: tabular-nums; } #chips [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); } .slide { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 10px 0 4px; } .slide input { padding: 0 !important; accent-color: var(--mark); } #curve { display: block; width: 100%; height: 190px; border-radius: 9px; background: var(--paper); touch-action: pan-y; } #limits { margin: 8px 0 0; font-size: 14px; }
+  #tape { margin: 0; padding: 0; list-style: none; max-height: 46vh; overflow: auto; } #tape li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line); } #tape .again { display: grid; text-align: end; background: none; border: 0; border-radius: 6px; padding: 6px 8px; } #tape .again:hover { background: var(--chosen); } #tape .again span { color: var(--soft); font: 13px/1.35 ui-monospace, monospace; overflow-wrap: anywhere; } #tape .again b { font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } #tape .gone { align-self: center; padding: 2px 8px; background: none; border: 0; color: var(--soft); }
+  .acts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; } .acts button { padding: 5px 11px; font-size: 13.5px; } #library { display: grid; gap: 5px; margin-top: 8px; } #library button { display: grid; text-align: start; padding: 5px 10px; line-height: 1.35; font-size: 13.5px; } #library code { color: var(--soft); font-size: 12px; overflow-wrap: anywhere; } #say { min-height: 1.4em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
+  @media (max-width: 1080px) { main { grid-template-columns: minmax(300px, 350px) minmax(0, 1fr); } #kept { grid-column: 1 / -1; } } @media (max-width: 720px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } }
 </style>
 </head>
 <body>
 <header>
   <h1>@@PRODUCT_NAME@@ Calculator</h1>
-  <p id="note">The engine alone. The main screen also uses plugins such as clumping, so its answer can differ.</p>
+  <p>It counts like any other. Then it shows why, and how far each number can go.</p>
   <a id="wayHome" href="/home#open=calculator" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
-  <form id="ask" novalidate>
-    <fieldset id="goals"><legend>What do you want to know?</legend></fieldset>
-    <div id="fields"></div>
-    <button type="submit" id="go">Calculate</button>
-    <p id="say" role="status" aria-live="polite"></p>
-    <div id="ways"></div>
-    <details id="more"><summary>More settings</summary><div id="moreFields"></div></details>
-  </form>
-  <div>
-    <section id="answer"><h2 id="headline" aria-live="polite">Fill in what you know, then press Calculate</h2>
-      <p id="asked" hidden></p>
-      <p id="carry" hidden>Take it along: <span id="carried"></span></p>
-      <div class="result" id="result" hidden><canvas id="picture" class="picture" role="img"></canvas><div><div data-place="results.summary"></div><div id="yardstick"><h3>How good is it?</h3><div data-place="results.yardstick"></div></div></div></div>
-    </section>
-    <section id="tape" hidden><h3>Your calculations <button type="button" id="copy">Copy as a table</button></h3><ol id="rows"></ol></section>
-  </div>
+  <section id="calc" aria-label="Calculator">
+    <div id="screen"><label for="line" hidden>Your calculation</label><input id="line" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="text" placeholder="3 + 4 * 2" aria-label="Your calculation" aria-describedby="aside" /><output id="result" for="line" aria-live="polite">0</output><small id="aside"></small></div>
+    <div id="keys"></div>
+    <div id="named" hidden><h3>Numbers with a name</h3><div id="fields"></div></div>
+    <p id="say" role="status"></p>
+  </section>
+  <section id="reasons">
+    <h2>Why it is so</h2>
+    <p class="soft" id="none">Type a calculation, or take a formula. Every step appears here with its reason.</p>
+    <div id="told" hidden>
+      <ol id="steps"></ol>
+      <div id="what"><h2 style="margin-top:20px">What if a number were another one?</h2><div id="chips" role="group" aria-label="Which number"></div>
+        <div class="slide"><input type="range" id="slide" min="0" max="400" step="1" aria-label="The number" /><b id="slideSays"></b></div><canvas id="curve" role="img"></canvas><p id="limits"></p><div class="acts"><button type="button" id="useIt">Use this number</button></div></div>
+    </div>
+  </section>
+  <section id="kept">
+    <h2>Tape</h2>
+    <p class="soft" id="empty">What you work out is kept here. Press a line to go on with it. "Ans" is the last answer.</p>
+    <ol id="tape"></ol>
+    <div class="acts" id="tapeActs" hidden><button type="button" id="toSheet">Make a sheet of it</button><button type="button" id="copy">Copy</button><button type="button" id="clear">Clear</button></div>
+    <details id="take"><summary>Formulas to take</summary><div id="library"></div></details>
+  </section>
 </main>
 <script>
-window.FDIP = {}; const C = PLAYCED_LOOK.color;
+window.FDIP = {}; const COLOR = PLAYCED_LOOK.color;
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 // file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
-/*__FDIP_SHAPES__*/
-/*__FDIP_DRAW__*/
-/*__FDIP_LIMITS__*/
-/*__FDIP_THINGS__*/
+/*__FDIP_BLOCKS__*/
+/*__FDIP_CALC__*/
 /*__FDIP_MENU__*/
-// Parts offer themselves here, exactly as they do on the main screen (contract 19).
-const shownParts = [];
-window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS;
 </script>
-/*__FDIP_PARTS__*/
 <script>
 "use strict";
 {
-const K = window.FDIP.kernel, $ = id => document.getElementById(id), KEEP = "playced_calculator_v1", FULL_RUNS = 20;
-const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const num = (v, d) => v.toLocaleString("en-US", { maximumFractionDigits: d === undefined ? 3 : d });
+const K = window.FDIP.kernel, B = PLAYCED_BLOCKS(K), C = window.FDIP.calc = PLAYCED_CALC(K, B), $ = id => document.getElementById(id), KEEP = "playced_calc_v1", MOST = 200;
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, say = t => { $("say").textContent = t; };
 
-// --- The question. Every control is made from the engine's table; this page only decides that "how big can a unit be" is a
-// goal too, and leaves out what it has no way to give: a drawn shape, and anything about forces.
-const SIZE = "size", defs = K.SETTINGS.filter(d => !["solveMode", "fillEach", "length"].includes(d.key) && !["points", "names", "map"].includes(d.kind));
-const goals = K.SETTINGS.find(d => d.key === "solveMode").choices.concat({ value: SIZE, label: "Find the largest unit size" });
-const controls = new Map();                        // key -> { d, row, input, lack }
-// Real sizes: the engine counts in millimetres, and the boxes show them in the unit you picked. A box keeps the exact number behind it.
-const UNIT_KEY = "playced_unit_v1", unitPick = make("select"), unitRow = make("div", undefined, "field"), unitLabel = make("label", "Sizes in"); let unit = null;
-[["none", "Plain numbers"]].concat(Object.entries(K.LENGTH_UNITS).map(([k, u]) => [k, u.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; unitPick.appendChild(o); });
-unitPick.id = "unit"; unitLabel.htmlFor = "unit"; unitRow.append(unitLabel, unitPick); $("fields").appendChild(unitRow);
-const per = () => unit ? K.LENGTH_UNITS[unit].per : 1, lengthNow = d => !!d.length || d.key === "overlap.value" && controls.get("overlap.mode").input.value === "units";
-unitPick.addEventListener("change", () => { const raw = read(); unit = unitPick.value === "none" ? null : unitPick.value; try { localStorage.setItem(UNIT_KEY, unitPick.value); } catch (e) {} raw.length = unit ? "mm" : "none"; fill(raw, goal()); });
-const goal = () => document.querySelector('input[name="goal"]:checked').value;
-goals.forEach((g, i) => {
-  const l = make("label", undefined, "goal"), r = make("input");
-  r.type = "radio"; r.name = "goal"; r.value = g.value; r.checked = i === 0; r.addEventListener("change", refresh);
-  l.append(r, g.label); $("goals").appendChild(l);
-});
-function control(d) {
-  const row = make("div", undefined, "field" + (d.kind === "switch" ? " tick" : d.kind === "formula" || (d.choices || []).some(c => c.label.length > 12) ? " wide" : "")), id = "s-" + d.key.replace(".", "-"), label = make("label", d.label);
-  const input = make(d.kind === "choice" ? "select" : "input"), lack = make("small", "", "lack");
-  input.id = id; label.htmlFor = id; lack.id = id + "-lack"; lack.hidden = true; input.setAttribute("aria-describedby", lack.id);
-  if (d.kind === "choice") d.choices.filter(c => !c.needs).forEach(c => { const o = make("option", c.label); o.value = c.value; input.appendChild(o); });
-  else if (d.kind === "switch") input.type = "checkbox";
-  else if (d.kind === "formula") { input.type = "text"; input.spellcheck = false; }
-  else { input.type = "number"; input.step = d.kind === "whole" ? "1" : "any"; input.inputMode = "decimal"; }
-  row.append(label, input); if (d.help) row.appendChild(make("small", d.help)); row.appendChild(lack);
-  input.addEventListener("input", refresh); controls.set(d.key, { d, row, input, lack });
-  return row;
+// --- What is kept: the tape, the line you are at, the numbers with a name, and whether angles are in degrees.
+let tape = [], names = {}, degrees = true, now = null, chosen = 0, other = null, memory = 0; const line = $("line"), known = () => Object.assign({}, names, tape.length ? { ans: tape[tape.length - 1].value } : {});
+const state = () => ({ tape: tape.map(t => ({ line: t.line, degrees: t.degrees })), line: line.value, names: Object.assign({}, names), degrees }), remember = () => { try { localStorage.setItem(KEEP, JSON.stringify(state())); } catch (e) {} };
+// Works a kept state out again. Whatever is wrong in it is left out, because it may come from a file.
+function restore(s) {
+  tape = []; names = {}; degrees = !s || s.degrees !== false; if (s && s.names && typeof s.names === "object") Object.entries(s.names).slice(0, 100).forEach(([n, v]) => { if (/^[A-Za-z_]\w{0,40}$/.test(n) && Number.isFinite(v)) names[n] = v; });
+  (s && Array.isArray(s.tape) ? s.tape : []).slice(-MOST).forEach(t => { if (!t || typeof t.line !== "string" || t.line.length > 1000) return; const r = C.read(t.line, { known: known(), degrees: t.degrees !== false }); if (r.ok && !r.asks.length) put(t.line, t.degrees !== false, r); }); line.value = s && typeof s.line === "string" ? s.line.slice(0, 1000) : "";
 }
-const formulaPick = make("select"), formulaRow = make("div", undefined, "field wide"), formulaLabel = make("label", "Formula");
-formulaPick.id = "formula"; formulaLabel.htmlFor = "formula"; formulaRow.append(formulaLabel, formulaPick);
-K.FORMULAS.forEach((f, i) => { const o = make("option", f.label); o.value = String(i); formulaPick.appendChild(o); });
-{ const o = make("option", "My own"); o.value = ""; formulaPick.appendChild(o); }
-formulaPick.addEventListener("change", () => { const f = K.FORMULAS[+formulaPick.value]; if (formulaPick.value && f) { write("rExpr", f.r); write("tExpr", f.t); } refresh(); });
-defs.forEach(d => { if (d.key === "rExpr") $("moreFields").appendChild(formulaRow); $(d.main ? "fields" : "moreFields").appendChild(control(d)); });
+function put(text, deg, r) { const value = C.value(r.tree, known()); tape.push({ line: text, degrees: deg, value, name: r.name }); if (tape.length > MOST) tape.shift(); if (r.name && typeof value === "number" && Number.isFinite(value)) names[r.name] = value; return value; }
 
-function write(key, v) { const c = controls.get(key); if (!c) return; if (c.d.kind === "switch") { c.input.checked = v; return; } const real = unit && typeof v === "number" && lengthNow(c.d); c.input.value = v === null || v === undefined ? "" : real && per() !== 1 ? String(+(v / per()).toFixed(K.LENGTH_UNITS[unit].digits)) : String(v); c.exact = real ? { shown: c.input.value, value: v } : null; }
-function read() {                                  // as filled in, holes included. forces: none, this page has no plugins
-  const raw = { solveMode: goal() === SIZE ? "manual" : goal(), forces: [], length: unit ? "mm" : "none" };
-  controls.forEach(({ d, input, exact }) => { let v = d.kind === "switch" ? input.checked : d.kind === "number" || d.kind === "whole" ? parseFloat(input.value) : input.value; if (typeof v === "number" && unit && lengthNow(d)) v = exact && exact.shown === input.value ? exact.value : +(v * per()).toFixed(9); K.putSetting(raw, d.key, typeof v === "number" && !isFinite(v) ? null : v); });
-  controls.forEach(({ d }) => { if (d.when && !K.settingMatters(d, raw)) K.putSetting(raw, d.key, d.start); });      // what is out of sight has its usual value
-  if (goal() === SIZE) raw.bounded = true;
-  return raw;
+// --- The keys. Each writes at the cursor, so the keyboard and the keys can be mixed.
+const KEYS = [["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["\u03c0", "pi", "Half a turn, 3.14159"], ["DEG", null, "Angles in degrees. Press for radians", "", "angle"], ["ln", "ln(", "Logarithm to the base e"], ["log", "log10(", "Logarithm to the base 10"], ["x\u00b2", "^2", "Squared"], ["x\u02b8", "^", "To the power of"], ["\u221a", "\u221a(", "Square root"], ["(", "("], [")", ")"], ["%", "%", "Percent. After + or \u2212 it is a share of what stands before"], ["C", null, "Clear the line", "", "wipe"], ["\u232b", null, "Take the last sign away", "", "back"],
+  ["7", "7", "", "digit"], ["8", "8", "", "digit"], ["9", "9", "", "digit"], ["\u00f7", " \u00f7 ", "Divided by", "sign"], ["M+", null, "Add the answer to the memory", "sign", "keep"], ["4", "4", "", "digit"], ["5", "5", "", "digit"], ["6", "6", "", "digit"], ["\u00d7", " \u00d7 ", "Times", "sign"], ["MR", null, "Write the memory here. Press twice to empty it", "sign", "recall"], ["1", "1", "", "digit"], ["2", "2", "", "digit"], ["3", "3", "", "digit"], ["\u2212", " \u2212 ", "Minus", "sign"], ["Ans", "ans", "The last answer", "sign"], ["0", "0", "", "digit"], [".", ".", "", "digit"], ["+", " + ", "Plus", "sign"], ["=", null, "Work it out and keep it", "sign", "equals"]];
+KEYS.forEach(([label, text, title, cls, act]) => { const b = make("button", label, cls || ""); b.id = "key-" + (act || { "\u03c0": "pi", "x\u00b2": "square", "x\u02b8": "power", "\u221a": "root", "(": "open", ")": "close", "%": "percent", "\u00f7": "divide", "\u00d7": "times", "\u2212": "minus", ".": "point", "+": "plus" }[label] || label.toLowerCase()); if (title) { b.title = title; b.setAttribute("aria-label", title); } b.addEventListener("click", () => act ? DO[act]() : write(text)); b.addEventListener("pointerdown", e => e.preventDefault()); $("keys").append(b); });
+function write(text) {
+  const a = line.selectionStart ?? line.value.length, z = line.selectionEnd ?? a, sign = /^ /.test(text) || text === "^2" || text === "^"; let t = text; if (sign && !line.value.trim() && tape.length && !/\u2212/.test(text)) t = "ans" + text; line.setRangeText(t, a, z, "end"); if (matchMedia("(pointer: fine)").matches) line.focus({ preventScroll: true }); update(); }
+const DO = {
+  angle() { degrees = !degrees; update(); }, wipe() { line.value = ""; other = null; update(); line.focus({ preventScroll: true }); }, equals: () => commit(),
+  back() { const a = line.selectionStart, z = line.selectionEnd; if (a !== z) line.setRangeText("", a, z, "end"); else { const cut = /(?:[a-z]+\d*\(|\u221a\(| . |.)$/.exec(line.value.slice(0, a)); if (cut) line.setRangeText("", a - cut[0].length, a, "end"); } update(); },
+  keep() { const v = now && now.ok && typeof now.value === "number" ? now.value : tape.length ? tape[tape.length - 1].value : NaN; if (!Number.isFinite(v)) return say("There is no number to keep."); memory += v; say("In the memory: " + C.show(memory) + "."); }, recall() { if (/\(?-?[\d.e+-]+\)?$/.test(line.value) && line.value.endsWith(C.show(memory)) && line.value === C.show(memory)) { memory = 0; line.value = ""; say("The memory is empty."); return update(); } write(memory < 0 ? "(" + String(memory) + ")" : String(memory)); },
+};
+
+// --- Every change is worked out at once. "=" keeps it on the tape.
+function update() {
+  const text = line.value, r = text.trim() ? C.read(text, { known: known(), degrees }) : null; now = r && r.ok ? Object.assign({ value: r.asks.length ? null : C.value(r.tree, known()) }, r) : null; $("key-angle").textContent = degrees ? "DEG" : "RAD"; $("key-angle").title = degrees ? "Angles in degrees. Press for radians" : "Angles in radians. Press for degrees"; $("key-angle").setAttribute("aria-pressed", String(!degrees));
+  const bad = r && !r.ok, lack = now && now.asks.length, none = now && !lack && typeof now.value !== "boolean" && !Number.isFinite(now.value), res = $("result"), aside = $("aside"); res.classList.toggle("wait", !now || !!lack || !!none);
+  if (now && !lack && !none) res.textContent = C.show(now.value); else if (!text.trim()) res.textContent = tape.length ? C.show(tape[tape.length - 1].value) : "0"; else if (none) res.textContent = "no value"; else if (lack) res.textContent = "?";
+  const looks = now && !lack && !none && typeof now.value === "number" ? C.looksLike(now.value) : null; aside.classList.toggle("lack", !!none); aside.textContent = bad ? text.trim().length > 1 ? r.message : "" : lack ? "Fill in " + now.asks.join(", ") + " below" : none ? C.why(now.tree, known()) : [looks && "Looks like " + looks, ...(now ? now.notes : [])].filter(Boolean).join(" \u00b7 "); ask(); reasons(); remember();
 }
-function fill(raw, g) {
-  document.querySelectorAll('input[name="goal"]').forEach(r => { r.checked = r.value === g; });
-  const real = K.getSetting(raw, "length") === "mm"; if (real !== !!unit) { unit = real ? "mm" : null; } unitPick.value = unit || "none";
-  controls.forEach(({ d, row }) => { row.querySelector("label").textContent = d.label + (unit && d.length ? " (" + K.LENGTH_UNITS[unit].label + ")" : ""); });
-  defs.forEach(d => { const v = K.getSetting(raw, d.key); write(d.key, d.kind === "choice" && d.choices.some(c => c.needs && c.value === v) ? d.start : v); });
-  refresh();
-}
-function lacking(raw) { return K.checkSettings(raw).filter(x => !(goal() === SIZE && x.key === "r0")); }
-function refresh() {
-  const raw = read();
-  controls.forEach(({ d, row, lack }) => { row.hidden = !K.settingMatters(d, raw) || (goal() === SIZE && ["r0", "bounded"].includes(d.key)); lack.hidden = true; if (d.key === "r0") row.querySelector("label").textContent = K.settingLabel(d, raw) + (unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : ""); });
-  formulaRow.hidden = raw.mode === "rows";
-  const f = K.FORMULAS.findIndex(x => x.r === raw.rExpr && x.t === raw.tExpr); formulaPick.value = f < 0 ? "" : String(f);
-  $("ways").replaceChildren();
-  try { localStorage.setItem(KEEP, JSON.stringify({ goal: goal(), raw })); } catch (e) {}
+function commit() { if (!line.value.trim()) return; if (!now) { const r = C.read(line.value, { known: known(), degrees }); return say(r.message); } if (now.asks.length) { const f = $("name-" + now.asks[0]); if (f) f.focus(); return; } put(line.value.trim(), degrees, now); line.value = ""; other = null; chosen = 0; say(""); drawTape(); update(); showLast(); }
+// After "=" the reasons of the kept line stay in view until you type the next one.
+function showLast() { const t = tape[tape.length - 1]; if (!t) return; const before = Object.assign({}, names, tape.length > 1 ? { ans: tape[tape.length - 2].value } : {}), r = C.read(t.line, { known: before, degrees: t.degrees }); if (r.ok) reasons(Object.assign({ value: t.value, kept: before }, r)); }
+
+// A box for every name in the line. It stays while you type elsewhere.
+const boxes = new Map();
+function ask() {
+  const want = now ? now.names.filter(n => n !== "ans") : []; for (const [n, b] of boxes) if (!want.includes(n)) { b.row.remove(); boxes.delete(n); }
+  want.forEach(n => { if (!boxes.has(n)) { const row = make("div", undefined, "field"), l = make("label", n.replace(/_/g, " ")), i = make("input"); i.type = "number"; i.step = "any"; i.id = "name-" + n; l.htmlFor = i.id; i.addEventListener("input", () => { const v = parseFloat(i.value); if (Number.isFinite(v)) names[n] = v; else delete names[n]; update(); }); i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commit(); } }); row.append(l, i); $("fields").append(row); boxes.set(n, { row, i }); } const b = boxes.get(n); if (document.activeElement !== b.i) b.i.value = Object.prototype.hasOwnProperty.call(names, n) ? String(names[n]) : ""; }); $("named").hidden = !want.length;
 }
 
-// --- The answer
-let work = null, tape = [], open = null, count = 0;      // work: { stop, handle } while it calculates. tape: newest first
-const say = text => { $("say").textContent = text; };
-const wayOut = (label, fn) => { const b = make("button", label); b.type = "button"; b.addEventListener("click", fn); $("ways").appendChild(b); };
-const pause = () => new Promise(next => setTimeout(next, 0));
-function askFor(raw, lack) {
-  lack.forEach(x => { const c = controls.get(x.key); if (c) { c.lack.textContent = x.message; c.lack.hidden = false; c.row.hidden = false; if (!c.d.main) $("more").open = true; } });
-  const first = controls.get(lack[0].key), go = g => { fill(read(), g); calculate(); };
-  if (first) first.input.focus();
-  say(lack.length === 1 ? "One value is missing." : lack.length + " values are missing.");
-  if (lack.length === 1 && lack[0].key === "R") wayOut("Find the smallest container", () => go("fit"));
-  if (lack.length === 1 && lack[0].key === "targetN") wayOut("Place as many as fit", () => go("fill"));
-  if (lack.length === 1 && lack[0].key === "r0") wayOut("Find the largest unit size", () => go(SIZE));
+// --- Why, and what if. told: the line that is explained, the one on the screen or the last one on the tape.
+let told = null;
+function reasons(t) {
+  told = t || (now && !now.asks.length ? now : null); if (!told && !line.value.trim() && tape.length && !t) return showLast(); const on = !!told; $("told").hidden = !on; $("none").hidden = on; if (!on) return; const all = C.steps(told.tree, told.kept || known());
+  $("steps").replaceChildren(...all.map(s => { const li = make("li"), d = make("span"); d.append(s.text + (s.name && s.text === s.name ? " = " : " = "), make("b", C.show(s.value))); li.append(d); if (s.why) li.append(make("small", s.why)); return li; })); if (!all.length) $("steps").append(make("li", "One number, nothing to work out."));
+  const nums = typeof told.value === "boolean" ? [] : C.numbers(told.tree); $("what").hidden = !nums.length || told.tree.op === "const"; if (chosen >= nums.length) chosen = 0; $("chips").replaceChildren(...nums.map((n, i) => { const b = make("button", C.show(n.value)); b.setAttribute("aria-pressed", String(i === chosen)); b.addEventListener("click", () => { chosen = i; other = null; reasons(told); $("chips").children[i].focus(); }); return b; })); if ($("what").hidden) return;
+  const n = nums[chosen], room = C.room(told.tree, n.path, told.kept || known()); told.number = n; told.room = room; told.span = n.value > 0 ? [0, 2 * n.value] : n.value < 0 ? [2 * n.value, 0] : [-10, 10]; if (other === null) other = n.value; $("slide").value = String(Math.round((other - told.span[0]) / (told.span[1] - told.span[0]) * 400));
+  $("limits").textContent = !room ? "With the other numbers as they are, there is no answer here." : room.from === null && room.to === null ? "There is an answer for every number that was tried, from " + C.show(room.low) + " to " + C.show(room.high) + "." : "There is an answer " + (room.from !== null ? "from " + (room.fromHolds ? "" : "just above ") + C.show(room.from) : "") + (room.to !== null ? (room.from !== null ? " to " : "up to ") + (room.toHolds ? "" : "just below ") + C.show(room.to) : " upward") + ". Beyond that: " + beyond(n, room) + " Tried from " + C.show(room.low) + " to " + C.show(room.high) + "."; drawCurve(); slid();
 }
-async function calculate() {
-  if (work) { work.stop = true; if (work.handle) work.handle.cancel(); return; }
-  refresh();
-  const raw = read(), g = goal(), lack = lacking(raw);
-  if (lack.length) return askFor(raw, lack);
-  const mine = work = { stop: false, handle: null };
-  $("go").textContent = "Stop"; $("go").classList.add("busy"); say("Calculating...");
-  try {
-    if (g === SIZE) {
-      const it = K.unitSizeSteps(raw); let r;
-      for (r = it.next(); !r.done; r = it.next()) { say("Trying " + K.lengthText(r.value.trying, raw.length, unit) + (r.value.best ? ", best so far " + K.lengthText(r.value.best, raw.length, unit) : "")); await pause(); if (mine.stop) return say("Stopped."); }
-      if (!r.value.best) return say("No size was found that fits " + raw.targetN + " units with this formula.");
-      Object.assign(raw, K.withUnitSize(K.cleanSettings(raw), r.value.best));
-    }
-    const settings = K.cleanSettings(raw); settings.forces = [];
-    const run = mine.handle = K.runPipeline(Object.assign(K.requestFrom(settings), { background: true }));
-    const tell = setInterval(() => say("Attempt " + Math.max(1, run.progress.attempt) + (settings.solveMode === "fit" ? "" : " of " + settings.attempts)), 120);
-    let out; try { out = await run.result; } finally { clearInterval(tell); }
-    if (mine.stop || out.status === "cancelled") return say("Stopped.");
-    if (!out.blueprint) throw new Error("the engine gave no result");
-    if (out.blueprint.attempts.every(a => a.status === "halted")) { const a = out.attempts[0]; return say("The formula failed: " + (a && a.outcome || "no position") + "."); }
-    const item = { no: ++count, goal: g, settings, bp: out.blueprint, record: freeze(JSON.parse(K.exportBlueprint(out.blueprint, { includeEvents: false }))) };
-    tape.unshift(item); tape.slice(FULL_RUNS).forEach(t => { t.bp = null; });       // an older one is worked out again when it is saved: the same recipe gives the same run
-    say(""); show(item);
-  } catch (e) { console.error(e); say("It did not work: " + (e && e.message || e)); }
-  finally { work = null; $("go").textContent = "Calculate"; $("go").classList.remove("busy"); }
+// The reason just outside the limit, told with a number that is as short as it can be there.
+function beyond(n, room) { const far = room.to !== null ? room.to + (room.high - room.to) * 0.1 + 1e-9 : room.from - (room.from - room.low) * 0.1 - 1e-9, edge = room.to !== null ? room.to : room.from, x = [1, 2, 3, 6].map(d => +far.toPrecision(d)).find(x => room.to !== null ? x > edge : x < edge) ?? far, w = C.why(C.withNumber(told.tree, n.path, x), told.kept || known()); return w ? w[0].toLowerCase() + w.slice(1) : "no value."; }
+function slid() { const v = C.value(C.withNumber(told.tree, told.number.path, other), told.kept || known()); $("slideSays").textContent = C.show(+other.toPrecision(6)) + " gives " + C.show(v); $("useIt").disabled = other === told.number.value; }
+function drawCurve() {
+  const cvs = $("curve"), w = cvs.clientWidth, h = cvs.clientHeight; if (!w || !told || !told.number || $("what").hidden) return; const k = Math.min(3, (devicePixelRatio || 1) * PLAYCED_LOOK.scale), g = cvs.getContext("2d"), [a, b] = told.span, pts = C.curve(told.tree, told.number.path, told.kept || known(), a, b, 301), ys = pts.map(p => p.y).filter(y => y !== null).sort((p, q) => p - q); cvs.width = w * k; cvs.height = h * k; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h); if (!ys.length) return;
+  const cut = q => ys[Math.floor(q * (ys.length - 1))], wild = ys[ys.length - 1] - ys[0] > 8 * (cut(0.85) - cut(0.15)), here = C.value(told.tree, told.kept || known()); let lo = Math.min(wild ? cut(0.1) : ys[0], here), hi = Math.max(wild ? cut(0.9) : ys[ys.length - 1], here); const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.2 || 1; lo -= pad; hi += pad; const L = 58, R = 14, T = 10, D = 24, X = x => L + (x - a) / (b - a) * (w - L - R), Y = y => T + (hi - y) / (hi - lo) * (h - T - D);      // a spike must not flatten the rest
+  g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle"; for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g.strokeStyle = COLOR("grid", 0.25); g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillStyle = COLOR("soft"); g.textAlign = "right"; g.fillText(String(+v.toPrecision(3)), L - 7, Y(v)); } [[a, "left"], [(a + b) / 2, "center"], [b, "right"]].forEach(([x, al]) => { g.textAlign = al; g.fillText(String(+x.toPrecision(4)), X(x), h - 10); });
+  g.save(); g.beginPath(); g.rect(L, T, w - L - R, h - T - D); g.clip(); g.strokeStyle = COLOR("best"); g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); let pen = false; pts.forEach(p => { if (p.y === null || p.y < lo - pad * 40 || p.y > hi + pad * 40) { pen = false; return; } if (pen) g.lineTo(X(p.x), Y(p.y)); else g.moveTo(X(p.x), Y(p.y)); pen = true; }); g.stroke(); g.restore();
+  const v = C.value(C.withNumber(told.tree, told.number.path, other), told.kept || known()); g.strokeStyle = COLOR("mark"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(other), T); g.lineTo(X(other), h - D); g.stroke(); if (Number.isFinite(v) && v >= lo && v <= hi) { g.fillStyle = COLOR("mark"); g.beginPath(); g.arc(X(other), Y(v), 5, 0, TAU); g.fill(); } cvs.setAttribute("aria-label", "The answer while " + C.show(told.number.value) + " goes from " + C.show(a) + " to " + C.show(b) + ".");
 }
-function freeze(o) { if (o && typeof o === "object") { Object.values(o).forEach(freeze); Object.freeze(o); } return o; }
-function headline(t) {
-  const s = summaryOf(t), u = s.units, size = s.container && s.container.final.size, units = n => num(n) + (n === 1 ? " unit" : " units");
-  if (t.record.status === "infeasible") return "No container size was found that holds " + units(t.settings.targetN);
-  if (!u.placed) return "Not even one unit fits";
-  if (t.goal === "fit") return "A " + K.describeContainer(t.settings, size, unit) + " holds " + units(u.placed);
-  if (t.goal === "fill") return units(u.placed) + (u.placed === 1 ? " fits" : " fit");
-  if (t.goal === SIZE && K.unitOf(t.settings)) return units(u.placed) + " fit: " + K.unitWords(K.unitOf(t.settings), t.settings.length, unit);
-  if (t.goal === SIZE) return "A unit radius of " + (t.settings.length === "mm" ? K.lengthText(t.settings.r0, "mm", unit) : num(t.settings.r0)) + " fits " + units(u.placed);
-  return u.missing ? num(u.placed) + " of " + units(u.asked) + " fit" : "All " + units(u.placed) + " fit";
+$("slide").addEventListener("input", () => { const [a, b] = told.span; other = +(a + (b - a) * $("slide").value / 400).toPrecision(6); slid(); drawCurve(); }); { const go = e => { const r = $("curve").getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left - 58) / (r.width - 72))); $("slide").value = String(Math.round(t * 400)); $("slide").dispatchEvent(new Event("input")); }; $("curve").addEventListener("pointerdown", e => { $("curve").setPointerCapture(e.pointerId); go(e); }); $("curve").addEventListener("pointermove", e => { if ($("curve").hasPointerCapture(e.pointerId)) go(e); }); }
+$("useIt").addEventListener("click", () => { const t = C.withNumber(told.tree, told.number.path, other); line.value = (told.name ? told.name + " = " : "") + B.text(t); if (told.notes.some(n => /degrees/.test(n))) degrees = false; other = null; update(); line.focus({ preventScroll: true }); });      // the angle stands in the line as radians now, where everyone can see it
+new ResizeObserver(drawCurve).observe($("curve")); PLAYCED_LOOK.onChange(drawCurve);
+
+// --- The tape.
+function drawTape() {
+  $("empty").hidden = !!tape.length; $("tapeActs").hidden = !tape.length; $("tape").replaceChildren(...tape.map((t, i) => { const li = make("li"), a = make("button", undefined, "again"), x = make("button", "\u00d7", "gone"); a.append(make("span", t.line), make("b", C.show(t.value))); a.title = "Write it on the line again"; a.addEventListener("click", () => { line.value = t.line; degrees = t.degrees; other = null; chosen = 0; update(); line.focus({ preventScroll: true }); }); x.title = "Take it off the tape"; x.setAttribute("aria-label", "Take " + t.line + " off the tape"); x.addEventListener("click", () => { tape.splice(i, 1); drawTape(); update(); }); li.append(a, x); return li; })); $("tape").scrollTop = $("tape").scrollHeight; remember();
 }
-function question(t) {
-  return K.describeSettings(t.settings, t.goal === SIZE ? ["r0"] : [], unit) + (t.goal === "fit" ? ". Found by searching; a smaller one may exist" : t.goal === SIZE ? ". Found by searching; a larger one may exist" : "");
+$("clear").addEventListener("click", () => { const was = state(); tape = []; names = {}; drawTape(); update(); say("The tape is empty. "); const b = make("button", "Take it back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { restore(was); drawTape(); update(); say(""); }); $("say").append(b); });
+$("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(tape.map(t => t.line + " = " + C.show(t.value)).join("\n")); say("Copied."); } catch (e) { say("This browser did not allow copying."); } });
+const home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })();
+$("toSheet").addEventListener("click", () => { const p = { side: "sheet", name: "From the calculator", question: C.toSheet(tape, names) }; if (home) return home.project(p); try { localStorage.setItem("playced_project_next_v1", JSON.stringify(p)); } catch (e) {} location.href = "/home#open=sheet"; });
+
+// --- Formulas to take: the usual ones, the ready-made blocks, and what you built in the Studio.
+function fillLibrary() {
+  const row = (name, text) => { const b = make("button"); b.append(make("span", name), make("code", text)); b.addEventListener("click", () => { line.value = line.value.trim() ? line.value + (/[-+*\/^(\u00d7\u00f7\u2212]\s*$/.test(line.value) ? "" : " * ") + "(" + text + ")" : text; other = null; update(); const f = now && now.asks.length && $("name-" + now.asks[0]); (f || line).focus(); }); return b; }, own = []; try { const s = JSON.parse(localStorage.getItem("playced_studio_v1")); [["r", "how far from the middle"], ["t", "in which direction"]].forEach(([k, words]) => { const t = s && B.check(s[k], "num"); if (t && !B.holes(t).length) own.push(row("From the Studio: " + words, B.text(t))); }); } catch (e) {}
+  $("library").replaceChildren(...own, ...C.LIBRARY.map(x => row(x.name, x.text)), ...B.TABLE.filter(b => b.text).map(b => row("Block: " + b.label, b.text)));
 }
-// Nobody gave a first size when the smallest container was asked for, so "saved" compared with it would mean nothing here.
-function summaryOf(t) { const s = K.summarizeRun(t.record), c = s.container; if (t.goal === "fit" && c) { c.start = c.final; c.change = null; } return s; }
-// Fills one spot with the parts that belong there. Each gets the run's record and nothing else.
-function place(box, name, size, t) {
-  const record = t.record;
-  box.replaceChildren();
-  const list = shownParts.filter(p => p.places.includes(name));
-  if (!list.length) box.appendChild(make("small", "The run summary was removed. Install the run_summary plugin on the main screen to see the figures here."));
-  list.forEach(p => { const own = make("div"); box.appendChild(own); try { p.mount(own, Object.freeze({ place: name, size, record, summary: () => summaryOf(t), health: () => K.checkLayout(record), openResults: null, unit })); } catch (e) { own.remove(); console.error("Screen part " + p.id + " failed:", e); } });
-}
-function show(t) {
-  open = t; $("headline").textContent = headline(t); $("asked").textContent = question(t); $("asked").hidden = false; $("result").hidden = false;
-  // The answer as things for the other screens. A size that was searched for is the one that was found.
-  const found = t.record.winner && t.record.winner.container, sides = found && K.rectangleOf(found), own = Object.assign({}, t.settings, found ? { R: found.params.R } : {}, sides || {}), named = "From the calculator";
-  $("carry").hidden = !t.record.finalUnits.length; $("carried").replaceChildren(...["unit", "container", "question"].filter(w => w !== "container" || found).map(w => {
-    const b = make("button", w === "question" ? "Whole question" : w === "unit" ? "Unit" : "Container"), get = () => PLAYCED_THINGS.pack(K, w, own, named); b.type = "button"; b.dataset.thing = w; b.title = "Drag it onto the main screen, or press it to send it there";
-    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "PlayCER opens with it." : "It is in PlayCER."); }); return b;
-  }));
-  place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
-  const spot = document.querySelector('[data-place="results.yardstick"]'); spot.replaceChildren(); if (shownParts.some(p => p.places.includes("results.yardstick"))) place(spot, "results.yardstick", "full", t);
-  $("yardstick").hidden = !spot.querySelector("[role=table]");
-  const pic = PLAYCED_DRAW.fromRun(t.record), cvs = $("picture"), draw = () => { if (pic) PLAYCED_DRAW.layout(cvs, pic, { fill: 0.47, background: C("paper"), ruler: t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"] : null }); };
-  cvs.hidden = !pic; cvs.setAttribute("aria-label", "The layout: " + headline(t)); draw(); PLAYCED_DRAW.watchCanvas(cvs, draw);
-  $("tape").hidden = false;
-  $("rows").replaceChildren(...tape.map(x => {
-    const li = make("li", undefined, x === t ? "on" : ""), text = make("div"), acts = make("div", undefined, "acts"), line = make("div");
-    const act = (label, fn) => { const b = make("button", label); b.type = "button"; b.setAttribute("aria-label", label + " calculation " + x.no); b.addEventListener("click", fn); acts.appendChild(b); };
-    place(line, "ledger.summary", "line", x);
-    text.append(make("strong", headline(x)), make("div", question(x), "was"), line);
-    if (x !== t) act("Show", () => show(x));
-    act("Change", () => { fill(x.settings, x.goal); $("ask").scrollIntoView({ block: "nearest" }); });
-    act("Save run", () => save(x));
-    li.append(text, acts); return li;
-  }));
-}
-// Right-click: the same things that have a button here (contract 33).
-PLAYCED_MENU.add({ id: "answer", where: "#picture", items: () => [{ label: "Save this picture", run: () => $("picture").toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "playced-layout.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }) }, open && { label: "Save run", run: () => save(open) }, "-", ...($("carry").hidden ? [] : [{ title: "To the main screen" }].concat(Array.from($("carried").children).map(b => PLAYCED_MENU.press(b))))] });
-PLAYCED_MENU.add({ id: "calculations", where: "#rows li", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b)) });
-async function save(t) {
-  const bp = t.bp || (await K.runPipeline(Object.assign(K.requestFrom(t.settings), { background: true })).result).blueprint, a = make("a");
-  a.href = URL.createObjectURL(new Blob([K.exportBlueprint(bp)], { type: "application/json" })); a.download = "playced-run-" + t.no + ".json"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. \"Open run\" on the main screen shows and checks it.");
-}
-$("copy").addEventListener("click", async () => {
-  const each = t => t.settings.length === "mm" ? per() : 1, head = ["Question", "Answer", "Units", "Small fillers", "Unit radius", "Container radius", "Sizes in", "Covered %"], rows = tape.slice().reverse().map(t => { const s = summaryOf(t), n = (v, d) => v === null || v === undefined ? "" : String(+v.toFixed(d)); return [question(t), headline(t), s.units.placed, s.units.fillers, n(t.settings.r0 / each(t), 6), n(s.container && s.container.final.size / each(t), 6), t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"].label : "", n(s.material.share === null ? null : s.material.share * 100, 4)]; });
-  const text = [head].concat(rows).map(r => r.join("\t")).join("\n");
-  try { await navigator.clipboard.writeText(text); say("Copied. Paste it into a spreadsheet."); } catch (e) { say("This browser did not allow copying."); }
-});
-$("ask").addEventListener("submit", e => { e.preventDefault(); calculate(); });
-let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {}
-const start = Object.assign(K.cleanSettings({ mode: "rows" }), { forces: [] });      // rows give the best quick answer; a formula is one choice away
- try { const u = localStorage.getItem(UNIT_KEY); if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) { unit = u; start.length = "mm"; } } catch (e) {}
-if (was && goals.some(g => g.value === was.goal) && was.raw && typeof was.raw === "object") defs.forEach(d => { const v = K.settingValue(d, K.getSetting(was.raw, d.key)); if (v.ok) K.putSetting(start, d.key, v.value); });
-fill(start, was && goals.some(g => g.value === was.goal) ? was.goal : "manual");
+$("take").addEventListener("toggle", () => { if ($("take").open) fillLibrary(); });
+
+line.addEventListener("input", () => { other = null; chosen = 0; say(""); update(); }); line.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === "=" && !/[<>!=]\s*$|^\s*[A-Za-z_]\w*\s*$/.test(line.value)) { e.preventDefault(); commit(); } else if (e.key === "Escape") DO.wipe(); else if (e.key === "ArrowUp" && !line.value && tape.length) { e.preventDefault(); line.value = tape[tape.length - 1].line; update(); } });
+PLAYCED_MENU.add({ id: "tape", where: "#tape li", items: ({ at }) => [...at.querySelectorAll("button")].map((b, i) => PLAYCED_MENU.press(b, ["Go on with it", "Take it off the tape"][i])) });
+Object.assign(window.FDIP, { getProject: state, openProject: p => { restore(p.question || null); other = null; chosen = 0; drawTape(); update(); return true; } });
+let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {} restore(was); drawTape(); update();
 }
 </script>
 </body>

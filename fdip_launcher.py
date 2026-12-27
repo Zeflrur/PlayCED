@@ -23,7 +23,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.8.5.0"
+VERSION = "0.8.6.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -101,7 +101,7 @@ MANAGED_PROCS = {
 }
 
 # The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
-WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"), "flat": ("host", "/home#open=flat"),
+WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "sheet": ("host", "/home#open=sheet"), "fits": ("host", "/home#open=fits"), "placer": ("host", "/home#open=placer"), "flat": ("host", "/home#open=flat"),
         "playground": ("host", "/home#open=playground"), "space": ("host", "/home#open=space"), "box": ("host", "/home#open=box"), "studio": ("host", "/home#open=studio"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
 
 

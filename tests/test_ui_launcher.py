@@ -79,11 +79,12 @@ class LauncherSweepTest(unittest.TestCase):
                 page.goto(control)
                 for _ in range(2):                                             # the second time the host is running already
                     page.click("#launchCalcBtn")
-                    page.frame_locator('[data-pane="calculator"] iframe').locator("#go").wait_for(timeout=30000)
+                    page.frame_locator('[data-pane="calculator"] iframe').locator("#line").wait_for(timeout=30000)
                     page.click('[aria-label="Close Calculator"]')
                     page.goto(control)
                 page.click("#launchHostBtn")
-                page.click('[data-room="placer"]')
+                page.locator('[data-room="placer"]').wait_for(timeout=30000)
+                enter(page, "placer")
                 page.frame_locator('[data-pane="placer"] iframe').locator("#toggleRunBtn").wait_for(timeout=30000)
                 page.click("#dock")
                 enter(page, "sandbox")             # it closes and opens like every other tool

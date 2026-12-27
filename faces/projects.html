@@ -50,6 +50,7 @@ const ICONS = {
   space(g, dot) { g.moveTo(8, 18); g.lineTo(28, 8); g.lineTo(48, 18); g.lineTo(48, 42); g.lineTo(28, 52); g.lineTo(8, 42); g.closePath(); g.moveTo(8, 18); g.lineTo(28, 28); g.lineTo(48, 18); g.moveTo(28, 28); g.lineTo(28, 52); g.stroke(); [[18, 34], [28, 40], [38, 34], [28, 26]].forEach(([x, y]) => dot(x, y, 7)); },
   drones(g, dot) { g.rect(3, 16, 50, 26); g.stroke(); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) dot(10 + i * 12 + j * 3, 23 + j * 12, 2.6); },
   numbers(g, dot, bar) { g.moveTo(6, 6); g.lineTo(6, 50); g.lineTo(52, 50); g.stroke(); bar(12, 34, 8, 14); bar(24, 22, 8, 26); bar(36, 28, 8, 20); g.beginPath(); g.setLineDash([3, 3]); g.moveTo(6, 16); g.lineTo(52, 16); g.stroke(); g.setLineDash([]); },
+  keys(g, dot, bar) { g.rect(8, 4, 40, 48); g.stroke(); bar(13, 9, 30, 9); for (let i = 0; i < 9; i++) dot(18 + (i % 3) * 10, 27 + Math.floor(i / 3) * 9, 3); },
   wind(g, dot) { g.moveTo(6, 14); g.lineTo(38, 4); g.lineTo(52, 30); g.lineTo(34, 52); g.lineTo(8, 42); g.closePath(); g.stroke(); [[18, 18], [34, 14], [24, 30], [40, 28], [30, 42], [14, 34]].forEach(([x, y]) => { dot(x, y, 2.4); g.beginPath(); g.ellipse(x, y, 7, 4, 0.5, 0, TAU); g.stroke(); }); },
   flower(g, dot) { for (let n = 1; n < 46; n++) { const r = 3.7 * Math.sqrt(n), t = n * TAU / PHI ** 2; dot(28 + r * Math.cos(t), 28 + r * Math.sin(t), 1.9); } },
 };

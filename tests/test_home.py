@@ -371,7 +371,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         said("Wearing")
         self.assertEqual(page.evaluate("PLAYCED_LOOK.color('bg')"), "#f3ead7")
         bring("paint.json", json.dumps({"kind": "playced.sheet", "schemaVersion": 1, "title": "Two walls", "formula": "area = 2 * width", "rule": "", "example": {"width": 4}, "kept": []}))
-        sheet = page.frame_locator('[data-pane="playground"] iframe')
+        sheet = page.frame_locator('[data-pane="calculator"] iframe:not(.asleep)')
         sheet.locator("#say:has-text('Opened paint.json')").wait_for(timeout=30000)
         self.assertEqual(sheet.locator("#title").input_value(), "Two walls")
         bring("mine.js", "FDIP.registerSkeleton({})")
@@ -451,7 +451,7 @@ class HomeTest(test_run_history.HistoryPageTest):
 
     def test_from_the_calculator_to_a_placer_wherever_it_is(self):
         page, context = self.page, self.page.context
-        page.goto(self.root + "/calculator")
+        page.goto(self.root + "/fits")
         page.fill("#s-r0", "20")
         page.click("#go")
         page.wait_for_selector("#carried button", timeout=60000)

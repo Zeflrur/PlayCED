@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.6.0: a real calculator that says why, with formula sheets and "How many fit" inside, and a Playground with a first game against the engine ([picture](FEATURES.md#calculator)).
 - 0.8.5.0: projects. PlayCER begins with what you want to solve, sixteen examples in every tool, and your own projects ([picture](FEATURES.md#projects)).
 - 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
-- 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 
 **What's next**
 
@@ -41,7 +41,6 @@ Copied from the roadmap. The status of each section is in its own first lines.
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
-- The playground: is this the direction, and what should it answer next?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - A sign-off line for contributors.
 
@@ -398,7 +397,7 @@ Uncommon, as far as I know, in nesting, CAD and maths tools (not a claim that no
 ### 12.6 Community and classroom
 
 - **Failure playground:** curated designs that break, with a task: find the three pinch points, name the limit that stops the wire, fix it with one change. Answers are checked by replay.
-- **Packing golf:** a par for each puzzle; strokes are the number of hand edits. Quick to learn and fun to share.
+- **Packing golf:** a par for each puzzle; strokes are the number of hand edits. Quick to learn and fun to share. *First step in 0.8.6.0: "Make room" counts your moves and has two pars, the engine and the best known.*
 - **Offline marking:** a student hands in a Blueprint file, and the teacher's copy verifies it by replay, with no accounts and no network. An edited file fails verification.
 - **Predict, then reveal:** "which bend will glow first?" before the overlay shows.
 - **Content-addressed presets:** a preset's identity is the hash of its contents, so a name cannot quietly point at different data. Each shows "remixed from", plus a licence field.
@@ -1070,13 +1069,24 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Rooms for the block coder and the studio (U.15) | L each | First step in 0.8.4.0: formulas from blocks. The drawing part still opens in PlayCER |
 | The classroom as a branch: its own rooms, ready-made things and rules, from a file a teacher gives | M | What a first class needs |
 | More examples in Projects with each step of the roadmap: drones in time (K5.4), patterns in many dimensions (K5.5), balls of several sizes | S each | Those steps |
-| Drawings and formulas as things too: a border from the drawing board, a formula from the playground | S | |
+| Drawings and formulas as things too: a border from the drawing board, a formula from the playground (now the formula sheet) | S | |
 | Start, stop and update from here, so the Control Center becomes a room | M | A decision on what a page may start |
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |
 
 **Branches (Zeflrur, 2026-12-26, for later):** when there are more tools than doors, a door may open into branches of its own: choose "Placer", and its kinds stand around it. The same layers as everywhere: one level at a time, and the point leads back. Not to be used much, so that the first screen stays calm. The news already sits there as a small circle between two doors, as a small filler sits between units.
 
 **Decided by Zeflrur on 2026-12-26, built in 0.8.3.0:** placing, packing and space are one object, PlayCER, from a flat container to many things and dimensions. Around the point stand PlayCER, Calculator, Studio (with the block coder and whatever makes things), Playground and Classroom, and two small circles: the news, and a "+" for a plugin, an import, a problem to report or whatever a plus can mean. The sides of PlayCER are the first branches; they stand at the top of the tool and not around the door, so the first screen stays calm. What you set stands in a bar at the bottom, very small until the pointer comes near, in groups that can be switched off, replaced and added, and all of it is known to "Report a problem". Not built: a volume control, until something makes a sound.
+
+**Decided by Zeflrur on 2026-12-26, in the evening:**
+
+- PlayCER begins like "make a new project" and shows examples of every kind: packing, a solution in three dimensions, cost and material, a corridor for drones or windmills. More are added as the roadmap is built. *Built in 0.8.5.0.*
+- The calculator becomes a much more traditional one with a PlayCED twist: what it could do before, together with what the playground had, such as ready-made block math, the reasons behind a formula, and its limits. *Built in 0.8.6.0.*
+- The Playground becomes the place for games. *First game in 0.8.6.0; the game builder is K7.10.*
+- A sixth circle for tutorials: help facts, walks through the features, and how to set up a problem. It is the textbook to read when the lesson was not clear enough, or outside class. The Classroom is for assignments.
+- Pressing Studio opens its own circles, its kin. In the middle, designing intricate containers, 3D units and fillers with everything the mini studio has, but expanded. On one side the block coder, on the other the game builder.
+- Later, the Studio is also the place for code, modules and the looks of tools and faces (K7.11).
+
+All of it follows the same rules: easy to see, made of parts, safe, clear, and surprisingly neat and useful.
 
 **What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.
 
