@@ -10,7 +10,7 @@ from pathlib import Path
 
 import fdip_host
 from tests import test_news
-from tests._kernel_test_util import ROOT
+from tests._kernel_test_util import ROOT, raise_bar
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
@@ -77,6 +77,7 @@ class CitationPageTest(unittest.TestCase):
     def test_it_opens_from_home_and_from_about(self):
         page = self.page
         page.goto(self.root + "/home")
+        raise_bar(page)
         page.click("#citeGo")
         page.frame_locator("[data-pane=citations] iframe").locator("#lists li").first.wait_for()
         page.click("[data-pane=citations] header button:text-is('Close')")

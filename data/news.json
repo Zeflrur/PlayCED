@@ -4,11 +4,23 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.3.0",
+   "date": "2026-12-26",
+   "title": "PlayCER, a \"+\" and a bar",
+   "text": [
+    "Placing, packing and space are one tool now: PlayCER. Its three sides are at the top, and your unit and container can come along.",
+    "The small \"+\" opens files and adds plugins, pages and circles.",
+    "Move to the bottom of the window: a bar rises with looks, text size, full screen and a clock."
+   ],
+   "picture": "home",
+   "more": "the-home-screen"
+  },
+  {
    "version": "0.8.2.0",
    "date": "2026-12-26",
    "title": "Packing box",
    "text": [
-    "\"Packing box\" on the home screen puts different things into one box: rectangles, circles and shapes you draw.",
+    "\"Packing box\" in PlayCER puts different things into one box: rectangles, circles and shapes you draw.",
     "With foam it shows which squares to pull out, or saves the holes as a cut file.",
     "Something small can fill what is left."
    ],
@@ -20,7 +32,7 @@
    "date": "2026-12-26",
    "title": "Three dimensions",
    "text": [
-    "\"Space\" on the home screen places balls in a box, a tube or a ball.",
+    "\"Space\" in PlayCER places balls in a box, a tube or a ball.",
     "In neat layers, poured in like real ones, or by your own formula.",
     "Turn the picture, cut it open at any height, and see how close it comes to the densest there is."
    ],

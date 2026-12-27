@@ -13,6 +13,7 @@ import urllib.request
 
 import fdip_host
 import fdip_launcher
+from tests._kernel_test_util import enter
 
 try:
     from playwright.sync_api import sync_playwright
@@ -85,7 +86,7 @@ class LauncherSweepTest(unittest.TestCase):
                 page.click('[data-room="placer"]')
                 page.frame_locator('[data-pane="placer"] iframe').locator("#toggleRunBtn").wait_for(timeout=30000)
                 page.click("#dock")
-                page.click("#workshop button:has-text('Sandbox')")             # it closes and opens like every other tool
+                enter(page, "sandbox")             # it closes and opens like every other tool
                 sandbox = page.frame_locator('[data-pane="sandbox"] iframe')
                 sandbox.locator("#riskSeen").click(timeout=30000)              # it says what it is, once
                 self.assertTrue(sandbox.locator("#wayBack").is_hidden(), "the way back is Close, as everywhere")
@@ -111,12 +112,12 @@ class LauncherSweepTest(unittest.TestCase):
                 page.click('[aria-label="Close Sandbox"]')
                 self.assertEqual(panes(), ["placer"])
                 page.click("#dock")
-                page.click("#workshop button:has-text('Control Center')")
+                enter(page, "control")
                 center = page.frame_locator('[data-pane="control"] iframe')
                 center.locator("#launchSafeBtn").click(timeout=30000)          # a new start, because plugins were on
                 page.wait_for_function("() => { const f = document.querySelector('[data-pane=\"placer\"] iframe'); return f && f.contentWindow.FDIP_SAFE_MODE === true; }", timeout=30000)
                 page.click("#dock")
-                page.click("#workshop button:has-text('Control Center')")
+                enter(page, "control")
                 center.locator("button:has-text('Leave Safe Mode')").click(timeout=30000)
                 page.wait_for_function("() => { const f = document.querySelector('[data-pane=\"placer\"] iframe'); return f && f.contentWindow.FDIP && f.contentWindow.FDIP_SAFE_MODE !== true; }", timeout=30000)
                 self.assertEqual(errors, [])

@@ -6,7 +6,7 @@ import os
 import unittest
 
 from tests import test_news
-from tests._kernel_test_util import ROOT, has_node, run_node_script
+from tests._kernel_test_util import ROOT, enter, has_node, run_node_script
 
 # The largest least distance between n points in a cube of side 1: Th. Gensane, "Dense Packings of Equal Spheres in a Cube",
 # Electronic Journal of Combinatorics 11 (2004) #R33, table 2 (SOURCES.md). Proven for 2 to 6 and 8 to 10, else the best known there.
@@ -166,8 +166,9 @@ class SpacePageTest(unittest.TestCase):
     def test_it_can_be_stopped_and_stands_in_the_house(self):
         page = self.page
         page.goto(self.root + "/home")
-        page.click("[data-room=space]")
-        inside = page.frame_locator("[data-pane=space] iframe")
+        enter(page, "placer")
+        page.click("[data-mode=space]")
+        inside = page.frame_locator("[data-pane=placer] iframe:not(.asleep)")
         inside.locator("#picture").wait_for(timeout=30000)
         inside.locator("input[value=fit]").click()
         inside.locator("#s-targetN").fill("3000")

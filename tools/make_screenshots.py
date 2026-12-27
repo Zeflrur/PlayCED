@@ -350,9 +350,19 @@ def feature_and_issue_shots(browser, Image, host_url):
     shot(pg, "change-again.webp")
 
     pg = fresh("home")
-    pg.wait_for_selector("#workshop button")
     pg.wait_for_timeout(600)
-    shot(pg, "home.webp")
+    save_picture(Image, pg.screenshot(), "home.webp")
+    pg.click("#moreGo")
+    pg.wait_for_timeout(300)
+    shot(pg, "tools.webp")
+
+    pg = fresh("home#open=box")
+    pg.frame_locator("[data-pane=placer] iframe").locator("#result:not([hidden])").wait_for(timeout=60000)
+    pg.click("#barGrip")
+    pg.wait_for_timeout(300)
+    pg.click("#barKeep")
+    pg.click("#barClock")
+    shot(pg, "bar.webp")
 
     pg = fresh()
     pg.evaluate("fdipReport()")
@@ -437,7 +447,11 @@ def feature_and_issue_shots(browser, Image, host_url):
         pg.set_viewport_size({"width": 1440, "height": 860})
         for name in ("calculator", "placer"):
             pg.is_visible("#dock") and pg.click("#dock")
-            pg.click('[data-room="%s"]' % name)
+            if pg.locator('.petal[data-room="%s"]' % name).count():
+                pg.click('.petal[data-room="%s"]' % name)
+            else:
+                pg.click("#moreGo")
+                pg.click('[data-tool="%s"] .go' % name)
             pg.wait_for_timeout(1500)
         pg.click("#bag")
         placer = pg.frame_locator('[data-pane="placer"] iframe')

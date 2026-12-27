@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
-- 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 
 **What's next**
 
@@ -71,7 +71,7 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
 | 12 | Showcase examples | K5 | 0.7.21, 0.8.0, next | K5.1 to K5.3 and Packing box (0.8.2.0) done. **Next:** K5.4 and K5.5 |
-| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.7.39 | U.8, your own colors and the first steps of U.27 done. Left: a try on a real Deck |
+| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.8.3 | U.8, your own colors, and U.27 up to PlayCER, the "+" and the bar done. Left: a try on a real Deck |
 | 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, next | U.9 done. **Next:** 3.16 and 4.1 |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.7.36, next | 4.5 done, 4.12 and 5.2 begun. The rest needs decisions |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
@@ -139,7 +139,7 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
-| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
+| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). Since 0.8.3.0 PlayCER holds placing, packing and space, a small "+" adds files, plugins and pages of your own, and a bar at the bottom holds what you set (decided 2026-12-26). Studio and Classroom have their circles and wait to be built. The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
 
 ## Tier A - Audit follow-ups
 

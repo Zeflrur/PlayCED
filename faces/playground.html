@@ -195,7 +195,8 @@ $("keep").addEventListener("click", () => { update(); if (!last.ok || doc.kept.l
 $("copy").addEventListener("click", () => copy(reportText(last), "Copied.")); $("copyKept").addEventListener("click", () => copy(keptTable(S.read(doc)).map(l => l.join("\t")).join("\n"), "Copied. Paste it into a spreadsheet."));
 $("save").addEventListener("click", saveFile); $("saveKept").addEventListener("click", saveFile);
 $("open").addEventListener("click", () => $("file").click());
-$("file").addEventListener("change", async () => { const f = $("file").files[0]; $("file").value = ""; if (!f) return; const r = f.size > 2e6 ? { ok: false, message: "This file is too large to be a sheet." } : S.open(await f.text()); if (!r.ok) return say(r.message); load(r.sheet); say("Opened " + f.name + "."); });
+window.FDIP.openFile = async f => { const r = f.size > 2e6 ? { ok: false, message: "This file is too large to be a sheet." } : S.open(await f.text()); if (!r.ok) return say(r.message); load(r.sheet); say("Opened " + f.name + "."); };      // for the home screen too
+$("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) window.FDIP.openFile(f); });
 if (window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const n = $("curve").clientWidth; if (n && n !== w) { w = n; if (last && last.ok) drawCurve(last, S.read(doc)); } }).observe($("report")); }
 let was = null; try { was = S.open(localStorage.getItem(KEEP) || ""); } catch (e) {}
 if (was && was.ok && was.sheet.formula.trim()) { load(was.sheet); $("starter").value = String(Math.max(0, STARTERS.findIndex(s => s.title === was.sheet.title))); } else load(STARTERS[0]);

@@ -9,24 +9,33 @@
 <title>@@PRODUCT_NAME@@ Home</title>
 <style>
 /*__FDIP_FACE_CSS__*/
-  html, body { height: 100%; } body { overflow: hidden; display: flex; }
-  /* --- The point, and what it opens into: one circle and the six that fit around it. */
-  #flower { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--bg); --ring: 1; --d: min(calc(148px * var(--text, 1)), 27vw / var(--ring, 1), 24vh / var(--ring, 1)); }
+  html, body { height: 100%; } body { overflow: hidden; display: flex; --low: 18px; padding-bottom: var(--low); }
+  /* --- The point, and what it opens into: the circles you gave a place here, and two small ones, "+" and the news. */
+  #flower { position: fixed; inset: 0 0 var(--low); z-index: 20; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); --cap: 148px; --wide: 3; --high: 3; --d: min(calc(var(--cap) * var(--text, 1)), 86vw / var(--wide), 74vh / var(--high)); }
   #flower.over { background: var(--veil); } #bloom { display: grid; place-items: center; min-height: 0; }
   #flower > h1 { margin: 0; padding: 14px 20px 0; font-size: calc(18px * var(--text, 1)); text-align: center; }
   .petal { grid-area: 1 / 1; width: var(--d); height: var(--d); border-radius: 50%; padding: 8px; display: grid; place-content: center; justify-items: center; gap: 3px; text-align: center; line-height: 1.2; font-size: calc(15px * var(--text, 1)); font-weight: 700; color: var(--ink);
     background: var(--info); border: 2px solid var(--sky); transition: transform .45s cubic-bezier(.2, .9, .3, 1.15), opacity .3s; }
-  .petal small { font-weight: 400; font-size: calc(12px * var(--text, 1)); color: var(--pale); max-width: 11ch; } .petal:hover, .petal:focus-visible { background: var(--chosen); }
+  .petal small { font-weight: 400; font-size: calc(12px * var(--text, 1)); color: var(--pale); max-width: 11ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } .petal:hover, .petal:focus-visible { background: var(--chosen); }
   .petal.planned { background: none; border: 2px dashed var(--edge); color: var(--soft); cursor: default; } .petal.planned small { color: var(--soft); }
   #seed { z-index: 2; background: var(--sky); border-color: var(--sky); color: var(--on-sky); box-shadow: 0 0 60px var(--info-edge); } #seed small { color: var(--on-sky); } #seed:disabled { cursor: default; opacity: 1; }
-  /* What is new: a small circle in the gap between two doors, as a small filler sits between units. Until you go on, it is unfolded beside them. */
-  #newsGo { width: calc(var(--d) * .4); height: calc(var(--d) * .4); min-width: 44px; min-height: 44px; padding: 0; border-color: var(--edge); background: var(--card); font-size: calc(12.5px * var(--text, 1)); overflow: hidden; } #newsGo.fresh { border-color: var(--mark); box-shadow: 0 0 0 3px var(--warn-ground); }
+  /* Two small circles in the gaps between the others, as small fillers sit between units: "+" with every other tool, and what is new.
+     Until you go on, the news is unfolded beside them. */
+  #newsGo, #moreGo { width: calc(var(--d) * .4); height: calc(var(--d) * .4); min-width: 44px; min-height: 44px; padding: 0; border-color: var(--edge); background: var(--card); font-size: calc(12.5px * var(--text, 1)); overflow: hidden; } #moreGo { border: 2px dashed var(--sky); color: var(--sky); font-size: calc(24px * var(--text, 1)); font-weight: 400; } #newsGo.fresh { border-color: var(--mark); box-shadow: 0 0 0 3px var(--warn-ground); }
   #newsCard { position: absolute; right: 24px; top: 50%; width: calc(300px * var(--text, 1)); max-height: 70vh; overflow: auto; translate: 0 -50%; padding: 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); font-size: calc(14px * var(--text, 1)); transition: scale .35s, opacity .3s; transform-origin: -60px 20%; } #newsCard.away { scale: .1; opacity: 0; }
   #newsCard h2 { margin: 0; font-size: calc(16px * var(--text, 1)); } #newsCard small { color: var(--soft); } #newsCard p { margin: 6px 0 10px; } #newsCard img { display: block; width: 100%; height: 120px; object-fit: cover; object-position: top left; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; } #newsCard div { display: flex; flex-wrap: wrap; gap: 8px; }
   @media (max-width: 1000px), (max-height: 520px) { #newsCard { display: none; } }
   #flower:not(.open) .petal:not(#seed) { transform: scale(.3) !important; opacity: 0; visibility: hidden; }
-  #flower footer { padding: 0 20px 16px; display: grid; justify-items: center; gap: 10px; text-align: center; color: var(--soft); font-size: calc(13px * var(--text, 1)); } #flower footer a { color: var(--sky); } #flower:not(.open) footer { visibility: hidden; }
-  #flower footer > div { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: center; } #flower footer select { width: auto; padding: 4px 8px; font-size: calc(13px * var(--text, 1)); } #workshop button { border-radius: 99px; padding: 5px 16px; }
+  /* The bar (core/fdip_bar.js): a thin line at the bottom with the time in its corner. Near it, it rises over what is there; kept open, it takes room of its own. */
+  .bar { position: fixed; z-index: 45; inset: auto 0 0; font-size: calc(13px * var(--text, 1)); } .bar .grip { position: relative; display: block; width: 100%; height: 18px; min-height: 0; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--deep); } .bar .grip i { position: absolute; left: 50%; top: 6px; width: 54px; height: 4px; margin-left: -27px; border-radius: 9px; background: var(--edge); } .bar .grip:hover i, .bar.open .grip i { background: var(--sky); } #barTime { position: absolute; right: 12px; top: 0; font-size: 12px; line-height: 17px; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .bar .row { position: absolute; inset: auto 0 17px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 0; padding: 7px 6px; background: var(--deep); border-top: 1px solid var(--edge); translate: 0 100%; visibility: hidden; transition: translate .22s, visibility 0s .22s; z-index: -1; } .bar.open .row { translate: 0 0; visibility: visible; transition: translate .22s; } .bar.kept .grip { height: 12px; } .bar.kept #barTime { display: none; } .bar.kept .grip i { top: 3px; } .bar.kept .row { inset-block-end: 11px; border-top: 0; }
+  .bar .part { display: flex; align-items: center; gap: 6px; padding: 2px 9px; border-inline-end: 1px solid var(--line); } .bar .row button { padding: 4px 10px; font-size: inherit; white-space: nowrap; } .bar .row select { width: auto; padding: 4px 8px; font-size: inherit; } .bar a { color: var(--sky); } .bar .row > button { margin-inline-start: 7px; background: none; color: var(--soft); } .bar .row > button[aria-pressed=true] { background: var(--chosen); color: var(--ink); border-color: var(--sky); } .bar label, .bar a { white-space: nowrap; } .looks { display: inline-flex; gap: 5px; } .bar .row .swatch { width: calc(26px * var(--text, 1)); height: calc(26px * var(--text, 1)); min-height: 0; padding: 0; border-radius: 50%; background: linear-gradient(135deg, var(--paper) 50%, var(--unit) 50%); border: 2px solid var(--edge); } .bar .row .swatch[aria-pressed=true] { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .barPop { position: absolute; padding: 12px; min-width: 230px; max-width: min(360px, 94vw); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 8px 30px #00000055; } .barPop p { margin: 0 0 8px; font-weight: 600; } .barPop label { display: grid; grid-template-columns: 26px 1fr; gap: 0 6px; align-items: center; margin: 7px 0; } .barPop label input { justify-self: start; } .barPop label small { grid-column: 2; color: var(--soft); } .monthHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; } .monthHead button { padding: 0 11px; font-size: calc(17px * var(--text, 1)); } .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-variant-numeric: tabular-nums; } .month small { color: var(--soft); } .month span { padding: 3px 5px; border-radius: 7px; } .month .today { background: var(--sky); color: var(--on-sky); font-weight: 700; }
+  /* Behind the "+": every tool, with a circle to give it a place at home. */
+  #tools { width: min(calc(700px * var(--text, 1)), 94vw); max-height: 92vh; padding: 16px 18px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 14px; font-size: calc(14px * var(--text, 1)); } #tools::backdrop { background: var(--veil); } #tools header { padding: 0; align-items: center; flex-wrap: nowrap; } #tools h2 { margin: 0 auto 0 0; font-size: calc(18px * var(--text, 1)); } #tools h3 { margin: 16px 0 4px; font-size: calc(13px * var(--text, 1)); color: var(--soft); font-weight: 600; } #tools p { margin: 2px 0 8px; color: var(--soft); }
+  #addList, #toolList, #workshop, #ownList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(250px * var(--text, 1))), 1fr)); gap: 0 16px; } #tools div > p { grid-column: 1 / -1; }
+  .tool { display: grid; grid-template-columns: calc(38px * var(--text, 1)) minmax(0, 1fr); gap: 10px; align-items: center; margin: 5px 0; } .tool .put { width: calc(38px * var(--text, 1)); height: calc(38px * var(--text, 1)); min-height: 0; padding: 0; border-radius: 50%; border: 2px dashed var(--edge); background: none; font-size: calc(18px * var(--text, 1)); line-height: 1; color: var(--soft); } .tool .put[aria-pressed=true] { border: 2px solid var(--sky); background: var(--info); color: var(--sky); }
+  .tool .go { display: grid; padding: 7px 12px; text-align: start; line-height: 1.3; } .tool .go b { font-size: calc(14.5px * var(--text, 1)); } .tool .go small { color: var(--pale); font-size: calc(12.5px * var(--text, 1)); } .tool .go.planned { background: none; border: 1px dashed var(--edge); border-radius: 8px; } .tool .go.planned b, .tool .go.planned small { color: var(--soft); } #flower.drop #bloom { outline: 2px dashed var(--sky); outline-offset: -14px; border-radius: 24px; }
   .stuck { flex: 0 1 auto; font-size: calc(13px * var(--text, 1)); color: var(--warn-ink); } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
   /* --- The tools: a thin edge with the point and the basket, and up to two panes. */
   #edge { flex: none; width: calc(60px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
@@ -34,16 +43,16 @@
   #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
   #strip { position: fixed; z-index: 60; inset: 0 0 auto; height: 34px; display: flex; gap: 6px 16px; align-items: center; justify-content: center; padding: 0 12px; font-size: 13.5px; background: var(--warn-ground); color: var(--warn-ink); border-bottom: 1px solid var(--warn-edge); white-space: nowrap; } #strip span { overflow: hidden; text-overflow: ellipsis; } #strip a { color: inherit; font-weight: 700; } body.strip { padding-top: 34px; } body.strip #flower { inset: 34px 0 0; }
   #stage { flex: 1; display: flex; min-width: 0; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
-  .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .busy iframe { pointer-events: none; }
+  .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; white-space: nowrap; } .pane h2:has(+ .modes) { margin-right: 8px; } .modes { display: flex; margin-right: auto; } .pane header .modes button { border-radius: 0; border-inline-end-width: 0; white-space: nowrap; } .pane header .modes button:first-child { border-radius: 8px 0 0 8px; } .pane header .modes button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; } .modes [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); } .pane header button.along { border-color: var(--leaf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .pane iframe.asleep { visibility: hidden; } .busy iframe { pointer-events: none; }
   #split { flex: none; width: 9px; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
   /* --- The basket. */
   #basket { flex: none; width: calc(250px * var(--text, 1)); overflow: auto; padding: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } #basket h2 { font-size: calc(15px * var(--text, 1)); margin: 0 0 4px; } #basket h3 { font-size: calc(13px * var(--text, 1)); color: var(--soft); margin: 16px 0 6px; font-weight: 600; } #basket p { margin: 0; font-size: calc(13px * var(--text, 1)); color: var(--soft); }
   .thing { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 7px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: calc(13px * var(--text, 1)); line-height: 1.35; } .thing canvas { width: 46px; height: 46px; border-radius: 6px; grid-row: span 2; } .thing small { grid-column: 2 / -1; color: var(--soft); font-size: calc(12px * var(--text, 1)); }
   .thing > div { font-weight: 600; } .thing button { padding: 1px 8px; font-size: calc(12.5px * var(--text, 1)); }
-  #say { position: fixed; z-index: 40; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: var(--card); border: 1px solid var(--edge); font-size: calc(13.5px * var(--text, 1)); max-width: 90vw; } #say:empty { display: none; }
+  #say { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--low) + 14px); transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: var(--card); border: 1px solid var(--edge); font-size: calc(13.5px * var(--text, 1)); max-width: 90vw; } #say:empty { display: none; }
   @media (max-width: 760px) {
     body, body.right { flex-direction: column-reverse; } #edge, body.right #edge { width: auto; flex-direction: row; justify-content: space-around; padding: 6px; border: 0; border-top: 1px solid var(--line); } #edge::before { display: none; } #edge #flip { display: none; }
-    #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .petal { font-size: calc(13.5px * var(--text, 1)); padding: 4px; } .petal small { font-size: calc(11.5px * var(--text, 1)); }
+    #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .pane header { padding-left: 8px; } .pane h2:has(+ .modes) { display: none; } .petal { font-size: calc(13.5px * var(--text, 1)); padding: 4px; } .petal small { font-size: calc(11.5px * var(--text, 1)); }
   }
   @media (prefers-reduced-motion: reduce) { .petal { transition: none; } }
 </style>
@@ -56,8 +65,14 @@
 </nav>
 <aside id="basket" aria-label="Basket" hidden></aside>
 <main id="stage"></main>
-<div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal" aria-label="What's new">News</button></div><aside id="newsCard" aria-label="What's new" hidden></aside>
-  <footer><div id="workshop"><span>Workshop</span></div><div><label for="startWith">PlayCED opens with</label><select id="startWith"></select><button type="button" id="lookGo" title="Dark, light or high contrast, and the size of the text">Look</button><button type="button" id="citeGo" title="How to cite PlayCED, and whose work it uses">Citations</button><a href="#about" id="fdipAboutLink">About</a></div></footer></div>
+<div id="flower"><h1>@@PRODUCT_NAME@@ Home</h1><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal small" aria-label="What's new">News</button><button type="button" id="moreGo" class="petal small" aria-label="Add" title="Open a file, add a plugin or a page, report a problem, choose your circles">+</button></div><aside id="newsCard" aria-label="What's new" hidden></aside>
+</div>
+<div id="bar"></div><input type="file" id="bring" accept=".json,.zip,.js,.html" hidden />
+<dialog id="tools" aria-labelledby="toolsTitle"><header><h2 id="toolsTitle">Add</h2><button type="button" id="toolsShut">Close</button></header>
+  <p>Press a name to open it. Press its circle to give it a place on the home screen, or to take it away again.</p><div id="addList"></div>
+  <h3>Tools</h3><div id="toolList"></div>
+  <h3>Workshop</h3><div id="workshop"></div>
+  <h3>Pages of your own</h3><div id="ownList"></div></dialog>
 <div id="say" role="status"></div>
 <script>
 window.FDIP = {}; const C = PLAYCED_LOOK.color;
@@ -68,29 +83,61 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_DRAW__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_MENU__*/
+/*__FDIP_BAR__*/
 </script>
 <script>
 "use strict";
 {
 const HOME = "@@HOME@@", K = window.FDIP.kernel, T = PLAYCED_THINGS, KEEP = "playced_home_v1", MOST_KEPT = 60, $ = id => document.getElementById(id);
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
-const room = id => HOME.rooms.concat(HOME.pages, HOME.workshop).find(r => r.id === id), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
+HOME.own = "@@OWN@@"; const every = () => HOME.rooms.concat(HOME.pages, HOME.workshop, HOME.adds, HOME.own, HOME.planned), planned = r => HOME.planned.includes(r), modeOf = (r, id) => r && r.modes ? r.modes.find(m => m.id === id) : undefined;
+const room = id => every().find(r => r.id === id || modeOf(r, id)), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
 
 // What is remembered in this browser: which tools were open, how they stood, and what is in the basket. Without storage it all works, only shorter.
-const kept = { open: [], split: 0.5, right: false, start: "last", basket: [] };
+// doors: what has a circle here. modes: which side of a room with several was open last.
+const kept = { open: [], split: 0.5, right: false, start: "last", basket: [], doors: HOME.doors.slice(), modes: {}, bar: { off: [], open: false, met: false } }, MOST_DOORS = 8, only = (list, fits) => list.map(id => (room(id) || {}).id).filter((id, i, all) => id && fits(room(id)) && all.indexOf(id) === i), stays = r => !r.go && !r.press && !r.do && !planned(r);
 try {
-  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) kept.open = was.open.filter((id, i, all) => HOME.rooms.concat(HOME.pages).some(r => r.id === id) && all.indexOf(id) === i).slice(0, 2);
-  if (was.split > 0.2 && was.split < 0.8) kept.split = was.split; kept.right = was.right === true; if (["tools"].concat(HOME.rooms.map(r => r.id)).includes(was.start)) kept.start = was.start; if (Array.isArray(was.basket)) kept.basket = was.basket.map(t => T.read(K, t)).filter(Boolean).slice(0, MOST_KEPT);
+  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) { was.open.forEach(id => { const r = room(id); if (modeOf(r, id)) kept.modes[r.id] = id; }); kept.open = only(was.open, stays).slice(0, 2); }      // before 0.8.3.0 each side was a room of its own
+  if (was.modes && typeof was.modes === "object") Object.entries(was.modes).forEach(([r, id]) => { if (modeOf(room(r), id)) kept.modes[room(r).id] = id; }); if (was.bar && typeof was.bar === "object") Object.assign(kept.bar, was.bar); if (Array.isArray(was.doors)) kept.doors = only(was.doors, r => !HOME.pages.includes(r)).slice(0, MOST_DOORS);
+  if (was.split > 0.2 && was.split < 0.8) kept.split = was.split; kept.right = was.right === true; if (was.start === "tools") kept.start = "tools"; else if (room(was.start) && stays(room(was.start))) kept.start = room(was.start).id; if (Array.isArray(was.basket)) kept.basket = was.basket.map(t => T.read(K, t)).filter(Boolean).slice(0, MOST_KEPT);
 } catch (e) {}
-const remember = () => { kept.open = panes.filter(p => !p.room.go).map(p => p.room.id); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) {} };
+const remember = () => { kept.open = panes.filter(p => stays(p.room)).map(p => p.room.id); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) {} };
 let quiet = 0; const say = text => { $("say").textContent = text; clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, 4500); };
 
-// --- The point. Six circles of its size fit around it, so there is room for six doors.
-const flower = $("flower"), seed = $("seed"), doors = HOME.rooms.map(r => [r.name, r.says, r]).concat(HOME.planned.map(n => [n, "planned", null])), petals = Math.max(6, doors.length), away = Math.max(1.08, 0.545 / Math.sin(Math.PI / petals));      // more doors stand in a wider ring, never on each other
-flower.style.setProperty("--ring", ((away + 0.5) / 1.58).toFixed(4)); doors.forEach(([name, says, r], i) => {
-  const e = make(r ? "button" : "div", name, "petal" + (r ? "" : " planned")), a = (i * 360 / petals - 150) * Math.PI / 180; e.append(make("small", says)); e.style.transform = "translate(calc(var(--d) * " + (away * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (away * Math.sin(a)).toFixed(4) + "))";
-  if (r) { e.dataset.room = r.id; e.addEventListener("click", () => { open(r.id); shut(); }); } $("bloom").append(e);
-});
+// --- The point, and the circles around it: whatever has a place in kept.doors, evenly around. All measures are in widths of one circle.
+const flower = $("flower"), seed = $("seed"), sits = (e, r, a) => { e.style.transform = "translate(calc(var(--d) * " + (r * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (r * Math.sin(a)).toFixed(4) + "))"; return [r * Math.cos(a), r * Math.sin(a)]; };
+function grow() {
+  $("bloom").querySelectorAll(".petal[data-room]").forEach(e => e.remove()); const doors = kept.doors.map(room).filter(Boolean), n = doors.length, step = TAU / Math.max(1, n), first = n === 1 ? 0 : -TAU / 4 - step / 2, away = Math.max(1.08, 0.545 / Math.sin(Math.PI / Math.max(3, n))), at = [[0, 0, 0.5]];      // many stand in a wider ring, never on each other
+  doors.forEach((r, i) => { const off = r.go && !control, later = planned(r), e = make(later ? "div" : "button", r.name, later ? "petal planned" : "petal"); if (later) e.title = "Planned, not built yet"; e.append(make("small", off ? "Starts with fdip_launcher.py" : r.short || r.says)); e.dataset.room = r.id; e.disabled = off; if (!later) e.addEventListener("click", () => enter(r.id)); at.push(sits(e, away, first + i * step).concat(0.5)); $("bloom").append(e); });
+  // The small ones lie where a small unit would: each touches the point and a circle, or lies outside between two when it is tight there.
+  const beside = Math.acos(away / 1.48), near = first + (n > 1 ? step : 0), h = step / 2, tight = n > 1 && h < beside - 0.01, far = tight ? away * Math.cos(h) + Math.sqrt(Math.max(0, 0.57 - (away * Math.sin(h)) ** 2)) : 0.74, by = tight || n === 4 ? h : beside;
+  at.push(sits($("newsGo"), far, n ? near - by : -TAU / 8).concat(0.2), sits($("moreGo"), far, n ? near + by : TAU / 8).concat(0.2)); const span = k => [Math.min(...at.map(p => p[k] - p[2])), Math.max(...at.map(p => p[k] + p[2]))], x = span(0), y = span(1), set = (k, v) => flower.style.setProperty(k, v);
+  set("--wide", (x[1] - x[0]).toFixed(4)); set("--high", (y[1] - y[0]).toFixed(4)); set("--cap", n < 3 ? "176px" : "148px"); $("bloom").style.translate = "calc(var(--d) * " + (-(x[0] + x[1]) / 2).toFixed(4) + ") calc(var(--d) * " + (-(y[0] + y[1]) / 2).toFixed(4) + ")";
+}
+// --- The "+": things to add, and every tool there is. A new one is a line in faces/home.json, or a page somebody put into faces/own.
+function toolRow(r) {
+  const row = make("div", undefined, "tool"), later = planned(r), put = make("button", "+", "put"), go = make(later ? "div" : "button", undefined, later ? "go planned" : "go"), on = kept.doors.includes(r.id), off = r.go && !control; row.dataset.tool = r.id; put.setAttribute("aria-pressed", String(on)); put.textContent = on ? "\u2713" : "+"; put.title = on ? "Take its circle off the home screen" : "Give it a circle on the home screen"; put.setAttribute("aria-label", put.title + ": " + r.name);
+  put.addEventListener("click", () => { door(r.id, !on); $("tools").querySelector('[data-tool="' + r.id + '"] .put').focus(); }); go.append(make("b", r.name), make("small", r.says + (later ? ". Planned, not built yet" : ""))); go.disabled = off; put.disabled = off && !on; if (!later) go.addEventListener("click", () => { $("tools").close(); enter(r.id); }); row.append(put, go); return row;
+}
+function fillTools() {
+  $("addList").replaceChildren(...HOME.adds.map(toolRow)); $("toolList").replaceChildren(...HOME.rooms.concat(HOME.planned).map(toolRow)); $("workshop").replaceChildren(...HOME.workshop.map(toolRow), ...(control ? [] : [make("p", "Sandbox, plugins and bundler: start PlayCED with fdip_launcher.py")]));
+  $("ownList").replaceChildren(...HOME.own.map(toolRow), make("p", "@@SAFE_MODE@@" ? "Safe mode leaves them out." : HOME.own.length ? "They come from the folder faces/own." : "Put a page into the folder faces/own and it stands here. The README there has one to start from."));
+}
+function door(id, on) { if (on && kept.doors.length >= MOST_DOORS) return say("There is room for " + MOST_DOORS + " circles. Take one away first."); kept.doors = kept.doors.filter(x => x !== id).concat(on ? id : []); grow(); fillTools(); remember(); }
+function showTools() { fillTools(); $("tools").showModal(); } $("moreGo").addEventListener("click", showTools); $("toolsShut").addEventListener("click", () => $("tools").close()); $("tools").addEventListener("click", e => { if (e.target === $("tools")) $("tools").close(); });
+// Goes to a tool from here. A shortcut is a button inside another one.
+async function enter(id) { const r = room(id); if (r.do) return ACTS[r.do](); if (!r.press) { open(id); return shut(); } const p = open(r.in); shut(); const w = await ready(p); if (w) { const b = w.document.querySelector(r.press); if (b) b.click(); } }
+
+// --- Bringing something in. The file says what it is; each goes to the tool that reads it, and that tool checks it as always.
+const ACTS = { file: () => $("bring").click(), report: () => PLAYCED_REPORT.open(), page: () => { showTools(); const p = $("ownList").querySelector("p"); p.textContent = "Save your page as NAME.html in " + (base ? base.replace(/[\\/]$/, "") + "/faces/own" : "the folder faces/own") + ", with small letters, digits and - in its name, then load the home screen again. The README in that folder has one to start from."; p.scrollIntoView({ block: "center" }); } }; let base = "";
+async function bring(file) {
+  const name = file.name.toLowerCase(), to = async (id, how) => { const p = open(id); shut(); const w = await ready(p, "openFile"); if (!w) return say(p.room.name + " did not open."); await w.FDIP.openFile(file); if (how) say(how); };
+  if (name.endsWith(".js")) return to("flat", "Read it first, then press \"Install\". To try it apart from your work, use the sandbox."); if (name.endsWith(".html")) return ACTS.page(); if (name.endsWith(".zip")) return to("flat"); if (file.size > 6e7) return say("This file is too large.");
+  let d = null; try { d = JSON.parse(await file.text()); } catch (e) { return say("This file cannot be read: it is no JSON."); } if (!d || typeof d !== "object") return say("There is nothing in this file that PlayCED knows.");
+  if (d.kind === "fdip.thing") { if (keep(d) && $("basket").hidden && panes.length) $("bag").click(); return; } if (d.kind === "playced.look") { const l = PLAYCED_LOOK.own.read(d); if (!l) return say("This is no look."); PLAYCED_LOOK.own.save(l); PLAYCED_LOOK.set({ look: "own", mine: l }); return say("Wearing \"" + l.name + "\". \"More looks\" in the bar has the others."); }
+  if (d.kind === "playced.sheet") return to("playground"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : "flat"); say("There is nothing in this file that PlayCED knows.");
+}
+$("bring").addEventListener("change", () => { const f = $("bring").files[0]; $("bring").value = ""; if (f) bring(f); }); T.accept(flower, raw => keep(raw), list => bring(list[0]), on => flower.classList.toggle("drop", on)); T.accept($("tools"), raw => keep(raw), list => { $("tools").close(); bring(list[0]); });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
 // says "Close": that word belongs to a tool and closes it.
 function bloom(on) { flower.classList.toggle("open", on); seed.disabled = !panes.length; seed.replaceChildren(panes.length ? "Back" : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where")); }
@@ -102,27 +149,37 @@ seed.addEventListener("click", shut); $("dock").addEventListener("click", () => 
 // The workshop: pages of the Control Center's own servers. They stand in panes like every other tool and close the same way. What keeps the
 // sandbox apart, because it runs code that nobody has checked: it has another address, so the browser lets it see nothing of this page and
 // runs it in a process of its own; it cannot take this window elsewhere; and when it stops answering, this page says so and can start it anew.
-let control = null; const workshopSays = make("span", "");
+let control = null;
 fetch("/api/house").then(r => r.json()).then(h => {
-  control = /^http:\/\/127\.0\.0\.1:\d+$/.test(h.control || "") ? h.control : null; const box = $("workshop"); if (!control) { workshopSays.textContent = "Sandbox, plugins and bundler: start PlayCED with fdip_launcher.py"; box.append(workshopSays); return; }
-  HOME.workshop.forEach(w => { const b = make("button", w.name); b.title = w.says; b.dataset.room = w.id; b.addEventListener("click", () => { open(w.id); shut(); }); box.append(b); });
+  base = String(h.base || "");
+  control = /^http:\/\/127\.0\.0\.1:\d+$/.test(h.control || "") ? h.control : null; if (!control) return; grow(); if ($("tools").open) fillTools();
   if (waits.length) waits.splice(0).forEach(id => { open(id); shut(); });
-}).catch(() => { $("workshop").hidden = true; });
-const waits = [], address = r => r.go ? control + r.go : r.path;      // waits: asked for before the Control Center was known
+}).catch(() => {});
+const waits = [], address = (r, m) => r.go ? control + r.go : (m || r).path;      // waits: asked for before the Control Center was known
 document.addEventListener("keydown", e => { if (e.key === "Escape" && panes.length && !flower.hidden) shut(); });
 
 // --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
 const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
+// A room with several sides has a frame for each side that was opened. The others sleep behind the one you see, and their work goes on.
 function open(id, at) {
-  if (room(id).go && !control) { waits.push(id); return null; } const had = panes.find(p => p.room.id === id); if (had) { front(had); return had; }
+  const r = room(id), side = modeOf(r, id); if (r.go && !control) { waits.push(id); return null; } const had = panes.find(p => p.room === r); if (had) { if (side) turn(had, side); front(had); return had; }
   if (panes.length > 1) close(panes.slice().sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0]);
-  const r = room(id), p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe") }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
-  p.box.dataset.pane = id; p.box.setAttribute("aria-label", r.name); fill(p, at); away.title = "For a second screen. The things you carry reach it there too"; away.addEventListener("click", () => popOut(p)); x.addEventListener("click", () => close(p)); x.setAttribute("aria-label", "Close " + r.name);
-  bar.append(make("h2", r.name), away, x); const glass = make("div", undefined, "glass"); glass.append(p.frame); p.box.append(bar, glass); panes.push(p); arrange(p); return p;
+  const p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe"), mode: side || modeOf(r, kept.modes[r.id]) || (r.modes || [])[0], frames: new Map() }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
+  p.box.dataset.pane = r.id; p.box.setAttribute("aria-label", r.name); fill(p, at); away.title = "For a second screen. The things you carry reach it there too"; away.addEventListener("click", () => popOut(p)); x.addEventListener("click", () => close(p)); x.setAttribute("aria-label", "Close " + r.name);
+  bar.append(make("h2", r.name)); if (r.modes) { const row = make("div", undefined, "modes"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "What " + r.name + " does"); r.modes.forEach(m => { const b = make("button", m.name); b.title = m.says; b.dataset.mode = m.id; b.addEventListener("click", () => turn(p, m)); row.append(b); }); bar.append(row); p.frames.set(p.mode.id, p.frame); } bar.append(away, x); const glass = make("div", undefined, "glass"); glass.append(p.frame); p.box.append(bar, glass); if (p.mode) marks(p); panes.push(p); arrange(p); return p;
 }
+function marks(p) { p.box.dataset.mode = p.mode.id; kept.modes[p.room.id] = p.mode.id; p.box.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === p.mode.id))); p.frames.forEach((f, id) => { f.classList.toggle("asleep", id !== p.mode.id); f.inert = id !== p.mode.id; }); }
+// Turns a room to another of its sides. What you had in hand there, a unit and a container, can come along: one button, and one to take it back.
+async function turn(p, m) {
+  if (p.mode === m) return; let had = []; try { had = p.frame.contentWindow.FDIP.giveThings(); } catch (e) {} p.mode = m; p.frame = p.frames.get(m.id); if (!p.frame) { p.frame = make("iframe"); p.frames.set(m.id, p.frame); p.box.querySelector(".glass").append(p.frame); fill(p); }
+  marks(p); remember(); p.box.querySelectorAll(".along").forEach(b => b.remove()); const w = had.length ? await ready(p) : null; if (!w || p.mode !== m) return; const fits = had.map(t => T.read(K, t)).filter(t => t && w.FDIP.takes(t)); if (!fits.length) return;
+  const b = make("button", "Bring along the " + fits.map(t => T.NAMES[t.what]).join(" and "), "along"); b.title = fits.map(t => T.words(K, t, unit())).join("; "); b.addEventListener("click", () => { b.remove(); if (w.FDIP.takeThings(fits)) say("In " + m.name + ": " + b.title + "."); }); p.box.querySelectorAll(".along").forEach(x => x.remove()); p.box.querySelector(".modes").after(b);
+}
+// The window of a pane once it can take something, or null when that does not happen.
+async function ready(p, needs = "takeThings") { const f = p && p.frame; for (let i = 0; f && f.isConnected && i < 200; i++) { let w = null; try { w = f.contentDocument.readyState === "complete" && f.contentWindow.FDIP && f.contentWindow.FDIP[needs] ? f.contentWindow : null; } catch (e) {} if (w) return w; await new Promise(next => setTimeout(next, 100)); } return null; }
 function fill(p, at) {
-  p.frame.title = p.room.name; p.heard = 0; if (p.room.id === "sandbox") { p.frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox"); p.frame.allow = "clipboard-write"; }      // its own address, but not ours; and no way to lead this window away
-  p.frame.src = at || address(p.room);
+  p.frame.title = p.mode ? p.room.name + ", " + p.mode.name : p.room.name; p.heard = 0; if (p.room.id === "sandbox") { p.frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox"); p.frame.allow = "clipboard-write"; }      // its own address, but not ours; and no way to lead this window away
+  p.frame.src = at || address(p.room, p.mode);
 }
 // Is the sandbox still there? Once it has answered, a silence of some seconds means that code in it never ends.
 setInterval(() => panes.forEach(p => {
@@ -151,21 +208,22 @@ split.addEventListener("pointermove", e => { if (!split.hasPointerCapture(e.poin
 split.addEventListener("lostpointercapture", () => { document.body.classList.remove("busy"); remember(); });
 split.addEventListener("keydown", e => { const d = { ArrowLeft: -0.04, ArrowRight: 0.04 }[e.key]; if (d) { e.preventDefault(); divide(kept.split + d); remember(); } });
 // A tool in a window of its own starts afresh. The placer takes its question along.
-function ownWindow(r, more) { const w = window.open(address(r) + (r.go ? "#own" : more || ""), "_blank", "popup,width=" + Math.min(1200, screen.availWidth) + ",height=" + Math.min(860, screen.availHeight)); if (!w) say("The browser did not allow a new window."); else if (r.go) w.opener = null; return !!w; }
+function ownWindow(r, more, m) { const w = window.open(address(r, m || modeOf(r, kept.modes[r.id]) || (r.modes || [])[0]) + (r.go ? "#own" : more || ""), "_blank", "popup,width=" + Math.min(1200, screen.availWidth) + ",height=" + Math.min(860, screen.availHeight)); if (!w) say("The browser did not allow a new window."); else if (r.go) w.opener = null; return !!w; }
 function popOut(p) {
-  let more = ""; if (p.room.takes) try { more = "#take=" + encodeURIComponent(JSON.stringify(T.pack(K, "question", p.frame.contentWindow.FDIP.getSettings(), ""))); } catch (e) {}
-  if (ownWindow(p.room, more)) { close(p); say(p.room.name + " is in its own window. Drag it to your other screen."); }
+  let more = ""; if (p.mode && p.mode.path === "/") try { more = "#take=" + encodeURIComponent(JSON.stringify(T.pack(K, "question", p.frame.contentWindow.FDIP.getSettings(), ""))); } catch (e) {}
+  if (!ownWindow(p.room, more, p.mode)) return; say((p.mode ? p.mode.name : p.room.name) + " is in its own window. Drag it to your other screen."); if (p.frames.size < 2) return close(p);
+  p.frame.remove(); p.frames.delete(p.mode.id); p.mode = p.room.modes.find(m => p.frames.has(m.id)); p.frame = p.frames.get(p.mode.id); marks(p); remember();      // the other sides stay as they are
 }
 $("flip").addEventListener("click", () => { kept.right = !kept.right; document.body.classList.toggle("right", kept.right); remember(); }); document.body.classList.toggle("right", kept.right);
 
 // --- Carrying things. place() is what every tool in a pane calls; without a pane an open placer in another window gets it.
 async function place(thing) {
   const t = T.read(K, thing); if (!t) return say("This cannot be used here."); const taker = HOME.rooms.find(r => r.takes); let p = panes.find(q => q.room.takes);
-  if (!p && await T.knock(t)) return say("It is in the placer, in the other window.");
-  p = p || open(taker.id); front(p); for (let i = 0; i < 200; i++) { const f = p.frame.contentWindow, d = p.frame.contentDocument; if (d && d.readyState === "complete" && f.FDIP && f.FDIP.takeThing) { if (f.FDIP.takeThing(t)) say("In the placer: " + (t.name || T.NAMES[t.what]) + "."); return; } await new Promise(next => setTimeout(next, 100)); }
-  say("The placer did not open.");
+  if (!p && await T.knock(t)) return say("It is in " + taker.name + ", in the other window.");
+  p = p || open(taker.id); front(p); if (t.what === "question") turn(p, p.room.modes[0]); let w = await ready(p); if (w && !w.FDIP.takes(t)) { turn(p, p.room.modes[0]); w = await ready(p); }      // what a side cannot use goes to the flat one, which takes all
+  if (!w) return say(taker.name + " did not open."); if (w.FDIP.takeThings([t])) say("In " + taker.name + ": " + (t.name || T.NAMES[t.what]) + ".");
 }
-window.PLAYCED_HOME = { place, keep, open: id => { if (id === "doors") return doorsOpen(true); if (room(id)) { open(id); shut(); } } };
+window.PLAYCED_HOME = { place, keep, open: id => { if (id === "doors") return doorsOpen(true); if (room(id)) enter(id); } };
 
 // --- The basket: things that wait. It holds copies, so taking one out leaves the rest as it is.
 let basketOpen = false;
@@ -174,13 +232,13 @@ function keep(raw) {
   if (!t.name) t.name = T.NAMES[t.what].replace(/^./, c => c.toUpperCase()); if (kept.basket.length >= MOST_KEPT) kept.basket.pop(); kept.basket.unshift(t); remember(); fillBasket(); say("Kept in the basket."); return true;
 }
 function card(t, i) {
-  const e = make("div", undefined, "thing"), pic = make("canvas"), go = make("button", "Place"), acts = make("span"); e.dataset.what = t.what; pic.width = pic.height = 92; go.title = "Put it in the placer. You can also drag it there"; go.setAttribute("aria-label", "Place " + t.name); go.addEventListener("click", () => place(t)); acts.append(go);
+  const e = make("div", undefined, "thing"), pic = make("canvas"), go = make("button", "Place"), acts = make("span"); e.dataset.what = t.what; pic.width = pic.height = 92; go.title = "Put it in PlayCER. You can also drag it there"; go.setAttribute("aria-label", "Place " + t.name); go.addEventListener("click", () => place(t)); acts.append(go);
   if (i !== undefined) { const x = make("button", "\u00d7"); x.title = "Take it out of the basket"; x.setAttribute("aria-label", "Take " + t.name + " out of the basket"); x.addEventListener("click", () => { kept.basket.splice(i, 1); remember(); fillBasket(); }); acts.append(" ", x); }
   e.append(pic, make("div", t.name), acts, make("small", T.words(K, t, unit()))); T.offer(e, () => t); draws.push([pic, t]); return e;
 }
 let draws = [];
 function fillBasket() {
-  const box = $("basket"); draws = []; $("bag").querySelector("b").textContent = kept.basket.length; const all = [make("h2", "Basket"), make("p", "Drag a thing onto the placer, or drop one here to keep it.")];
+  const box = $("basket"); draws = []; $("bag").querySelector("b").textContent = kept.basket.length; const all = [make("h2", "Basket"), make("p", "Drag a thing onto PlayCER, or drop one here to keep it.")];
   kept.basket.forEach((t, i) => all.push(card(t, i))); if (kept.basket.length) all.splice(2, 0, make("h3", "Kept")); all.push(make("h3", "Ready-made")); HOME.things.map(t => T.read(K, t)).filter(Boolean).forEach(t => all.push(card(t))); box.replaceChildren(...all);
   if (!box.hidden) draws.forEach(([c, t]) => { const p = T.picture(K, t); PLAYCED_DRAW.layout(c, p, { extent: p.outline.extent, fill: 0.44, background: C("paper"), showOutline: !p.alone, unitStrokePx: 1.5, minRadiusPx: 1 }); });
 }
@@ -190,30 +248,33 @@ $("bag").addEventListener("click", () => { basketOpen = !basketOpen; $("basket")
 // --- Right-click (contract 33): the same things that have a button.
 {
   const { add, press } = PLAYCED_MENU;
-  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); return [{ label: "Open", run: () => at.click() }, { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }]; } });
-  add({ id: "workshop", where: "#workshop button", items: ({ at }) => [{ label: "Open", run: () => at.click() }, { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(room(at.dataset.room)); if (panes.length) shut(); } }] });
+  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); return [!planned(r) && { label: "Open", run: () => at.click() }, ...(r.modes || []).map(m => ({ label: "Open " + m.name, note: m.says, run: () => enter(m.id) })), !r.press && !r.do && !planned(r) && { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", stays(r) && { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }, { label: "Take its circle away", note: "It stays behind the \"+\"", run: () => door(r.id, false) }]; } });
+  add({ id: "more", where: "#moreGo", items: () => [...HOME.adds.map(r => ({ label: r.name, note: r.says, run: () => enter(r.id) })), "-", { label: "All tools", run: showTools }, ...every().filter(r => !HOME.pages.includes(r) && !HOME.adds.includes(r) && !planned(r) && !kept.doors.includes(r.id) && !(r.go && !control)).map(r => ({ label: "Open " + r.name, note: r.says, run: () => enter(r.id) }))] });
   add({ id: "pane", where: ".pane header", items: ({ at }) => { const p = panes.find(q => q.box.contains(at)), other = panes.find(q => q !== p); return p ? [{ label: "Own window", run: () => popOut(p) }, other && !narrow() && { label: "Swap sides", run: () => { panes.reverse(); arrange(p); } }, other && { label: "Close the other one", run: () => close(other) }, { label: "Close", run: () => close(p) }] : []; } });
-  add({ id: "thing", where: ".thing", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b, b.textContent === "\u00d7" ? "Take it out of the basket" : "Put it in the placer")) });
+  add({ id: "thing", where: ".thing", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b, b.textContent === "\u00d7" ? "Take it out of the basket" : "Put it in PlayCER")) });
   add({ id: "edge", where: "#edge", items: () => [press($("dock"), "Home: all tools"), press($("bag"), basketOpen ? "Close the basket" : "Open the basket"), press($("flip"), "Move this to the other side")] });
 }
 
 // --- What stands here at the start: what you chose, else what you left, else the open doors. An address can ask for something:
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
-$("lookGo").addEventListener("click", () => PLAYCED_LOOK.open()); $("citeGo").addEventListener("click", () => { open("citations"); shut(); });
+
+// --- The bar: which screen comes first, and the parts of core/fdip_bar.js. A file faces/own/NAME.js can add more.
+PLAYCED_BAR.add({ id: "opens", name: "Opening screen", says: "What you see when PlayCED starts", make: box => { const l = make("label", "Opens with"), s = make("select"); s.id = "startWith"; l.htmlFor = s.id; box.append(l, s); [["last", "what I had open"], ["tools", "the home screen"]].concat(HOME.rooms.concat(HOME.own).map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; s.append(o); }); s.value = kept.start; s.addEventListener("change", () => startWith(s.value)); } });
+PLAYCED_BAR.parts.forEach(PLAYCED_BAR.add); PLAYCED_BAR.start($("bar"), { kept: kept.bar, remember: now => { Object.assign(kept.bar, now); remember(); } });
 window.addEventListener("load", () => {
-  const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard"), h = Math.PI / petals, a = 3 * h - 150 * Math.PI / 180, far = away * Math.cos(h) + Math.sqrt(0.57 - (away * Math.sin(h)) ** 2); dot.style.transform = "translate(calc(var(--d) * " + (far * Math.cos(a)).toFixed(4) + "), calc(var(--d) * " + (far * Math.sin(a)).toFixed(4) + "))";      // between the second and the third door, touching neither
+  const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard");
   if (!news.entry) { dot.hidden = true; return; }
   const smaller = () => { news.seen(); dot.classList.remove("fresh"); card.classList.add("away"); setTimeout(() => { card.hidden = true; }, 350); }, act = (text, fn) => { const b = make("button", text); b.addEventListener("click", fn); return b; }, all = () => { smaller(); PLAYCED_NEWS.open({ since: news.since }); };
   dot.title = "What's new: " + news.entry.title; dot.addEventListener("click", all); if (!news.fresh) return; dot.classList.add("fresh"); card.hidden = false; onGo = smaller;
   const row = make("div"), pic = make("img"); pic.alt = ""; pic.addEventListener("error", () => pic.remove()); pic.src = "/news/" + news.entry.picture + ".webp"; row.append(act("See all that is new", all), act("Make it small", smaller)); card.append(pic, make("h2", news.entry.title), make("small", "New in PlayCED " + news.entry.version), make("p", news.entry.text[0]), row);
 });
-function startWith(v) { kept.start = v; $("startWith").value = v; remember(); say(v === "last" ? "PlayCED opens as you left it." : "PlayCED opens with " + (v === "tools" ? "all tools" : "the " + room(v).name.toLowerCase()) + "."); }
-[["last", "what I had open"], ["tools", "all tools"]].concat(HOME.rooms.map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; $("startWith").append(o); }); $("startWith").value = kept.start; $("startWith").addEventListener("change", e => startWith(e.target.value));
+function startWith(v) { kept.start = v; if ($("startWith")) $("startWith").value = v; remember(); say(v === "last" ? "PlayCED opens as you left it." : "PlayCED opens with " + (v === "tools" ? "the home screen" : room(v).name) + "."); }
 function arrive(first) {
-  const hit = /^#open=([a-z,]+)$/.exec(location.hash), want = hit ? hit[1].split(",") : first ? [kept.start] : null; if (!want) return; if (hit) history.replaceState(history.state, "", location.pathname);
-  const were = kept.open.slice(); if (want.includes("last")) were.forEach(id => open(id)); want.filter(id => room(id)).forEach(id => open(id)); if (want.includes("doors") || !panes.length) doorsOpen(want.includes("doors")); else shut();
+  const hit = /^#open=([a-z0-9,-]+)$/.exec(location.hash), want = hit ? hit[1].split(",") : first ? [kept.start] : null; if (!want) return; if (hit) history.replaceState(history.state, "", location.pathname);
+  const were = kept.open.slice(); if (want.includes("last")) were.forEach(id => open(id)); want.filter(id => room(id) && !room(id).press).forEach(id => open(id)); if (want.includes("doors") || !panes.length) doorsOpen(want.includes("doors")); else shut();
 }
-fillBasket(); arrive(true); window.addEventListener("hashchange", () => arrive(false));
+grow(); fillBasket(); arrive(true); if (!kept.bar.met && !panes.length) { kept.bar.met = true; remember(); PLAYCED_BAR.show(true); }      // the first time the bar shows itself
+ window.addEventListener("hashchange", () => arrive(false));
 }
 </script>
 </body>

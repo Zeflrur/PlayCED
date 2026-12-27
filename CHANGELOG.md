@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.8.3.0 - 2026-12-26 - PlayCER, a plus and a bar
+
+### Added
+- **PlayCER**: placing, packing and space are one tool with three sides, "Flat", "Packing box" and "Space" ([picture](FEATURES.md#the-home-screen)). Each side keeps its work, and your unit and container can come along.
+- **A small "+" circle** beside the news: open a file, add a plugin or a page, report a problem, and choose which tools have a circle.
+- **Open a file on the home screen**, or drop it there. A run, a look, a sheet, a unit or a plugin goes to the tool that reads it.
+- **A bar at the bottom** ([picture](FEATURES.md#the-bar-at-the-bottom)): a thin line that rises when the pointer comes near, with the opening screen, looks, text size, full screen, a clock with a month, and "About". Every part can be switched off.
+- **Pages and bar parts of your own** in `faces/own`. The README there has one of each to start from.
+
+### Changed
+- The home screen has five circles in place of seven: PlayCER, Calculator, Studio, Playground and Classroom. Studio and Classroom are planned.
+- "Look", "Citations" and the opening screen moved from the foot of the home screen into the bar, the workshop behind the "+". Old links go on working.
+- "Place" in the basket goes to the side of PlayCER you see.
+
 ## 0.8.2.0 - 2026-12-26 - Packing box
 
 ### Added

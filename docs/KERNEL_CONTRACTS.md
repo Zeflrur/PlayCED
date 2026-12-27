@@ -1369,6 +1369,8 @@ Changed in 0.7.31.0, decided by Zeflrur on 2026-12-26: the pages in `workshop` o
 - Messages between them: the home sends `{ playced: "ping" }` to the sandbox, which answers `"pong"`; seven seconds of silence after a first answer means that it hangs. The Control Center may send `"open"` with a `room`, `"again"` with the new address `at`, and `"stopped"`. The home listens to nothing else and checks who speaks.
 - Rooms of the workshop are not remembered as "what I had open" and cannot be the opening screen.
 
+Changed in 0.8.3.0, decided by Zeflrur on 2026-12-26 (section 42): a room may have sides, the home screen shows only the circles you choose, and the workshop is behind the "+".
+
 ## 32. What a page may do
 
 Added in 0.7.25.0.
@@ -1481,6 +1483,27 @@ Added in 0.8.2.0, additive. `PLAYCED_BOX(K, H)` (`core/fdip_box.js`; `H` is `PLA
 - **`never(q)`** is a proof, not a guess: each thing with half the gap around it is a piece of its own, and all of them lie in the box less its edge. More area than that cannot fit.
 - The same question gives the same layout. Chance comes from `makeRng(seed, 1, 0, "box")`.
 - The home flower takes more than six doors since this release: the ring gets wider and the doors a little smaller.
+
+## 42. PlayCER, the "+", and pages of your own
+
+Added in 0.8.3.0. It changes how section 31 is used; `#open=NAME`, `/go/NAME` and `PLAYCED_HOME` stay.
+
+- **Sides.** A room in `faces/home.json` may have `modes: [{ id, name, says, path }]` in place of `path`. The room `placer` (PlayCER) has `flat`, `box` and `space`. `#open=box` opens the room on that side; `#open=placer` opens it as it was left. Each side is a frame of its own, made when it is first shown. A side out of sight is hidden, not closed, so a sweep goes on.
+- **Taking and giving.** A page that is a side of the room with `takes` has, on `window.FDIP`: `takes(thing)`, true when it can use it, without changing anything; `takeThings([thing])`, true when at least one is in place, with one step back for all; `giveThings()`, the unit and the container in hand. Things are those of section 30, and each page checks them again. A question goes to the first side, and so does what the side in sight cannot use.
+- **Circles.** `doors` in `faces/home.json` says which rooms have a circle at the start. After that the browser of each person decides, up to eight (`doors` in `playced_home_v1`, `modes` for the side that was open last). Two small circles lie in the gaps: the news and the "+".
+- **"+"** lists `adds`, `rooms`, `planned`, `workshop` and pages of your own. An entry of `adds` is `{ id, name, says, do }`, where `do` is `file`, `page` or `report`, or `{ id, name, says, in, press }`: it opens the side `in` and presses the button `press`, a CSS selector. `planned` holds `{ id, name, says }`; it can have a circle and cannot be opened. When it is built it becomes a room with the same `id`. A new tool is one line in this file. `short` is what stands in its circle when `says` is too long for one.
+- **Bringing a file.** The home screen looks at the `kind` of a JSON file, or at `config.legacy` of a run, opens the tool that reads it and calls `FDIP.openFile(file)` there. The tool checks the file as if it had been opened in it. For a `.js` file the plugin window opens with the code laid out; nothing is installed.
+- **Pages of your own.** `faces/own/NAME.html` is served at `/own/NAME` and has the id `own-NAME`; `NAME` is `[a-z0-9-]`, at most 40 signs. `<title>` and `<meta name="description">` are its name and what it is for. `/*__FDIP_PART__*/` is replaced as in the pages of PlayCED; the parts are `PAGE_PARTS` in `fdip_host.py`. Such a page has the rights of a plugin and the rules of section 32. Safe mode neither lists nor serves it.
+
+## 43. The bar
+
+Added in 0.8.3.0. `PLAYCED_BAR` (`core/fdip_bar.js`) stands at the bottom of the home screen.
+
+- **A part** is `{ id, name, says, make(box) }`. `make` fills its box once and may return a function that is called when the part goes. `PLAYCED_BAR.add(part)` puts it at the end and returns a function that takes it out. A part that throws says so in its place, and the others go on. Its own are `PLAYCED_BAR.parts`: `look`, `text`, `screen`, `clock`, `help`; the home screen adds `opens`.
+- Give everything in a part an `id` (`PLAYCED_BAR.button(box, id, text, label, act)` does), so that section 38 can say which code works there. A test holds this for the clock and for a part from `faces/own`.
+- `faces/own/NAME.js` runs in the home screen, as text of the page under the name `faces/own/NAME.js`. Safe mode leaves it out.
+- **Shown** when the pointer is within 40 pixels of the bottom for a moment, by a press on the line, or by the keyboard; Esc goes back one step. Above a tool only the line itself counts, because the page around it hears nothing from there. Kept open, it takes room (`--low`) and covers nothing.
+- What was chosen is `bar: { off: [id], open }` in `playced_home_v1`.
 
 ## Integrated deltas
 

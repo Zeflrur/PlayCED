@@ -19,7 +19,8 @@
     const row = add(d, "div", undefined, "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;"), go = add(row, "button", "Copy version info"); go.addEventListener("click", () => copy(go, versionInfo())); add(row, "span", "Versions, browser and plugin list only. Nothing is sent anywhere.", "color:var(--soft);font-size:12.5px;");
     const kept = window.fdipBlocked || []; add(d, "div", "This page may only talk to the program on this computer. " + (kept.length ? "The browser stopped " + kept.length + (kept.length === 1 ? " try" : " tries") + " to reach somewhere else." : "Nothing tried to reach anywhere else."), "color:var(--soft);font-size:12.5px;margin-top:6px;"); return d;
   }
-  const door = document.getElementById("fdipAboutLink"); if (door) { door.textContent = "v" + cfg.version + " \u00b7 AGPL-3.0+ \u00b7 About"; door.href = "#about"; door.title = "License, source code and credits"; door.onclick = (e) => { e.preventDefault(); open(); }; }
+  const doorTo = door => { door.textContent = "v" + cfg.version + " \u00b7 AGPL-3.0+ \u00b7 About"; door.href = "#about"; door.title = "License, source code and credits"; door.onclick = (e) => { e.preventDefault(); open(); }; }, there = document.getElementById("fdipAboutLink"); if (there) doorTo(there);
+  window.fdipDoor = doorTo;                               // for a link that is made later
   window.fdipShowAbout = open;
 })();
 // ==== ABOUT END ====

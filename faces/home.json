@@ -1,18 +1,30 @@
 {
   "rooms": [
-    { "id": "placer", "name": "Placer", "says": "The main screen, to place units", "path": "/", "takes": true },
+    { "id": "placer", "name": "PlayCER", "says": "Place, pack and fill, flat or in space", "takes": true, "modes": [
+      { "id": "flat", "name": "Flat", "says": "Units of one kind in a flat container", "path": "/" },
+      { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" },
+      { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
+    ] },
     { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
-    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" },
-    { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" },
-    { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" }
+    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
   ],
-  "planned": ["Block coder", "Studio and classroom"],
+  "adds": [
+    { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a playground sheet, a unit or a plugin. You can also drop it here", "do": "file" },
+    { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
+    { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
+    { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
+  ],
+  "doors": ["placer", "calculator", "studio", "playground", "classroom"],
+  "planned": [
+    { "id": "studio", "name": "Studio", "says": "Draw, build with blocks" },
+    { "id": "classroom", "name": "Classroom", "says": "Lessons and exercises" }
+  ],
   "workshop": [
-    { "id": "sandbox", "name": "Sandbox", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },
-    { "id": "control", "name": "Control Center", "says": "Safe mode, the bundler and stopping PlayCED", "go": "/" }
+    { "id": "sandbox", "name": "Sandbox", "short": "Try a plugin before you use it", "says": "Try a plugin before you use it. It runs code that nobody has checked, kept apart from your work", "go": "/go/sandbox" },
+    { "id": "control", "name": "Control Center", "short": "Safe mode and stopping", "says": "Safe mode, the bundler and stopping PlayCED", "go": "/" }
   ],
   "things": [
     { "kind": "fdip.thing", "schemaVersion": 1, "what": "container", "name": "A4 sheet", "settings": { "length": "mm", "shape": "rectangle", "width": 297, "height": 210 } },

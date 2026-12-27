@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.2.0"
+VERSION = "0.8.3.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -213,7 +213,7 @@ HTML_APP = r"""<!DOCTYPE html>
   <div>
     <h1>@@PRODUCT_NAME@@</h1>
     <div class="hint">How many fit, and where</div>
-    <div class="hint"><a style="color:var(--sky);text-decoration:none;" id="wayHome" href="/home#open=placer" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script></div>
+    <div class="hint"><a style="color:var(--sky);text-decoration:none;" id="wayHome" href="/home#open=flat" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script></div>
     <div class="hint"><a id="fdipAboutLink" href="#about" style="color:var(--sky);text-decoration:none;">About</a></div>
   </div>
 
@@ -1919,6 +1919,8 @@ function takeThing(raw) {
   if (!takeSettings(want)) return false; ["polygon", "unitCorners"].forEach(k => setSetting(k, want[k]));
   beforeThing = mine; byId("tookSays").replaceChildren(Object.assign(document.createElement("strong"), { textContent: "In place: " }), (t.name ? t.name + ": " : "") + PLAYCED_THINGS.words(K, t, unitPref()) + "."); byId("tookBar").hidden = false; byId("statusBanner").textContent = "Press Start Sweep to run it."; return true;
 }
+// Several at once, and one step back for all of them.
+function takeThings(list) { const mine = Object.assign(readSettings(), { params: jsonCopy(forceParams()) }), says = [], done = list.filter(t => { const ok = takeThing(t); if (ok) says.push(byId("tookSays").textContent.replace(/^In place: |\.$/g, "")); return ok; }).length; if (done > 1) { beforeThing = mine; byId("tookSays").replaceChildren(Object.assign(document.createElement("strong"), { textContent: "In place: " }), says.join("; ") + "."); } return done > 0; }
 byId("tookUndo").addEventListener("click", () => { if (!beforeThing || busyWork()) return; const mine = beforeThing; beforeThing = null; byId("tookBar").hidden = true; putAll(mine); byId("statusBanner").textContent = "As it was before."; });
 byId("toggleRunBtn").addEventListener("click", () => { byId("tookBar").hidden = true; beforeThing = null; });
 function takeFromAddress() {                          // #take=...: from a tool that found no placer open
@@ -2323,6 +2325,9 @@ window.FDIP = {
   getShown: () => shownSession(),
   watchShown: (fn) => { shownWatchers.add(fn); const undo = () => shownWatchers.delete(fn); onPluginUnload(undo); return undo; },      // fn(index), null for the winner
   takeThing: (thing) => takeThing(thing),              // a unit, a container or a question from another screen; false when it cannot be used. Contract 30
+  // For the home screen, when you turn from one side of PlayCER to another: what this side can use, taking several at once, and what it has. Contract 42
+  openFile: async (file) => { if (!/\.js$/i.test(file.name)) return openRunFile(file); byId("pluginNameInput").value = file.name.replace(/\.js$/i, "").replace(/\W+/g, "_").slice(0, 60); byId("pluginCodeInput").value = await file.text(); byId("updaterModal").classList.add("open"); },      // a plugin is only laid out to read; installing stays a press of yours
+  takes: (thing) => !!PLAYCED_THINGS.read(window.FDIP.kernel, thing), takeThings: (list) => takeThings(list), giveThings: () => { const s = readSettings(); return ["unit", "container"].filter(w => w === "unit" ? s.unit !== "custom" || s.unitCorners.length > 2 : s.bounded && (s.shape !== "custom" || s.polygon.length > 2)).map(w => PLAYCED_THINGS.pack(window.FDIP.kernel, w, s, "")); },
   get things() { return PLAYCED_THINGS; },             // pack(), offer(), send(): give things to other screens
   attemptLayout: (index) => { const r = attemptView(Number(index)); return r ? PLAYCED_DRAW.fromRun(r) : null; },      // for a small picture
   getCheckpoints: () => checkpoints,
@@ -3438,20 +3443,54 @@ LOOK_CSS = FACE_CSS[FACE_CSS.index("/* --- names --- */"):FACE_CSS.index("/* ---
 CALCULATOR_HTML = read_page_file("faces/calculator.html")
 CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
 SHAPES_JS = page_code(read_page_file("core/fdip_shapes.js"), "SHAPES") + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
-HTML_APP = HTML_APP.replace("/*__FDIP_LOOK__*/", LOOK_CSS).replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS).replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-CALCULATOR_HTML = (CALCULATOR_HTML.replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_LIMITS__*/", LIMITS_JS)
-                   .replace("/*__FDIP_PARTS__*/", "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)))
-PLAYGROUND_HTML = (read_page_file("faces/playground.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS)
-                   .replace("/*__FDIP_SHEET__*/", page_code(read_page_file("core/fdip_sheet.js"), "SHEET")))
-HOME_HTML = (read_page_file("faces/home.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS)
-             .replace("/*__FDIP_MENU__*/", MENU_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/")))
 SPACE_JS = page_code(read_page_file("core/fdip_space.js"), "SPACE")      # balls in three dimensions
-SPACE_HTML = (read_page_file("faces/space.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SPACE__*/", SPACE_JS)
-              .replace("/*__FDIP_MENU__*/", MENU_JS))
-BOX_HTML = (read_page_file("faces/box.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace("/*__FDIP_KERNEL__*/", KERNEL_JS).replace("/*__FDIP_SHAPES__*/", SHAPES_JS).replace("/*__FDIP_DRAW__*/", DRAW_JS).replace("/*__FDIP_CUT__*/", CUT_JS)
-            .replace("/*__FDIP_BOARD__*/", BOARD_JS).replace("/*__FDIP_THINGS__*/", THINGS_JS).replace("/*__FDIP_BOX__*/", page_code(read_page_file("core/fdip_box.js"), "BOX")).replace("/*__FDIP_MENU__*/", MENU_JS))      # different things in one box
-CITATIONS_HTML = read_page_file("faces/citations.html").replace("/*__FDIP_FACE_CSS__*/", FACE_CSS).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
-FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (CALCULATOR_HTML, " Calculator"), "/playground": (PLAYGROUND_HTML, " Playground"), "/space": (SPACE_HTML, " Space"), "/box": (BOX_HTML, " Packing box")}
+BOX_JS = page_code(read_page_file("core/fdip_box.js"), "BOX")      # different things in one box
+BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
+SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the playground
+# A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS,
+              "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)}
+
+
+def with_parts(page):
+    return re.sub(r"/\*__FDIP_([A-Z_]+?)__\*/", lambda m: PAGE_PARTS.get(m.group(1), m.group(0)), page)
+
+
+HTML_APP = with_parts(HTML_APP)
+HOME_HTML = with_parts(read_page_file("faces/home.html")).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/"))
+CITATIONS_HTML = with_parts(read_page_file("faces/citations.html")).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
+FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(CALCULATOR_HTML), " Calculator"), "/playground": (with_parts(read_page_file("faces/playground.html")), " Playground"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
+         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box")}
+
+# Pages of your own: every faces/own/NAME.html is a tool behind the "+" of the home screen, at /own/NAME. Its <title> is its name and its
+# <meta name="description"> says what it is for. A NAME.js there runs in the home screen itself, to add a part to its bar. Like plugins they
+# run with everything this server allows, and safe mode leaves them out.
+OWN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "faces", "own")
+OWN_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+
+
+def own_page(name, kind=".html"):
+    """The text of one file of your own, or None."""
+    try:
+        if SAFE_MODE or not OWN_NAME.fullmatch(name):
+            return None
+        with open(os.path.join(OWN_DIR, name + kind), "r", encoding="utf-8") as f:
+            return f.read(MAX_BODY_BYTES)
+    except (OSError, ValueError):
+        return None
+
+
+def own_pages():
+    """What the home screen has to know of them."""
+    found = []
+    for fname in sorted(os.listdir(OWN_DIR)) if os.path.isdir(OWN_DIR) else ():
+        text = own_page(fname[:-5]) if fname.endswith(".html") else None
+        if text is not None:
+            title, says = re.search(r"<title>([^<]*)</title>", text, re.I), re.search(r'<meta\s+name="description"\s+content="([^"]*)"', text, re.I)
+            words = lambda m: " ".join(html.unescape(m.group(1).replace("@@PRODUCT_NAME@@", PRODUCT_NAME)).split())[:80] if m else ""
+            found.append({"id": "own-" + fname[:-5], "name": words(title) or fname[:-5], "says": words(says) or "A page of your own", "path": "/own/" + fname[:-5]})
+    return found
+
 
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
@@ -3614,7 +3653,15 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             if path == "/home" and CONTROL_URL and (OTHER_BUILD or SAFE_MODE):      # a strip over everything, so the way back is never far
                 words = "This is another build: %s, version %s." % (OTHER_BUILD, VERSION) if OTHER_BUILD else "Safe mode: no plugin runs."
                 page = page.replace("<body>", '<body class="strip"><div id="strip" role="status"><span>%s</span><a href="%s/go/current">%s</a></div>' % (html.escape(words), CONTROL_URL, "Back to the current version" if OTHER_BUILD else "Leave safe mode"), 1)
+            if path == "/home":
+                mine = [(f[:-3], own_page(f[:-3], ".js")) for f in sorted(os.listdir(OWN_DIR)) if f.endswith(".js")] if os.path.isdir(OWN_DIR) else []      # they stand in the page as text, so "Report a problem" reads them like every other part
+                page = page.replace("</body>", "".join("<script>\n// file: faces/own/%s.js\n%s\n</script>\n" % (n, re.sub("</(?=script)", r"<\\/", t, flags=re.I)) for n, t in mine if t is not None) + "</body>", 1)
+                page = page.replace('"@@OWN@@"', json.dumps(own_pages()).replace("<", "\\u003c"), 1).replace("@@SAFE_MODE@@", "yes" if SAFE_MODE else "", 1)
             return self._send_bytes(200, inject_about(page, PRODUCT_NAME + name, news=path == "/home", file="faces%s.html" % path).encode("utf-8"), "text/html; charset=utf-8")
+
+        page = own_page(path[5:]) if path.startswith("/own/") else None
+        if page is not None:
+            return self._send_bytes(200, inject_about(with_parts(page), PRODUCT_NAME + " " + path[5:], file="faces%s.html" % path).encode("utf-8"), "text/html; charset=utf-8")
 
         if path.startswith("/news/") and path.endswith(".webp") and path[6:-5] in NEWS_PICTURES:      # the pictures of "What's new" and nothing else
             picture = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "images", path[6:])

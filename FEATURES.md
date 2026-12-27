@@ -6,26 +6,46 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ## The home screen
 **Use it to** have your tools beside each other and carry things between them.
-**Steps:** start PlayCED. It opens with the tools around one point. Press one.
+**Steps:** start PlayCED. The tools stand around one point. Press one.
 
-![The tools around one point, with the workshop below](docs/images/home.webp)
+![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
+
+- **PlayCER** places, packs and fills. It has three sides at its top: "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each side keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
+- **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
+- **Open a file** takes a saved run, a look, a playground sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
+- **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
+- Dashed circles are planned and not built yet.
+
+![What the "+" holds: things to add, and every tool with its circle](docs/images/tools.webp)
 
 - "Home" at the side shows all tools again, and one more press opens another beside the first. What is open goes on meanwhile. Drag the bar between two tools to give one more room.
 - "Own window" is for a second screen. Things you carry reach it there too.
 - Everything opens in this one window. "Close" at the top of a tool closes that tool. On the home screen, the point in the middle leads back to what is open.
-- "PlayCED opens with" chooses the opening screen: what you had open, all tools, or one tool. A right-click on a tool does the same.
-- "Workshop" has the sandbox and the Control Center. They open and close like the others. The sandbox runs code that nobody has checked, so it says so and is kept apart from your work. Both need PlayCED to be started with `fdip_launcher.py`, as the icon does.
-- The dashed circles are planned and not built yet.
+- "Workshop", behind the "+", has the sandbox and the Control Center. They open and close like the others. The sandbox runs code that nobody has checked, so it says so and is kept apart from your work. Both need PlayCED to be started with `fdip_launcher.py`, as the icon does.
 
 ![The basket, the calculator and the main screen beside each other](docs/images/home-tools.webp)
 
-**Carry things:** drag a unit or a container from the basket onto the placer, which is the main screen, or press "Place". In the calculator, "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
+**Carry things:** drag a unit or a container from the basket onto PlayCER, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator, "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
 
+## The bar at the bottom
+**Use it to** set or look up small things without leaving your tool.
+**Steps:** move the pointer to the bottom of the window, or press the thin line there. The bar rises. Move away and it hides again.
+
+![The bar kept open under a tool, with the month above the clock](docs/images/bar.webp)
+
+- It holds the opening screen, the look, the text size, full screen, the clock with a month, and "About".
+- "Pin" keeps it open. Then it takes room of its own and covers nothing.
+- The three dots choose what stands in it. A right-click does the same.
+- A part of your own is a small file in `faces/own`. The [README there](faces/own/README.md) has one to start from.
+- "Report a problem" knows every part of it, also yours, and says which code works there.
+
+There is no volume control, because PlayCED makes no sound.
+
 ## Look and text size
 **Use it to** make PlayCED light, or easier to see.
-**Steps:** press "Look" on the home screen, or "System & Settings", then "Look and text size", on the main screen.
+**Steps:** in the [bar](#the-bar-at-the-bottom) press one of the three circles, or "More". On the main screen it is under "System & Settings".
 
 ![Light and high contrast, and the choice between them](docs/images/looks.webp)
 
@@ -37,7 +57,7 @@ One choice counts for every screen and stays in this browser. Pictures you save 
 
 ## Your own colors
 **Use it to** give PlayCED the colors you want, and to pass them on.
-**Steps:** press "Look" on the home screen, then "Make your own colors". Choose a color in the list, then its shade. "Save and wear" keeps it under its name.
+**Steps:** press "More" beside the looks in the [bar](#the-bar-at-the-bottom), then "Make your own colors". Choose a color in the list, then its shade. "Save and wear" keeps it under its name.
 
 ![The list of colors, what the chosen one touches, and whether it can be read](docs/images/colors.webp)
 
@@ -48,7 +68,7 @@ One choice counts for every screen and stays in this browser. Pictures you save 
 
 ## What's new
 **Use it to** see what an update brought.
-**Steps:** nothing to do: at the first start and after an update the newest lies open on the home screen. "Make it small" turns it into the small circle between two doors, which shows everything when you press it. It is also under "System & Settings".
+**Steps:** nothing to do: at the first start and after an update the newest lies open on the home screen. "Make it small" turns it into the small circle between two others, which shows everything when you press it. It is also under "System & Settings".
 
 ![What the last versions brought, with pictures](docs/images/news.webp)
 
@@ -56,7 +76,7 @@ Going on to a tool makes it small too, so it never waits for an answer. A plugin
 
 ## Citations
 **Use it to** cite PlayCED in your work, and to see on whose work it stands.
-**Steps:** press "Citations" on the home screen, or in "About" on any screen. "Copy" takes the reference along, as APA, MLA or BibTeX.
+**Steps:** press "Citations" in the [bar](#the-bar-at-the-bottom), or in "About" on any screen. "Copy" takes the reference along, as APA, MLA or BibTeX.
 
 ![The citation page: one disc for each release, in a sunflower swirl](docs/images/citations.webp)
 
@@ -452,7 +472,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.
-**Steps:** press "Packing box" on the home screen. List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
+**Steps:** press PlayCER on the home screen, then "Packing box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
 
 ![Two boxes, three round tins and a bracket in foam, with the squares to pull out](docs/images/box.webp)
 
@@ -468,7 +488,7 @@ The engine checks every place: no overlaps, all inside. The smallest box is the 
 
 ## Three dimensions
 **Use it to** see how many balls fit into a box, a tube or a ball, and how they lie.
-**Steps:** press "Space" on the home screen. Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
+**Steps:** press PlayCER on the home screen, then "Space". Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
 
 ![Balls in a box, cut open, with the slice from above and how full each height is](docs/images/space.webp)
 
@@ -496,7 +516,7 @@ The calculator uses the engine alone. The main screen also runs plugins such as 
 
 ## Playground
 **Use it to** try a formula and a rule of your own on an example, about anything: paint, circles, a swing.
-**Steps:** press "Playground" under the title of the main screen. Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
+**Steps:** press "Playground" on the home screen, or under the title of the main screen. Pick a starting point or an empty page. Write one step on each line, such as `area = width * height`, and a rule,
 such as `cost <= budget`. A box appears for every number that is missing. The report follows as you type.
 
 ![A sheet about paint and its report](docs/images/playground.webp)
@@ -509,7 +529,7 @@ numbers only, and nothing in it can run as code. The report is about your exampl
 
 ## Plugins
 **Use it to** add or remove parts of the app, with hot reload, and test a plugin before installing it.
-**Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. To test one first, press "Sandbox" on the home screen, paste it or start from a template, and press "Test it". "Add to PlayCED" saves it when it passes. While it is tested, a plugin has no files, no network and nothing the browser keeps, and it is stopped after 8 seconds. Once added it can reach your runs and settings, so add only what you trust.
+**Steps:** "System & Settings", then "History & Health", lists every plugin with what it does. "Switch off" takes one out at once and "Switch on" brings it back, without a reload. The list is saved in `.fdip_disabled.json` beside the app, so every host on the machine agrees. To test one first, press "+" on the home screen, then "Sandbox", paste it or start from a template, and press "Test it". "Add to PlayCED" saves it when it passes. While it is tested, a plugin has no files, no network and nothing the browser keeps, and it is stopped after 8 seconds. Once added it can reach your runs and settings, so add only what you trust.
 "Sync New Plugins" loads new and changed plugins without a page reload. The old version is taken out completely first. If a new version cannot start, the one that worked is kept and you are told. No plugin can take the place of another by accident: if a name is taken, the newcomer does not start and "History & Health" says whose it is.
 
 ![Module list](docs/images/history.webp)
@@ -542,7 +562,7 @@ The plugins that come with PlayCED:
 
 ## Control Center
 **Use it to** start without plugins (Safe Mode), build a single file, rank many offsets without drawing them, and quit PlayCED.
-**Steps:** on the home screen press "Control Center" under the tools. `python3 fdip_launcher.py --control` opens it first.
+**Steps:** on the home screen press "+", then "Control Center". `python3 fdip_launcher.py --control` opens it first.
 
 ![Control Center](docs/images/launcher.webp)
 

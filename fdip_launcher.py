@@ -23,7 +23,7 @@ from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.8.2.0"
+VERSION = "0.8.3.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -101,7 +101,7 @@ MANAGED_PROCS = {
 }
 
 # The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
-WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"),
+WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "placer": ("host", "/home#open=placer"), "flat": ("host", "/home#open=flat"),
         "playground": ("host", "/home#open=playground"), "space": ("host", "/home#open=space"), "box": ("host", "/home#open=box"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
 
 
@@ -358,7 +358,7 @@ async function apiPost(endpoint, payload) {
   }; };
   launch("launchHostBtn", "host", hostSel, "fdip_host.py", false, "/home#open=last", "Opening @@PRODUCT_NAME@@");
   launch("launchCalcBtn", "host", hostSel, "fdip_host.py", false, "/home#open=calculator", "Opening the calculator");
-  launch("launchSafeBtn", "host", hostSel, "fdip_host.py", true, "/home#open=placer", "Opening the main screen without plugins");
+  launch("launchSafeBtn", "host", hostSel, "fdip_host.py", true, "/home#open=flat", "Opening the main screen without plugins");
   launch("launchSbBtn", "sandbox", sbSel, "fdip_sandbox.py", false, "/", "Opening the sandbox");
 
   // Keep dropdown options synced with /api/status without overwriting active user selection

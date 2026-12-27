@@ -8,7 +8,7 @@ import threading
 import unittest
 
 import fdip_host
-from tests._kernel_test_util import ROOT
+from tests._kernel_test_util import ROOT, enter
 
 
 def text(*path):
@@ -98,7 +98,7 @@ class NewsPageTest(unittest.TestCase):
         page = self.page
         page.goto(self.root + "/home")
         page.locator("#newsCard").wait_for(timeout=5000)
-        page.click("[data-room=calculator]")
+        enter(page, "calculator")
         page.wait_for_timeout(500)
         page.click("#dock")
         self.assertFalse(page.locator("#newsCard").is_visible())

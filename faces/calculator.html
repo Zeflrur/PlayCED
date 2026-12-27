@@ -202,7 +202,7 @@ function show(t) {
   const found = t.record.winner && t.record.winner.container, sides = found && K.rectangleOf(found), own = Object.assign({}, t.settings, found ? { R: found.params.R } : {}, sides || {}), named = "From the calculator";
   $("carry").hidden = !t.record.finalUnits.length; $("carried").replaceChildren(...["unit", "container", "question"].filter(w => w !== "container" || found).map(w => {
     const b = make("button", w === "question" ? "Whole question" : w === "unit" ? "Unit" : "Container"), get = () => PLAYCED_THINGS.pack(K, w, own, named); b.type = "button"; b.dataset.thing = w; b.title = "Drag it onto the main screen, or press it to send it there";
-    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "A main screen opens with it." : "It is on the main screen."); }); return b;
+    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "PlayCER opens with it." : "It is in PlayCER."); }); return b;
   }));
   place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
   const spot = document.querySelector('[data-place="results.yardstick"]'); spot.replaceChildren(); if (shownParts.some(p => p.places.includes("results.yardstick"))) place(spot, "results.yardstick", "full", t);

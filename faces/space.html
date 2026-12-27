@@ -65,6 +65,7 @@ window.FDIP = {}; const C = PLAYCED_LOOK.color;
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 // file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
+/*__FDIP_THINGS__*/
 /*__FDIP_SPACE__*/
 /*__FDIP_MENU__*/
 </script>
@@ -168,6 +169,10 @@ const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL
 $("savePicture").addEventListener("click", () => pic.toBlob(b => save(b, "playced-space.png"))); $("savePlaces").addEventListener("click", () => save(new Blob([S.table(shown.bp, per(), unit ? K.LENGTH_UNITS[unit].label : "")], { type: "text/csv" }), "playced-space-positions.csv")); $("saveRun").addEventListener("click", () => save(new Blob([K.exportBlueprint(shown.bp)], { type: "application/json" }), "playced-space-run.json"));
 $("openRun").addEventListener("click", () => $("runFile").click()); $("runFile").addEventListener("change", async () => { const f = $("runFile").files[0]; $("runFile").value = ""; if (f) openText(await f.text()); });
 function openText(text) { const got = K.importBlueprint(text), bp = got.blueprint, sum = got.ok ? S.fits(bp) : null; if (!sum) return say("This is no run made in Space, or it was changed since."); unit = bp.config.length === "mm" ? unit || "mm" : null; fill(sum.q); const t = { q: sum.q, bp, sum, words: "", check: K.checkLayout(bp) }; runs = [t]; cutAt = 1; show(t); say("Opened. Every ball was checked again."); }
+// For the home screen (contract 42): a circle becomes the ball, a rectangle the floor of the box, a circle container the tube.
+{ const T = PLAYCED_THINGS, floor = s => s.shape === "rectangle" ? { shape: "box", width: s.width, depth: s.height } : s.shape === "square" ? { shape: "box", width: 2 * s.R, depth: 2 * s.R } : s.shape === "circle" ? { shape: "tube", R: s.R } : null, part = raw => { const t = T.read(K, raw), s = t && t.what !== "question" ? T.into(K, {}, t) : null; return !s ? null : t.what === "container" ? floor(s) : K.unitOf(s) ? null : { r0: s.r0 }; };
+  Object.assign(window.FDIP, { openFile: async file => openText(await file.text()), takes: raw => !!part(raw), giveThings: () => { const q = read(), out = []; if (q.r0 > 0) out.push(T.pack(K, "unit", { length: q.length, unit: "circle", r0: q.r0 }, "")); if (q.shape === "box" && q.width > 0 && q.depth > 0) out.push(T.pack(K, "container", { length: q.length, shape: "rectangle", width: q.width, height: q.depth }, "")); else if (q.shape !== "box" && q.R > 0) out.push(T.pack(K, "container", { length: q.length, shape: "circle", R: q.R }, "")); return out; },
+    takeThings: list => { const was = read(), had = unit, parts = list.map(part).filter(Boolean); if (!parts.length) { say("Space takes circles, as balls, and rectangles or circles to stand on."); return false; } if (!unit && list.some(t => T.read(K, t).settings.length === "mm")) unit = "mm"; fill(Object.assign({}, was, ...parts)); say("In place. "); const b = make("button", "Take it back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { unit = had; fill(was); say("As it was before."); }); $("say").append(b); return true; } }); }
 PLAYCED_MENU.add({ id: "space", where: "#picture", items: () => [PLAYCED_MENU.press($("front")), PLAYCED_MENU.press($("above")), PLAYCED_MENU.press($("corner")), "-", PLAYCED_MENU.press($("savePicture")), PLAYCED_MENU.press($("savePlaces")), PLAYCED_MENU.press($("saveRun"))] });
 
 PLAYCED_LOOK.onChange(() => { if (shown) show(shown); }); $("ask").addEventListener("submit", e => { e.preventDefault(); start(); });

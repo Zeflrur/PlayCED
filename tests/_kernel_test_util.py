@@ -62,3 +62,18 @@ def run_node_script(js_body, payload=None):
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+def enter(page, tool):
+    """Goes to a tool from the home screen: through its circle if it has one, else behind the "+"."""
+    if page.locator('.petal[data-room="%s"]' % tool).count():
+        return page.click('.petal[data-room="%s"]' % tool)
+    page.click("#moreGo")
+    page.click('[data-tool="%s"] .go' % tool)
+
+
+def raise_bar(page):
+    """Shows the bar at the bottom of the home screen."""
+    if page.get_attribute("#barGrip", "aria-expanded") != "true":
+        page.click("#barGrip")
+    page.wait_for_timeout(300)

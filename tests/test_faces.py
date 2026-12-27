@@ -21,7 +21,7 @@ except ImportError:
 
 class CalculatorFileTest(unittest.TestCase):
     def test_it_carries_the_engine_and_nothing_of_the_main_screen(self):
-        page = fdip_host.CALCULATOR_HTML
+        page = fdip_host.FACES["/calculator"][0]
         self.assertEqual((page.count(fdip_host.KERNEL_JS), page.count(fdip_host.DRAW_JS)), (1, 1))
         self.assertEqual((fdip_host.HTML_APP.count(fdip_host.KERNEL_JS), fdip_host.HTML_APP.count(fdip_host.DRAW_JS)), (1, 1))
         self.assertNotIn("__FDIP_", page)
@@ -29,9 +29,12 @@ class CalculatorFileTest(unittest.TestCase):
             own = f.read()
         for name in ("getSessions", "viewportGrid", "toggleRunBtn", "sidebar", "/api/"):
             self.assertNotIn(name, own)
-        for face in (page, fdip_host.PLAYGROUND_HTML):
-            self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""))
-            self.assertNotIn("__FDIP_", face)
+        for path, (face, _) in fdip_host.FACES.items():
+            with self.subTest(path):
+                self.assertNotIn("__FDIP_", face, "every part a page asks for is there")
+                self.assertLessEqual(face.count(fdip_host.KERNEL_JS), 1)
+                if path != "/home":
+                    self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""), "only the home screen asks the server for something")
 
     def test_a_standalone_build_carries_it_too(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -42,9 +45,8 @@ class CalculatorFileTest(unittest.TestCase):
             for d in ("plugins", "core", "faces", "data"):
                 shutil.rmtree(os.path.join(tmp, d))
             alone = load("fdip_standalone_calculator", os.path.join(tmp, "fdip_standalone.py"))
-            self.assertEqual(alone.CALCULATOR_HTML, fdip_host.CALCULATOR_HTML)
+            self.assertEqual(alone.FACES, fdip_host.FACES, "every page is the same in the one file")
             self.assertEqual(alone.DRAW_JS, fdip_host.DRAW_JS)
-            self.assertEqual(alone.PLAYGROUND_HTML, fdip_host.PLAYGROUND_HTML)
 
 
 @unittest.skipUnless(has_node(), "Node.js not installed")

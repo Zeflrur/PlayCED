@@ -26,11 +26,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
 - 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
-- 0.7.38.0: "Report a problem" notes your steps, takes a picture to mark, and shows which code works together at a part ([picture](FEATURES.md#report-a-problem)).
 
 **What's next**
 
@@ -1074,6 +1074,8 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 | Plugins that bring a room of their own | M | The isolated runtime (K4) |
 
 **Branches (Zeflrur, 2026-12-26, for later):** when there are more tools than doors, a door may open into branches of its own: choose "Placer", and its kinds stand around it. The same layers as everywhere: one level at a time, and the point leads back. Not to be used much, so that the first screen stays calm. The news already sits there as a small circle between two doors, as a small filler sits between units.
+
+**Decided by Zeflrur on 2026-12-26, built in 0.8.3.0:** placing, packing and space are one object, PlayCER, from a flat container to many things and dimensions. Around the point stand PlayCER, Calculator, Studio (with the block coder and whatever makes things), Playground and Classroom, and two small circles: the news, and a "+" for a plugin, an import, a problem to report or whatever a plus can mean. The sides of PlayCER are the first branches; they stand at the top of the tool and not around the door, so the first screen stays calm. What you set stands in a bar at the bottom, very small until the pointer comes near, in groups that can be switched off, replaced and added, and all of it is known to "Report a problem". Not built: a volume control, until something makes a sound.
 
 **What stays outside:** the sandbox keeps its own window, because it runs code that nobody has checked yet. A door to it is fine.
 

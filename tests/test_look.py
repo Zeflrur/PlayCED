@@ -10,7 +10,7 @@ import unittest
 import fdip_host
 import fdip_launcher
 import fdip_sandbox
-from tests._kernel_test_util import ROOT, has_node, run_node_script
+from tests._kernel_test_util import ROOT, has_node, raise_bar, run_node_script
 
 
 
@@ -104,7 +104,7 @@ class LookTest(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_names_that_are_used_exist(self):
-        own = set(self.colors) | {"d", "ring", "mid", "panel", "border", "text", "muted", "accent", "green", "purple", "red", "amber", "name"}      # the main screen's older names, and measures of the home screen and the playground
+        own = set(self.colors) | {"d", "wide", "high", "cap", "low", "mid", "panel", "border", "text", "muted", "accent", "green", "purple", "red", "amber", "name"}      # the main screen's older names, and measures of the home screen and the playground
         for path in [("plugins", f) for f in os.listdir(os.path.join(ROOT, "plugins")) if f.endswith(".js")] + [("faces", f) for f in os.listdir(os.path.join(ROOT, "faces")) if f.endswith((".html", ".css"))] + [("fdip_host.py",), ("fdip_sandbox.py",), ("fdip_launcher.py",)]:
             self.assertEqual(set(re.findall(r"var\(--([a-z-]+)", text(*path))) - own, set(), path)
 
@@ -168,6 +168,7 @@ class LookPageTest(unittest.TestCase):
         ground = "w.getComputedStyle(d.body).backgroundColor"
         dark = (inside(ground), inside(middle))
         page.click("#dock")
+        raise_bar(page)
         page.click("#lookGo")
         page.click("#playcedLook button:has-text('Light')")
         self.assertEqual(page.get_attribute("html", "data-look"), "light")
@@ -192,6 +193,7 @@ class LookPageTest(unittest.TestCase):
         page.goto(self.root + "/home#open=calculator")
         page.locator("[data-pane=calculator] iframe").wait_for()
         page.click("#dock")
+        raise_bar(page)
         page.click("#lookGo")
         page.click("#ownColorsGo")
         page.select_option("#ownFrom", "light")
