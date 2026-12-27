@@ -1505,6 +1505,16 @@ Added in 0.8.3.0. `PLAYCED_BAR` (`core/fdip_bar.js`) stands at the bottom of the
 - **Shown** when the pointer is within 40 pixels of the bottom for a moment, by a press on the line, or by the keyboard; Esc goes back one step. Above a tool only the line itself counts, because the page around it hears nothing from there. Kept open, it takes room (`--low`) and covers nothing.
 - What was chosen is `bar: { off: [id], open }` in `playced_home_v1`.
 
+## 44. Formulas as blocks
+
+Added in 0.8.4.0. `PLAYCED_BLOCKS(K)` (`core/fdip_blocks.js`) has no screen; `faces/studio.html` (`/studio`) is one. It is a view of `fdip-expr@1` (section 21), not yet of `fdip.blocks` (section 14), which describes whole rules and stays as it is.
+
+- **The tree** is the engine's: `{ op, args, name?, value? }` without places in a text, and with holes `{ op: "hole", type: "num" | "bool", args: [] }`. `read(text, type)` makes one, `text(tree)` writes it with no more brackets than needed. The engine and JavaScript read that text as the same tree and get the same number, bit for bit; a test holds this on thousands of random trees. `check(tree, type)` cleans one that comes from outside, or gives `null`.
+- **`TABLE`** drives the shelf, the kinds, the text and the words: `{ id, group, op, name?, takes, gives, show, say, says }`, or `{ id, group, gives, label, text, says }` for a ready-made one. Only names and functions of `FORMULA_PARAMS` have a block, so what is built always runs in PlayCER without being run as code.
+- **Changing** never alters a tree in place. A place is a list of argument numbers. `put(tree, path, block)` gives `{ tree, path }`, with what was there in the first empty hole of its kind and `path` at the next hole, or `{ error }`; `take` leaves a hole, `unwrap` keeps what is inside, `move(tree, from, to)` lets two blocks change places. At most 60 deep and 400 blocks.
+- **`work(tree, values)`** gives the number of any block, `why` the reason when there is none, `words` a sentence for people and screen readers. `places(r, t, many, values)` says where units stand by two formulas alone.
+- What goes to PlayCER is a question (section 30) that holds only `mode`, `rExpr` and `tExpr`, so everything else there stays.
+
 ## Integrated deltas
 
 - **D1** (build and brand provenance) is section 10.11. **D2** (polyglot server and quantum bridge) is section 9.4. Both were approved on 2026-12-01. Sections 14 to 18 (block IR, atlas, axiom sweep, lessons, scheduling, streaming, community exchange, compatibility) and `Primitive.tag` were approved on 2026-12-03.

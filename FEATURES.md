@@ -470,6 +470,21 @@ run you want to keep for good to a file. Untick "Keep my runs in this browser" t
 **Technical notes** sit under the runs: details most people do not need, such as a recheck that cannot tell. They stay
 there unless you tick "Expert mode", which also shows the newest one on the main screen. This browser remembers the choice.
 
+## Studio: formulas from blocks
+**Use it to** build the formula that places units, without writing one.
+**Steps:** press "Studio" on the home screen. Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in PlayCER" hands it on.
+
+![The swirl as blocks, with what each one gives for unit 7, beside the picture](docs/images/studio.webp)
+
+- **A formula has two parts:** how far a unit is from the middle, and in which direction.
+- **A block takes in what was there.** Press a part, then "√ □", and that part stands inside. "Take it out" leaves an empty place, and "Keep only what is inside" removes the shell.
+- **"What each block gives"** shows the number under every block. Move the slider to look at another unit, or press "Play" to see them come one by one.
+- **Text and blocks are the same thing.** Change the text and the blocks follow. A number also takes a small formula, such as `2 * pi`.
+- **The picture** shows the formula alone, with units that lie on each other in red, or what the engine makes of it.
+- Dragging works too, and so does the keyboard: the arrows walk through the blocks, Delete takes one out, Ctrl and Z goes back.
+
+It builds formulas for the flat side of PlayCER. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" opens the drawing window.
+
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.
 **Steps:** press PlayCER on the home screen, then "Packing box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".

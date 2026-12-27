@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.8.3.0",
+ "version": "0.8.4.0",
  "released": "2026-12-26",
- "releases": 87,
+ "releases": 88,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.8.3.0",
-     "releases": 56
+     "to": "0.8.4.0",
+     "releases": 57
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -124,6 +124,7 @@
    "list": [
     "Autodesk. (n.d.). *DXF reference*. [help.autodesk.com](https://help.autodesk.com/cloudhelp/2018/ENU/AutoCAD-DXF/files/index.htm)",
     "*ezdxf* [Computer software]. [ezdxf.readthedocs.io](https://ezdxf.readthedocs.io/)",
+    "Google. (n.d.). *Block design* [Blockly guides]. [developers.google.com](https://developers.google.com/blockly/guides/design/blocks)",
     "Kuhn, M. (n.d.). *International standard paper sizes*. [cl.cam.ac.uk/~mgk25](https://www.cl.cam.ac.uk/~mgk25/iso-paper.html) For ISO 216 and ANSI X3.151.",
     "National Institute of Standards and Technology. (2015). *Secure Hash Standard* (FIPS 180-4). [csrc.nist.gov](https://csrc.nist.gov/pubs/fips/180-4/upd1/final)",
     "*Node.js* [Computer software]. [nodejs.org](https://nodejs.org/)",

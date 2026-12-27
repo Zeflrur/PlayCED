@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.8.4.0 - 2026-12-26 - Studio
+
+### Added
+- **Studio**, with a first block coder ([picture](FEATURES.md#studio-formulas-from-blocks)): build the formula that places units by pressing or dragging blocks. Each block can show what it gives for one unit, and the picture shows the formula alone or what the engine makes of it.
+- Text and blocks are two views of the same formula. "Place it in PlayCER" hands it on and changes nothing else there.
+- "Draw a shape" behind the "+" opens the drawing window.
+
 ## 0.8.3.0 - 2026-12-26 - PlayCER, a plus and a bar
 
 ### Added

@@ -31,7 +31,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.3.0"
+VERSION = "0.8.4.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -3445,10 +3445,11 @@ CALCULATOR_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_f
 SHAPES_JS = page_code(read_page_file("core/fdip_shapes.js"), "SHAPES") + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
 SPACE_JS = page_code(read_page_file("core/fdip_space.js"), "SPACE")      # balls in three dimensions
 BOX_JS = page_code(read_page_file("core/fdip_box.js"), "BOX")      # different things in one box
+BLOCKS_JS = page_code(read_page_file("core/fdip_blocks.js"), "BLOCKS")      # formulas as blocks, for the studio
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the playground
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in CALCULATOR_PARTS)}
 
 
@@ -3460,7 +3461,7 @@ HTML_APP = with_parts(HTML_APP)
 HOME_HTML = with_parts(read_page_file("faces/home.html")).replace('"@@HOME@@"', read_page_file("faces/home.json").replace("</", "<\\/"))
 CITATIONS_HTML = with_parts(read_page_file("faces/citations.html")).replace('"@@CITATIONS@@"', read_page_file("data/citations.json").replace("</", "<\\/"))
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(CALCULATOR_HTML), " Calculator"), "/playground": (with_parts(read_page_file("faces/playground.html")), " Playground"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
-         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box")}
+         "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/studio": (with_parts(read_page_file("faces/studio.html")), " Studio")}
 
 # Pages of your own: every faces/own/NAME.html is a tool behind the "+" of the home screen, at /own/NAME. Its <title> is its name and its
 # <meta name="description"> says what it is for. A NAME.js there runs in the home screen itself, to add a part to its bar. Like plugins they

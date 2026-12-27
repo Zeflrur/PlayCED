@@ -11,11 +11,11 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.4.0: Studio, where a formula is built out of blocks, with what each block gives and a picture beside it ([picture](FEATURES.md#studio-formulas-from-blocks)).
 - 0.8.3.0: PlayCER, one tool with three sides (flat, packing box, space), a small "+" to add files, plugins and pages, and a bar at the bottom that rises when you come near ([picture](FEATURES.md#the-home-screen)).
 - 0.8.2.0: Packing box, different things in one box with fillers, foam squares to pull out or foam to cut ([picture](FEATURES.md#packing-box)).
 - 0.8.1.0: the record of AI models says what is missing, a tool finds models in chat exports, and no Release is made before the record is complete ([picture](FEATURES.md#citations)).
 - 0.8.0.0: Space, balls in three dimensions, placed in layers, poured in or by a formula, with slices to look inside ([picture](FEATURES.md#three-dimensions)).
-- 0.7.39.0: your own colors, with what each one touches, tips on what can be read and told apart, and a file to pass on ([picture](FEATURES.md#your-own-colors)).
 
 **What's next**
 
@@ -139,7 +139,7 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
-| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). Since 0.8.3.0 PlayCER holds placing, packing and space, a small "+" adds files, plugins and pages of your own, and a bar at the bottom holds what you set (decided 2026-12-26). Studio and Classroom have their circles and wait to be built. The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
+| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). Since 0.8.3.0 PlayCER holds placing, packing and space, a small "+" adds files, plugins and pages of your own, and a bar at the bottom holds what you set (decided 2026-12-26). The Studio opened in 0.8.4.0 with formulas from blocks; the Classroom has its circle and waits to be built. The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
 
 ## Tier A - Audit follow-ups
 
@@ -301,7 +301,7 @@ A visual builder for geometry, solver and projector rules that compiles an audit
 | K7.1 | **`fdip.blocks` IR: schema, validator, hashing** | M | SSA node list, typed ports, content-addressed macros (a cycle is unrepresentable, so recursion is impossible), `portability` tier derived from the ops used, canonical form and hash, structural caps, read-only text view. Reserves a dimension annotation on `num` for K10.4 |
 | K7.2 | **Op table, type checker, cost model** | M | One table `{name, in, out, tier, js, deriv, cost, domain}` drives the palette, checker, compiler, AD and docs. Op tiers Exact / Portable / Native; no `while` (literal-bounded `iter` and `fold` only); domain-guard blocks; `PI`, `TAU` and `PHI` as exact literals (the 0.3.1 formula engine's lowercase `pi`, `tau`, `phi` stay valid in `js-legacy` formulas); `algebra.mul` over structure-constants tables |
 | K7.3 | **Compiler and forward-mode AD** | L | Host-side deterministic template emitter (macro calls become functions, specialized to `dim` and static params). Emits the batch forms isolated plugins need and derives `clearanceGradient`, `containerGradient` and `pairGradient`. Output passes the K4.2 gate by construction; the compiler version is part of `hashes.engine` |
-| K7.4 | **Tap-first SVG editor** | L | An `official` plugin in `openPluginModal`: vanilla SVG regenerated from the IR, automatic layout, tap-to-wire, "Make block" with inferred typed ports, macro drill-down with a breadcrumb, undo snapshots. No external library |
+| K7.4 | **Tap-first SVG editor** | L | An `official` plugin in `openPluginModal`: vanilla SVG regenerated from the IR, automatic layout, tap-to-wire, "Make block" with inferred typed ports, macro drill-down with a breadcrumb, undo snapshots. No external library. **First step in 0.8.4.0:** formulas as blocks in the Studio (contract 44), on the engine's own formula tree. The graph editor for whole rules comes with K7.1 to K7.3 |
 | K7.5 | **Live probes** | S-M | The kernel's registration probes (symmetry, finiteness, gradient check, bounds soundness, scale law) re-run while you edit, with a light per root |
 | K7.6 | **Auto-projector** | M | Generates a `ViewProjector` from `section` and `shadow` roots with a slider per hidden axis above 3D. Parity and branch-cut views use the approved optional `Primitive.tag` |
 | K7.7 | **Math and real-world atlas (`fdip.atlas@1`)** | M | Data-only presets (IR, sliders and an analogy note with citations) for split-complex `j*j = +1`, Cayley-Dickson algebras, nested fibre bundles, fractional (Hausdorff-style) dimension, multifractals and branch-cut parity. Each has a golden check against a hand-written reference rule |

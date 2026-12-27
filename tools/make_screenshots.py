@@ -412,6 +412,11 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.evaluate("const c = document.getElementById('cut'); c.value = 640; c.dispatchEvent(new Event('input'))")
     shot(pg, "space.webp")
 
+    pg = fresh("studio")
+    pg.check("#values")
+    pg.click('#tree-r [data-path="1"]', position={"x": 4, "y": 10})
+    shot(pg, "studio.webp")
+
     pg = fresh("box")
     pg.wait_for_function("document.getElementById('headline').textContent === 'All 6 fit'")
     pg.click("[data-item='1'] summary")

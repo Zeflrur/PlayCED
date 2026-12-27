@@ -6,7 +6,8 @@
       { "id": "space", "name": "Space", "says": "Balls in a box, a tube or a ball", "path": "/space" }
     ] },
     { "id": "calculator", "name": "Calculator", "says": "A quick answer", "path": "/calculator" },
-    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" }
+    { "id": "playground", "name": "Playground", "says": "Your own formula and rule", "path": "/playground" },
+    { "id": "studio", "name": "Studio", "says": "Build a formula out of blocks", "path": "/studio" }
   ],
   "pages": [
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
@@ -14,12 +15,12 @@
   "adds": [
     { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a playground sheet, a unit or a plugin. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
+    { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free or a unit, in the drawing window of PlayCER", "in": "flat", "press": "#unitDrawBtn" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
     { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
   ],
   "doors": ["placer", "calculator", "studio", "playground", "classroom"],
   "planned": [
-    { "id": "studio", "name": "Studio", "says": "Draw, build with blocks" },
     { "id": "classroom", "name": "Classroom", "says": "Lessons and exercises" }
   ],
   "workshop": [
