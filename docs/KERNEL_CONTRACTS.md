@@ -1690,7 +1690,7 @@ Added in 0.8.12.0. `core/fdip_api.js` (`PLAYCED_API`). The promise to people is 
 - **`problem(meta, api)`** says in one sentence why a plugin cannot start: the wrong number, or a name in `meta.requires` that is not there. A name may have a path, such as `kernel.lengthText`. The app, the sandbox and the Shapes page ask this same function, so plugins no longer check by themselves. A `validate` of their own is still asked.
 - **`LEAVING`** lists what goes with the next number, since when that is known, and what to use then. Using such a thing leaves the quiet note `PLUGIN_API_LEAVING`.
 - The names that PlayCED's pages use among themselves stand under "Not for plugins". They are in no version.
-- **`meta.license` and `meta.credits`** (0.8.13.0) say under which license a plugin stands and whose work it uses. `licenseSays(meta)` is the reminder of the sandbox. The app runs a plugin without them, because on your own computer it may be anything; PlayCED only passes on the AGPL or a license that was approved (L.1).
+- **`meta.license` and `meta.credits`** (0.8.13.0) say under which license a plugin stands and whose work it uses. `licenseSays(meta)` is the reminder of the sandbox. The app runs a plugin without them, because on your own computer it may be anything; PlayCED only passes on the AGPL or a license that was approved (L.1). `APPROVED` lists them; `GPL-3.0-or-later` is one since 0.8.14.0.
 - The skeleton is `docs/plugin_skeleton_template.txt`. The guide and the sandbox show that file. The text for an AI is in the authoring guide; the sandbox puts the skeleton, the names and the guide into it (`/api/ask_ai`).
 
 ## 63. A few circles, close together
@@ -1727,6 +1727,64 @@ Added in 0.8.13.0. `core/fdip_audit.js` (`PLAYCED_AUDIT`, on the main screen `FD
 - `sum(tree, known, value)` is the second way of the Calculator: with whole numbers and fractions, else with 40 digits. A typed 0.1 is one tenth there.
 - The audit of an engine of cards is its counter wheel (section 51). `PLAYCED_GAUGE.audit` says so and writes it down.
 - A part of the screen may have an `order` (section 19). The audit has 10, so it stands below the others.
+
+## 66. Where the circles stand
+
+Added in 0.8.15.0. `core/fdip_rings.js` (`PLAYCED_RINGS`, only numbers) and `core/fdip_house.js` (`PLAYCED_HOUSE`, the page "Edit"). **The rule: a circle keeps its size and its element, so whoever looks can follow it.**
+
+- `places({ inner, outer, per, room: { w, h }, small: [{ angle, d }] })` gives `{ doors: [{ x, y, d, ring }], small, box }`. Lengths are in widths of the middle circle; `room` is the window in full-size circles. With `per` 0 every circle is 1 wide: six on the first ring, and outside each one touches two others at the place that asks the least of the window, left and right by turns. One more outside moves nobody. With `per` from 3 to 12 each ring has so many places, and the width is the one that shows them largest in this window.
+- The little ones ("+", News, Saved) lie where small fillers would, nearest to their `angle`. Two circles keep 0.08 between them, and never less than 0.03.
+- `share(ids, outside, per)` splits the order into the first ring and the rest. `moved(ids, outside, id, p, o)` gives the order after `id` was put down at `p`.
+- In `playced_home_v1`: `doors` (the order, up to 18), `outside` (ids that a person put on the outer ring), `house: { per, form, outline, called, calm, back }`. `PLAYCED_HOUSE.read` lets only known values in.
+- `form` is `circle`, `hexagon`, `square`, `triangle` or `own` with `outline`, corners inside a circle of radius 1. The shape is drawn inside the circle it stands for.
+- A movement takes at most 0.33 seconds. `calm`, or `prefers-reduced-motion`, leaves it out.
+
+## 67. A picture and what was done to it
+
+Added in 0.8.16.0. `core/fdip_picture.js` (`PLAYCED_PICTURE`). **The rule: the picture is never changed. What was done is an edit, a few numbers that can be read and changed.**
+
+- An edit is `{ aspect, x, y, zoom, turn, mirror, flip, light, contrast, color, soft }`. `aspect` 0 takes the one the place asks for. `zoom` 1 is the largest frame that still lies inside the turned picture, so there is no empty corner; below 1 the edge stays empty. `read` puts every number into its limits.
+- `frame(w, h, edit, want)` says which part is seen, `render(picture, edit, want, width)` gives a canvas, `open({ picture, edit, want, place, title, choose, use })` shows the tool. Light, contrast and color are worked out point by point here, so every browser shows the same.
+- `load(blob)` and `shrink(picture, most)` read and pack one. The home screen keeps the file on the shelf "Pictures" in Saved and the edit in `house.back: { name, edit, strong }`. When the file is gone the screen says so and goes on without it.
+
+## 68. Cards that float
+
+Added in 0.8.16.0. `core/fdip_floats.js` (`PLAYCED_FLOATS`), on the home screen.
+
+- **A kind** is `{ id, name, says, many?, wide?, size?, make(box, card) }`. `make` fills the box once and may return a function that is called when the card goes. `add(kind)` returns a function that takes the kind away. One that throws says so in its place, and the others go on.
+- `card` has `id`, `data` (plain, up to 2,000 signs), `keep(change)` and `shown()`. A card that asks for something again and again asks only while `shown()` is true.
+- Kept is `cards: [{ id, kind, x, y, w, h, data }]`, at most 12. `x` and `y` are shares of the room that is left, so a card at the edge stays there in every window. A card whose kind is not there waits for it.
+- A note is one of section 55, with `side` `"home"`, so it stands once.
+
+## 69. What the computer says about itself
+
+Added in 0.8.16.0. `fdip_computer.py` and `GET /api/computer`: `{ system, cores, busy, load, memory: { total, free }, disk: { total, free }, warmth, battery: { percent, charging }, graphics, playced: { memory, seconds } }`. A value the system does not tell is `null`; nothing is guessed. `busy` is the share since the last look. Linux is read from its plain files, Windows with three calls of its own, macOS tells `load` and `disk`. It asks nothing of the internet and keeps nothing.
+
+## 70. A work
+
+Added in 0.9.0.0. `core/fdip_work.js` (`PLAYCED_WORK`, no screen) and `core/fdip_desk.js` (the page `/reports`). **The rule: a part exists once. Web, report, sheet and presentation are ways to look at the same parts.**
+
+- **A work** is `{ kind: "playced.work", schemaVersion: 1, id, name, as, goal, since, at, by, paper, parts, strings, places, order, steps, way, seen }`. `goal` is the text in the middle, and its id is `goal`. `order` says which parts are in the report, and in which order. `read(raw)` lets only known fields in and gives `null` for anything else. At most 120 parts, 400 strings and 120 steps. Files end in `.playced-work.json` and lie on the shelf "Works".
+- **A part** is `{ id, what, name }` and what its kind needs: `text { text, by, rule }`, `sheet { table, shows, says }` (contract 71), `picture { image, edit, made, says }` (contract 67), `shape { thing, made, says }` (contract 30), `run { file, made, says, facts }`, `file { file, says }`, `show`. A run is not copied into the work: its file stays in Saved, and `facts` has the counts, the container, the audit and the fingerprint.
+- **A string** is `{ a, b, says }`, one between two parts at most. **A step** is `{ at, title, says }`; `at` names the parts it shows, none means the whole web, and `says` are the notes.
+- **Every change gives a new work** and leaves the old one as it was: `add`, `set`, `drop`, `tie`, `untie`, `move`. So going back a step means showing the one before.
+- **Numbers:** `numbers(w)` lists what a text may point at, as `{Costs Cost total}`. `seen` holds the value each had when it was put in or accepted. `stale(w)` lists those that are different now, `accept(w, key)` takes the new one. A new name of a sheet or a column goes along into every text.
+- **Rules that write:** `WRITERS` has `summary`, `how`, `ties`, `open`, `left` and `sources`. A text with `by: "rule"` is written anew when its parts change, until a person changes a word. No network of neurons, and nothing leaves the computer.
+- `checks(w, ctx)` lists what deserves a look, `arrange(w)` places the bubbles, `propose(w)` the steps. Both give the same for the same work.
+- **Text stays text.** `html(tree)` is the only place where a tree becomes a page, and it escapes everything. `reportPage`, `webPage` and `slidesPage` give one file with nothing to load.
+- **Handing something over:** `FDIP.toReport(part)` in a plugin, or `PLAYCED_HOME.give("reports", { part })`. `{ thing }` and `{ run, name, file }` work too.
+- **Kinds and examples** are data: `data/works.json`.
+
+## 71. A sheet
+
+Added in 0.9.0.0. `core/fdip_table.js` (`PLAYCED_TABLE`, no screen). **The rule: a column has one formula, and a row that differs says why.**
+
+- **A table** is `{ columns: [{ id, name, unit, formula, places, total }], rows, chart: { kind, x, y }, sure }`. A row is `{ columnId: value }`. A value is a number, a text, or `{ own, why }` where a calculated cell has a number of its own. At most 40 columns and 2,000 rows.
+- **Formulas** are fdip-expr@1 with the names of the columns, small and with `_` for a gap. `before_x` is the row above; `sum_x`, `mean_x`, `min_x`, `max_x` and `count_x` stand for the whole column; `row` and `rows` count. A ring of columns that wait for each other is said, not guessed.
+- **An empty cell is empty,** never 0. What needs it stays empty as well, and totals leave it out.
+- `work(t)` gives `{ values, totals, wrong }`, `why(t, work, row, column)` the steps to one number, `audit(t)` works all of them out again with the fractions of contract 65. `odd(t)` names a number that is at least 20 times the middle one and 12 times its neighbor; `sure` keeps the ones a person has confirmed.
+- `fromText(text)` reads what other programs copy, and CSV. `toCsv(t)` writes it. `rename(t, id, name)` takes the formulas along.
+- `chart(t)` gives a tree of plain data. Bars begin at 0, at most three columns share a chart, and nothing has a second axis.
 
 ## Integrated deltas
 

@@ -145,6 +145,59 @@
    ]
   },
   {
+   "id": "show",
+   "part": "steps",
+   "name": "Show what you found",
+   "says": "One work, looked at in four ways",
+   "body": [
+    "What you found out is worth little if nobody understands it. In **Report** every text, sheet and picture exists once, and you choose how others see it.",
+    {
+     "open": {"side": "reports", "question": {"example": "bees"}},
+     "label": "Open the web of the bees"
+    },
+    {
+     "steps": [
+      {
+       "do": "The question stands in the middle. What belongs to it hangs on strings.",
+       "show": {"side": "reports", "at": ".bubble.core"}
+      },
+      {
+       "do": "Read a string aloud with what is at its ends: \"Three shapes without gaps leave room for one cell\". If it makes no sense, a word is missing.",
+       "show": {"side": "reports", "at": ".bubble[data-id=\"p2\"]"}
+      },
+      {
+       "do": "\"Sheet\" has one formula for each column. Press a number and it says how it came about.",
+       "show": {"side": "reports", "at": "#tab-sheet"}
+      },
+      {
+       "do": "\"Report\" is the page to read. Its numbers are tied to the sheet: change one there, and the text shows both.",
+       "show": {"side": "reports", "at": "#tab-report"}
+      },
+      {
+       "do": "\"Presentation\" goes through the web step by step.",
+       "show": {"side": "reports", "at": "#tab-show"}
+      },
+      {
+       "do": "\"Save as\" makes one file that opens on any computer.",
+       "show": {"side": "reports", "at": "#give"}
+      }
+     ]
+    },
+    {
+     "ask": "A square of one square centimeter has 4 cm of wall. How much has a hexagon of the same size?",
+     "unit": "cm",
+     "answer": 3.722,
+     "within": 0.01,
+     "how": "2 * sqrt(6 * tan(pi / 6))",
+     "why": "A cell with n equal walls needs 2 times the root of n tan(pi / n). The more walls, the shorter, but only up to six walls leave no gaps."
+    },
+    "A string without a word is allowed. It often shows the place where you do not know yet.",
+    {
+     "next": ["gaps", "keep"]
+    }
+   ]
+  },
+  {
    "id": "engine",
    "part": "steps",
    "name": "Let the engine count",
@@ -530,9 +583,11 @@
   {"word": "Run", "says": "A question, its answer and every step between them. It can be saved and checked again.", "see": "keep", "also": ["Run history", "Save this run", "Compare runs"]},
   {"word": "Saved", "says": "The folder on this computer where PlayCED keeps your files and logs.", "also": ["In this browser", "What \"Save\" does"], "see": "keep"},
   {"word": "Seed", "says": "A number that starts the chance. The same seed gives the same result again.", "also": ["Start number for chance"]},
+  {"word": "Sheet", "says": "In Report: rows and columns that calculate, with one formula for a whole column.", "also": ["+ Sheet"], "see": "show"},
   {"word": "Small units", "says": "Smaller circles that fill the gaps between the full-size ones. They are counted on their own.", "also": ["Small fillers", "Fill the gaps with small units"]},
   {"word": "Snap to touch", "says": "Each unit is moved until it touches what is already there.", "also": ["Placement"]},
   {"word": "Step", "says": "One small piece of a calculation, such as k times phi. A step that is needed twice is worked out once.", "also": ["How it is worked out"], "see": "engine"},
+  {"word": "String", "says": "It ties two bubbles of a web together. With words on it, it says how they belong together.", "also": ["Strings"], "see": "show"},
   {"word": "Stroke", "says": "How much a cylinder does before the next one has its turn.", "also": ["Work in one firing"], "see": "wheels"},
   {"word": "Sweep", "says": "Several attempts, one after another.", "also": ["Sweep set"]},
   {"word": "Swirl", "says": "The formula of the sunflower.", "see": "turn"},
@@ -540,6 +595,8 @@
   {"word": "Unit", "says": "The thing you place many of: a disc, a label, a ball.", "also": ["Units", "Full-size units"]},
   {"word": "Unit radius", "says": "Half as wide as a round unit. A disc of 25 mm has a radius of 12.5 mm.", "see": "sheet", "also": ["Ball radius"]},
   {"word": "Wall", "says": "It makes a body hollow, so that something fits into it. 0 is solid.", "also": ["Walls, how thick"]},
-  {"word": "Wheel", "says": "A round of cylinders with a thread of its own. Several wheels work at the same time.", "also": ["Wheels", "The wheel", "They run"], "see": "wheels"}
+  {"word": "Web", "says": "Your main idea in the middle, and everything that belongs to it tied on with strings.", "see": "show"},
+  {"word": "Wheel", "says": "A round of cylinders with a thread of its own. Several wheels work at the same time.", "also": ["Wheels", "The wheel", "They run"], "see": "wheels"},
+  {"word": "Work", "says": "Everything you want to show, in parts that exist once. Web, report, sheet and presentation are four ways to look at it.", "also": ["All works"], "see": "show"}
  ]
 }

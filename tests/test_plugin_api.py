@@ -39,7 +39,7 @@ class PromiseTest(unittest.TestCase):
     @unittest.skipUnless(has_node(), "Node.js not installed")
     def test_the_license_is_asked_for_and_never_in_the_way(self):
         run_node_script(read("core", "fdip_api.js") + r'''
-          const A = PLAYCED_API, says = A.licenseSays; for (const fine of [A.LICENSE, " " + A.LICENSE + " ", "AGPL-3.0-only"]) assert.strictEqual(says({ license: fine }), "");
+          const A = PLAYCED_API, says = A.licenseSays; for (const fine of [A.LICENSE, " " + A.LICENSE + " ", "AGPL-3.0-only", "GPL-3.0-or-later"]) assert.strictEqual(says({ license: fine }), "");
           for (const none of [undefined, {}, { license: "" }, { license: 3 }]) assert.match(says(none), /Say which license it has: license: "AGPL-3\.0-or-later"/); assert.match(says({ license: "MIT" }), /^Its license is MIT\. .*has to be approved/);
           assert.strictEqual(A.problem({ api: 1, license: "MIT" }, {}), "", "on your own computer it runs all the same");''')
         self.assertIn('license: "AGPL-3.0-or-later"', read("docs", "plugin_skeleton_template.txt"))

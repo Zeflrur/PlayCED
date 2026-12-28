@@ -64,6 +64,19 @@ def run_node_script(js_body, payload=None):
             os.remove(tmp_path)
 
 
+def begin_with_a_number(test):
+    """Lets the main screen begin as it did before 0.8.14.0, with 55 units and small fillers, until the test is over. Most tests are about a set number of
+    units, and the first question of a new person has a test of its own (tests/test_first_answer.py). test: a TestCase, or its class in setUpClass."""
+    import fdip_host
+    was = page = fdip_host.HTML_APP
+    for now, then in (('<option value="manual">', '<option value="manual" selected>'), ('<option value="fill" selected>', '<option value="fill">'), ('id="stepDownCheck" />', 'id="stepDownCheck" checked />')):
+        if page.count(now) != 1:
+            raise AssertionError("The first screen changed: " + now)
+        page = page.replace(now, then)
+    fdip_host.HTML_APP = page
+    (test.addClassCleanup if isinstance(test, type) else test.addCleanup)(setattr, fdip_host, "HTML_APP", was)
+
+
 def enter(page, tool):
     """Goes to a tool from the home screen: through its circle if it has one, else behind the "+". Playcer opens on its flat side, and the
     sides of the Studio stand in circles of their own."""

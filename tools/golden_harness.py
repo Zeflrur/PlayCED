@@ -30,7 +30,7 @@ async (cfg) => {
     const el = document.getElementById(id);
     if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v);
   };
-  for (const [k, v] of Object.entries(cfg.controls || {})) set(k, v);
+  for (const [k, v] of Object.entries(Object.assign({ solveModeSelect: 'manual', stepDownCheck: true }, cfg.controls))) set(k, v);      // what the page began with when these runs were recorded
   if (cfg.customPolygon) customPolygon = cfg.customPolygon;
   if (cfg.kernel !== null && cfg.kernel !== undefined && window.FDIP && window.FDIP.kernel) window.FDIP.kernel.setEngine(cfg.kernel ? 'v2' : 'v1');
 

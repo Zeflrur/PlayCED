@@ -44,6 +44,7 @@ class AttemptGraphTest(test_run_history.HistoryPageTest):
         self.sweep(**fields)
         self.page.evaluate("() => { FDIP.openResults(); document.querySelector('#attemptGraph').scrollIntoView({ block: 'center' }); }")
         self.page.wait_for_selector("#attemptGraph [data-attempt]")
+        self.page.wait_for_function("at => !/Auditing/.test(document.querySelector(at).innerText)", arg=self.SUMMARY)      # the audit writes its line when it is done
 
     def test_point_click_and_back(self):
         page = self.page

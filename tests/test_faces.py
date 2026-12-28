@@ -10,7 +10,7 @@ import unittest
 
 import bundle_fdip
 import fdip_host
-from tests._kernel_test_util import ROOT, has_node, run_node_script
+from tests._kernel_test_util import ROOT, begin_with_a_number, has_node, run_node_script
 from tests.test_core_file import load
 
 try:
@@ -147,6 +147,7 @@ class CalculatorPageTest(FacePageTest):
         self.assertEqual(self.errors, [])
 
     def test_the_main_screen_gives_the_same_answer_and_opens_the_file(self):
+        begin_with_a_number(self)
         page = self.page
         page.click("#more summary")
         page.select_option("#s-mode", "tangent")                                  # a formula, as on the main screen

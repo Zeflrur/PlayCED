@@ -17,6 +17,7 @@
       { "id": "bodies", "name": "Bodies", "says": "Build in 3D, with wind and rain", "path": "/bodies", "keeps": true },
       { "id": "engine", "name": "Engine", "says": "Cards of your own, and what hardware helps", "path": "/engine", "keeps": true }
     ] },
+    { "id": "reports", "name": "Report", "says": "Show others what you found", "path": "/reports" },
     { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" },
     { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
   ],
@@ -25,15 +26,16 @@
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
   ],
   "adds": [
-    { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit or a plugin. You can also drop it here", "do": "file" },
+    { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit, a plugin, or a picture for this screen. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in Playcer", "in": "flat", "press": "#openUpdaterBtn" },
     { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free, a unit or a filler, in the Studio", "opens": "shapes" },
     { "id": "body", "name": "Build a body", "short": "In three dimensions", "says": "Parts in three dimensions, with wind, falling things and balls inside", "opens": "bodies" },
     { "id": "card", "name": "Run the engine", "short": "Cards of your own", "says": "Cards of your own on its wheels, and what this computer's cores, machine code and graphics chip can do for them", "opens": "engine" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },
+    { "id": "house", "name": "Change the home screen", "short": "Rings, picture, cards", "says": "Where the circles stand and what shape they have, a picture behind them, and cards that float: a note, a clock, this computer", "do": "house" },
     { "id": "report", "name": "Report a problem", "short": "What went wrong", "says": "Steps, a picture and the code behind it. Nothing is sent by itself", "do": "report" }
   ],
-  "doors": ["placer", "calculator", "studio", "playground", "textbook", "classroom"],
+  "doors": ["placer", "calculator", "studio", "reports", "playground", "textbook", "classroom"],
   "planned": [
     { "id": "classroom", "name": "Classroom", "says": "Assignments from a teacher" },
     { "id": "builder", "name": "Game builder", "says": "A level of your own for the Playground", "in": "studio" },

@@ -18,6 +18,7 @@ import threading
 import webbrowser
 from urllib.parse import parse_qs, quote, urlparse
 
+from fdip_computer import Computer
 from fdip_saved import SavedError, SavedFolder
 
 PLUGIN_DIR = PLUGIN_DIR_HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
@@ -33,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.13.0"
+VERSION = "0.9.1.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -58,6 +59,7 @@ def request_is_local(headers):
     return origin is None or origin == "http://" + host
 
 
+COMPUTER = Computer()                         # what this computer is doing, for a card on the home screen. Contract 69
 SAVED = SavedFolder()                         # what people keep, in one folder of this computer. Contract 64
 
 
@@ -227,8 +229,8 @@ HTML_APP = r"""<!DOCTYPE html>
     <div class="row">
       <label for="solveModeSelect">Goal</label>
       <select id="solveModeSelect">
-        <option value="manual" selected>Place this many units</option>
-        <option value="fill">Fill the container</option>
+        <option value="manual">Place this many units</option>
+        <option value="fill" selected>Fill the container</option>
         <option value="fit">Find the smallest container</option>
       </select>
     </div>
@@ -394,7 +396,7 @@ HTML_APP = r"""<!DOCTYPE html>
       </select>
     </div>
     <div class="row"><label><input type="checkbox" id="topSeedCheck" checked /> First unit at the top</label></div>
-    <div class="row"><label><input type="checkbox" id="stepDownCheck" checked /> Fill the gaps with small units</label></div>
+    <div class="row"><label><input type="checkbox" id="stepDownCheck" /> Fill the gaps with small units</label></div>
     <div class="row"><label title="The gaps are always filled again after the last force. This also fills them after each one, which takes longer and only matters with two or more forces."><input type="checkbox" id="fillEachCheck" /> Fill the gaps after every force</label></div>
     <div class="row"><label title="A gap you ask for counts for 15% beside a small filler. Tick this to give small fillers the whole gap, as a cut file needs"><input type="checkbox" id="fullGapCheck" /> Small units keep the whole gap</label></div>
   </div>
@@ -666,7 +668,7 @@ function drawAsked() {
   // And each shape alone, beside its name.
   const alone = K.flatUnit(Object.assign({}, at, { coords: [0, 0] }), geo) || { x: 0, y: 0, r: s.r0 }, small = (id, units, outline, extent) => { if (byId(id)) PLAYCED_DRAW.layout(byId(id), { units, outline: Object.assign({ zones: [], extent }, outline) }, { extent, fill: 0.46, showOutline: outline.bounded, unitStrokePx: 1.5, minRadiusPx: 1 }); };
   small("containerMini", [], { R: s.R, vertices: v, bounded: !!c }, R); small("zonesMini", [], { R: s.R, vertices: v, zones: c ? s.zones : [], bounded: !!c }, R); small("unitMini", [Object.assign(alone, { gen: 0 })], { R: s.r0, vertices: null, bounded: false }, alone.r);
-  words.textContent = missing ? "Draw your border first." : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase()) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
+  words.textContent = missing ? "Draw your border first." : (s.solveMode === "fill" ? "As many as fit: " + K.describeSettings(s, [], unitPref()) : K.describeSettings(s, [], unitPref()).replace(/^./, t => t.toUpperCase())) + "." + (spot || s.solveMode === "fit" ? "" : " Not even one unit fits.");
   words.style.color = missing || !spot && s.solveMode !== "fit" ? C("mark") : "";
 }
 // Makers measure across, not from the middle, so real sizes are also said that way.
@@ -946,6 +948,7 @@ async function saveText(text, bp, plainAsked, suffix) {
   saveFile(name + (plain ? ".json" : ".zip"), blob);
 }
 // Every export of this page and of its plugins uses this: a download, and a copy in Saved (contract 64).
+const runName = bp => { const K = window.FDIP.kernel, s = K.summarizeRun(bp); return PLAYCED_SAVED.plain((s ? s.units.placed + " units, " + K.describeContainer(K.containerWords(s), s.container.final.size, unitPref()) : "Layout").replace(/\//g, "-")).slice(0, 80); };      // a name that says what it is
 function saveFile(name, data, type) {
   const blob = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }); PLAYCED_SAVED.give(name, blob);
   document.getElementById("statusBanner").textContent = "Saved " + name + " (" + sizeText(blob.size) + ").";
@@ -2301,6 +2304,12 @@ window.FDIP = {
   registerAudit: (way) => { own("way to audit", way && way.id); onPluginUnload(PLAYCED_AUDIT.add(way)); },
   get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
+  // Hands something to Report (contract 70): a part such as { what: "text", name, text }, or without one the run you look at. Gives "" or the reason why not.
+  toReport: async part => {
+    const home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })(), bp = part ? null : window.FDIP.kernel.getLastBlueprint(); if (!part && !bp) return "There is no finished run yet.";
+    let item = { part }; if (bp) try { const text = window.FDIP.kernel.exportBlueprint(bp, { attempts: "winner" }), name = runName(bp); item = { run: text, name, file: await PLAYCED_SAVED.put("Runs/" + name + ".json", text) }; } catch (e) { return "It was not kept: " + e.message; }
+    if (!home || !home.give) return bp ? "It is in Saved. Open Report from the home screen and choose \"From Saved\"." : "Report opens beside this tool on the home screen only."; return home.give("reports", item);
+  },
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
   getSessions: () => sessions,
   getLeader: () => sessions[0] || null,
@@ -3456,11 +3465,18 @@ SCENE_JS = page_code(read_page_file("core/fdip_scene.js"), "SCENE")      # the c
 SUMS_JS = page_code(read_page_file("core/fdip_sums.js"), "SUMS")      # cards of your own for the engine
 GAUGE_JS = page_code(read_page_file("core/fdip_gauge.js"), "GAUGE")      # what a page shows of the engine, and what hardware may help it
 STAGE_JS = page_code(read_page_file("core/fdip_stage.js"), "STAGE")      # draws three dimensions
+TABLE_JS = page_code(read_page_file("core/fdip_table.js"), "TABLE")      # rows and columns that calculate
+WORK_JS = page_code(read_page_file("core/fdip_work.js"), "WORK")      # a work: parts, strings, and four ways to look at them
+DESK_JS = page_code(read_page_file("core/fdip_desk.js"), "DESK").replace('"@@WORKS@@"', read_page_file("data/works.json").strip().replace("</", "<\\/"))      # what a person does with it
+RINGS_JS = page_code(read_page_file("core/fdip_rings.js"), "RINGS")      # where the circles of the home screen stand
+PICTURE_JS = page_code(read_page_file("core/fdip_picture.js"), "PICTURE")      # cut, turn and light a picture
+FLOATS_JS = page_code(read_page_file("core/fdip_floats.js"), "FLOATS")      # cards that float on the home screen
+HOUSE_JS = page_code(read_page_file("core/fdip_house.js"), "HOUSE")      # the page where the home screen is set
 HANDY_JS = page_code(read_page_file("core/fdip_handy.js"), "HANDY")      # notes, projects and your own tools, in the basket
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the formula sheet
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "API": API_JS, "AUDIT": AUDIT_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "STEPS": STEPS_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "API": API_JS, "AUDIT": AUDIT_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "STEPS": STEPS_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS, "RINGS": RINGS_JS, "HOUSE": HOUSE_JS, "PICTURE": PICTURE_JS, "FLOATS": FLOATS_JS, "TABLE": TABLE_JS, "WORK": WORK_JS, "DESK": DESK_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in FITS_PARTS)}
 
 
@@ -3477,6 +3493,7 @@ DRAWING = {"drawing_board": read_page_file("plugins/drawing_board.js", False), "
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(read_page_file("faces/calculator.html")), " Calculator"), "/sheet": (with_parts(read_page_file("faces/sheet.html")), " Formula sheet"), "/fits": (with_parts(read_page_file("faces/fits.html")), " How many fit"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
          "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"), "/bodies": (with_parts(read_page_file("faces/bodies.html")), " Bodies"), "/engine": (with_parts(read_page_file("faces/engine.html")), " Engine"),
          "/playground": (with_parts(read_page_file("faces/playground.html")).replace('"@@GAMES@@"', read_page_file("data/games.json").strip().replace("</", "<\\/")), " Playground"),
+         "/reports": (with_parts(read_page_file("faces/reports.html")), " Report"),
          "/saved": (with_parts(read_page_file("faces/saved.html")), " Saved"),
          "/textbook": (with_parts(read_page_file("faces/textbook.html")).replace('"@@TEXTBOOK@@"', read_page_file("data/textbook.json").strip().replace("</", "<\\/")), " Textbook")}
 
@@ -3653,6 +3670,9 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/disabled":
             return self._send_json({"disabled": read_disabled()})
+
+        if path == "/api/computer":
+            return self._send_json(COMPUTER.now(SAVED.base))
 
         if path == "/api/saved":
             return self._send_json(SAVED.list())

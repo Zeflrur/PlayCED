@@ -70,6 +70,23 @@ def save_picture(Image, png_bytes, name, true_colors=False):
     print(f"  {name}: {os.path.getsize(path) // 1024} KB")
 
 
+def landscape(Image, width=1600, height=1000):
+    """Hills under an evening sky, worked out here, so that no picture of anybody else is needed."""
+    import math
+    from PIL import ImageDraw
+    big = Image.new("RGB", (width * 2, height * 2))
+    d = ImageDraw.Draw(big)
+    for y in range(height * 2):
+        t = y / (height * 2)
+        d.line([(0, y), (width * 2, y)], fill=(int(30 + 200 * t), int(60 + 110 * t), int(120 + 40 * t)))
+    d.ellipse((2200, 520, 2520, 840), fill=(255, 226, 150))
+    for k, (top, color) in enumerate(((1120, (70, 80, 120)), (1360, (45, 60, 95)), (1600, (22, 34, 60)))):
+        d.polygon([(0, height * 2)] + [(x, top + 120 * math.sin(x / (280 + 120 * k) + k) + 60 * math.sin(x / 114 + k * 2)) for x in range(0, width * 2 + 40, 20)] + [(width * 2, height * 2)], fill=color)
+    out = io.BytesIO()
+    big.resize((width, height), Image.LANCZOS).save(out, "PNG")
+    return out.getvalue()
+
+
 def save_run(pg):
     pg.click("#saveRunBtn")
     with pg.expect_download() as got:
@@ -354,8 +371,68 @@ def feature_and_issue_shots(browser, Image, host_url):
     pg.wait_for_timeout(600)
     save_picture(Image, pg.screenshot(), "home.webp")
     pg.click("#moreGo")
-    pg.wait_for_timeout(300)
+    pg.wait_for_timeout(600)
+    pg.click("[data-tool=draw] .put")
+    pg.wait_for_timeout(700)
     shot(pg, "tools.webp")
+
+    if not ONLY or ONLY & {"home-edit.webp", "home-mine.webp", "picture-tool.webp"}:
+        pg = fresh("home")
+        pg.wait_for_timeout(500)
+        pg.click("#newsCard button:has-text('Make it small')")
+        for tool in ("draw", "body", "card", "plugins"):
+            pg.evaluate("t => { const k = JSON.parse(localStorage.getItem('playced_home_v1')); k.doors.push(t); localStorage.setItem('playced_home_v1', JSON.stringify(k)); }", tool)
+        pg.reload()
+        pg.wait_for_selector("#flower.open")
+        pg.click("#houseGo")
+        pg.click("#houseForm-hexagon")
+        pg.wait_for_timeout(600)
+        save_picture(Image, pg.screenshot(), "home-edit.webp")
+        pg.click("#houseReset")
+        for card in ("clock", "note", "computer"):
+            pg.click("#houseCard-" + card)
+        pg.fill(".float textarea", "Ask about the oak board, 300 by 200 mm. It has a knot at the left.")
+        pg.click("#houseShut")
+        pg.set_input_files("#bring", files=[{"name": "hills.png", "mimeType": "image/png", "buffer": landscape(Image)}])
+        pg.wait_for_selector("#pictureStage")
+        pg.evaluate("() => [['pictureZoom', 0.4], ['pictureTurn', -6]].forEach(([i, v]) => { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); })")
+        pg.wait_for_timeout(3000)
+        save_picture(Image, pg.screenshot(), "picture-tool.webp")
+        pg.click("#pictureUse")
+        pg.wait_for_timeout(9000)
+        shot(pg, "home-mine.webp")
+
+    if not ONLY or ONLY & {"report-web.webp", "report-sheet.webp", "report-page.webp", "report-show.webp"}:
+        def example(name, face=None):
+            pg = fresh("reports")
+            pg.wait_for_function("() => window.FDIP && FDIP.desk && FDIP.desk.ready")
+            pg.click("#example-" + name)
+            pg.wait_for_timeout(700)
+            if face:
+                pg.click("#tab-" + face)
+                pg.wait_for_timeout(500)
+            return pg
+        pg = example("bees")
+        pg.click('.bubble[data-id="p3"]')
+        pg.wait_for_timeout(500)
+        shot(pg, "report-web.webp")
+        pg = example("shed")
+        pg.click('[data-cell="1,3"]')
+        pg.wait_for_timeout(300)
+        shot(pg, "report-sheet.webp")
+        pg = example("shed")
+        pg.fill('[data-cell="0,1"]', "15")
+        pg.press('[data-cell="0,1"]', "Enter")
+        pg.click("#tab-report")
+        pg.wait_for_timeout(300)
+        shot(pg, "report-page.webp")
+        pg = example("bees")
+        pg.click("#tab-show")
+        pg.click("#present")
+        pg.keyboard.press("ArrowRight")
+        pg.keyboard.press("ArrowRight")
+        pg.wait_for_timeout(1200)
+        shot(pg, "report-show.webp")
 
     pg = fresh("home#open=box")
     pg.frame_locator("[data-pane=placer] iframe").locator("#result:not([hidden])").wait_for(timeout=60000)

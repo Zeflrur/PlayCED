@@ -55,7 +55,7 @@ class TestCoreFile(unittest.TestCase):
         import bundle_fdip
         host = load("fdip_host_core2", os.path.join(ROOT, "fdip_host.py"))
         with tempfile.TemporaryDirectory() as tmp:
-            for f in ("fdip_host.py", "fdip_sandbox.py", "fdip_saved.py"):
+            for f in ("fdip_host.py", "fdip_sandbox.py", "fdip_saved.py", "fdip_computer.py"):
                 shutil.copy(os.path.join(ROOT, f), tmp)
             for d in ("plugins", "sandbox_plugins", "core", "faces", "data"):
                 shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))

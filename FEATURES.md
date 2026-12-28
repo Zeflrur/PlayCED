@@ -12,8 +12,8 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 - **Calculator** counts and says why, **Studio** makes shapes, bodies and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
 - **Playcer** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
-- **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
-- **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
+- **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again. The circles stay in sight beside the list, so you see where it goes.
+- **Open a file** takes a saved run, a look, a formula sheet, a unit, a plugin or a picture for this screen, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
 - **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
 - Dashed circles are planned and not built yet.
 
@@ -29,6 +29,37 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 **Carry things:** drag a unit or a container from the basket onto Playcer, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
+
+## Your home screen
+**Use it to** put the tools where you want them, in the shape you like.
+**Steps:** press "Edit" at the top right. Or just take a circle and put it somewhere else.
+
+![Ten hexagons in two rings, and beside them the page where their order, rings and shape are set](docs/images/home-edit.webp)
+
+- **Drag a circle** to any place around the middle or to the outer ring. The others move aside. On the "+" it is put away, and Esc puts it back. "Take it back" is there after every change that takes something away.
+- **They keep their size:** six stand around the middle, and the next one goes to the outer ring, first to the sides where a wide window has room. There is room for 18.
+- **So many on a ring:** say how many, from 3 to 12, and the size of all follows.
+- **Shape:** circle, hexagon, square, triangle, or a container or unit from your basket. A shape stands inside its circle, so nothing overlaps.
+- **By keyboard:** the arrows in the list move a circle one place on, "Outer" puts it on the outer ring.
+- "Less movement" lets everything stand in its new place at once. It is on by itself when your system asks for it.
+- "Back to how it came" undoes all of it, and can itself be taken back.
+
+## A picture and cards
+**Use it to** make the first screen yours, and keep small things in sight.
+**Steps:** press "Edit", then "Choose a picture", or press a card. A picture can also be dropped on the home screen.
+
+![Hills under an evening sky behind the circles, with a clock, a note and what the computer is doing](docs/images/home-mine.webp)
+
+- **The picture tool** cuts, turns, zooms and mirrors, and changes light, contrast, color and softness. Drag the picture under its frame, drag an edge of the frame, or use the wheel or two fingers. With the keyboard: arrows, plus, minus, comma and period.
+- **The picture itself stays as it was.** "Cut, turn, light" opens it again where you left it. The file lies in [Saved](#saved).
+- **How strong** lets more or less of it shine through, so the letters stay readable.
+
+![The picture tool: a frame over the hills, and sliders for zoom, turn, light and color](docs/images/picture-tool.webp)
+
+- **Cards:** a note, a clock with hands that can show another place, "This computer", and "Go on" with the projects you kept last. Take one by its top edge, or move it with the arrow keys. A note grows when you pull its corner, and it is in the [basket](#at-hand) too.
+- **"This computer"** shows how busy the processor and the graphics chip are, memory, disk, warmth and battery. What a system does not tell is left out. On a Steam Deck it should show all of them; on Windows and macOS less.
+- On a phone the cards lie in a row below the circles.
+- A card of your own is a small file in `faces/own`. The [README there](faces/own/README.md) has one to start from.
 
 ## At hand
 **Use it to** keep notes with your work, and find your projects and your own tools without leaving it.
@@ -710,6 +741,56 @@ Answers found by searching say so; they are not proven to be the smallest or lar
 
 This page uses the engine alone. The main screen also runs plugins such as clumping, so its answer can differ.
 
+## Report
+**Use it to** show others what you found: tie everything to your main idea, then read the same work as a page, a sheet or a presentation.
+**Steps:** open Report from the home screen, choose what you want to make, and write your question or main idea. Or press an example first.
+
+![A web: the question "Why do bees build hexagons?" in the middle, tied with strings to a text, a sheet, a shape and a presentation](docs/images/report-web.webp)
+
+- **The web:** your main idea stands in the middle. Texts, sheets, pictures, shapes, layouts, files and a presentation are bubbles around it. "+" adds one and ties it to the bubble you chose.
+- **Strings:** pull the green hand of a bubble to another one. A string takes words, "leads to" or "costs less near", so it says how two things belong together. Several strings may lead to one bubble.
+- **Move a bubble** and it stays there. "Put in order" lets a rule place them again. Drag the ground, use the wheel or two fingers, or press "See all". From far away only the names stay, and they get larger, so a web of 100 bubbles can still be read.
+- **By keyboard:** Tab goes from bubble to bubble, the arrows move one, Enter opens it at the side, Del takes it out. Ctrl+Z goes back a step, as often as you like.
+- **"From Saved"** brings what you kept: a layout with its numbers and what the audit says, a table, a picture, a text, or another work of yours: "Present it" shows its presentation right there. In the results of Playcer, "Into a report" hands over the run you look at.
+- **One work, four faces:** Web, Report, Sheet and Presentation at the top show the same parts. A correction is made once.
+- **Keep** puts the work into [Saved](#saved). Until then it is remembered in this browser, also when you close the window. **Save as** gives a page to read or print, the web as a page, slides, or the work itself. Each is one file that needs nothing else, not even the internet. Ctrl+P prints what you look at, without the buttons.
+
+### The page to read
+**Use it to** write what a reader needs, with numbers that stay true.
+**Steps:** press "Report" at the top. Press a text to change it.
+
+![A page with an amber number: 703.30, now 815.30, because a price in the sheet has changed](docs/images/report-page.webp)
+
+- **A number is tied to its calculation.** While you write, "Put in a number" lists every total of your sheets and every count of your layouts. When one changes later, the text shows both, amber: "703.30 (now 815.30)". It never changes behind your back. Press it to take the new one.
+- **Let a rule write it:** a summary, how it was done, what belongs together, what is still open, what was left out, sources. These parts have a line at their edge until you press "I have read it" or change a word. At the end stands how much a rule wrote.
+- **What was left out** names the parts you took out of the report and how many runs you made in all, so nobody thinks that the best one was picked in silence.
+- **"Check"** lists what deserves a look before anybody else sees it: old numbers, empty parts, a formula that fails, a row without its reason. It stops nothing.
+
+### The sheet
+**Use it to** calculate with rows, and see at once where a number comes from.
+**Steps:** press "Sheet", or paste a table from any other program into a cell.
+
+![A sheet for a garden shed with one formula at the top of each column, a reason for the number you point at, and a chart](docs/images/report-sheet.webp)
+
+- **One formula for a column,** at its top and in words: `price * count`. It holds for every row. `sum_cost`, `mean_cost`, `min_cost`, `max_cost` and `count_cost` stand for a whole column, `before_cost` for the row above.
+- **A row that has to differ** gets a number of its own and a reason. It is amber, and the reason goes along into the report as a footnote.
+- **Press a cell** and it says how it came about: the formula, then the same with its numbers.
+- **Every number is worked out a second time** with fractions, by other code. A sheet says when the two do not agree.
+- **A number that does not fit in,** twenty times the others, is pointed at once: is that right? An empty cell stays empty and is never taken for 0.
+- **Charts:** bars, a line or points, with at most three columns, always from 0 where length says how much. Point at a bar for its number.
+- Give a column another name and every formula and every text goes along.
+
+### Presenting
+**Use it to** tell it to others, one step at a time.
+**Steps:** press "Presentation", look through the steps, then "Present".
+
+![A walk through a web: one bubble large at the left, and beside it a chart with its sentence](docs/images/report-show.webp)
+
+- **A walk through the web** goes from bubble to bubble, with what is in them beside it. **One slide after another** is the plain way. Both use the same steps.
+- **The steps are proposed** from the branches of your web. Change their order, their titles and what each one shows, or add your own.
+- **While presenting:** arrows, space, or a press on the right or left. N shows your notes, Esc ends it. With "Less movement" nothing flies.
+- Nothing turns or tumbles on the way, because that makes some people dizzy.
+
 ## Playground
 **Use it to** play. The first game is "Make room".
 **Steps:** press "Playground" on the home screen. Choose how many coins. Push them around, then press "Press together".
@@ -768,6 +849,7 @@ The plugins that come with PlayCED:
 | **Examples** (`examples.js`) | Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more. Try one with a single press; Your own settings wait, and come back with one press; Every number from someone else names its source; Other plugins can add their own. |
 | **Graph of all attempts** (`step2b_graph.js`) | Shows every attempt as a point you can look at. Point at an attempt to see its layout and numbers; Click it to see it large, and go back to the winner; Choose what each axis shows; Lines for what is possible; The same as a table. |
 | **History and health** (`version_history.js`) | Lists the plugins, shows their health and switches them on and off. What each plugin does; On and off without a reload; A log of changes. |
+| **Into a report** (`to_report.js`) | Hands a finished run to Report, with its picture, its numbers and what the audit says. One press in the results; The run is kept in Saved, so somebody else can do it again; Its numbers can be used in every text of the report. |
 | **Menus and sidebar** (`core_ui_layout.js`) | Gathers the system buttons in a menu and folds or hides the sidebar. The System & Settings menu; Sidebar sections that fold; Side tab, also on the H key; A sidebar card for each plugin that asks for one. |
 | **Mini studio** (`drawing_board.js`) | The window to draw your own border, areas to keep free and units. Its tools are parts that can be arranged, left out or replaced. One window for the container, the areas and the unit; Tools at the left, what the chosen one can do at the right; Shows how many units would fit while you draw; Shows how a unit fits together with others; Undo, redo, and your last drawing is kept; A menu on right-click; Arrange: your own order of tools and panels. |
 | **Plugin sync** (`hot_reload_plugins.js`) | Loads new and changed plugins without reloading the page. Sync New Plugins button; Auto-Sync checks every few seconds; Keeps the version that worked if a new one cannot start. |

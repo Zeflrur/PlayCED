@@ -72,6 +72,7 @@ The changelog heading says which kind: `## 0.7.1.4 - 2026-12-20 - Tests`, or `Fi
 | Runs | saved runs, comparing, sweep sets |
 | Studio | drawing and design |
 | Three dimensions | placing and showing units in three dimensions and more |
+| Report | works to show others: web, page, sheet, presentation |
 | Examples | implementation examples such as gardening, drones, robot arms and wire |
 | Tools | plugins, sandbox, launcher, bundler |
 

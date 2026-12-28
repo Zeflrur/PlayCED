@@ -110,12 +110,12 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertTrue(page.is_visible('[data-room="placer"]'), "nothing has to be pressed first")
         self.assertTrue(page.is_disabled("#seed"), "there is nothing to close yet")
         names = lambda: page.evaluate("() => [...document.querySelectorAll('.petal:not(.small)')].map(e => e.firstChild.textContent)")
-        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Studio", "Playground", "Textbook", "Classroom"])
+        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Studio", "Report", "Playground", "Textbook", "Classroom"])
         self.assertEqual(page.locator(".petal.planned").evaluate_all("all => all.map(e => [e.tagName, e.dataset.room])"), [["DIV", "classroom"]], "what is only planned cannot be pressed")
         page.click("#moreGo")
         self.assertIn("start PlayCED with fdip_launcher.py", page.inner_text("#workshop"), "this server was started alone")
         self.assertEqual([page.is_disabled("[data-tool=%s] .go" % w) for w in ("sandbox", "control")], [True, True])
-        for tool in ("classroom", "studio", "textbook", "plugins"):
+        for tool in ("classroom", "studio", "reports", "textbook", "plugins"):
             page.click("[data-tool=%s] .put" % tool)
         page.click("#toolsShut")
         self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Playground", "Add a plugin"])

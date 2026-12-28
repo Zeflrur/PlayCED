@@ -26,7 +26,7 @@ import tempfile
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 KERNEL_LINE = "KERNEL_JS = read_kernel_js(KERNEL_PATH)  # __FDIP_KERNEL_SOURCE__"
 VERSION_TOKEN = "__FDIP_VERSION__"   # optional: replaced inside the source if present
-SUPPORT_MODULES = ("fdip_saved",)       # embedded where they are used
+SUPPORT_MODULES = ("fdip_saved", "fdip_computer")       # embedded where they are used
 
 
 def format_visual_title(raw):

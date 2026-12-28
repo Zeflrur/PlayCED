@@ -49,6 +49,8 @@ class RowsTooTest(unittest.TestCase):
 
 
 class FirstScreenTest(test_run_history.HistoryPageTest):
+    NUMBER = False
+
     def setUp(self):
         super().setUp()
         self.page.wait_for_selector("#fdipSidebarToggleHandle", state="attached")
@@ -56,6 +58,7 @@ class FirstScreenTest(test_run_history.HistoryPageTest):
     def test_rows_win_on_the_page(self):
         page = self.page
         self.assertTrue(page.is_checked("#rowsTooCheck"))
+        page.select_option("#solveModeSelect", "manual")
         self.assertTrue(page.evaluate("() => byId('rowsTooRow').hidden"), "a set number of units follows its formula")
         page.select_option("#shapeSelect", "square")
         self.sweep(solveModeSelect="fill", innerRNum="20")
@@ -69,6 +72,18 @@ class FirstScreenTest(test_run_history.HistoryPageTest):
         for wrong in ("did not fit", "more than the", "Winning formula", "No formula was used"):
             self.assertNotIn(wrong, text)
         self.assertIn("%d units" % bp[2], text)
+        self.assertEqual(self.errors, [])
+
+    def test_one_press_answers_a_real_question(self):
+        """Decided by Zeflrur on 2026-12-27: Playcer begins with "Fill the container", without small fillers."""
+        page = self.page
+        self.assertEqual((page.input_value("#solveModeSelect"), page.is_checked("#stepDownCheck"), page.locator("#targetNNum").is_visible()), ("fill", False, False))
+        page.wait_for_function("() => /^As many as fit: unit radius 16, circle of radius 160/.test(byId('askedWords').textContent)")
+        page.click("#toggleRunBtn")
+        page.wait_for_function("FDIP.blueprint.get() !== null && !running", timeout=60000)
+        page.wait_for_function("() => /76 units/.test(byId('main').innerText)")
+        self.assertEqual(page.evaluate("() => { const u = FDIP.kernel.summarizeRun(FDIP.blueprint.get()).units; return [u.placed, u.fillers, u.asked]; }"), [76, 0, None])
+        self.assertEqual(page.evaluate("() => { const s = FDIP.kernel.cleanSettings({}); return [s.solveMode, s.stepDown]; }"), ["manual", True], "settings from before are what they were")
         self.assertEqual(self.errors, [])
 
     def test_the_same_words_as_the_engine(self):

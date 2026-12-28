@@ -19,14 +19,15 @@ const PLAYCED_API = (() => {
     if (!Array.isArray(needs) || !needs.every(x => typeof x === "string")) return "meta.requires has to be a list of names, such as [\"getLeader\"]."; const missing = needs.filter(x => !has(api, x)); return missing.length ? "It needs something this version does not have: " + missing.join(", ") : "";
   }
   // The license rule (decided by Zeflrur on 2026-12-27): what PlayCED passes on stays open like PlayCED itself. A plugin of your own on your own computer may be
-  // anything. This only says what the author should still say, or "".
-  const LICENSE = "AGPL-3.0-or-later";
-  function licenseSays(meta) { const l = meta && meta.license; return typeof l !== "string" || !l.trim() ? "Say which license it has: license: \"" + LICENSE + "\" in meta, and whose work it uses: credits: [\"...\"]. PlayCED only passes on plugins under this license, or one that was approved because it keeps the whole source open as well." : l.trim() === LICENSE || l.trim() === "AGPL-3.0-only" ? "" : "Its license is " + l.trim().slice(0, 60) + ". Before PlayCED passes it on, that license has to be approved: it must keep the whole source open, as the AGPL does."; }
+  // anything. APPROVED holds the other licenses that are welcome: together with PlayCED the network rule of the AGPL holds for them too (section 13 of both).
+  // This only says what the author should still say, or "".
+  const LICENSE = "AGPL-3.0-or-later", APPROVED = Object.freeze([LICENSE, "AGPL-3.0-only", "GPL-3.0-or-later"]);
+  function licenseSays(meta) { const l = meta && meta.license; return typeof l !== "string" || !l.trim() ? "Say which license it has: license: \"" + LICENSE + "\" in meta, and whose work it uses: credits: [\"...\"]. PlayCED only passes on plugins under this license, under GPL-3.0-or-later, or under one that was approved because it keeps the whole source open as well." : APPROVED.includes(l.trim()) ? "" : "Its license is " + l.trim().slice(0, 60) + ". Before PlayCED passes it on, that license has to be approved: it must keep the whole source open, as the AGPL does."; }
   // Starts a plugin, or throws the reason. Every page that can hold plugins does it this way.
   function start(module, api) {
     const wrong = problem(module && module.meta, api); if (wrong) throw new Error(wrong); const own = typeof module.validate === "function" ? module.validate(api) : { ok: true };      // a check of its own, for what a list of names cannot say
     if (!own.ok) throw new Error("It needs something this version does not have: " + (own.missing || []).join(", ")); if (typeof module.mount === "function") module.mount(api);
   }
-  return Object.freeze({ VERSION, OLDEST, LEAVING, LICENSE, problem, licenseSays, start });
+  return Object.freeze({ VERSION, OLDEST, LEAVING, LICENSE, APPROVED, problem, licenseSays, start });
 })();
 // ==== API END ====

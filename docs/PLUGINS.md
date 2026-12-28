@@ -106,6 +106,7 @@ All of them stand on `FDIP`. "Contract" leads to the exact rules in [KERNEL_CONT
 |---|---|
 | `takeThing(thing)`, `things` | Puts a unit, a container or a question into the controls, and the tools that make and read such things. Contract 30 |
 | `saveFile(name, data, type)` | Saves text or a `Blob` to the person's downloads |
+| `toReport(part)` | Hands something to Report: `{ what: "text", name, text }` or another part of contract 70. Without one, the run you look at. Gives a promise of `""`, or of the reason why not |
 | `addNote(code, text)` | A quiet note under the run history |
 | `registerSkeleton(module)`, `onCleanup(fn)` | Hands over your plugin, and says how to undo what `FDIP` cannot see |
 | `getPlugins()`, `syncPlugins()` | Every plugin with what it says about itself, and loading new ones from the folder |

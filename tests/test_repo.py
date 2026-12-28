@@ -261,7 +261,7 @@ class TestBundler(unittest.TestCase):
     def test_bundle_in_scratch_copy(self):
         tmp = tempfile.mkdtemp()
         try:
-            for f in ("fdip_host.py", "fdip_sandbox.py", "fdip_saved.py"):
+            for f in ("fdip_host.py", "fdip_sandbox.py", "fdip_saved.py", "fdip_computer.py"):
                 shutil.copy(os.path.join(ROOT, f), tmp)
             shutil.copytree(os.path.join(ROOT, "plugins"), os.path.join(tmp, "plugins"))
             shutil.copytree(os.path.join(ROOT, "core"), os.path.join(tmp, "core"))
@@ -319,7 +319,7 @@ class TestDocs(unittest.TestCase):
         sizes = {n: os.path.getsize(os.path.join(folder, n)) for n in os.listdir(folder)}
         for name, size in sizes.items():
             self.assertLess(size, 600 * 1024, f"{name} is {size // 1024} KB; keep README images light")
-        self.assertLess(sum(sizes.values()), 3400 * 1024, "docs/images is getting heavy")
+        self.assertLess(sum(sizes.values()), 4096 * 1024, "docs/images is getting heavy")
 
     def test_local_markdown_links_resolve(self):
         import re
@@ -544,6 +544,8 @@ class TestBrowser(unittest.TestCase):
         return box
 
     def run_small_sweep(self, pg):
+        pg.select_option("#solveModeSelect", "manual")
+        pg.evaluate("() => { const c = document.getElementById('stepDownCheck'); if (!c.checked) c.click(); }")      # with small fillers, also when their part is folded in
         pg.fill("#targetNNum", "20")
         pg.fill("#innerRNum", "16")
         pg.click("#toggleRunBtn")

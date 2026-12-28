@@ -54,6 +54,16 @@ it does not declare, or a custom energy term has settings of its own.
 **Steps:** in Space, place balls in a tube and press "How" beside the audit.
 **No picture:** the line says it.
 
+### KI-69 "This computer" was only seen on Linux
+The card with the processor, the memory and the warmth was tried on Linux without a battery and without a graphics chip. What Windows, macOS and a real Steam Deck tell is written after their documents, and nobody has looked yet. What does not answer is left out.
+**Steps:** on the home screen press "Edit", then "+ This computer", and compare with what your system says.
+**No picture:** the numbers of other systems are what is missing.
+
+### KI-70 A web keeps its files in Saved, not inside itself
+A work holds texts, sheets, shapes and pictures itself, but a layout and a file only by their place in Saved. Give the work itself to somebody else, and these two open only when the same files lie in that folder. "The report as a web page" has everything a reader needs.
+**Steps:** in Report, add a layout "From Saved", take "The work itself" under "Save as", and open it on another computer.
+**No picture:** the page says that the file is not there.
+
 ### KI-67 The graphics chip was never timed on a real one
 The program for the graphics chip is right on the stand-in of the browser, which counts the same way. How much time it saves, and whether every
 maker's chip takes it, was not seen yet. It is off until you switch it on, and the processor checks what it says.

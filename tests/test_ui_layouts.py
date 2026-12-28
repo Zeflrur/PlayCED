@@ -9,7 +9,7 @@ import socketserver
 import threading
 import unittest
 
-from tests._kernel_test_util import ROOT
+from tests._kernel_test_util import ROOT, begin_with_a_number
 
 ELL = [[-140, -140], [0, -140], [0, 0], [140, 0], [140, 140], [-140, 140]]
 STAR = [[0, -150], [35, -45], [150, -45], [55, 20], [95, 140], [0, 65], [-95, 140], [-55, 20], [-150, -45], [-35, -45]]
@@ -58,6 +58,7 @@ class TestScreen(unittest.TestCase):
         except Exception as exc:
             raise unittest.SkipTest("playwright/chromium unavailable: %s" % exc)
         import fdip_host
+        begin_with_a_number(cls)
         cls.httpd = socketserver.TCPServer(("127.0.0.1", 0), fdip_host.ModularHandler)
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
         cls.url = "http://127.0.0.1:%d/" % cls.httpd.server_address[1]

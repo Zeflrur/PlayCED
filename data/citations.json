@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.8.13.0",
+ "version": "0.9.1.0",
  "released": "2026-12-27",
- "releases": 98,
+ "releases": 103,
  "helpers": [
   {
    "name": "Claude",
@@ -11,8 +11,8 @@
     {
      "model": "Claude Opus 5.6",
      "from": "0.6.4.0",
-     "to": "0.8.13.0",
-     "releases": 67
+     "to": "0.9.1.0",
+     "releases": 72
     }
    ],
    "did": "Writes the patches, with their tests and documents. Helped in earlier sessions too, and brainstormed the ideas marked ✦ in the roadmap. Claude Sonnet 5.6 reviewed 0.7.0.0 and 0.7.21.0 by running them.",
@@ -80,6 +80,7 @@
     "Folkman, J. H., & Graham, R. L. (1969). A packing inequality for compact convex subsets of the plane. *Canadian Mathematical Bulletin, 12*, 745–752. [https://doi.org/10.4153/CMB-1969-096-7](https://doi.org/10.4153/CMB-1969-096-7)",
     "Gensane, T. (2004). Dense packings of equal spheres in a cube. *Electronic Journal of Combinatorics, 11*, R33. [https://doi.org/10.37236/1786](https://doi.org/10.37236/1786)",
     "Graham, R. L. (1968). Sets of points with given minimum separation (Solution to Problem E1921). *American Mathematical Monthly, 75*, 192–193.",
+    "Hales, T. C. (2001). The honeycomb conjecture. *Discrete & Computational Geometry, 25*, 1–22. [https://doi.org/10.1007/s004540010071](https://doi.org/10.1007/s004540010071). Also [arXiv:math/9906042](https://arxiv.org/abs/math/9906042)",
     "Hales, T., & Kusner, W. (2016). *Packings of regular pentagons in the plane*. [arXiv:1602.07220](https://arxiv.org/abs/1602.07220)",
     "Hales, T., Adams, M., Bauer, G., et al. (2017). A formal proof of the Kepler conjecture. *Forum of Mathematics, Pi, 5*, e2. [https://doi.org/10.1017/fmp.2017.1](https://doi.org/10.1017/fmp.2017.1)",
     "Heppes, A. (2000, 2003). Two papers on packings with two sizes of discs, as cited by Bédaride and Fernique (2020).",
@@ -116,7 +117,10 @@
     "Kuperberg, G., & Kuperberg, W. (1990). Double-lattice packings of convex bodies in the plane. *Discrete & Computational Geometry, 5*, 389–397. [https://doi.org/10.1007/BF02187800](https://doi.org/10.1007/BF02187800)",
     "Machado, G. M., Oliveira, M. M., & Fernandes, L. A. F. (2009). A physiologically-based model for simulation of color vision deficiency. *IEEE Transactions on Visualization and Computer Graphics, 15*, 1291–1298. [inf.ufrgs.br/~oliveira](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)",
     "Meisters, G. H. (1975). Polygons have ears. *American Mathematical Monthly, 82*, 648–651. [https://doi.org/10.2307/2319703](https://doi.org/10.2307/2319703)",
+    "Moulton, S. T., Türkay, S., & Kosslyn, S. M. (2017). Does a presentation's medium affect its message? PowerPoint, Prezi, and oral presentations. *PLoS ONE, 12*, e0178774. [https://doi.org/10.1371/journal.pone.0178774](https://doi.org/10.1371/journal.pone.0178774)",
     "Ng, Y. T., Min, C., & Gibou, F. (2009). An efficient fluid-solid coupling algorithm for single-phase flows. *Journal of Computational Physics, 228*, 8807–8829. [https://doi.org/10.1016/j.jcp.2009.08.032](https://doi.org/10.1016/j.jcp.2009.08.032)",
+    "Novak, J. D., & Cañas, A. J. (2008). *The theory underlying concept maps and how to construct and use them* (Technical Report IHMC CmapTools 2006-01 Rev 01-2008). Florida Institute for Human and Machine Cognition.",
+    "Nuijten, M. B., Hartgerink, C. H. J., van Assen, M. A. L. M., Epskamp, S., & Wicherts, J. M. (2016). The prevalence of statistical reporting errors in psychology (1985–2013). *Behavior Research Methods, 48*, 1205–1226. [https://doi.org/10.3758/s13428-015-0664-2](https://doi.org/10.3758/s13428-015-0664-2)",
     "Okabe, M., & Ito, K. (2008). *Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people*. [jfly.uni-koeln.de/color](https://jfly.uni-koeln.de/color/)",
     "Ramer, U. (1972). An iterative procedure for the polygonal approximation of plane curves. *Computer Graphics and Image Processing, 1*, 244–256. [https://doi.org/10.1016/S0146-664X(72)80017-0](https://doi.org/10.1016/S0146-664X%2872%2980017-0)",
     "Roberts, M. (2018). *The unreasonable effectiveness of quasirandom sequences*. [extremelearning.com.au](https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/)",

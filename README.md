@@ -6,9 +6,9 @@
 
 Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and watch the layouts compete on packing efficiency. Then replay how the winner was built.
 
-**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
+**What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far. What you find goes into a report, a sheet, a presentation or a web of ideas, all from the same parts.
 
-> **Status: pre-release (v0.8.13.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.9.1.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,16 +18,17 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
+- 0.9.0.0: Report, for everything you want to show others. Tie texts, sheets, shapes and files to your main idea, and read the same work as a page, a sheet or a presentation ([picture](FEATURES.md#report)).
+- 0.8.16.0: a picture of your own behind the home screen, a small tool that cuts and turns it, and cards that float: a note, a clock, what the computer is doing ([picture](FEATURES.md#a-picture-and-cards)).
+- 0.8.15.0: the home screen shows what happens. Circles keep their size, a new one goes to the outer ring, and you can put each where you like ([picture](FEATURES.md#your-home-screen)).
+- 0.8.14.0: Playcer begins with "Fill the container", so the first press answers a real question.
 - 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
-- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
-- 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
-- 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
-- 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 
 **What's next**
 
-- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
-- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- One list of what can be done, and one bar for what all tools share (U.38), then sounds (U.37, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -36,7 +37,6 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
-- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
@@ -99,6 +99,8 @@ A backup of the older engine is at `?engine=v1`.
 ## Screenshots
 
 ![Balls in a box in three dimensions, cut open to look inside](docs/images/space.webp)
+
+![A question in the middle, tied with strings to a text, a sheet, a shape and a presentation](docs/images/report-web.webp)
 
 ![Two viewports racing in a multi-viewport sweep; the leader is outlined in green](docs/images/host-sweep.webp)
 

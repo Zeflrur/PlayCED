@@ -26,16 +26,17 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
+- 0.9.0.0: Report, for everything you want to show others. Tie texts, sheets, shapes and files to your main idea, and read the same work as a page, a sheet or a presentation ([picture](FEATURES.md#report)).
+- 0.8.16.0: a picture of your own behind the home screen, a small tool that cuts and turns it, and cards that float: a note, a clock, what the computer is doing ([picture](FEATURES.md#a-picture-and-cards)).
+- 0.8.15.0: the home screen shows what happens. Circles keep their size, a new one goes to the outer ring, and you can put each where you like ([picture](FEATURES.md#your-home-screen)).
+- 0.8.14.0: Playcer begins with "Fill the container", so the first press answers a real question.
 - 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
-- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
-- 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
-- 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
-- 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 
 **What's next**
 
-- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
-- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- One list of what can be done, and one bar for what all tools share (U.38), then sounds (U.37, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -44,7 +45,6 @@ Copied from the roadmap. The status of each section is in its own first lines.
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
-- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
@@ -1178,9 +1178,9 @@ Next steps, not yet approved:
 - ✦ **Files at hand** [M]: saved runs and reports in the same list, not only what this browser keeps. Trap: a page cannot look into your folders by itself, so the app would have to offer one folder of its own.
 - ✦ **A body over time** [M]: a wheel that turns, a lid that opens, as one more dimension (K5.4).
 
-## 23. Report, tutorials and the sheet (2026-12-27, to be brainstormed on)
+## 23. Report, tutorials and the sheet (2026-12-27, first step built)
 
-Zeflrur, on what 1.0 needs: "a report maker, something that's creatable or handed at the end, in the middle or at the beginning of any work on the platform". Not to be built at once: first the problems, then the solutions. Everything marked ✦ is Claude's and not yet approved.
+Zeflrur, on what 1.0 needs: "a report maker, something that's creatable or handed at the end, in the middle or at the beginning of any work on the platform". Not to be built at once: first the problems, then the solutions. Everything marked ✦ is Claude's and not yet approved; what of it stands in 0.9.0.0 is said below.
 
 **His words, as they were taken:**
 
@@ -1219,6 +1219,25 @@ Zeflrur, on what 1.0 needs: "a report maker, something that's creatable or hande
 
 **Other tools, looked at before and not copied.** For each addition write down what people praise in such tools, what they curse, which problem lies under both, and how PlayCED solves that problem with what it has. That note belongs in this file before the first line of code.
 
+**The note for Report, web, sheet and presentation (2026-12-27):**
+
+| Kind of tool | Praised | Cursed | The problem under both | What PlayCED does |
+|---|---|---|---|---|
+| Mind maps (reviews on G2 and Capterra) | Thoughts are down at once, and you see all of them | Large maps get slow and hard to read, notes and exports cost extra, and the map ends as a picture nobody can use | The map is a dead end: whatever comes after has to be written again | The web is the work. Report, sheet and presentation are other ways to look at the same parts |
+| Concept maps ([Novak and Cañas](http://cmap.ihmc.us/Publications/ResearchPapers/TheoryUnderlyingConceptMaps.pdf)) | The words on the lines make you say how two things belong together | They take longer | A line without a word hides that you do not know | A string takes words, and a rule makes a sentence of each. A string without words is allowed, "Check" only counts them |
+| Presentations that fly through a map ([study of 2017](https://doi.org/10.1371/journal.pone.0178774), paid for by the maker of such a program) | The audience found them better organized and more persuasive | Some people get dizzy, and there was no sign that anybody remembered more | Movement shows where a thing belongs, and hurts as soon as it is only there to impress | The walk goes straight to its bubbles, slowly, with nothing that turns. "Less movement" lets it jump. Plain slides are one press away |
+| Spreadsheets (Panko, above) | Everybody can begin, and it calculates at once | One cell in a column is different and nobody sees it | The formula hides behind the number | One formula for a column, in words, at its top. A row that differs has to say why |
+| Word processors, and papers with numbers | It looks as it will be printed | Numbers copied by hand. A program that [works out the numbers of papers again](https://doi.org/10.3758/s13428-015-0664-2) found one that does not agree in half of the papers in psychology, and in one of eight it may change what was found | The number is a copy and does not know where it came from | A number in a text is a string to its calculation. When that changes, the text shows both |
+
+**Built in 0.9.0.0** (contracts 70 and 71), all marked ✦ above and on trial until Zeflrur has looked: numbers that go stale, what was left out, who wrote this sentence, one work with many faces, one formula for a column, every cell says why, and a row that does not fit in. Not built: what would change my mind, the reader answers, a short and a long form of each text. "A recipe at the end" is there in its first form, as the list of files with their fingerprints.
+
+**What came up while building it:**
+
+- ✦ **Strings that carry a number** [M]: a string from one sheet to another could hand its total over, so "Costs" feeds "Can we pay it?". Trap: a ring of strings has no beginning, so it has to be found and shown, not worked out.
+- ✦ **A web of webs** [S]: a bubble may be another work. The core of that one becomes a bubble here. Trap: two works that hold each other.
+- ✦ **Ask the web** [S]: "Which bubbles say something and rest on nothing?" A bubble with a claim and no string to a sheet, a run or a source gets a quiet mark. Trap: an opinion needs no source, so it asks once.
+- ✦ **The core is a packing too** [S]: "Put in order" could let PlayCED's own engine place the bubbles, with strings that pull. Today a rule puts branches around the middle, because it always gives the same picture and nobody has to wait.
+
 ## 24. Show it, do not hide it (2026-12-27, home screen, sounds and one menu)
 
 Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hide the thing you're hovering over or interacted with. Show it through harmless minimal animations, sounds and feedback." Wanted before 1.0 if possible (U.36 to U.38). Everything marked ✦ is Claude's and not yet approved.
@@ -1238,6 +1257,17 @@ Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hi
 | "PlayCED Module Faces, or anything" | The part called "Tools" can be renamed |
 | Never quite gone | A hidden bar leaves small dots at the edge of the screen, for the basket and the tools |
 | A clock that can be read | On an upright bar the time stands in short lines, not on its side |
+
+**Built in 0.8.15.0 and 0.8.16.0:** the first seven lines, without the sound. The circles are a small packing of their own (`core/fdip_rings.js`), as the first thought below says.
+
+**His words of the evening of 2026-12-27, as they were taken:**
+
+| Word | What it became |
+|---|---|
+| "It should remain the same size" | Six around the middle, then the outer ring. At 1280 by 800, 16 circles have room before any gets smaller |
+| "Size adjust to a given number per ring" | "So many on a ring", 3 to 12 |
+| "Change background to be upload of picture", with a basic image processor | "Choose a picture", and a tool of its own for cutting and turning. The mini studio draws outlines and has no points to light or soften, so the tool is separate, and Report uses it as well |
+| "Floating modules (note card, an analog clock, system running specs), whatever" | Cards. Each kind is a part, so "whatever" can be a file in `faces/own` |
 
 **Thoughts on them:**
 

@@ -9,6 +9,8 @@ change later if it has to. Nobody signs anything yet, and until there is a real 
 2. The license may change without asking everybody again.
 3. A change may only lead to a license that keeps the source at least as open.
 
+4. **The rights go to Zeflrur, by name,** until PlayCED is an organization of its own and has chosen who leads it (decided 2026-12-27). Then they go over to that organization, and the third point goes with them.
+
 The third point matters most to the people who sign. Without it, an agreement like this can be used to close a program, and many refuse to sign one for that reason.
 
 ## A text that does this already
@@ -23,7 +25,9 @@ So the suggestion is to take that text and not to write a new one.
 
 | Question | Why it matters |
 |---|---|
-| Who receives the rights: Zeflrur by name, or a body of its own? | A person can be hard to reach one day. A body costs time and money |
+| Does the agreement need the name on Zeflrur's passport? | An agreement is made between people or bodies that a court can find. A name used on the internet may not be enough. The lawyer says how it is written without showing it to everyone |
+| Who steps in when Zeflrur cannot be reached, before there is an organization? | One sentence with a second name, or the source stays under the AGPL as it is and nothing more can change |
+| How the rights go over to the organization | The agreement can say it now, so that nobody has to sign twice |
 | Does it name the licenses that are allowed later? | "At least as open" needs a definition. "Licenses with copyleft that the Free Software Foundation calls free" would be one |
 | Patents | The text offers several choices |
 | How people sign | A line in the pull request, checked by a script, with the names kept in the repository |

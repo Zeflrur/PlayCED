@@ -4,6 +4,41 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.9.0.0",
+   "date": "2026-12-27",
+   "title": "Report: show others what you found",
+   "text": [
+    "Put your main idea in the middle and tie texts, sheets, shapes and files to it with strings. The same work is also a page, a sheet and a presentation.",
+    "A number in a text knows where it comes from. When the sheet changes, the text shows both values until you decide.",
+    "\"Into a report\" in the results takes a layout along. Or begin with an example: why do bees build hexagons?"
+   ],
+   "picture": "report-web",
+   "more": "report"
+  },
+  {
+   "version": "0.8.16.0",
+   "date": "2026-12-27",
+   "title": "Your own picture, and cards that float",
+   "text": [
+    "Press \"Edit\" on the home screen and choose a picture, or drop one there. A small tool cuts, turns and lights it, and the picture itself stays as it was.",
+    "Cards float where you put them: a note, a clock with hands, what your computer is doing, and the projects you kept last."
+   ],
+   "picture": "home-mine",
+   "more": "a-picture-and-cards"
+  },
+  {
+   "version": "0.8.15.0",
+   "date": "2026-12-27",
+   "title": "A home screen that shows what happens",
+   "text": [
+    "Take a circle and put it anywhere. The others move aside. New ones keep their size and go to an outer ring.",
+    "\"Edit\" at the top right sets how many stand on a ring, and their shape: hexagons, or one you drew.",
+    "Playcer begins with \"Fill the container\" now: one press says how many fit."
+   ],
+   "picture": "home-edit",
+   "more": "your-home-screen"
+  },
+  {
    "version": "0.8.13.0",
    "date": "2026-12-27",
    "title": "Audits, and a place for what you keep",

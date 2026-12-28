@@ -104,7 +104,7 @@ class LookTest(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_names_that_are_used_exist(self):
-        own = set(self.colors) | {"d", "wide", "high", "cap", "low", "mid", "panel", "border", "text", "muted", "accent", "green", "purple", "red", "amber", "name"}      # the main screen's older names, and measures of the home screen and the playground
+        own = set(self.colors) | {"d", "wide", "high", "cap", "low", "aside", "big", "s", "mid", "panel", "border", "text", "muted", "accent", "green", "purple", "red", "amber", "name"}      # the main screen's older names, and measures of the home screen and the playground
         for path in [("plugins", f) for f in os.listdir(os.path.join(ROOT, "plugins")) if f.endswith(".js")] + [("faces", f) for f in os.listdir(os.path.join(ROOT, "faces")) if f.endswith((".html", ".css"))] + [("fdip_host.py",), ("fdip_sandbox.py",), ("fdip_launcher.py",)]:
             self.assertEqual(set(re.findall(r"var\(--([a-z-]+)", text(*path))) - own, set(), path)
 

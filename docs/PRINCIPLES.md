@@ -61,11 +61,12 @@ Whoever makes a plugin, a page or a part of PlayCED starts here. A new rule gets
 
 | # | Principle | From | Kept by |
 |---|---|---|---|
-| 32 | **The source stays open,** and whoever runs a changed PlayCED for others shows it. The same for every plugin that PlayCED passes on | Z | AGPL; L.1 |
+| 32 | **The source stays open,** and whoever runs a changed PlayCED for others shows it. The same for every plugin that PlayCED passes on, whether it is under the AGPL or the GPL, version 3 | Z | AGPL; L.1 |
 | 33 | **Credit where it is due:** people, papers, and every AI model that helped | Z | The citation page |
 | 34 | **An approved idea is never quietly removed or shortened** | Z | `docs/KEPT_IDEAS.txt` |
 | 35 | **No rush.** The next step to the release first, and an audit of security, ideas and values now and then | Z, 2026-12-27 | Roadmap |
 | 36 | **Known mistakes are told in public,** with the steps to see them. What is fixed gets a test | C | [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) |
+| 38 | **Build in the order that rewrites least.** What other parts rest on comes first, what shows them comes last | Z, 2026-12-27 | "What is left before 1.0" in the [roadmap](../ROADMAP.md) |
 
 ## Where they pull against each other
 

@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+## 0.9.1.0 - 2026-12-27 - A web you can read from far away
+
+### Added
+- **A bubble can be another presentation.** "From Saved" lists your other works too. "Present it" shows one right there and brings you back, "Open it" goes to it, with a way back.
+
+### Fixed
+- **A large web can be seen and read.** "See all" showed only a part of a web with many bubbles, and its names were too small. From far away only the names stay now, and they get larger.
+- Ctrl+P in Report printed the screen with its buttons. It prints the report, the web or the slides now, whichever you look at.
+- Slides came out of the printer with two pages too many, and the web as a page had no margin.
+
+## 0.9.0.0 - 2026-12-27 - Tier: Report
+
+### Added
+- **Report, a circle of its own** (U.33, first step). You choose what you want to make: a web, a report, a sheet or a presentation. All four are faces of one work, so every text, number and picture exists once ([picture](FEATURES.md#report)).
+- **The web** (wished by Zeflrur): your main idea in the middle, and texts, sheets, pictures, shapes, layouts, files and a presentation tied to it with strings. A string takes words. Pull them with the mouse or a finger, or do all of it with the keyboard.
+- **Numbers that know where they come from.** A number in a text is tied to the sheet or the run it is from. When that changes, the text shows both values until you press it. It never changes behind your back.
+- **Sheets** (U.35, first step): one formula for a whole column, in words. A row that differs has to say why. A cell you press says how it came about, every number is worked out a second time with fractions, and a number far from all others is asked about ([picture](FEATURES.md#the-sheet)).
+- **Parts that write themselves,** by six plain rules and marked as such until you have read them. One of them says what was left out, with how many runs you made in all.
+- **Presenting:** a walk through the web or one slide after another, in steps that are proposed from the web and that you can change ([picture](FEATURES.md#presenting)).
+- **"Save as"** makes one file that needs nothing else: a page to read or print, the web, or the slides.
+- **"Into a report"** in the results hands over the run you look at (new plugin `to_report`). Plugins can do the same with `FDIP.toReport()`.
+- Four examples: why bees build hexagons, the same as five steps, which towel takes up more water, and what a garden shed costs.
+
+### Fixed
+- Four tests of the main screen still began as before 0.8.14.0, and one read the results before the audit had written its line.
+
+## 0.8.16.0 - 2026-12-27 - Your own picture, and cards that float
+
+### Added
+- **A picture of your own behind the circles:** choose one, or drop it on the home screen. A copy goes into Saved, and "How strong" says how much of it shines through ([picture](FEATURES.md#a-picture-and-cards)).
+- **A small picture tool:** cut, turn, zoom, mirror, light, contrast, color and softness, by hand, with sliders or with keys. The picture itself is never changed, so it can be opened and changed again at any time.
+- **Cards that float:** a note, a clock with hands (also for another place), what this computer is doing, and the projects you kept last. Take one by its top edge or move it with the arrow keys. A note is in the basket too.
+- **"This computer"** shows processor, graphics, memory, disk, warmth and battery, as far as the system tells them. Nothing is guessed and nothing leaves the computer.
+- A file in `faces/own` can add a card of its own with `PLAYCED_FLOATS.add` ([README](faces/own/README.md)).
+
+## 0.8.15.0 - 2026-12-27 - A home screen that shows what happens
+
+### Added
+- **A home screen that shows what happens** (U.36, decided by Zeflrur). A new circle travels from the "+" to its place and stays lit for a moment. The list of tools stands beside the circles, not over them ([picture](FEATURES.md#your-home-screen)).
+- **The circles keep their size.** Six stand around the middle and the next one goes to the outer ring, first where the window has room. Up to 18 have a place, and at 1280 by 800 not one of the first 16 gets smaller. If you like, you say how many stand on a ring, from 3 to 12, and their size follows.
+- **Take a circle and put it anywhere:** the others move aside while you hold it. On the "+" it is put away, and Esc puts it back.
+- **"Edit"** at the top right: order, rings, shape and movement on one page, with buttons for everything that the hand can do. Circles can be hexagons, squares, triangles, or a shape you drew.
+- What the pointer or the keyboard is on grows a little and glows. No movement takes longer than a third of a second. "Less movement" of your system is obeyed, and there is a switch of its own.
+
+### Changed
+- On a phone one circle stands on top, which makes all of them a little larger.
+
+### Fixed
+- A message with a button at the bottom of the home screen was covered by the bar when the pointer came near. It stands above the bar now.
+
+## 0.8.14.0 - 2026-12-27 - A first answer, and six decisions
+
+### Changed
+- **Playcer begins with "Fill the container"** (decided by Zeflrur): one press on Start says how many fit. The small picture above the button says it in words, "As many as fit". Small fillers wait until you switch them on. Runs, projects and links from before keep what they say.
+- **Plugins may be under GPL-3.0-or-later** beside the AGPL (L.1, decided by Zeflrur). Together with PlayCED the network rule of the AGPL holds for them too ([which license](docs/PLUGIN_AUTHORING.md#which-license)).
+- Decided by Zeflrur: who holds the rights in the contributor agreement, the first kinds of project, how circles are added to the home screen, and a new principle, "Build in the order that rewrites least". What is left before 1.0 is sorted by it ([release gate](ROADMAP.md#release-gate-v100)).
+
 ## 0.8.13.0 - 2026-12-27 - Audits, and a place for what you keep
 
 ### Added

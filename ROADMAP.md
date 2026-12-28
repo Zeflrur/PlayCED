@@ -1,6 +1,6 @@
 # PlayCED - An FDIP Engine: Roadmap
 
-**Author & Maintainer:** Zeflrur. Updated 2026-12-24. License: AGPL-3.0-or-later.
+**Author & Maintainer:** Zeflrur. Updated 2026-12-27. License: AGPL-3.0-or-later.
 
 **Vision:** a general, formula-driven layout engine: any unit shape, any container, any growth algorithm, extensible by small plugins, running anywhere with nothing to install, with a community that can share work safely.
 
@@ -11,16 +11,17 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
+- 0.9.0.0: Report, for everything you want to show others. Tie texts, sheets, shapes and files to your main idea, and read the same work as a page, a sheet or a presentation ([picture](FEATURES.md#report)).
+- 0.8.16.0: a picture of your own behind the home screen, a small tool that cuts and turns it, and cards that float: a note, a clock, what the computer is doing ([picture](FEATURES.md#a-picture-and-cards)).
+- 0.8.15.0: the home screen shows what happens. Circles keep their size, a new one goes to the outer ring, and you can put each where you like ([picture](FEATURES.md#your-home-screen)).
+- 0.8.14.0: Playcer begins with "Fill the container", so the first press answers a real question.
 - 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
-- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
-- 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
-- 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
-- 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
 
 **What's next**
 
-- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
-- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- One list of what can be done, and one bar for what all tools share (U.38), then sounds (U.37, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -29,7 +30,6 @@
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
-- The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
 - All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
@@ -42,21 +42,17 @@
 
 ## Waiting for Zeflrur
 
-Questions that only the maintainer can settle. What Claude would choose stands first, as a suggestion. None of this is legal advice.
+Questions that only the maintainer can settle. What Claude would choose stands first, as a suggestion. None of this is legal advice. The first six questions of 2026-12-27 are answered and stand in the table below this one.
 
 | # | Question | Choices | What waits for it |
 |---|---|---|---|
-| 1 | **Is this what you meant with 1.0?** | The table "What is left before 1.0" under [Release gate](#release-gate-v100). It moves the hub, the bridge, the block builder and the Classroom behind 1.0 | The date of 1.0 |
-| 2 | **What does the main screen show first?** | "Fill the container", without small fillers. Or 55 units, as now. The small window with a tour (U.34) comes on top of either | The first minute of every new person |
-| 3 | **Which kinds of project first?** (U.33) | Report, sheet and presentation, then one more at a time. Or another three | The report maker |
-| 4 | **What happens to the others when a circle is added?** (U.36) | They keep their size and the new one goes outside, or all get smaller. Which one is the default? | The home screen |
-| 5 | **Who holds the rights in the contributor agreement?** (L.2) | You, by name. Or a body of its own, once there is one | A lawyer's draft |
-| 6 | **Which other licenses are as good as the AGPL?** (L.1) | None by default; each is asked about. Or GPL-3.0-or-later from the start, which the AGPL allows to be combined with it | The list for the hub |
-| 7 | **Principles that pull against each other** | The table at the end of [PRINCIPLES.md](docs/PRINCIPLES.md) | Whichever you want to change |
-| 8 | **How long do plugins for an older API run?** (4.1) | One year, as written in the [guide](docs/PLUGIN_AUTHORING.md#what-you-can-count-on). Or longer | Nothing yet: it counts from the day the number becomes 2 |
-| 9 | **Who can be written to?** (4.12) | An address for the code of conduct. It may be one made for this | The code of conduct |
-| 10 | **Which AI models helped?** (4.12) | Your exports and answers | The first GitHub Release |
-| 11 | **A lawyer's look** at `TRADEMARK.md` and the contributor agreement (L.2, L.3) | Before contributions come and before the hub opens | The hub (4.9) |
+| 1 | **Principles that pull against each other** | The table at the end of [PRINCIPLES.md](docs/PRINCIPLES.md) | Whichever you want to change |
+| 2 | **How long do plugins for an older API run?** (4.1) | One year, as written in the [guide](docs/PLUGIN_AUTHORING.md#what-you-can-count-on). Or longer | Nothing yet: it counts from the day the number becomes 2 |
+| 3 | **Who can be written to?** (4.12) | An address for the code of conduct. It may be one made for this | The code of conduct |
+| 4 | **Which AI models helped?** (4.12) | Your exports and answers | The first GitHub Release |
+| 5 | **The first Report** (U.33): which of its ideas stay? | All seven that are built, as described in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built). Or name the ones that get in the way | The next kinds of project |
+| 6 | **Which kind of project comes next** (U.33)? | A page for a printer or a CNC machine (it has a part for shapes already), then the brochure. Or: the shopping list, the logo, the web page, the film | U.33, second step |
+| 7 | **A lawyer's look** at `TRADEMARK.md` and the contributor agreement (L.2, L.3) | Before contributions come and before the hub opens. It has to say whether the agreement needs your legal name ([plan](docs/CLA_PLAN.md)) | The hub (4.9) |
 
 Things only you can try: the home screen on a real Steam Deck (U.27), "Measure it here" with a real graphics chip ([KI-67](KNOWN_ISSUES.md)), and a second reader for the cards in `experiments/systems` (G.12).
 
@@ -72,6 +68,12 @@ Things only you can try: the home screen on a real Steam Deck (U.27), "Measure i
 | Before 1.0 | Saved with its folder (U.29, done), the report maker (U.33), tutorials (U.34). If possible, also the home screen that shows what happens (U.36), sounds (U.37) and one bar for all tools (U.38) |
 | After 1.0 | The engine in every tool (U.30), weather to be trusted (U.32), the Classroom and other greyed-out circles that keep nobody from working |
 | The name | PlayCER is called Playcer |
+| What Playcer shows first | "Fill the container", without small fillers (0.8.14.0) |
+| Which kinds of project first (U.33) | Report, sheet and presentation, and a **web**: strings tie documents, sheets, shapes, files and a presentation to the main idea in the middle. The presentation is one of its bubbles, or it walks through the web itself, in the steps a person sets |
+| When a circle is added (U.36) | The others keep their size, and it goes to an outer ring. Whoever wants it sets how many stand on a ring, and the sizes follow. The home screen also takes a picture of your own as its background, cut and turned in a small picture tool, and floating cards: a note, a clock with hands, what the computer is doing |
+| The rights in the agreement (L.2) | Zeflrur, by name, until PlayCED is an organization with a head of its own |
+| Licenses for plugins (L.1) | GPL-3.0-or-later is welcome from the start, beside the AGPL. Both wishes can be had: section 13 of the GPL says that the network rule of the AGPL holds for the two together |
+| The order of what is left before 1.0 | The one that rewrites least. It need not be exact |
 
 ## How to read this roadmap
 
@@ -183,10 +185,10 @@ Face = which parts go where
 | U.30 | **The engine within reach of every tool** | L | Asked for by Zeflrur on 2026-12-27. The engine is a frame for doing calculations, not one more calculator. A calculation in any tool can be opened as a card, adjusted or refined there, and the result goes back with its name and date. First the Calculator and Formula sheet, then the tools with a sweep, which wait for K4. After 1.0 unless promoted |
 | U.31 | **Explained where you are** | M | Asked for by Zeflrur on 2026-12-27. A right-click offers "What is this?" beside the usual entries: a short summary from the Textbook, and from there the whole chapter. The text stands once, in `data/textbook.json`, and the summary is the `says` of its chapter (rule 6), so nothing is written twice. Also a button, because a menu may not be the only way. The first chapter to add: the engine, its cards and its degrees. **Done in 0.8.12.0** (contract 61), with two chapters on the engine. Left: words for what the Classroom and the drawing tools bring |
 | U.32 | **Weather that can be trusted** | L | Zeflrur, 2026-12-27: the wind stays as an example of what the engine can carry, and as physics to experiment with. After 1.0: swirls and friction behind a body, checked against published measurements, with the range where it holds. Until then each layer says what is not in it. Heavy cases go to a stronger computer (K8.1, K10.5) |
-| U.33 | **Report,** a circle of its own | L | Zeflrur, 2026-12-27: a maker for everything people want to present their work with. You choose a kind of project, and kinds are data that plugins can add. Every part can be written by you, or is filled in by plain rules from what is in Saved. Thoughts and problems: [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on). Before 1.0, after the brainstorm |
+| U.33 | **Report,** a circle of its own | L | Zeflrur, 2026-12-27: a maker for everything people want to present their work with. You choose a kind of project, and kinds are data that plugins can add. Every part can be written by you, or is filled in by plain rules from what is in Saved. Thoughts and problems: [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built). Before 1.0, after the brainstorm. **First step in 0.9.0.0** (contract 70): web, report, sheet and presentation, all from the same parts. A kind is a file of data (`data/works.json`). Next: a kind that comes as a file or from a plugin, and the other kinds of the list |
 | U.34 | **Tutorials** | M | Zeflrur, 2026-12-27: each tool begins with a small window that offers a tour and what is new. The tour begins with a simple piece, unlocks more with each step, and can be left at any time. Its text is a chapter of the Textbook. Before 1.0, after the brainstorm |
-| U.35 | **Sheet** | L | Zeflrur, 2026-12-27: cells that calculate, also as a part of a report. Solved from the problem, not copied from another program (IDEAS 23) |
-| U.36 | **A home screen that shows what happens** | M | Zeflrur, 2026-12-27: when a tool is added, its circle appears and finds its place in front of your eyes. Drag a circle anywhere around the middle, or from the outer ring. A new one makes the others smaller, or they keep their size and it goes outside: you choose. The shapes of the circles can be changed: hexagon, square, triangle, or one you designed. What the pointer is over glows or grows a little, like the middle. All of it is set on the home screen's own page. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu). Before 1.0 if possible |
+| U.35 | **Sheet** | L | Zeflrur, 2026-12-27: cells that calculate, also as a part of a report. Solved from the problem, not copied from another program (IDEAS 23). **First step in 0.9.0.0** (contract 71): one formula for a column, a reason for every row that differs, a second way for every number, charts. Next: a sheet that takes a number from another one, and dates |
+| U.36 | **A home screen that shows what happens** | M | Zeflrur, 2026-12-27: when a tool is added, its circle appears and finds its place in front of your eyes. Drag a circle anywhere around the middle, or from the outer ring. A new one makes the others smaller, or they keep their size and it goes outside: you choose. The shapes of the circles can be changed: hexagon, square, triangle, or one you designed. What the pointer is over glows or grows a little, like the middle. All of it is set on the home screen's own page. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu). Before 1.0 if possible. **Done in 0.8.15.0** (contract 66) for rings, places, shapes and the glow. Asked for on the same evening and **done in 0.8.16.0** (contracts 67 to 69): a picture of one's own with a small tool to cut and turn it, and cards that float. Left: a shape for one circle alone, and sound (U.37) |
 | U.37 | **Sounds** | M | Zeflrur, 2026-12-27: for messages, mistakes, opening, closing, typing and calculating, and for people who see little or nothing. Each kind is set in one volume menu. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu); K10.2 has the part for screen readers. Before 1.0 if possible |
 | U.38 | **One bar for what all tools share** | M-L | Zeflrur, 2026-12-27: File, View, Help, export, the engine and what is open or connected open from one bar, each as a small list, at whichever side you like. It also holds the basket and the tools, which may get another name. So there are never many bars. Hidden, it leaves small dots at the edge instead of nothing, so the basket stays in reach. Standing upright, the clock stays readable. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu). Before 1.0 if possible |
 
@@ -583,8 +585,8 @@ Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or lat
 
 | # | Item | Notes |
 |---|---|---|
-| L.1 | **Plugin license policy** ✦: whether separately written plugins loaded into the app count as part of the program is genuinely unsettled; decide and publish a rule. Suggested start: hub-listed plugins must use an OSI-approved license compatible with the AGPL, authors keep their copyright. **Decided 2026-12-27:** AGPL-3.0-or-later, or a license Zeflrur has approved because it asks for the same. `meta.license` and `meta.credits` say it; the sandbox reminds the author. A plugin that stays on your own computer may be anything | Decided. The list of approved licenses is empty so far |
-| L.2 | **Contribution terms** ✦: choose between the Developer Certificate of Origin (`Signed-off-by:` on commits) and a Contributor License Agreement. Relicensing or dual-licensing later needs every contributor's consent, so decide *before* outside contributions arrive. **Decided 2026-12-27:** an agreement (CLA). What it has to say is in [docs/CLA_PLAN.md](docs/CLA_PLAN.md) | A lawyer's draft, before contributions are asked for |
+| L.1 | **Plugin license policy** ✦: whether separately written plugins loaded into the app count as part of the program is genuinely unsettled; decide and publish a rule. Suggested start: hub-listed plugins must use an OSI-approved license compatible with the AGPL, authors keep their copyright. **Decided 2026-12-27:** AGPL-3.0-or-later, or a license Zeflrur has approved because it asks for the same. `meta.license` and `meta.credits` say it; the sandbox reminds the author. A plugin that stays on your own computer may be anything. **GPL-3.0-or-later is approved** (2026-12-27): its section 13 lets it be combined with the AGPL, and then "the special requirements" of the AGPL for use through a network hold "for the combination as such". On its own, outside PlayCED, such a plugin follows only the GPL | Decided |
+| L.2 | **Contribution terms** ✦: choose between the Developer Certificate of Origin (`Signed-off-by:` on commits) and a Contributor License Agreement. Relicensing or dual-licensing later needs every contributor's consent, so decide *before* outside contributions arrive. **Decided 2026-12-27:** an agreement (CLA), with the rights going to Zeflrur by name until PlayCED is an organization. What it has to say is in [docs/CLA_PLAN.md](docs/CLA_PLAN.md) | A lawyer's draft, before contributions are asked for |
 | L.3 | **Name and logo policy** ✦: **direction decided 2026-12-01.** *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. Descriptive attribution stays permitted: compliant forks use `[Fork Name] — based on FDIP Engine`, and plugins use `for PlayCED` or `FDIP-compatible`. The AGPL does not itself protect names, so the wording goes into a short `TRADEMARK.md` (maintainer and, ideally, a lawyer; this roadmap is not legal advice). The technical side is K4.5 | **`TRADEMARK.md` written 2026-12-06**; a lawyer's read is still advised before 4.9 ships; K4.5 stage 1 does not need it |
 | L.4 | **Source-offer visibility** ✦: the About dialog (1.6) links to the source; keep that link (and the `TRADEMARK.md` link) when anyone deploys a modified version as a network service | |
 | L.5 | **`LICENSE` file**: use the official AGPL-3.0 text from gnu.org. It is intentionally not included in release zips from this project's assistants | Maintainer's copy is authoritative |
@@ -696,13 +698,23 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 
 **What is left before 1.0 (2026-12-27)**
 
-Zeflrur's rule: "only that which gives people the things they need with the tools already provided". This is how Claude sorted the plan by it. It waits for his yes; until then the older table below holds.
+Zeflrur's rule: "only that which gives people the things they need with the tools already provided", and in an order that rewrites least. So what other parts rest on comes first, and what shows the finished screens comes last.
 
-| Class | Items |
-|---|---|
-| **Before 1.0** | Report (U.33) and tutorials (U.34), first thought through; the living home screen (U.36), sounds (U.37) and one bar (U.38), if possible; the cleaning sweeps (W.7, W.8); a try on a real Deck (U.27); the first screen of Playcer; the code of conduct and the record of AI models (4.12); one independent look at the security; translations of nothing yet, but no text that stands in the way of one (4.13) |
-| **May come with it** | Drones and higher dimensions (K5.4, K5.5) and the sheet (U.35), when they are ready |
-| **After 1.0** | The hub (4.7 to 4.9) with the sealed room for plugins of strangers (K4), the bridge to servers and quantum machines (K6), the block builder and the Classroom (K7), many computers at once and the exchange (K8, K9), the engine in every tool (U.30), weather to be trusted (U.32) |
+| Order | Work | Why here |
+|---|---|---|
+| 1, done | The living home screen (U.36) and the first step of Report (U.33) with the sheet (U.35) | They bring new rooms and new things to press. Whatever comes after has to know them |
+| 2 | One list of what can be done, and one bar that reads it (U.38) | The menu, the keys, the search, the sounds and the tours all point to this list. Built later, each of them would be written twice |
+| 3 | Sounds (U.37) | Each sound belongs to an entry of that list |
+| 4 | A try on a real Deck (U.27), and a first-use test with a few people | Both move buttons. After this they stay where they are |
+| 5 | Tours (U.34) | A step of a tour points at a button, and breaks when it moves |
+| 6 | The cleaning sweeps (W.7, W.8) | Nothing new comes in after this |
+| 7 | One independent look at the security | At the code that will be released, not at an earlier one |
+| 8 | Pictures, texts and the read-through; no text that stands in the way of a translation (4.13) | They show the finished screens |
+| Any time | The code of conduct and the record of AI models (4.12), the lawyer's look | They wait for people and touch no code |
+
+**May come with it:** drones and higher dimensions (K5.4, K5.5), when they are ready.
+
+**After 1.0:** the hub (4.7 to 4.9) with the sealed room for plugins of strangers (K4), the bridge to servers and quantum machines (K6), the block builder and the Classroom (K7), many computers at once and the exchange (K8, K9), the engine in every tool (U.30), weather to be trusted (U.32).
 
 **What that means:** in 1.0 a person installs plugins by hand and is told that they are not checked. Nothing on the home screen is greyed out that somebody needs to finish their work; the Classroom stays visible and closed.
 

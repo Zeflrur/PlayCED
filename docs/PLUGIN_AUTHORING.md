@@ -37,6 +37,18 @@ The plugin API has one number, `FDIP.apiVersion`. Today it is 1. Your plugin say
 
 What PlayCED's own pages use among themselves is not part of this. Those names stand at the end of the list.
 
+## Which license
+
+On your own computer a plugin may have any license, or none. PlayCED only passes on what stays open:
+
+| `meta.license` | What it means here |
+|---|---|
+| `AGPL-3.0-or-later` | The license of PlayCED itself, and the one to take if you are not sure |
+| `GPL-3.0-or-later` | Welcome too (decided 2026-12-27). While it works together with PlayCED, whoever runs a changed version for others has to show them the source of the whole, as with the AGPL. Used elsewhere without PlayCED, it follows only the GPL |
+| Another one | Zeflrur decides. It has to keep the whole source open |
+
+Whose work you use stands in `meta.credits`, whichever license you take. This is no legal advice.
+
 ## Write it with an AI
 Any assistant will do. In the sandbox, press "Write it with an AI", say what the plugin should do, and copy the text. It holds your wish, the rules below, the
 skeleton, the list of functions and the guide. Paste it into the assistant of your choice, and paste its answer into the editor. PlayCED itself sends nothing.

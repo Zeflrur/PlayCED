@@ -83,5 +83,5 @@
 20 | 960 | One house for all tools (2026-12-25, first step built)
 21 | 556 | The roadmap review of 2026-12-25 (proposals, not approved)
 22 | 1282 | A workshop in three dimensions (2026-12-27, first step built)
-23 | 1034 | Report, tutorials and the sheet (2026-12-27, to be brainstormed on)
-24 | 674 | Show it, do not hide it (2026-12-27, home screen, sounds and one menu)
+23 | 1683 | Report, tutorials and the sheet (2026-12-27, first step built)
+24 | 844 | Show it, do not hide it (2026-12-27, home screen, sounds and one menu)

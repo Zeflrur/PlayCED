@@ -53,6 +53,7 @@ What goes with the next plugin API. It still works, and a quiet note under the r
 | FDIP.registerAudit | Yes | Yes |
 | FDIP.limits | Yes | Yes |
 | FDIP.cut | Yes | Yes |
+| FDIP.toReport | Yes | Yes |
 | FDIP.saveRun | Yes | Yes |
 | FDIP.getSessions | Yes | Yes |
 | FDIP.getLeader | Yes | Yes |

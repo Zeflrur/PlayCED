@@ -9,7 +9,7 @@ import unittest
 import zipfile
 
 import fdip_host
-from tests._kernel_test_util import has_node, run_node_script
+from tests._kernel_test_util import begin_with_a_number, has_node, run_node_script
 
 try:
     from playwright.sync_api import sync_playwright
@@ -137,7 +137,11 @@ SET = "([id, v]) => { const e = document.getElementById(id); if (e.type === 'che
 
 @unittest.skipUnless(sync_playwright, "Playwright not installed")
 class SavedRunPageTest(unittest.TestCase):
+    NUMBER = True                      # begins with a set number of units; False: as a new person sees it
+
     def setUp(self):
+        if self.NUMBER:
+            begin_with_a_number(self)
         self.server = socketserver.TCPServer(("127.0.0.1", 0), fdip_host.ModularHandler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
