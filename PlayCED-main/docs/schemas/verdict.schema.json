@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org",
+  "title": "FDIP Kernel Verdict",
+  "type": "object",
+  "required": [
+    "ok",
+    "violations"
+  ]
+}

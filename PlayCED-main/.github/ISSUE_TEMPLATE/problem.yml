@@ -1,0 +1,22 @@
+name: Something does not work
+description: A wrong result, an error, or a screen that does not do what it says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: In your own words. The steps that lead to it help most.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: In PlayCED, press "About", then "Report a problem". It fills this in for you. Read it first and take out what you do not want to share.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: A picture or a saved run
+      description: Drop it here. "Save run" writes a file that lets others see exactly what you see.

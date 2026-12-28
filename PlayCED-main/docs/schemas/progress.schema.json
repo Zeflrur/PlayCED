@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org",
+  "title": "FDIP Kernel Progress",
+  "type": "object",
+  "required": [
+    "step",
+    "placed",
+    "skipped",
+    "rejectedStreak",
+    "attemptIndex",
+    "lastOutcome"
+  ]
+}

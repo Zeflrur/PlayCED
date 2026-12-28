@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Shapes: the drawing side of the Studio. The same tools as in the mini studio, with room for them, and what you made waits below:
+     a container, a unit, or a unit with a height. The window is plugins/drawing_board.js and its tools are plugins (contract 35);
+     this page only gives them a place and hands on what they made (contract 49). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Shapes</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  html, body { height: 100%; } body { display: flex; flex-direction: column; } header, main { max-width: none; width: 100%; box-sizing: border-box; } main { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 6px 14px 12px; }
+  #bench { min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; } #bench #boardWindow { height: 100%; } #bench #boardTop > .end, #bench #boardTop h2, #bench #boardLarge { display: none; } #bench .lone { padding: 26px; color: var(--soft); }
+  #made { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 10px; } .made { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px; padding: 9px 13px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; align-items: start; } .made canvas { width: 92px; height: 92px; grid-row: span 3; cursor: grab; } .made h2 { font-size: 14.5px; margin: 0; } .made h2 small { font-weight: 400; color: var(--soft); font-size: 13px; }
+  .made.empty { border-style: dashed; color: var(--soft); grid-template-columns: 1fr; font-size: 13.5px; } .row { display: flex; flex-wrap: wrap; gap: 7px 9px; align-items: center; font-size: 13.5px; } .row button { padding: 4px 11px; font-size: 13.5px; } .row label { color: var(--soft); } .pair { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; } .row input { width: 74px; padding: 4px 7px; font-size: 13.5px; } .row input[type=checkbox] { width: auto; } #name-container, #name-unit { width: 130px; } #say { min-height: 1.4em; margin: 0; font-size: 14px; color: var(--soft); }
+  @media (max-width: 900px), (max-height: 620px) { html, body { height: auto; } main { display: block; } #bench { overflow: visible; margin-bottom: 10px; } #bench #boardWindow { height: auto; min-height: 460px; } #bench #boardCanvas { flex: none; height: 52vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Shapes</h1>
+  <p>Draw containers, units and fillers. What you use waits below, ready for a tool.</p>
+  <a id="wayHome" href="/home#open=shapes" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <section id="bench" aria-label="Drawing"></section>
+  <div><div id="made"></div><p id="say" role="status"></p></div>
+</main>
+<script>
+window.FDIP = {}; const COLOR = PLAYCED_LOOK.color;
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+// file: core/fdip_kernel.js
+/*__FDIP_KERNEL__*/
+/*__FDIP_SHAPES__*/
+/*__FDIP_DRAW__*/
+/*__FDIP_LIMITS__*/
+/*__FDIP_BOARD__*/
+/*__FDIP_API__*/
+/*__FDIP_BENCH__*/
+/*__FDIP_THINGS__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const K = window.FDIP.kernel, B = PLAYCED_BOARD, T = PLAYCED_THINGS, D = PLAYCED_DRAW, $ = id => document.getElementById(id), KEEP = "playced_shapes_v1", bench = PLAYCED_BENCH(), copyOf = o => JSON.parse(JSON.stringify(o));
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; }, home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })(), say = t => { $("say").textContent = t; };
+
+// --- What is made here: the settings that hold a container and a unit, what is in use, and for the unit a height and an amount.
+const KEYS = ["length", "shape", "R", "width", "height", "polygon", "zones", "margin", "bounded", "unit", "r0", "unitWidth", "unitHeight", "unitRound", "unitCorners"], first = () => ({ settings: K.cleanSettings({ length: "mm", shape: "rectangle", width: 300, height: 200, r0: 15 }), made: { container: false, unit: false }, names: { container: "", unit: "" }, high: 0, amount: 1, fill: false });
+let now = first(), unit = "mm", at = "border", maker = null; const plain = () => ({ settings: Object.fromEntries(KEYS.map(k => [k, now.settings[k]])), made: now.made, names: now.names, high: now.high, amount: now.amount, fill: now.fill }), keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(plain())); } catch (e) {} };
+// Puts a kept or opened state in place. It may come from a file, so the engine cleans every setting and the drawing module looks at the corners.
+function lay(s) {
+  const next = first(); if (!s || typeof s !== "object" || !s.settings || typeof s.settings !== "object") return false; const own = {}; KEYS.forEach(k => { const d = K.SETTINGS.find(x => x.key === k), v = K.getSetting(s.settings, k); if (v !== undefined && d && K.settingValue(d, v).ok) own[k] = v; }); next.settings = K.cleanSettings(Object.assign({}, next.settings, own)); const c = next.settings;
+  if (c.shape === "custom" && B.problems(c.polygon).length || c.unit === "custom" && B.problems(c.unitCorners).length || c.zones.some(z => B.zoneProblems(z).length)) return false; ["container", "unit"].forEach(k => { next.made[k] = !!(s.made && s.made[k]) && (k === "container" || c.unit === "custom"); next.names[k] = String(s.names && s.names[k] || "").slice(0, 40); });
+  if (s.high >= 0 && Number.isFinite(s.high)) next.high = +s.high; if (Number.isInteger(s.amount) && s.amount > 0 && s.amount < 1000) next.amount = s.amount; next.fill = s.fill === true; now = next; unit = c.length === "mm" ? K.LENGTH_UNITS[localStorage.getItem("playced_unit_v1")] ? localStorage.getItem("playced_unit_v1") : "mm" : null; return true;
+}
+
+// --- The drawing window asks its host for a few things. This page gives them: a place, the parts, and what is in hand.
+const problems = [], host = Object.assign(window.FDIP, {
+  board: B, limits: LIMITS, color: COLOR, watchCanvas: D.watchCanvas, fitCanvas: D.fitCanvas, unitPath: D.unitPath, addMenu: m => PLAYCED_MENU.add(m), registerStudioPart: p => bench.register(p), getStudioParts: () => bench.list(), arrangeStudio: c => bench.arrange(c), registerBorderMaker: m => { maker = m; }, getSettings: () => copyOf(now.settings), setSettings: c => { Object.assign(now.settings, K.cleanSettings(Object.assign({}, now.settings, c))); },
+  openPluginModal: html => { $("bench").innerHTML = html; }, closePluginModal: () => { setTimeout(() => draw(at), 0); }, registerSkeleton(M) { PLAYCED_API.start(M, host); }
+});
+function draw(start) {
+  at = start; if (!maker) return; const s = copyOf(now.settings), forUnit = start === "unit", desk = { kinds: ["border", "zones", "unit"], go: draw, setUnit: u => { unit = u; now.settings.length = u ? "mm" : "none"; if (u) try { localStorage.setItem("playced_unit_v1", u); } catch (e) {} shelf(); keep(); return { settings: copyOf(now.settings), unit }; }, start, settings: s, unit };
+  maker.open(Object.freeze(forUnit ? Object.assign(desk, { border: s.unit === "custom" && s.unitCorners.length > 2 ? s.unitCorners : null, zones: [], use: useUnit }) : Object.assign(desk, { border: s.shape === "custom" && s.polygon.length > 2 ? s.polygon : null, zones: s.zones, use: useBorder })));
+}
+function useBorder(points, zones) { Object.assign(now.settings, B.asContainer(points, zones, now.settings.zones)); now.made.container = true; done("container"); }
+function useUnit(points) { const u = B.asUnit(points); Object.assign(now.settings, { unit: "custom", unitCorners: u.points }); now.made.unit = true; done("unit"); return u.moved; }
+function done(what) { shelf(); keep(); say(what === "unit" ? "Your unit waits below. Give it a height, and it is a solid thing for the packing box." : "Your container waits below."); }
+
+// --- What waits below. Each can be carried by its picture, or handed on by a button.
+const lengths = v => K.lengthText(v, now.settings.length, unit), per = () => unit ? K.LENGTH_UNITS[unit].per : 1, thing = what => T.pack(K, what, now.settings, now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container"));
+function shelf() {
+  const card = (what, title, words, more) => { const e = make("section", undefined, "made"), pic = make("canvas"), h = make("h2", title + " "), a = make("div", undefined, "row"), l = make("label", "Name"), n = make("input"), go = make("button", "Place it in Playcer"), kept = make("button", "Keep it in the basket"); e.id = "made-" + what; h.append(make("small", words)); n.id = "name-" + what; l.htmlFor = n.id; n.maxLength = 40; n.value = now.names[what]; n.addEventListener("input", () => { now.names[what] = n.value; keep(); });
+    const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
+  if (now.made.container) { const v = K.shapeVertices(s.shape, s.R, s.polygon, s), b = v ? B.boxOf(v).size : [2 * s.R, 2 * s.R]; out.push(card("container", "Container", lengths(b[0]) + " by " + lengths(b[1]) + (s.zones.length ? ", " + s.zones.length + (s.zones.length === 1 ? " area" : " areas") + " kept free" : ""))); }
+  if (now.made.unit) {
+    const b = B.boxOf(s.unitCorners).size, row = make("div", undefined, "row"), l = make("label", "Height" + (unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : "")), h = make("input"), l2 = make("label", "How many"), n = make("input"), l3 = make("label"), f = make("input"), go = make("button", "Into the packing box"); h.type = n.type = "number"; h.id = "high"; h.min = 0; h.step = "any"; h.value = now.high ? String(+(now.high / per()).toFixed(3)) : ""; h.placeholder = "flat"; l.htmlFor = "high"; n.id = "amount"; n.min = 1; n.value = String(now.amount); n.disabled = now.fill; l2.htmlFor = "amount"; f.type = "checkbox"; f.id = "filler"; f.checked = now.fill; l3.append(f, " as a filler");
+    l3.title = "As many as fit in what the other things leave over"; h.addEventListener("input", () => { const v = parseFloat(h.value); now.high = v > 0 ? v * per() : 0; picture($("made-unit").querySelector("canvas"), "unit"); keep(); }); n.addEventListener("change", () => { const v = Math.round(+n.value); now.amount = v >= 1 && v < 1000 ? v : 1; n.value = String(now.amount); keep(); }); f.addEventListener("change", () => { now.fill = f.checked; n.disabled = f.checked; keep(); }); go.addEventListener("click", box); const pair = (...x) => { const p = make("span", undefined, "pair"); p.append(...x); return p; }; row.append(go, pair(l2, n), l3, pair(l, h)); out.push(card("unit", "Unit", lengths(b[0]) + " by " + lengths(b[1]) + ", " + s.unitCorners.length + " corners", [row]));
+  }
+  $("made").replaceChildren(...out.length ? out : [make("section", "Draw a shape and press \"Use this\". It then waits here, as a container, a unit, or a filler.", "made empty")]);
+}
+async function hand(what) { const t = T.read(K, thing(what)); if (!t) return say("Playcer cannot use this shape."); const how = await T.send(t); say(how === "new" ? "Playcer opens with it." : "It is in Playcer."); }
+// A drawn unit as one of the things of the packing box; with a height it is a solid.
+async function box() { const s = now.settings, [w, d] = B.boxOf(s.unitCorners).size, item = { shape: "drawn", corners: copyOf(s.unitCorners), w, d, high: now.high, amount: now.amount, fill: now.fill, name: now.names.unit || "Drawn thing" }; if (home) { const t = await home.give("box", item); if (t) say(t); return; } try { localStorage.setItem("playced_project_next_v1", JSON.stringify({ side: "box", name: item.name, question: { length: s.length, items: [item] } })); } catch (e) {} location.href = "/home#open=box"; }
+
+// The outline as a part of a body in three dimensions. Without a height of its own it gets one that fits.
+async function body(what) { const s = now.settings, corners = what === "unit" ? s.unitCorners : K.shapeVertices(s.shape, s.R, s.polygon, s) || Array.from({ length: 96 }, (_, i) => [s.R * Math.cos(i * TAU / 96), s.R * Math.sin(i * TAU / 96)]), item = { corners: copyOf(corners), high: what === "unit" ? now.high : 0, name: now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container") }; if (home) { const t = await home.give("bodies", item); if (t) say(t); return; } try { localStorage.setItem("playced_project_next_v1", JSON.stringify({ side: "bodies", name: item.name, question: { body: { parts: [{ kind: "drawn", corners: item.corners, w: B.boxOf(corners).size[0], h: item.high || 20, at: [0, 0, (item.high || 20) / 2], name: item.name }] } } })); } catch (e) {} location.href = "/home#open=bodies"; }
+
+// A flat picture, or a solid one seen from a corner when the unit has a height: sides from the back to the front, then the top.
+function picture(cvs, what) {
+  if (!cvs) return; const s = now.settings, { w, h, dpr } = D.fitCanvas(cvs), g = cvs.getContext("2d"), high = what === "unit" ? now.high : 0, v = what === "unit" ? s.unitCorners : K.shapeVertices(s.shape, s.R, s.polygon, s) || Array.from({ length: 60 }, (_, i) => [s.R * Math.cos(i * TAU / 60), s.R * Math.sin(i * TAU / 60)]), zones = what === "unit" ? [] : s.zones; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); if (!v || v.length < 3) return;
+  const see = high ? (x, y, z) => [(x - y) * 0.866, (x + y) * 0.5 + z] : (x, y) => [x, y], all = v.flatMap(p => high ? [see(p[0], p[1], 0), see(p[0], p[1], high)] : [see(p[0], p[1])]), b = B.boxOf(all), k = Math.min((w - 10) / b.size[0], (h - 10) / b.size[1]), at = p => [w / 2 + (p[0] - b.middle[0]) * k, h / 2 - (p[1] - b.middle[1]) * k], path = list => { g.beginPath(); list.forEach((p, i) => i ? g.lineTo(...at(p)) : g.moveTo(...at(p))); g.closePath(); };
+  g.lineJoin = "round"; g.lineWidth = 1.5; if (high) v.map((p, i) => [p, v[(i + 1) % v.length]]).sort((a, c) => c[0][0] + c[0][1] + c[1][0] + c[1][1] - a[0][0] - a[0][1] - a[1][0] - a[1][1]).forEach(([p, q]) => { path([see(p[0], p[1], 0), see(q[0], q[1], 0), see(q[0], q[1], high), see(p[0], p[1], high)]); g.fillStyle = COLOR("paper"); g.fill(); const lit = Math.abs(q[1] - p[1]) / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1); g.fillStyle = COLOR("unit", 0.25 + 0.3 * lit); g.fill(); g.strokeStyle = COLOR("unit", 0.6); g.lineWidth = 0.7; g.stroke(); });
+  path(v.map(p => see(p[0], p[1], high))); g.lineWidth = 1.8; if (what === "unit") { g.fillStyle = COLOR("paper"); g.fill(); g.fillStyle = COLOR("unit", high ? 0.85 : 0.5); g.fill(); g.strokeStyle = COLOR("unit-edge"); } else g.strokeStyle = COLOR("best"); g.stroke(); zones.forEach(z => { if (z.corners) path(z.corners); else { g.beginPath(); g.arc(...at(z.at), z.r * k, 0, TAU); } g.fillStyle = COLOR("keep", 0.35); g.fill(); g.strokeStyle = COLOR("keep"); g.lineWidth = 1.2; g.stroke(); });
+}
+PLAYCED_LOOK.onChange(() => ["container", "unit"].forEach(w => { const e = $("made-" + w); if (e) picture(e.querySelector("canvas"), w); }));
+
+// --- Coming in: a thing from the basket goes on the bench to be changed.
+function take(raw) { const t = T.read(K, raw); if (!t || t.what === "question") { say("Bring a container or a unit."); return false; } now.settings = K.cleanSettings(T.into(K, now.settings, t)); now.made[t.what] = t.what === "container" || now.settings.unit === "custom"; now.names[t.what] = (t.name || "").slice(0, 40); unit = now.settings.length === "mm" ? unit || "mm" : null; shelf(); keep(); draw(t.what === "unit" ? "unit" : "border"); say((t.name || "It") + " is on the bench."); return true; }
+T.accept(document.body, take, null, on => $("bench").classList.toggle("drop", on));
+Object.assign(window.FDIP, { takes: raw => { const t = T.read(K, raw); return !!t && t.what !== "question"; }, takeThings: list => list.filter(take).length > 0, giveThings: () => ["container", "unit"].filter(w => now.made[w]).map(thing), getProject: () => copyOf(plain()), openProject: p => { if (!p.question) now = first(); else if (!lay(p.question)) return false; shelf(); keep(); draw("border"); return true; } });
+
+// --- The tools are plugins, the same files as on the main screen. Only those that make up the drawing window are read here.
+(async () => {
+  try { lay(JSON.parse(localStorage.getItem(KEEP))); } catch (e) {} shelf(); let list = []; try { const off = new Set((await (await fetch("/api/disabled")).json()).disabled || []); const sent = await (await fetch("/api/plugins")).json(), inside = window.FDIP_SAFE_MODE ? {} : "@@DRAWING@@"; list = sent.concat(Object.keys(inside).filter(n => !sent.some(p => p.name === n)).map(name => ({ name, code: inside[name] }))).filter(p => p && p.code && !off.has(p.name) && /\bregister(StudioPart|BorderMaker)\b/.test(p.code)); } catch (e) {}
+  list.sort((a, b) => /registerBorderMaker/.test(b.code) - /registerBorderMaker/.test(a.code)).forEach(p => { try { new Function("FDIP", p.code + "\n//# sourceURL=" + p.name + ".js")(host); } catch (e) { console.error("Shapes: " + p.name + " is left out:", e); problems.push(p.name); } });
+  if (!maker) { $("bench").replaceChildren(make("p", list.length ? "The drawing window did not start. \"System & Settings\" on the main screen says which plugin is at fault." : "The drawing tools are plugins, and none are running: PlayCED is in Safe mode, or they were switched off on the main screen.", "lone")); return; } if (problems.length) say("Left out, because they do not work here: " + problems.join(", ") + "."); window.FDIP.ready = true; draw("border");
+})();
+}
+</script>
+</body>
+</html>

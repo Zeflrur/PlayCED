@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Packing box: different things in one box, with foam around them if you like. The question, the search and the squares of foam
+     come from core/fdip_box.js, the cut files from core/fdip_cut.js; the engine checks every place. This page asks, draws and
+     explains (contract 41). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Packing box</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 18px; padding: 16px 20px 40px; max-width: 1280px; margin: 0 auto; align-items: start; } header { max-width: 1280px; }
+  form, #answer { background: var(--card); border: 1px solid var(--line); border-radius: 12px; } form { padding: 16px; } #answer { padding: 16px 18px; } h3 { font-size: 15px; margin: 18px 0 6px; } form h3:first-child { margin-top: 0; }
+  #go { width: 100%; margin-top: 14px; padding: 11px; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; font-size: 16px; } #go.busy { background: var(--wrong-edge); border-color: var(--wrong-edge); color: var(--on-wrong); }
+  #say { min-height: 1.5em; margin: 10px 0 0; color: var(--soft); font-size: 13.5px; } h2 { font-size: clamp(22px, 2.6vw, 30px); line-height: 1.15; margin: 0 0 6px; } #asked { margin: 0 0 4px; color: var(--soft); } #verdict { margin: 0 0 12px; font-size: 13.5px; }
+  #things { display: grid; gap: 6px; } #things.drop { outline: 2px dashed var(--sky); outline-offset: 4px; border-radius: 9px; } .thing { margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--deep); } .thing[open] { border-color: var(--edge); } .thing.lit { border-color: var(--mark); }
+  .thing > summary { display: grid; grid-template-columns: 40px 1.6em minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 10px 5px 6px; color: var(--ink); list-style: none; } .thing > summary::-webkit-details-marker { display: none; } .thing canvas { width: 40px; height: 40px; } .thing b { font-size: 15px; } .thing summary span { line-height: 1.25; } .thing summary small { display: block; color: var(--soft); font-size: 12.5px; } .thing > div { padding: 0 12px 10px; border-top: 1px solid var(--line); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 13.5px; } .row button, .row select { padding: 5px 12px; font-size: 13.5px; } .row select { width: auto; } .views { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; align-items: start; }
+  #picture { display: block; width: 100%; border-radius: 10px; background: var(--paper); } #picked { min-height: 1.5em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; } #list { list-style: none; margin: 0; padding: 0; font-size: 14px; } #list li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); gap: 2px 6px; padding: 5px 6px; border-radius: 7px; } #list li.lit { background: var(--chosen); } #list b { font-size: 15px; } #list small { grid-column: 2; color: var(--soft); } #list small.lack { color: var(--warn); }
+  .side h3:first-child { margin-top: 0; } #facts { margin: 0; padding-left: 18px; color: var(--pale); font-size: 14px; } #facts li { margin: 3px 0; } #cutRow label { display: flex; gap: 6px; align-items: center; } #cutRow input[type=number] { width: 84px; padding: 4px 8px; }
+  dialog { width: min(560px, 94vw); padding: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; } dialog::backdrop { background: var(--veil); } dialog h2 { font-size: 19px; } dialog p { margin: 0 0 8px; color: var(--soft); font-size: 13.5px; } #pad { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; background: var(--paper); touch-action: none; cursor: crosshair; }
+  @media (max-width: 1060px) { .views { grid-template-columns: minmax(0, 1fr); } } @media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Packing box</h1>
+  <p>Different things in one box, seen from above, with foam around them if you like.</p>
+  <a id="wayHome" href="/home#open=box" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <form id="ask" novalidate>
+    <h3>What goes in</h3>
+    <div id="things"></div>
+    <small id="items-lack" class="lack" style="color: var(--warn)" hidden></small>
+    <div class="row"><button type="button" data-add="box">+ Rectangle</button><button type="button" data-add="circle">+ Circle</button><button type="button" data-add="drawn">+ Your own shape</button></div>
+    <h3>The box</h3>
+    <fieldset id="goals"><legend hidden>What do you want?</legend></fieldset>
+    <div id="fields"></div>
+    <button type="submit" id="go">Pack the box</button>
+    <p id="say" role="status" aria-live="polite"></p>
+    <details id="more"><summary>More settings</summary><div id="moreFields"></div></details>
+  </form>
+  <section id="answer">
+    <h2 id="headline" aria-live="polite">Say what goes in, then press "Pack the box"</h2>
+    <p id="asked"></p><p id="verdict"></p><div id="audit"></div>
+    <div id="result" hidden>
+      <div class="views">
+        <div>
+          <canvas id="picture" role="img"></canvas>
+          <p id="picked" role="status"></p>
+        </div>
+        <div class="side">
+          <h3>In the box</h3>
+          <ul id="list"></ul>
+          <h3>Good to know</h3>
+          <ul id="facts"></ul>
+        </div>
+      </div>
+      <div class="row" id="cutRow" hidden><b>Cut file for the foam</b><label>Width of the cut <input type="number" id="kerf" min="0" step="any" value="0" /> <span id="kerfUnit"></span></label><button type="button" id="saveSvg">Save SVG</button><button type="button" id="saveDxf">Save DXF</button></div>
+      <div class="row"><button type="button" id="saveSheet">Save a drawing at true size</button><button type="button" id="savePlaces">Save the positions</button><button type="button" id="savePicture">Save the picture</button><button type="button" id="saveRun">Save run</button><button type="button" id="openRun">Open run</button><input type="file" id="runFile" accept=".json,application/json" hidden /></div>
+    </div>
+  </section>
+</main>
+<dialog id="draw" aria-labelledby="drawTitle">
+  <h2 id="drawTitle">Your own shape</h2>
+  <p>Press to set a corner. Press the first one again to close the outline. Drag a corner to move it. <span id="padSays"></span></p>
+  <canvas id="pad" tabindex="0" role="img" aria-label="A grid to draw the outline on"></canvas>
+  <div class="row"><label for="padStart">Start from</label><select id="padStart"></select><label for="padWide">Room to draw</label><input type="number" id="padWide" min="0" step="any" style="width: 90px; padding: 4px 8px" /><span id="padUnit"></span><button type="button" id="padBack">Undo</button><button type="button" id="padClear">Clear</button></div>
+  <div class="row"><button type="button" class="primary" id="padDone">Use this shape</button><button type="button" id="padCancel">Cancel</button></div>
+</dialog>
+<script>
+window.FDIP = {}; const C = PLAYCED_LOOK.color;
+const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
+// file: core/fdip_kernel.js
+/*__FDIP_KERNEL__*/
+/*__FDIP_SHAPES__*/
+/*__FDIP_DRAW__*/
+/*__FDIP_CUT__*/
+/*__FDIP_BOARD__*/
+/*__FDIP_THINGS__*/
+/*__FDIP_BOX__*/
+/*__FDIP_AUDIT__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const K = window.FDIP.kernel, H = PLAYCED_SHAPES(K); H.register(); const S = window.FDIP.box = PLAYCED_BOX(K, H), D = PLAYCED_DRAW, $ = id => document.getElementById(id), KEEP = "playced_box_v1", UNIT_KEY = "playced_unit_v1", ids = new Map();
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
+const percent = v => (v * 100).toFixed(1) + "%", plural = (n, one, many) => n.toLocaleString("en-US") + " " + (n === 1 ? one : many || one + "s");
+
+// --- The question. Every control is made from the tables in core/fdip_box.js. Sizes count in millimetres inside and show in your unit.
+let q = null, unit = "mm", open = -1; const real = () => unit !== null, per = () => real() ? K.LENGTH_UNITS[unit].per : 1, tag = () => real() ? K.LENGTH_UNITS[unit].label : "", size = v => K.lengthText(v, real() ? "mm" : "none", unit, 2), shownAs = v => isFinite(v) && v !== null ? String(+(v / per()).toFixed(real() ? K.LENGTH_UNITS[unit].digits + 1 : 6)) : "";
+// One control for one line of a table. of: where its value lives. item: number of the thing, or undefined.
+function control(d, of, item) {
+  const row = make("div", undefined, "field" + (d.kind === "tick" ? " tick" : "")), id = "s-" + (item === undefined ? "" : item + "-") + d.key, label = make("label", S.labelOf(d, q, item === undefined ? null : of) + (d.length && real() ? " (" + tag() + ")" : "")), input = make(d.kind === "choice" ? "select" : "input"), lack = make("small", "", "lack"); input.id = id; label.htmlFor = id; lack.id = id + "-lack"; lack.hidden = true; input.setAttribute("aria-describedby", lack.id);
+  if (d.kind === "choice") { d.choices.forEach(c => { const o = make("option", c.label); o.value = c.value; input.append(o); }); input.value = of[d.key]; if (d.choices.some(c => c.label.length > 21)) row.className = "field wide"; else if (d.choices.some(c => c.label.length > 12)) row.style.gridTemplateColumns = "minmax(0, 1fr) 178px"; } else if (d.kind === "tick") { input.type = "checkbox"; input.checked = of[d.key]; } else { input.type = "number"; input.step = d.kind === "whole" ? "1" : "any"; input.inputMode = "decimal"; input.value = d.length ? shownAs(of[d.key]) : of[d.key] === null ? "" : String(of[d.key]); }
+  input.addEventListener(d.kind === "choice" || d.kind === "tick" ? "change" : "input", () => {
+    if (d.kind === "choice") of[d.key] = input.value; else if (d.kind === "tick") of[d.key] = input.checked; else { const v = parseFloat(input.value); of[d.key] = !isFinite(v) ? null : d.length ? +(v * per()).toFixed(9) : v; }
+    if (of.shape === "drawn" && (d.key === "w" || d.key === "d") && of[d.key] > 0) { const k = d.key === "w" ? 0 : 1, f = of[d.key] / S.sizeOf(of.corners)[k]; of.corners = of.corners.map(p => p.map((v, i) => i === k ? v * f : v)); }
+    if (d.key === "shape" && of.shape === "drawn" && !of.corners) { of.corners = PLAYCED_BOARD.STARTS.find(s => s.id === "l").make(of.w, of.d).map(p => [p[0] - of.w / 2, p[1] - of.d / 2]); }
+    lack.hidden = true; $("items-lack").hidden = true; if (d.kind === "choice" || d.kind === "tick") { build(); const again = $(id); if (again) again.focus(); } else if (item !== undefined) heads(); remember();
+  }); row.append(label, input); if (d.help) row.append(make("small", d.help)); row.append(lack); return row;
+}
+function build() {
+  $("goals").querySelectorAll(".goal").forEach(e => e.remove()); S.SETTINGS[0].choices.forEach(c => { const l = make("label", undefined, "goal"), r = make("input"); r.type = "radio"; r.name = "goal"; r.value = c.value; r.checked = q.goal === c.value; r.addEventListener("change", () => { q.goal = c.value; build(); $("goals").querySelector(":checked").focus(); remember(); }); l.append(r, c.label); $("goals").append(l); });
+  const pick = make("select"), row = make("div", undefined, "field"), name = make("label", "Sizes in"); pick.id = "unit"; name.htmlFor = "unit"; row.style.gridTemplateColumns = "minmax(0, 1fr) 178px"; [["none", "Plain numbers"]].concat(Object.entries(K.LENGTH_UNITS).map(([k, u]) => [k, u.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; pick.append(o); }); pick.value = unit || "none"; row.append(name, pick);
+  pick.addEventListener("change", () => { unit = pick.value === "none" ? null : pick.value; q.length = real() ? "mm" : "none"; try { localStorage.setItem(UNIT_KEY, pick.value); } catch (e) {} build(); $("unit").focus(); if (shown) show(shown); remember(); });
+  const list = S.SETTINGS.slice(1).filter(d => S.matters(d, q)); $("fields").replaceChildren(row, ...list.filter(d => !d.more).map(d => control(d, q))); $("moreFields").replaceChildren(...list.filter(d => d.more).map(d => control(d, q))); things();
+}
+const words = t => { const s = v => v === null || !isFinite(v) ? "?" : size(v); return t.shape === "circle" ? s(t.w) + " across" : t.shape === "many" ? t.sides + " sides, " + s(t.w) + " across" : s(t.w) + " by " + s(t.d); }, amount = t => t.fill ? "Fill up with" : (t.amount === null ? "?" : t.amount) + " \u00d7";
+function things() {
+  $("things").replaceChildren(...q.items.map((t, i) => {
+    const e = make("details", undefined, "thing"), head = make("summary"), pic = make("canvas"), body = make("div"), acts = make("div", undefined, "row"); e.dataset.item = i; e.open = i === open; head.append(pic, make("b", S.letter(i)), make("span")); e.append(head, body); const fillBody = () => { if (body.firstChild) return; const name = make("div", undefined, "field"), l = make("label", "Name"), n = make("input"); n.id = "s-" + i + "-name"; n.maxLength = 40; l.htmlFor = n.id; n.value = t.name; n.placeholder = S.nameOf(Object.assign({}, t, { name: "" }), i); n.addEventListener("input", () => { t.name = n.value; heads(); remember(); }); name.style.gridTemplateColumns = "minmax(0, 1fr) 178px"; name.append(l, n);
+      const own = S.ITEM.filter(d => S.matters(d, t)).map(d => control(d, t, i)); body.append(name, ...own); if (t.shape === "drawn") { const b = make("button", "Draw its outline"); b.addEventListener("click", () => drawing(i)); acts.append(b); } const twin = make("button", "Copy"), gone = make("button", "Take out"); twin.addEventListener("click", () => { if (q.items.length < S.KINDS) { q.items.splice(i + 1, 0, JSON.parse(JSON.stringify(t))); open = i + 1; build(); remember(); } }); gone.addEventListener("click", () => { q.items.splice(i, 1); open = -1; build(); remember(); $("things").querySelector("summary, button")?.focus(); }); acts.append(twin, gone); body.append(acts); };
+    if (e.open) fillBody(); e.addEventListener("toggle", () => { if (e.open) { fillBody(); open = i; $("things").querySelectorAll(".thing[open]").forEach(x => { if (x !== e) x.open = false; }); } else if (open === i) open = -1; }); PLAYCED_THINGS.offer(pic, () => asThing(t, i)); return e;
+  })); heads();
+}
+const formOf = (t, u, room) => { const o = S.outline(u || { id: 0, coords: [0, 0], orientation: null }, t, PLAYCED_CUT, room); if (!o) return null; return o.corners ? { x: 0, y: 0, r: 1, form: { corners: o.corners, bulge: o.bulge, round: 0 } } : { x: o.x, y: o.y, r: o.r }; };
+const sound = t => !S.lacking(Object.assign(S.clean({}), { items: [Object.assign({}, t, { fill: false, amount: 1 })], goal: "smallest", grow: "both", around: "none" })).length;
+function heads() {
+  $("things").querySelectorAll(".thing").forEach((e, i) => { const t = q.items[i], s = e.querySelector("summary span"); s.replaceChildren(make("span", amount(t) + " " + S.nameOf(t, i)), make("small", words(t))); const c = e.querySelector("canvas"), g = c.getContext("2d"); c.width = c.height = 80; g.clearRect(0, 0, 80, 80); if (!sound(t)) return; const f = formOf(t), far = f.form ? Math.max(...f.form.corners.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))) : f.r, k = 34 / far; g.translate(40, 40); g.scale(k, k); D.unitPath(g, f); g.fillStyle = C("unit", 0.7); g.fill(); g.lineWidth = 2 / k; g.strokeStyle = C("unit-edge"); g.stroke(); });
+}
+document.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => { if (q.items.length >= S.KINDS) return say("At most " + S.KINDS + " kinds of things."); const shape = b.dataset.add, t = S.cleanItem(shape === "circle" ? { shape, w: 50 } : { shape: "box", w: 80, d: 50 }); q.items.push(t); open = q.items.length - 1; if (shape === "drawn") { t.shape = "drawn"; t.w = t.d = 80; t.corners = PLAYCED_BOARD.STARTS.find(s => s.id === "l").make(80, 80).map(p => [p[0] - 40, p[1] - 40]); } build(); remember(); if (shape === "drawn") drawing(open); else $("s-" + open + "-w").focus(); }));
+
+// Things from the basket and other rooms: a unit becomes something to pack, a rectangle becomes the box.
+function asThing(t, i) { const at = { length: q.length }; return PLAYCED_THINGS.pack(K, "unit", Object.assign(at, t.shape === "circle" ? { unit: "circle", r0: t.w / 2 } : t.shape === "box" ? { unit: "rectangle", unitWidth: t.w, unitHeight: t.d, unitRound: t.round } : { unit: "custom", unitCorners: t.shape === "drawn" ? t.corners : H.ngon(t.sides, t.w / 2) }), S.nameOf(t, i)); }
+function take(text) {
+  const t = PLAYCED_THINGS.read(K, text), was = { q: JSON.parse(JSON.stringify(q)), unit, open }; if (!t || t.what === "question") { say("This cannot be packed."); return false; } const done = words => { say(words + " "); const b = make("button", "Take it back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { q = was.q; unit = was.unit; open = was.open; build(); remember(); say("As it was before."); }); $("say").append(b); return true; }; if (t.settings.length === "mm" && !real()) unit = "mm", q.length = "mm"; const s = PLAYCED_THINGS.into(K, {}, t);
+  if (t.what === "container") { if (!boxLike(s)) { say("Only a rectangle can be the box."); return false; } q.goal = "fit"; [q.width, q.depth] = boxLike(s); build(); remember(); return done("The box is now " + size(q.width) + " by " + size(q.depth) + "."); } if (q.items.length >= S.KINDS) { say("At most " + S.KINDS + " kinds of things."); return false; }
+  const u = K.unitOf(s), p = u && u.params, raw = !u ? { shape: "circle", w: 2 * s.r0 } : u.shape === "box" ? { shape: "box", w: p.w, d: p.h, round: p.round || 0 } : u.shape === "ngon" ? { shape: "many", sides: p.n, w: 2 * p.r } : { shape: "drawn", corners: p.corners, w: S.sizeOf(p.corners)[0], d: S.sizeOf(p.corners)[1] }; q.items.push(S.cleanItem(Object.assign(raw, { name: t.name, turn: s.turn === "free" ? "any" : "quarter" }))); open = q.items.length - 1; build(); remember(); return done((t.name ? "\"" + t.name + "\"" : "It") + " is on the list.");
+}
+const boxLike = s => s.shape === "rectangle" ? [s.width, s.height] : s.shape === "square" ? [2 * s.R, 2 * s.R] : null;
+// For the home screen (contract 42): what this side can use, taking several at once, and what you have in hand here.
+Object.assign(window.FDIP, {
+  openFile: async file => openText(await file.text()),
+  getProject: () => JSON.parse(JSON.stringify(q)),
+  openProject: p => {
+    q = p.question ? S.clean(p.question) : Object.assign(S.clean({ items: [] }), { length: q.length, around: "none", gap: 0, edge: 0 }); if (p.question) unit = q.length === "mm" ? unit || "mm" : null; open = -1; build(); remember(); if (p.question) { anew(); return true; }
+    if (work) work.stop = true; $("headline").textContent = "Say what goes in, then press \"Pack the box\""; $("asked").textContent = $("verdict").textContent = ""; $("result").hidden = true; say(""); return true;
+  },
+  // One thing with all it can say about itself: outline, height, how many, or a filler. From the Studio.
+  addItem: raw => { if (q.items.length >= S.KINDS || raw && raw.shape === "drawn" && !S.goodCorners(raw.corners)) return false; q.items.push(S.cleanItem(raw)); if (S.lacking(q).some(x => x.item === q.items.length - 1)) { q.items.pop(); return false; } open = q.items.length - 1; build(); remember(); say("\"" + S.nameOf(q.items[open], open) + "\" is in the list."); return true; },
+  takes: raw => { const t = PLAYCED_THINGS.read(K, raw); return !!t && (t.what === "unit" || t.what === "container" && !!boxLike(PLAYCED_THINGS.into(K, {}, t))); },
+  takeThings: list => { const was = { q: JSON.parse(JSON.stringify(q)), unit, open }, n = list.filter(t => take(t)).length; if (n > 1) { say("Both are in. "); const b = make("button", "Take them back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { q = was.q; unit = was.unit; open = was.open; build(); remember(); say("As it was before."); }); $("say").append(b); } return n > 0; },
+  giveThings: () => { const i = open >= 0 ? open : 0, t = q.items[i], d = q.goal === "fit" ? [q.width, q.depth] : shown && shown.s ? shown.s.size : null; return [t && sound(t) && asThing(t, i), d && d.every(v => v > 0) && PLAYCED_THINGS.pack(K, "container", { length: q.length, shape: "rectangle", width: d[0], height: d[1] }, "")].filter(Boolean); },
+});
+PLAYCED_THINGS.accept(document.querySelector("form"), take, null, on => $("things").classList.toggle("drop", on));
+const say = t => { $("say").textContent = t; }, remember = () => { try { localStorage.setItem(KEEP, JSON.stringify(q)); } catch (e) {} };
+
+// --- Drawing an outline: corners on a grid, checked by core/fdip_board.js.
+let pad = null; const cvs = $("pad"), drawBox = $("draw"); PLAYCED_BOARD.STARTS.forEach(s => { const o = make("option", s.name); o.value = s.id; $("padStart").append(o); }); $("padStart").prepend(make("option", "Choose")); $("padStart").firstChild.value = "";
+const round10 = v => { const ten = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].find(k => k * ten >= v * (1 - 1e-9)) * ten; };
+function drawing(i) { const t = q.items[i], [w, d] = S.sizeOf(t.corners), wide = +(round10(Math.max(w, d) * 1.2 / per()) * per()).toFixed(6); pad = { i, wide, v: t.corners.map(p => [p[0] + wide / 2, p[1] + wide / 2]), closed: true, past: [], hold: -1 }; $("padWide").value = shownAs(wide); $("padUnit").textContent = tag(); $("padStart").value = ""; drawBox.showModal(); paint(); }
+function paint() {
+  if (!pad) return; const { w, h, dpr } = D.fitCanvas(cvs), g = cvs.getContext("2d"), k = w / pad.wide, y = v => h - v * k; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C("paper"); g.fillRect(0, 0, w, h); for (let i = 0; i <= 20; i++) { g.strokeStyle = C("grid", i % 5 ? 0.16 : 0.4); g.lineWidth = 1; g.beginPath(); g.moveTo(i * w / 20, 0); g.lineTo(i * w / 20, h); g.moveTo(0, i * h / 20); g.lineTo(w, i * h / 20); g.stroke(); }
+  const bad = pad.v.length > 2 && !S.goodCorners(pad.v); g.beginPath(); pad.v.forEach((p, i) => i ? g.lineTo(p[0] * k, y(p[1])) : g.moveTo(p[0] * k, y(p[1]))); if (pad.closed) { g.closePath(); g.fillStyle = C(bad ? "keep" : "unit", 0.3); g.fill(); } g.lineWidth = 2; g.strokeStyle = C(bad ? "keep" : "unit"); g.stroke(); pad.v.forEach((p, i) => { g.beginPath(); g.arc(p[0] * k, y(p[1]), !pad.closed && !i ? 8 : 5, 0, TAU); g.fillStyle = C(i ? "ink" : "mark"); g.fill(); });
+  const s = pad.v.length > 1 ? S.sizeOf(pad.v) : null; $("padSays").textContent = (s ? "Now " + size(s[0]) + " by " + size(s[1]) + ". " : "") + "One line of the grid is " + size(pad.wide / 20) + "." + (bad && pad.closed ? " The outline crosses itself." : ""); $("padDone").disabled = !pad.closed || bad || pad.v.length < 3; $("padBack").disabled = !pad.past.length;
+}
+{ const at = e => { const b = cvs.getBoundingClientRect(), step = pad.wide / 20, g = v => Math.max(0, Math.min(pad.wide, +(Math.round(v / step) * step).toFixed(9))); return [g((e.clientX - b.left) / b.width * pad.wide), g((b.bottom - e.clientY) / b.height * pad.wide)]; }, near = e => { const b = cvs.getBoundingClientRect(); return pad.v.findIndex(p => Math.hypot(p[0] / pad.wide * b.width - e.clientX + b.left, (1 - p[1] / pad.wide) * b.height - e.clientY + b.top) < 14); }, keep = () => { pad.past.push({ v: pad.v.map(p => p.slice()), closed: pad.closed }); };
+  cvs.addEventListener("pointerdown", e => { if (e.button) return; const n = near(e); cvs.setPointerCapture(e.pointerId); if (!pad.closed && n === 0 && pad.v.length > 2) { keep(); pad.closed = true; } else if (n >= 0) { keep(); pad.hold = n; } else { if (pad.v.length >= 64) return; keep(); if (pad.closed && pad.v.length) { const p = at(e), side = pad.v.map((a, i) => { const b = pad.v[(i + 1) % pad.v.length], l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l)); return Math.hypot(a[0] + t * (b[0] - a[0]) - p[0], a[1] + t * (b[1] - a[1]) - p[1]); }), i = side.indexOf(Math.min(...side)); pad.v.splice(i + 1, 0, p); pad.hold = i + 1; } else { pad.closed = false; pad.v.push(at(e)); } } paint(); });
+  cvs.addEventListener("pointermove", e => { if (pad && pad.hold >= 0) { pad.v[pad.hold] = at(e); paint(); } }); ["pointerup", "pointercancel"].forEach(n => cvs.addEventListener(n, () => { if (pad) pad.hold = -1; }));
+  $("padBack").addEventListener("click", () => { Object.assign(pad, pad.past.pop()); paint(); }); $("padClear").addEventListener("click", () => { keep(); pad.v = []; pad.closed = false; paint(); }); $("padStart").addEventListener("change", () => { const s = PLAYCED_BOARD.STARTS.find(x => x.id === $("padStart").value); if (!s) return; keep(); const w = pad.wide * 0.8; pad.v = s.make(w, w).map(p => [p[0] + pad.wide * 0.1, p[1] + pad.wide * 0.1]); pad.closed = true; paint(); });
+  $("padWide").addEventListener("change", () => { const v = parseFloat($("padWide").value) * per(); if (v > 0) { pad.wide = v; paint(); } else $("padWide").value = shownAs(pad.wide); }); $("padCancel").addEventListener("click", () => drawBox.close()); drawBox.addEventListener("close", () => { pad = null; }); D.watchCanvas(cvs, paint);
+  $("padDone").addEventListener("click", () => { const t = q.items[pad.i], v = S.goodCorners(pad.v); t.corners = v; [t.w, t.d] = S.sizeOf(v).map(x => +x.toFixed(9)); open = pad.i; drawBox.close(); build(); remember(); }); }
+
+// --- The answer. The long work goes in small steps, so the page stays awake and can be stopped.
+let work = null, shown = null, lit = null; const pause = () => new Promise(r => setTimeout(r, 0));
+async function solve(ask, mine) {
+  const it = S.prepare(ask); let r = it.next(), since = performance.now();
+  while (!r.done) { if (performance.now() - since > 30) { const v = r.value || {}; say(v.size ? "Smallest so far: " + size(v.size[0]) + " by " + size(v.size[1]) : v.more ? "Sharing out the room: " + size(v.more) + " more" : v.filled ? "Filling up: " + v.filled : v.of ? v.placed + " of " + v.of + " are in" : "Looking"); await pause(); if (mine.stop) return null; since = performance.now(); } r = it.next(); }
+  if (!r.value.request) return { none: true, q: r.value.q }; say("The engine checks every place"); const run = mine.handle = K.runPipeline(Object.assign(r.value.request, { background: true })), out = await run.result; if (mine.stop || out.status === "cancelled") return null; return { bp: out.blueprint, s: S.fits(out.blueprint), check: K.checkLayout(out.blueprint) };
+}
+// Starts, also while something else is still at work.
+function anew() { if (work) { work.stop = true; if (work.handle) work.handle.cancel(); setTimeout(anew, 60); } else start(); }
+async function start() {
+  if (work) { work.stop = true; if (work.handle) work.handle.cancel(); return; } const lack = S.lacking(q); document.querySelectorAll(".lack").forEach(e => { e.hidden = true; });
+  if (lack.length) { if (lack[0].item !== undefined && lack[0].item !== open) { open = lack[0].item; build(); } lack.forEach(x => { const e = $(x.key === "items" ? "items-lack" : "s-" + (x.item === undefined ? "" : x.item + "-") + x.key + "-lack"); if (e) { e.textContent = x.message; e.hidden = false; if (e.closest("#more")) $("more").open = true; } }); const f = lack[0].key === "items" ? null : $("s-" + (lack[0].item === undefined ? "" : lack[0].item + "-") + lack[0].key); if (f) f.focus(); return say(lack.length === 1 ? "One thing has to be put right first." : lack.length + " things have to be put right first."); }
+  const mine = work = { stop: false, handle: null }; $("go").textContent = "Stop"; $("go").classList.add("busy"); say("Starting"); try { const t = await solve(S.clean(q), mine); if (!t) say("Stopped."); else if (t.none) say("Not one of them fits. The box is too small for them" + (t.q.around === "none" ? "." : " and the foam.")); else { lit = null; show(t); say(""); } } catch (e) { console.error(e); say("It did not work: " + (e && e.message || e)); } finally { work = null; $("go").textContent = "Pack the box"; $("go").classList.remove("busy"); }
+}
+function headline(s) { const lost = s.missing.reduce((a, b) => a + b, 0), all = s.counts.reduce((a, b) => a + b, 0); return s.q.goal === "smallest" ? "A box of " + size(s.size[0]) + " by " + size(s.size[1]) + " holds " + (all === 1 ? "it" : "all " + all) : lost ? all + " of " + (all + lost) + " fit" : all === 1 ? "It fits" : "All " + all + " fit"; }
+function show(t) {
+  shown = t; const { s, check } = t, ok = !!s && check.ok && (!s.grid || s.grid.ok); $("result").hidden = false; if (!s) return; $("headline").textContent = headline(s); $("asked").textContent = s.q.around === "none" ? "Seen from above. No foam." : s.q.around === "cut" ? "Seen from above. The holes are cut out of the foam." : "Seen from above. Pull out " + plural(s.grid.out, "square") + " of " + s.grid.all.toLocaleString("en-US") + "."; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink"); $("audit").replaceChildren(PLAYCED_AUDIT.line(t.bp));
+  $("list").replaceChildren(...s.q.items.map((x, k) => { const l = make("li"); l.dataset.kind = k; l.append(make("b", S.letter(k)), make("span", s.counts[k] + " \u00d7 " + S.nameOf(x, k)), make("small", words(x) + (s.q.around !== "none" && x.high ? ", hole " + size(x.high) + " deep" : ""))); if (s.missing[k]) l.append(make("small", s.missing[k] + (s.missing[k] === 1 ? " does" : " do") + " not fit", "lack")); l.addEventListener("pointerenter", () => light(k)); l.addEventListener("pointerleave", () => light(null)); return l; }));
+  const foam = s.q.around !== "none", facts = []; if (s.never) facts.push("No layout can hold them all. That is proven: they need more area than there is."); else if (s.missing.some(Boolean)) facts.push("They did not all fit in any layout that was tried. Another layout may exist; more attempts can find it."); if (s.least !== null) facts.push((foam ? "Foam between two holes: " : "Between two things: ") + "at least " + size(narrow(s)) + "."); facts.push((foam ? "Foam along the walls: " : "To the walls: ") + "at least " + size(s.grid ? edgeOf(s) : s.wall) + "."); facts.push("The things take " + percent(s.share) + " of the floor."); if (s.high) facts.push("The highest is " + size(s.high.most) + "." + (foam ? " With " + size(s.q.under) + " of foam below and above, the box has to be " + size(s.high.box) + " high inside." : "")); if (s.q.goal === "smallest") facts.push("This is the smallest that was found. A smaller one may exist.");
+  $("facts").replaceChildren(...facts.map(f => make("li", f))); $("cutRow").hidden = s.q.around !== "cut"; $("kerfUnit").textContent = tag(); $("savePlaces").hidden = $("saveSheet").hidden = $("savePicture").hidden = $("saveRun").hidden = !ok; if (!ok) $("cutRow").hidden = true; tell(); draw();
+}
+// With squares the holes are larger than the things, so the foam that stays is counted in whole squares.
+function narrow(s) { if (!s.grid) return s.least; let m = Infinity; const at = s.grid.holes, w = s.grid.s; for (let i = 0; i < at.length; i++) for (let j = 0; j < i; j++) for (const a of at[i]) for (const b of at[j]) m = Math.min(m, Math.hypot(Math.max(0, Math.abs(a[0] - b[0]) - 1), Math.max(0, Math.abs(a[1] - b[1]) - 1))); return m * w; }
+function edgeOf(s) { const n = s.grid, c = n.holes.flat(); return Math.min(Math.min(...c.map(p => p[0])) * n.s + n.ox + s.size[0] / 2, (n.nx - 1 - Math.max(...c.map(p => p[0]))) * n.s + n.ox + s.size[0] / 2, Math.min(...c.map(p => p[1])) * n.s + n.oy + s.size[1] / 2, (n.ny - 1 - Math.max(...c.map(p => p[1]))) * n.s + n.oy + s.size[1] / 2); }
+
+// --- The picture: the box from above. Foam is hatched ground, holes are dark, and each thing wears its letter.
+const pic = $("picture"); let place = null; const light = k => { if (lit === k) return; lit = k; $("list").querySelectorAll("li").forEach((l, i) => l.classList.toggle("lit", i === k)); $("things").querySelectorAll(".thing").forEach((l, i) => l.classList.toggle("lit", i === k)); draw(); };
+function draw() {
+  if (!shown || !shown.s || $("result").hidden) return; const { s } = shown; pic.style.height = Math.round(Math.max(260, Math.min(innerHeight * 0.66, (pic.clientWidth - 68) * s.size[1] / s.size[0] + 68))) + "px"; const { w, h, dpr } = D.fitCanvas(pic), g = pic.getContext("2d"), pad = 34, k = Math.min((w - 2 * pad) / s.size[0], (h - 2 * pad) / s.size[1]), foam = s.q.around !== "none", X = -s.size[0] / 2, Y = -s.size[1] / 2; if (!(k > 0)) return; place = { k, w, h }; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C("paper"); g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.scale(k, k); const px = 1 / k;
+  if (foam) { g.fillStyle = C("grid", 0.22); g.fillRect(X, Y, s.size[0], s.size[1]); }
+  if (s.grid) { const n = s.grid, x0 = n.ox, y0 = -n.oy - n.ny * n.s; g.fillStyle = C("paper"); n.holes.forEach(c => c.forEach(([i, j]) => g.fillRect(x0 + i * n.s, -n.oy - (j + 1) * n.s, n.s, n.s))); g.strokeStyle = C("grid", 0.4); g.lineWidth = px * 0.8; g.beginPath(); if (n.s * k > 3) { for (let i = 0; i <= n.nx; i++) { g.moveTo(x0 + i * n.s, y0); g.lineTo(x0 + i * n.s, -n.oy); } for (let j = 0; j <= n.ny; j++) { g.moveTo(x0, -n.oy - j * n.s); g.lineTo(x0 + n.nx * n.s, -n.oy - j * n.s); } } g.stroke();
+    g.strokeStyle = C("best"); g.lineWidth = 1.8 * px; g.beginPath(); n.holes.forEach(c => { const own = new Set(c.map(String)); c.forEach(([i, j]) => { const l = x0 + i * n.s, r = l + n.s, b = -n.oy - j * n.s, t = b - n.s; if (!own.has((i - 1) + "," + j)) { g.moveTo(l, b); g.lineTo(l, t); } if (!own.has((i + 1) + "," + j)) { g.moveTo(r, b); g.lineTo(r, t); } if (!own.has(i + "," + (j - 1))) { g.moveTo(l, b); g.lineTo(r, b); } if (!own.has(i + "," + (j + 1))) { g.moveTo(l, t); g.lineTo(r, t); } }); }); g.stroke();
+  } else s.units.forEach(({ u, k: i }) => { const f = formOf(s.q.items[i], u, true); if (!f || !(s.q.items[i].room > 0)) return; D.unitPath(g, f); if (foam) { g.fillStyle = C("paper"); g.fill(); } g.strokeStyle = C("best", foam ? 1 : 0.5); g.lineWidth = 1.4 * px; if (!foam) g.setLineDash([4 * px, 4 * px]); g.stroke(); g.setLineDash([]); });
+  s.units.forEach(({ u, k: i }) => { const f = formOf(s.q.items[i], u); if (!f) return; D.unitPath(g, f); g.fillStyle = C(lit === i ? "mark" : s.q.items[i].fill ? "filler" : "unit", 0.62); g.fill(); g.strokeStyle = C(s.q.items[i].fill ? "filler-edge" : "unit-edge"); g.lineWidth = 1.3 * px; g.stroke(); });
+  g.strokeStyle = C("best"); g.lineWidth = 2.5 * px; g.strokeRect(X, Y, s.size[0], s.size[1]); g.restore(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; const text = (t, x, y, px_, c) => { g.font = "600 " + px_ + "px system-ui, sans-serif"; g.lineWidth = 3.5; g.strokeStyle = C("paper", 0.9); g.strokeText(t, x, y); g.fillStyle = C(c || "ink"); g.fillText(t, x, y); };
+  s.units.forEach(({ u, k: i }) => { const t = s.q.items[i], f = formOf(t, u), p = heart(t, u), wide = Math.min(t.w, t.shape === "circle" || t.shape === "many" ? t.w : t.d) * k, big = Math.max(9, Math.min(18, wide * 0.4)); if (f && wide > 11) text(S.letter(i), w / 2 + p[0] * k, h / 2 - p[1] * k, big); });
+  text(size(s.size[0]), w / 2, h / 2 + s.size[1] / 2 * k + 17, 13, "pale"); g.save(); g.translate(w / 2 - s.size[0] / 2 * k - 17, h / 2); g.rotate(-Math.PI / 2); text(size(s.size[1]), 0, 0, 13, "pale"); g.restore(); pic.setAttribute("aria-label", headline(s) + ". The box from above, " + size(s.size[0]) + " wide and " + size(s.size[1]) + " deep.");
+}
+// A point well inside a thing for its letter: the middle, or for a shape with bays the middle of its largest piece.
+const hearts = new Map(); function heart(t, u) { let p = [0, 0]; if (t.shape === "drawn") { const key = JSON.stringify(t.corners); p = hearts.get(key); if (!p) { const f = H.formOf("drawn", { corners: t.corners }).pieces.slice().sort((a, b) => Math.abs(H.areaOf(b.v)) - Math.abs(H.areaOf(a.v)))[0]; p = [f.x, f.y]; hearts.set(key, p); } } const a = u.orientation ? u.orientation[0] : 0; return [u.coords[0] + p[0] * Math.cos(a) - p[1] * Math.sin(a), u.coords[1] + p[0] * Math.sin(a) + p[1] * Math.cos(a)]; }
+const REST = "Press a thing to see where it lies."; const tell = u => { if (!u) { $("picked").textContent = REST; return; } const s = shown.s, turn = +((u.u.orientation ? u.u.orientation[0] : 0) * 360 / TAU).toFixed(2); $("picked").textContent = S.letter(u.k) + ", " + S.nameOf(s.q.items[u.k], u.k) + ": its middle is " + size(u.u.coords[0] + s.size[0] / 2) + " from the left wall and " + size(u.u.coords[1] + s.size[1] / 2) + " from the front" + (turn ? ", turned by " + turn + "\u00b0" : "") + "."; };
+const hit = e => { if (!place || !shown || !shown.s) return null; const b = pic.getBoundingClientRect(), x = (e.clientX - b.left - place.w / 2) / place.k, y = -(e.clientY - b.top - place.h / 2) / place.k, dot = { id: "dot", coords: [x, y], orientation: null, shape: "disk", params: { r: 1e-6 } }; return shown.s.units.find(({ u, k }) => H.geometry.clearance(Object.assign({}, u, S.spec(shown.s.q.items[k], 0)), dot) < 0) || null; };
+pic.addEventListener("pointermove", e => { const u = hit(e); light(u ? u.k : null); }); pic.addEventListener("pointerleave", () => light(null)); pic.addEventListener("pointerdown", e => tell(hit(e))); D.watchCanvas(pic, draw);
+
+// --- Taking it along.
+const save = (blob, name) => PLAYCED_SAVED.give(name, blob), safe = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// The box at true size, to print and lay on the foam: the things with their letters, the holes, and the squares to pull out.
+function sheet(s) {
+  const W = s.size[0], T = s.size[1], n = v => String(+v.toFixed(4)), X = v => n(v + W / 2), Y = v => n(T / 2 - v), path = o => { if (!o.corners) return '<circle cx="' + X(o.x) + '" cy="' + Y(o.y) + '" r="' + n(o.r) + '"/>'; const v = o.corners; return '<path d="M' + X(v[0][0]) + " " + Y(v[0][1]) + v.map((p, i) => { const z = v[(i + 1) % v.length], b = o.bulge[i]; if (!b) return "L" + X(z[0]) + " " + Y(z[1]); const r = Math.hypot(z[0] - p[0], z[1] - p[1]) * (1 + b * b) / (4 * Math.abs(b)); return "A" + n(r) + " " + n(r) + " 0 0 " + (b > 0 ? 0 : 1) + " " + X(z[0]) + " " + Y(z[1]); }).join("") + 'Z"/>'; }, line = Math.max(W, T) / 1200, group = (id, look, list) => '<g id="' + id + '" ' + look + ">" + list.join("") + "</g>", mm = real() ? "mm" : "";
+  const things = s.units.map(({ u, k }) => path(S.outline(u, s.q.items[k], PLAYCED_CUT))), holes = s.q.around === "cut" ? s.units.map(({ u, k }) => path(S.outline(u, s.q.items[k], PLAYCED_CUT, true))) : [], names = s.units.map(({ u, k }) => { const p = heart(s.q.items[k], u), t = s.q.items[k], big = Math.min(t.w, t.shape === "box" || t.shape === "drawn" ? t.d : t.w) * 0.35; return '<text x="' + X(p[0]) + '" y="' + Y(p[1]) + '" font-size="' + n(big) + '">' + S.letter(k) + "</text>"; }), g = s.grid, out = g ? g.holes.flat().map(([i, j]) => '<rect x="' + X(g.ox + i * g.s) + '" y="' + Y(g.oy + (j + 1) * g.s) + '" width="' + n(g.s) + '" height="' + n(g.s) + '"/>') : [];
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<svg xmlns="http://www.w3.org/2000/svg" width="' + n(W) + mm + '" height="' + n(T) + mm + '" viewBox="0 0 ' + n(W) + " " + n(T) + '">', "<title>PlayCED packing box</title>", "<desc>" + safe(headline(s) + ". Seen from above, at true size: print it at 100%. " + s.q.items.map((t, k) => S.letter(k) + " " + S.nameOf(t, k)).join(", ")) + "</desc>", '<rect width="100%" height="100%" fill="white"/>', ...(out.length ? [group("SQUARES_TO_PULL_OUT", 'fill="gainsboro" stroke="gray" stroke-width="' + n(line) + '"', out)] : []), ...(holes.length ? [group("HOLES", 'fill="none" stroke="gray" stroke-width="' + n(line) + '"', holes)] : []), group("THINGS", 'fill="none" stroke="black" stroke-width="' + n(2 * line) + '"', things), group("NAMES", 'text-anchor="middle" dominant-baseline="central" font-family="sans-serif"', names), '<rect width="' + n(W) + '" height="' + n(T) + '" fill="none" stroke="black" stroke-width="' + n(2 * line) + '"/>', "</svg>", ""].join("\n");      // print colors, not colors of the screen
+}
+function cutFile(kind) { const kerf = parseFloat($("kerf").value) * per(), own = unit === "in" ? "in" : "mm"; const p = PLAYCED_CUT.plan(shown.bp, { keep: "sheet", kerf, between: 0, fillers: true, border: true, moved: false, scale: 1 }); if (!p.ok) { const c = p.problems[0]; return say(c.code === "NO_KERF" ? "Say how wide the cut is; 0 when it does not matter." : c.code === "HOLES_TOO_CLOSE" ? "Two holes touch each other, so nothing would hold the foam between them. Give them more foam." : c.code === "HOLES_AT_EDGE" ? "A hole reaches the wall, so the foam would be open there. Leave some foam along the walls." : "This cannot be cut (" + c.code + ")."); } try { save(new Blob([PLAYCED_CUT.write(p, kind, own, "Foam for a packing box, made with PlayCED")], { type: kind === "svg" ? "image/svg+xml" : "application/dxf" }), "playced-foam." + kind); say("Saved in " + (own === "in" ? "inches" : "millimetres") + ", read back and compared."); } catch (e) { say(e.message); } }
+$("saveSvg").addEventListener("click", () => cutFile("svg")); $("saveDxf").addEventListener("click", () => cutFile("dxf")); $("saveSheet").addEventListener("click", () => save(new Blob([sheet(shown.s)], { type: "image/svg+xml" }), "playced-box.svg")); $("savePicture").addEventListener("click", () => pic.toBlob(b => save(b, "playced-box.png"))); $("savePlaces").addEventListener("click", () => save(new Blob([S.rows(shown.s, per(), tag())], { type: "text/csv" }), "playced-box-positions.csv")); $("saveRun").addEventListener("click", () => save(new Blob([K.exportBlueprint(shown.bp)], { type: "application/json" }), "playced-box-run.json"));
+$("openRun").addEventListener("click", () => $("runFile").click()); $("runFile").addEventListener("change", async () => { const f = $("runFile").files[0]; $("runFile").value = ""; if (f) openText(await f.text()); });
+function openText(text) { const got = K.importBlueprint(text), s = got.ok ? S.fits(got.blueprint) : null; if (!s) return say("This is no run made in Packing box, or it was changed since."); unit = s.q.length === "mm" ? unit || "mm" : null; q = JSON.parse(JSON.stringify(s.q)); open = -1; build(); remember(); show({ bp: got.blueprint, s, check: K.checkLayout(got.blueprint) }); say("Opened. Every place was checked again."); }
+PLAYCED_MENU.add({ id: "box", where: "#picture", items: () => ["saveSheet", "savePlaces", "savePicture", "saveRun"].map(i => PLAYCED_MENU.press($(i))) });
+
+PLAYCED_LOOK.onChange(() => { heads(); if (shown) show(shown); }); $("ask").addEventListener("submit", e => { e.preventDefault(); start(); });
+try { const u = localStorage.getItem(UNIT_KEY); if (u === "none") unit = null; else if (Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u)) unit = u; } catch (e) {} let was = null; try { was = JSON.parse(localStorage.getItem(KEEP)); } catch (e) {} q = S.clean(was); q.length = real() ? "mm" : "none"; build(); if (!was) start();      // the first time an answer stands there at once
+}
+</script>
+</body>
+</html>

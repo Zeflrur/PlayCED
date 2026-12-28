@@ -1,0 +1,297 @@
+{
+ "kind": "playced.news",
+ "schemaVersion": 1,
+ "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
+ "entries": [
+  {
+   "version": "0.9.0.0",
+   "date": "2026-12-27",
+   "title": "Report: show others what you found",
+   "text": [
+    "Put your main idea in the middle and tie texts, sheets, shapes and files to it with strings. The same work is also a page, a sheet and a presentation.",
+    "A number in a text knows where it comes from. When the sheet changes, the text shows both values until you decide.",
+    "\"Into a report\" in the results takes a layout along. Or begin with an example: why do bees build hexagons?"
+   ],
+   "picture": "report-web",
+   "more": "report"
+  },
+  {
+   "version": "0.8.16.0",
+   "date": "2026-12-27",
+   "title": "Your own picture, and cards that float",
+   "text": [
+    "Press \"Edit\" on the home screen and choose a picture, or drop one there. A small tool cuts, turns and lights it, and the picture itself stays as it was.",
+    "Cards float where you put them: a note, a clock with hands, what your computer is doing, and the projects you kept last."
+   ],
+   "picture": "home-mine",
+   "more": "a-picture-and-cards"
+  },
+  {
+   "version": "0.8.15.0",
+   "date": "2026-12-27",
+   "title": "A home screen that shows what happens",
+   "text": [
+    "Take a circle and put it anywhere. The others move aside. New ones keep their size and go to an outer ring.",
+    "\"Edit\" at the top right sets how many stand on a ring, and their shape: hexagons, or one you drew.",
+    "Playcer begins with \"Fill the container\" now: one press says how many fit."
+   ],
+   "picture": "home-edit",
+   "more": "your-home-screen"
+  },
+  {
+   "version": "0.8.13.0",
+   "date": "2026-12-27",
+   "title": "Audits, and a place for what you keep",
+   "text": [
+    "Every result is audited by ways that share nothing with the engine. Press \"How\" to see who looked and what they found.",
+    "\"Saved\" is a new small circle: runs, pictures, projects, notes and logs in one folder of your computer, with one search.",
+    "Every \"Save\" still downloads the file, and keeps a copy there. PlayCER is called Playcer now."
+   ],
+   "picture": "audit",
+   "more": "audit"
+  },
+  {
+   "version": "0.8.12.0",
+   "date": "2026-12-27",
+   "title": "What is what, and closer circles",
+   "text": [
+    "Right-click a word and choose \"What is ...?\", or press \"What is what?\" at the top. A short answer comes first, and the whole chapter opens beside your tool.",
+    "A few circles in a round container lie much closer together now. Try the smallest container for 5.",
+    "The sandbox can write a text for any AI, so that it makes a plugin for you. You copy it; PlayCED sends nothing."
+   ],
+   "picture": "what-is-what",
+   "more": "what-is-what"
+  },
+  {
+   "version": "0.8.11.1",
+   "date": "2026-12-27",
+   "title": "Long calculations ask first",
+   "text": [
+    "Before a long calculation begins, Bodies and Engine say how many steps it could take and that it draws full power. You decide.",
+    "\"Stop\" ends whatever works, and \"Go on\" takes it up again.",
+    "Notes and the packing box only take results that belong to what you have in front of you now."
+   ],
+   "picture": "asks-first",
+   "more": "studio-the-engine-and-cards-of-your-own"
+  },
+  {
+   "version": "0.8.11.0",
+   "date": "2026-12-27",
+   "title": "The engine, behind the \"+\"",
+   "text": [
+    "Press \"+\", then \"Run the engine\": give it a rule of your own, and it works through up to ten thousand million numbers.",
+    "Your computer's other cores and machine code help it now, in Bodies too, with the same result in every bit.",
+    "\"Measure it here\" shows what helps which card on your computer. The graphics chip can do the wind when you switch it on."
+   ],
+   "picture": "engine",
+   "more": "studio-the-engine-and-cards-of-your-own"
+  },
+  {
+   "version": "0.8.10.0",
+   "date": "2026-12-27",
+   "title": "What you need lies at hand",
+   "text": [
+    "The basket has notes now. Each belongs to the tool or project you have open, and is there again when you open it.",
+    "Your projects and your own plugins and pages stand below, with one search for all of it."
+   ],
+   "picture": "handy",
+   "more": "at-hand"
+  },
+  {
+   "version": "0.8.9.0",
+   "date": "2026-12-27",
+   "title": "Bodies: the Studio in three dimensions",
+   "text": [
+    "Build with boxes, cylinders, rings and your own outlines. Cut away, melt together, copy in a circle, and print it.",
+    "Stand it in wind, snow or scenery, or give it walls and see how many balls fit inside.",
+    "An engine with cylinders does the work. You choose the firing order, and only what you changed is worked out again."
+   ],
+   "picture": "bodies",
+   "more": "studio-bodies"
+  },
+  {
+   "version": "0.8.8.0",
+   "date": "2026-12-26",
+   "title": "The Studio opens up",
+   "text": [
+    "Press \"Studio\" and it opens into circles of its own: shapes in the middle, blocks beside them, and what is planned.",
+    "\"Shapes\" has all the drawing tools at full size. A new one draws from a formula: a flower, a gear, an egg.",
+    "Give a unit a height and it is solid. Send it to the packing box, or let it fill what is left."
+   ],
+   "picture": "studio-shapes",
+   "more": "studio-shapes"
+  },
+  {
+   "version": "0.8.7.0",
+   "date": "2026-12-26",
+   "title": "A Textbook to read up on it",
+   "text": [
+    "First steps in every tool, with the tool beside the book. \"Show me\" lights up the button it talks about.",
+    "Figures that move: see why discs that are one hair too large cost you a whole row.",
+    "How to set up a problem, seven short questions, and what the words mean."
+   ],
+   "picture": "textbook",
+   "more": "textbook"
+  },
+  {
+   "version": "0.8.6.0",
+   "date": "2026-12-26",
+   "title": "A calculator that says why",
+   "text": [
+    "Keys and a tape, as on any calculator. Beside them stands every step with its reason, and how far each number can go.",
+    "The formula sheets and \"How many fit\" are inside it, one press away.",
+    "The Playground is for games now. Bring ten coins into the smallest ring, and beat the engine."
+   ],
+   "picture": "calculator",
+   "more": "calculator"
+  },
+  {
+   "version": "0.8.5.0",
+   "date": "2026-12-26",
+   "title": "Make a new project",
+   "text": [
+    "Playcer begins with what you want to solve. The right tool opens with it.",
+    "Sixteen examples: a camera case with foam, drones in a corridor, what 120 brackets cost, and more.",
+    "\"Keep\" makes a project of your question. It is there next time, or goes into a file."
+   ],
+   "picture": "projects",
+   "more": "projects"
+  },
+  {
+   "version": "0.8.4.0",
+   "date": "2026-12-26",
+   "title": "Studio: formulas from blocks",
+   "text": [
+    "Press \"Studio\" and build the formula that places units, block by block. No code to write.",
+    "Every block can show what it gives, and the picture follows at once.",
+    "\"Place it in Playcer\" hands the formula on and leaves the rest as it is."
+   ],
+   "picture": "studio",
+   "more": "studio-formulas-from-blocks"
+  },
+  {
+   "version": "0.8.3.0",
+   "date": "2026-12-26",
+   "title": "Playcer, a \"+\" and a bar",
+   "text": [
+    "Placing, packing and space are one tool now: Playcer. Its three sides are at the top, and your unit and container can come along.",
+    "The small \"+\" opens files and adds plugins, pages and circles.",
+    "Move to the bottom of the window: a bar rises with looks, text size, full screen and a clock."
+   ],
+   "picture": "home",
+   "more": "the-home-screen"
+  },
+  {
+   "version": "0.8.2.0",
+   "date": "2026-12-26",
+   "title": "Packing box",
+   "text": [
+    "\"Packing box\" in Playcer puts different things into one box: rectangles, circles and shapes you draw.",
+    "With foam it shows which squares to pull out, or saves the holes as a cut file.",
+    "Something small can fill what is left."
+   ],
+   "picture": "box",
+   "more": "packing-box"
+  },
+  {
+   "version": "0.8.0.0",
+   "date": "2026-12-26",
+   "title": "Three dimensions",
+   "text": [
+    "\"Space\" in Playcer places balls in a box, a tube or a ball.",
+    "In neat layers, poured in like real ones, or by your own formula.",
+    "Turn the picture, cut it open at any height, and see how close it comes to the densest there is."
+   ],
+   "picture": "space",
+   "more": "three-dimensions"
+  },
+  {
+   "version": "0.7.39.0",
+   "date": "2026-12-26",
+   "title": "Your own colors",
+   "text": [
+    "Press \"Look\", then \"Make your own colors\". An example shows what each color touches.",
+    "PlayCED tells you what is hard to read or to tell apart, and can mend it.",
+    "Save the look, or pass it on as a file."
+   ],
+   "picture": "colors",
+   "more": "your-own-colors"
+  },
+  {
+   "version": "0.7.38.0",
+   "date": "2026-12-26",
+   "title": "Show what went wrong",
+   "text": [
+    "\"Report a problem\" writes down your steps while you do them, with what each one changed.",
+    "Mark a picture of the page with a highlighter, frames and step numbers.",
+    "It also shows which parts of the code work together there. Nothing leaves your computer before you open the form."
+   ],
+   "picture": "report",
+   "more": "report-a-problem"
+  },
+  {
+   "version": "0.7.34.0",
+   "date": "2026-12-26",
+   "title": "Light, dark and high contrast",
+   "text": [
+    "Choose how PlayCED looks, for every screen and picture. Dark stays the usual look.",
+    "\"Easy to tell apart\" uses colors for eyes that see red and green alike.",
+    "The text and the tools can be made larger."
+   ],
+   "picture": "looks",
+   "more": "look-and-text-size"
+  },
+  {
+   "version": "0.7.33.0",
+   "date": "2026-12-26",
+   "title": "The mini studio",
+   "text": [
+    "Draw your own container, unit and areas to keep free with tools at the left: pen, freehand, ready-made shapes, a brush and a lasso.",
+    "\"Reverse\" keeps everything free but what you painted.",
+    "\"Arrange\" gives you your own order of tools."
+   ],
+   "picture": "studio-brush",
+   "more": "the-mini-studio"
+  },
+  {
+   "version": "0.7.32.0",
+   "date": "2026-12-26",
+   "title": "Shapes in one place",
+   "text": [
+    "Container, unit and areas to keep free stand together on the main screen, each with a small picture and its own way into the mini studio."
+   ],
+   "picture": "shapes",
+   "more": "shapes"
+  },
+  {
+   "version": "0.7.31.0",
+   "date": "2026-12-26",
+   "title": "Everything opens and closes the same way",
+   "text": [
+    "The sandbox and the Control Center open beside your other tools. A plugin you only test is kept away from your files and runs."
+   ],
+   "picture": "home",
+   "more": "the-home-screen"
+  },
+  {
+   "version": "0.7.28.0",
+   "date": "2026-12-26",
+   "title": "A menu on right-click",
+   "text": [
+    "It offers what belongs to the spot: save a picture, put a setting back, remove a corner. On a touch screen press and hold."
+   ],
+   "picture": "right-click",
+   "more": "right-click"
+  },
+  {
+   "version": "0.7.21.0",
+   "date": "2026-12-25",
+   "title": "Examples to start from",
+   "text": [
+    "Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm. One press tries them, one press brings your own settings back."
+   ],
+   "picture": "examples",
+   "more": "try-an-example"
+  }
+ ]
+}

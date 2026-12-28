@@ -1,0 +1,60 @@
+[
+  {
+    "name": "touching_disks",
+    "a": {
+      "id": 0,
+      "coords": [
+        0,
+        0
+      ],
+      "orientation": null,
+      "shape": "disk",
+      "params": {
+        "r": 10
+      }
+    },
+    "b": {
+      "id": 1,
+      "coords": [
+        20,
+        0
+      ],
+      "orientation": null,
+      "shape": "disk",
+      "params": {
+        "r": 10
+      }
+    },
+    "tol": 0,
+    "expectSeparated": true
+  },
+  {
+    "name": "overlapping_disks",
+    "a": {
+      "id": 0,
+      "coords": [
+        0,
+        0
+      ],
+      "orientation": null,
+      "shape": "disk",
+      "params": {
+        "r": 10
+      }
+    },
+    "b": {
+      "id": 1,
+      "coords": [
+        19.99,
+        0
+      ],
+      "orientation": null,
+      "shape": "disk",
+      "params": {
+        "r": 10
+      }
+    },
+    "tol": 0,
+    "expectSeparated": false
+  }
+]
