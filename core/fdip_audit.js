@@ -37,7 +37,9 @@ const PLAYCED_AUDIT = (() => {
   const ways = new Map();
   function add(w) {
     if (!w || typeof w.id !== "string" || !/^[\w-]{1,40}$/.test(w.id) || w.apiVersion !== 1 || ["name", "says", "shares"].some(k => typeof w[k] !== "string" || !w[k].trim()) || typeof w.look !== "function") throw new Error("A way to audit needs id, apiVersion 1, name, says, shares and *look(layout, choice, record).");
-    if (ways.has(w.id)) throw new Error("There is already a way to audit called " + w.id + "."); ways.set(w.id, w); return () => { if (ways.get(w.id) === w) ways.delete(w.id); };
+    if (ways.has(w.id)) throw new Error("There is already a way to audit called " + w.id + "."); ways.set(w.id, w);
+    const cardReg = typeof PLAYCED_CARD !== "undefined" ? PLAYCED_CARD.shared().register({ cardSchemaVersion: 1, id: "audit." + w.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-"), kind: "audit", title: w.name, origin: "builtin", gives: w.says, touches: [], shows: "audit", check: { input: null, expected: w.id } }, () => w.id) : null;
+    return () => { if (ways.get(w.id) === w) { if (cardReg && cardReg.unregister) cardReg.unregister(); ways.delete(w.id); } };
   }
   add({ id: "measured", apiVersion: 1, name: "Measured with a ruler", says: "Measures every gap between two units and to the edge, with plain geometry.", shares: "Nothing with the engine. The cut files are measured the same way.",
     cost: l => l.units.length * 60, *look(l, c, bp) {

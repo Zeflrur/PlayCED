@@ -21,6 +21,8 @@
 <header>
   <h1>@@PRODUCT_NAME@@ Shapes</h1>
   <p>Draw containers, units and fillers. What you use waits below, ready for a tool.</p>
+  <button type="button" id="openArtBtn">Art Studio</button>
+  <button type="button" id="openShowcaseBtn">Project showcase</button>
   <a id="wayHome" href="/home#open=shapes" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
@@ -102,6 +104,9 @@ PLAYCED_LOOK.onChange(() => ["container", "unit"].forEach(w => { const e = $("ma
 function take(raw) { const t = T.read(K, raw); if (!t || t.what === "question") { say("Bring a container or a unit."); return false; } now.settings = K.cleanSettings(T.into(K, now.settings, t)); now.made[t.what] = t.what === "container" || now.settings.unit === "custom"; now.names[t.what] = (t.name || "").slice(0, 40); unit = now.settings.length === "mm" ? unit || "mm" : null; shelf(); keep(); draw(t.what === "unit" ? "unit" : "border"); say((t.name || "It") + " is on the bench."); return true; }
 T.accept(document.body, take, null, on => $("bench").classList.toggle("drop", on));
 Object.assign(window.FDIP, { takes: raw => { const t = T.read(K, raw); return !!t && t.what !== "question"; }, takeThings: list => list.filter(take).length > 0, giveThings: () => ["container", "unit"].filter(w => now.made[w]).map(thing), getProject: () => copyOf(plain()), openProject: p => { if (!p.question) now = first(); else if (!lay(p.question)) return false; shelf(); keep(); draw("border"); return true; } });
+
+$("openArtBtn").addEventListener("click", () => { if (home && home.open) home.open("art"); else location.href = "/art"; });
+$("openShowcaseBtn").addEventListener("click", () => { if (home && home.open) home.open("showcase"); else location.href = "/showcase"; });
 
 // --- The tools are plugins, the same files as on the main screen. Only those that make up the drawing window are read here.
 (async () => {

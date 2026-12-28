@@ -15,7 +15,10 @@ const PLAYCED_FLOATS = (() => {
   // { id, data, keep(change), shown() }: data is plain, up to 2,000 signs, and keep() writes it down. Everything in it should have an id, as in the bar.
   function add(kind) {
     if (!kind || !/^[a-zA-Z][\w-]{0,30}$/.test(kind.id || "") || typeof kind.name !== "string" || typeof kind.make !== "function") throw new Error("A card needs id, name and make(box, card).");
-    if (kinds.has(kind.id)) throw new Error("There is already a card called " + kind.id + "."); kinds.set(kind.id, kind); if (layer) draw(); return () => { kinds.delete(kind.id); if (layer) draw(); };
+    if (kinds.has(kind.id)) throw new Error("There is already a card called " + kind.id + "."); kinds.set(kind.id, kind);
+    const touches = kind.id === "computer" ? ["computer"] : kind.id === "note" ? ["saved"] : [];
+    const cardReg = typeof PLAYCED_CARD !== "undefined" ? PLAYCED_CARD.shared().register({ cardSchemaVersion: 1, id: "float." + kind.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-"), kind: "floating_card", title: kind.name, origin: "builtin", gives: kind.says || kind.name, touches, shows: "home.floats", check: { input: null, expected: kind.id } }, inp => inp === "open" ? Boolean(open(kind.id)) : kind.id) : null;
+    if (layer) draw(); return () => { if (cardReg && cardReg.unregister) cardReg.unregister(); kinds.delete(kind.id); if (layer) draw(); };
   }
   // What is kept of a card: { id, kind, x, y, w, h, data }. x and y are shares of the room that is left, so a card at the edge stays there in every window.
   function read(raw) {

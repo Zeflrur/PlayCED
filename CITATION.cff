@@ -5,8 +5,8 @@ type: software
 title: PlayCED - An FDIP Engine
 authors:
   - name: Zeflrur
-version: 0.9.1.0
-date-released: 2026-12-27
+version: 0.9.1.6
+date-released: 2026-12-28
 license: AGPL-3.0-or-later
 url: https://github.com/Zeflrur/PlayCED
 repository-code: https://github.com/Zeflrur/PlayCED

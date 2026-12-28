@@ -16,7 +16,9 @@ const PLAYCED_BAR = (function () {
   function add(part) {
     if (!part || !/^[a-zA-Z][\w-]{0,30}$/.test(part.id || "") || typeof part.name !== "string" || typeof part.make !== "function") throw new Error("A part of the bar needs id, name and make(box).");
     if (parts.has(part.id)) throw new Error("There is already a part called " + part.id + ".");
-    parts.set(part.id, Object.assign({ box: null, gone: null }, part)); if (bar) draw(part.id); return () => { drop(part.id); parts.delete(part.id); };
+    parts.set(part.id, Object.assign({ box: null, gone: null }, part));
+    const cardReg = typeof PLAYCED_CARD !== "undefined" ? PLAYCED_CARD.shared().register({ cardSchemaVersion: 1, id: "bar." + part.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-"), kind: "setting", title: part.name, origin: "builtin", gives: part.says || part.name, touches: [], shows: "bar", check: { input: null, expected: part.id } }, () => part.id) : null;
+    if (bar) draw(part.id); return () => { if (cardReg && cardReg.unregister) cardReg.unregister(); drop(part.id); parts.delete(part.id); };
   }
   function drop(id) { const p = parts.get(id); if (!p || !p.box) return; if (typeof p.gone === "function") p.gone(); p.box.remove(); p.box = p.gone = null; }
   // A part that fails says so in its place; the others go on.

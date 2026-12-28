@@ -54,6 +54,7 @@
   #addList, #toolList, #workshop, #ownList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(250px * var(--text, 1))), 1fr)); gap: 0 16px; } #tools div > p { grid-column: 1 / -1; }
   .tool { display: grid; grid-template-columns: calc(38px * var(--text, 1)) minmax(0, 1fr); gap: 10px; align-items: center; margin: 5px 0; } .tool .put { width: calc(38px * var(--text, 1)); height: calc(38px * var(--text, 1)); min-height: 0; padding: 0; border-radius: 50%; border: 2px dashed var(--edge); background: none; font-size: calc(18px * var(--text, 1)); line-height: 1; color: var(--soft); } .tool .put[aria-pressed=true] { border: 2px solid var(--sky); background: var(--info); color: var(--sky); }
   .tool .go { display: grid; padding: 7px 12px; text-align: start; line-height: 1.3; } .tool .go b { font-size: calc(14.5px * var(--text, 1)); } .tool .go small { color: var(--pale); font-size: calc(12.5px * var(--text, 1)); } .tool .go.planned { background: none; border: 1px dashed var(--edge); border-radius: 8px; } .tool .go.planned b, .tool .go.planned small { color: var(--soft); } #flower.drop #bloom { outline: 2px dashed var(--sky); outline-offset: -14px; border-radius: 24px; }
+  #cardFind { margin: 4px 0 10px; } #cardFindResults { display: grid; gap: 6px; margin-bottom: 12px; } .cardHit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 9px; background: var(--deep); } .cardHit b { font-size: calc(14px * var(--text, 1)); } .cardHit small { display: block; color: var(--soft); font-size: calc(12px * var(--text, 1)); } .cardHit div.cardActs { display: flex; gap: 6px; }
   /* Whoever adds a tool sees where it goes: beside a wide list of tools the circles stay in sight. */
   @media (min-width: 1180px) { #tools { margin-inline-end: 20px; } #tools::backdrop { background: none; } }
   .stuck { flex: 0 1 auto; font-size: calc(13px * var(--text, 1)); color: var(--warn-ink); } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
@@ -92,7 +93,10 @@
 </div>
 <div id="bar"></div><input type="file" id="bring" accept=".json,.zip,.js,.html,image/*" hidden />
 <dialog id="tools" aria-labelledby="toolsTitle"><header><h2 id="toolsTitle">Add</h2><button type="button" id="toolsShut">Close</button></header>
-  <p>Press a name to open it. Press its circle to give it a place on the home screen, or to take it away again.</p><div id="addList"></div>
+  <p>Press a name to open it. Press its circle to give it a place on the home screen, or to take it away again.</p>
+  <input type="search" id="cardFind" placeholder="Find by what it does (tools, settings, cards)…" aria-label="Find by what it does" />
+  <div id="cardFindResults" hidden></div>
+  <div id="addList"></div>
   <h3>Tools</h3><div id="toolList"></div>
   <h3>Workshop</h3><div id="workshop"></div>
   <h3>Pages of your own</h3><div id="ownList"></div></dialog>
@@ -102,6 +106,7 @@ window.FDIP = {}; const C = PLAYCED_LOOK.color;
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 // file: core/fdip_kernel.js
 /*__FDIP_KERNEL__*/
+/*__FDIP_CARD__*/
 /*__FDIP_SHAPES__*/
 /*__FDIP_DRAW__*/
 /*__FDIP_THINGS__*/
@@ -197,7 +202,8 @@ function door(id, on) {
 }
 // Taking a circle away says so and can be taken back, with the place it had.
 function putAway(id) { const was = { doors: kept.doors, outside: kept.outside }; door(id, false); say(room(id).name + " is behind the \"+\" now.", "Take it back", () => { Object.assign(kept, was); grow(id); remember(); PLAYCED_HOUSE.again(); }); }
-$("savedGo").addEventListener("click", () => enter("saved")); function showTools() { closeHouse(); fillTools(); $("tools").showModal(); beside(); grow(); } $("tools").addEventListener("close", () => { beside(); grow(); }); $("moreGo").addEventListener("click", showTools); $("toolsShut").addEventListener("click", () => $("tools").close()); $("tools").addEventListener("click", e => { if (e.target === $("tools")) $("tools").close(); });
+$("savedGo").addEventListener("click", () => enter("saved")); function showTools(focusFind) { closeHouse(); fillTools(); $("cardFind").value = ""; $("cardFindResults").replaceChildren(); $("cardFindResults").hidden = true; if (!$("tools").open) $("tools").showModal(); beside(); grow(); if (focusFind === true) $("cardFind").focus(); } $("tools").addEventListener("close", () => { beside(); grow(); }); $("moreGo").addEventListener("click", () => showTools(false)); $("toolsShut").addEventListener("click", () => $("tools").close()); $("tools").addEventListener("click", e => { if (e.target === $("tools")) $("tools").close(); });
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); showTools(true); } });
 // Goes to a tool from here. A shortcut is a button inside another one.
 async function enter(id) { const r = room(id); if (r.opens) return enter(r.opens); if (r.do) return ACTS[r.do](); if (!r.press) { open(id); return shut(); } const p = open(r.in); shut(); const w = await ready(p); if (w) { const b = w.document.querySelector(r.press); if (b) b.click(); } }
 
@@ -209,7 +215,7 @@ async function bring(file) {
   let d = null; try { d = JSON.parse(await file.text()); } catch (e) { return say("This file cannot be read: it is no JSON."); } if (!d || typeof d !== "object") return say("There is nothing in this file that PlayCED knows.");
   if (d.kind === "fdip.thing") { if (keep(d) && $("basket").hidden && panes.length) $("bag").click(); return; } if (d.kind === "playced.look") { const l = PLAYCED_LOOK.own.read(d); if (!l) return say("This is no look."); PLAYCED_LOOK.own.save(l); PLAYCED_LOOK.set({ look: "own", mine: l }); return say("Wearing \"" + l.name + "\". \"More looks\" in the bar has the others."); }
   if (d.kind === "playced.project") { const q = PLAYCED_PROJECTS.read(d); if (!q) return say("This is no project."); return project(q); }
-  if (d.kind === "playced.work") return to("reports"); if (d.kind === "playced.sheet") return to("sheet"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : legacy.body ? "bodies" : "flat"); say("There is nothing in this file that PlayCED knows.");
+  if (d.kind === "playced.art") return to("art"); if (d.kind === "playced.work") return to("reports"); if (d.kind === "playced.sheet") return to("sheet"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : legacy.body ? "bodies" : "flat"); say("There is nothing in this file that PlayCED knows.");
 }
 $("bring").addEventListener("change", () => { const f = $("bring").files[0]; $("bring").value = ""; if (f) bring(f); }); T.accept(flower, raw => keep(raw), list => bring(list[0]), on => flower.classList.toggle("drop", on)); T.accept($("tools"), raw => keep(raw), list => { $("tools").close(); bring(list[0]); });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
@@ -267,7 +273,7 @@ async function turn(p, m) {
   const b = make("button", "Bring along the " + fits.map(t => T.NAMES[t.what]).join(" and "), "along"); b.title = fits.map(t => T.words(K, t, unit())).join("; "); b.addEventListener("click", () => { b.remove(); if (w.FDIP.takeThings(fits)) say("In " + m.name + ": " + b.title + "."); }); p.box.querySelectorAll(".along").forEach(x => x.remove()); (p.box.querySelector(".keepIt") || p.box.querySelector(".modes")).after(b);
 }
 // The window of a pane once it can take something, or null when that does not happen.
-async function ready(p, needs = "takeThings") { const f = p && p.frame; for (let i = 0; f && f.isConnected && i < 200; i++) { let w = null; try { w = f.contentDocument.readyState === "complete" && f.contentWindow.FDIP && f.contentWindow.FDIP[needs] ? f.contentWindow : null; } catch (e) {} if (w) return w; await new Promise(next => setTimeout(next, 100)); } return null; }
+async function ready(p, needs = "takeThings") { const f = p && p.frame; for (let i = 0; f && f.isConnected && i < 200; i++) { let w = null; try { w = f.contentDocument.readyState === "complete" && f.contentWindow.FDIP && (f.contentWindow.FDIP[needs] || (needs === "kernel" && f.contentWindow.FDIP.ready)) ? f.contentWindow : null; } catch (e) {} if (w) return w; await new Promise(next => setTimeout(next, 100)); } return null; }
 function fill(p, at) {
   p.frame.title = p.mode ? p.room.name + ", " + p.mode.name : p.room.name; p.heard = 0; if (p.room.id === "sandbox") { p.frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox"); p.frame.allow = "clipboard-write"; }      // its own address, but not ours; and no way to lead this window away
   p.frame.src = at || address(p.room, p.mode);
@@ -325,7 +331,103 @@ async function point(x, stay) {
 }
 // A chapter of the Textbook, beside the tool that is open.
 const chapterOf = async id => { const p = panes.find(q => !q.box.classList.contains("behind") && q.room.id !== "textbook"), t = open("textbook", undefined, p && p.room.id); shut(); const w = await ready(t, "chapter"); if (w) w.FDIP.chapter(id); };
-window.PLAYCED_HOME = { place, keep, bring, chapter: chapterOf, note: n => { const k = PLAYCED_HANDY.save(Object.assign({}, n, { project: kept.names[n.side] })); if (k) { fillBasket(); say("Noted. It is in the basket.", "Show it", showBasket); } return !!k; }, project, another, point, give, sides: () => HOME.rooms.filter(r => r.modes).flatMap(r => r.modes.filter(m => !m.start && kept.been[m.id]).map(m => ({ id: m.id, name: m.name, says: m.says, project: (kept.names[m.id] || {}).name || "" }))), open: (id, stay) => { if (id === "doors") return doorsOpen(true); if (room(id)) stay ? (open(id, undefined, stay), shut()) : enter(id); } };
+// --- One shared card list: every tool on the home screen, plus the live finder and 4-side inspector (U.39, Contract 72).
+const cardList = PLAYCED_CARD.shared(), toolByCard = new Map();
+every().filter(r => !planned(r)).forEach(r => {
+  const cid = ("tool." + r.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-")).slice(0, 64);
+  const reg = cardList.register({
+    cardSchemaVersion: PLAYCED_CARD.SCHEMA_VERSION,
+    id: cid,
+    kind: "tool",
+    title: r.name,
+    origin: HOME.own.includes(r) ? "local" : "builtin",
+    asks: r.go ? "control server" : "a click or shortcut",
+    does: r.says || r.name,
+    gives: r.says || r.name,
+    touches: [],
+    shows: "home",
+    check: { input: null, expected: r.id }
+  }, inp => {
+    if (inp === null) return r.id;
+    enter(r.id);
+    return r.id;
+  });
+  if (reg && reg.ok) toolByCard.set(reg.fqid, r);
+});
+function cardText(value) {
+  if (value === null || value === undefined || value === "") return "none";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "none";
+  try { return JSON.stringify(value); } catch (e) { return String(value); }
+}
+function openCardInspector(fqid) {
+  const entry = cardList.get(fqid), sides = cardList.open(fqid);
+  if (!entry || !sides) return null;
+  const dlg = PLAYCED_LOOK.sheet("cardInspect", entry.card.title, 540);
+  const meta = make("p", entry.fqid + " (" + entry.card.kind + ")");
+  meta.style.cssText = "margin:0 0 12px;color:var(--soft);font-size:13px;overflow-wrap:anywhere;";
+  dlg.append(meta);
+  const addRow = (dl, label, val) => {
+    const dt = make("dt", label), dd = make("dd", cardText(val));
+    dt.style.cssText = "color:var(--soft);font-size:12.5px;";
+    dd.style.cssText = "margin:0;overflow-wrap:anywhere;font-size:13.5px;";
+    dl.append(dt, dd);
+  };
+  PLAYCED_CARD.SIDES.forEach(side => {
+    const box = make("section"), h = make("h3", side), dl = make("dl"), data = sides[side] || {};
+    box.style.cssText = "padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--deep);";
+    h.style.cssText = "margin:0 0 6px;font-size:14px;";
+    dl.style.cssText = "margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;";
+    if (side === "Read") {
+      addRow(dl, "Asks", data.asks);
+      addRow(dl, "Does", data.does);
+      addRow(dl, "Gives", data.gives);
+    } else if (side === "Adjust") {
+      addRow(dl, "Values", data.values && Object.keys(data.values).length ? data.values : "none");
+    } else if (side === "Audit") {
+      addRow(dl, "Check", data.check);
+      addRow(dl, "Origin", data.origin);
+      addRow(dl, "Touches", data.touches);
+      addRow(dl, "Credits", data.credits);
+      addRow(dl, "Hash", data.hash ? String(data.hash) + (data.hashKind ? " (" + data.hashKind + ")" : "") : "none");
+    } else if (side === "Feedback") {
+      addRow(dl, "Last change", data.lastChange);
+      addRow(dl, "Steps", data.steps);
+      addRow(dl, "Measured", data.values);
+    }
+    box.append(h, dl);
+    dlg.append(box);
+  });
+  return dlg;
+}
+function fillCardFind() {
+  const q = $("cardFind").value.trim(), out = $("cardFindResults");
+  if (!q) { out.replaceChildren(); out.hidden = true; return; }
+  const hits = cardList.list({ query: q });
+  out.hidden = false;
+  if (!hits.length) { out.replaceChildren(make("p", "No cards match that search.")); return; }
+  out.replaceChildren(...hits.slice(0, 40).map(entry => {
+    const row = make("div", undefined, "cardHit"), info = make("div"), acts = make("div", undefined, "cardActs");
+    info.append(make("b", entry.card.title), make("small", entry.card.kind + " · " + entry.card.gives));
+    const tool = toolByCard.get(entry.fqid), off = tool && tool.go && !control;
+    if (entry.runnable && (entry.card.kind === "tool" || entry.card.kind === "floating_card")) {
+      const go = make("button", entry.card.kind === "tool" ? "Open" : "Run");
+      go.disabled = !!off;
+      go.addEventListener("click", () => {
+        $("tools").close();
+        cardList.run(entry.fqid, "open");
+      });
+      acts.append(go);
+    }
+    const insp = make("button", "Inspect");
+    insp.addEventListener("click", () => openCardInspector(entry.fqid));
+    acts.append(insp);
+    row.append(info, acts);
+    return row;
+  }));
+}
+$("cardFind").addEventListener("input", fillCardFind);
+window.PLAYCED_HOME = { place, keep, bring, chapter: chapterOf, note: n => { const k = PLAYCED_HANDY.save(Object.assign({}, n, { project: kept.names[n.side] })); if (k) { fillBasket(); say("Noted. It is in the basket.", "Show it", showBasket); } return !!k; }, project, another, point, give, sides: () => HOME.rooms.filter(r => r.modes).flatMap(r => r.modes.filter(m => !m.start && kept.been[m.id]).map(m => ({ id: m.id, name: m.name, says: m.says, project: (kept.names[m.id] || {}).name || "" }))), open: (id, stay) => { if (id === "doors") return doorsOpen(true); if (room(id)) stay ? (open(id, undefined, stay), shut()) : enter(id); }, cards: () => cardList, inspect: openCardInspector };
 
 // --- The basket: things that wait. It holds copies, so taking one out leaves the rest as it is.
 let basketOpen = false;

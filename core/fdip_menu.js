@@ -14,7 +14,9 @@ const PLAYCED_MENU = (function () {
   function add(menu) {
     if (!menu || typeof menu.id !== "string" || !menu.id || typeof menu.where !== "string" || typeof menu.items !== "function") throw new Error("A menu needs id, where and items().");
     if (makers.some(m => m.id === menu.id)) throw new Error("There is already a menu called " + menu.id + "."); document.querySelector(menu.where);      // a selector that cannot be read fails here, not at the first click
-    makers.push(menu); return () => { const i = makers.indexOf(menu); if (i >= 0) makers.splice(i, 1); };
+    makers.push(menu);
+    const cardReg = typeof PLAYCED_CARD !== "undefined" ? PLAYCED_CARD.shared().register({ cardSchemaVersion: 1, id: "menu." + menu.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-"), kind: "menu", title: "Menu: " + menu.id, origin: "builtin", gives: "Right-click menu for " + menu.where, touches: [], shows: menu.where, check: { input: null, expected: menu.id } }, () => menu.id) : null;
+    return () => { if (cardReg && cardReg.unregister) cardReg.unregister(); const i = makers.indexOf(menu); if (i >= 0) makers.splice(i, 1); };
   }
   function browsersOwn(target, event) {
     if (event.shiftKey || target.closest("textarea, a[href], video, audio, [contenteditable=''], [contenteditable=true]")) return true;

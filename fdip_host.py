@@ -34,7 +34,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.9.1.0"
+VERSION = "0.9.1.6"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -2128,6 +2128,7 @@ const barOptions = o => typeof o === "string" ? (leaving("bar-class"), { classNa
 function leaving(id) { const l = PLAYCED_API.LEAVING[id]; addTechNote("PLUGIN_API_LEAVING", (pluginRunning ? "Plugin " + pluginRunning.name + ": " : "") + l.what + " goes with plugin API " + (PLAYCED_API.VERSION + 1) + ". Use " + l.use + " instead."); }
 
 /*__FDIP_API__*/
+/*__FDIP_CARD__*/
 /*__FDIP_AUDIT__*/
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
@@ -3440,6 +3441,7 @@ LIMITS_JS = (page_code(read_page_file("core/fdip_limits.js"), "LIMITS")         
              + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
 AUDIT_JS = page_code(read_page_file("core/fdip_audit.js"), "AUDIT")      # other ways to look at a result than the engine's own
 API_JS = page_code(read_page_file("core/fdip_api.js"), "API")      # what a plugin can count on
+CARD_JS = page_code(read_page_file("core/fdip_card.js"), "CARD")      # one card shape, gate and shared list
 BOARD_JS = page_code(read_page_file("core/fdip_board.js"), "BOARD")      # the drawing board without a screen
 CUT_JS = page_code(read_page_file("core/fdip_cut.js"), "CUT")      # measures a layout and writes cut files
 THINGS_JS = page_code(read_page_file("core/fdip_things.js"), "THINGS")      # units, containers and questions carried between screens
@@ -3475,8 +3477,10 @@ HOUSE_JS = page_code(read_page_file("core/fdip_house.js"), "HOUSE")      # the p
 HANDY_JS = page_code(read_page_file("core/fdip_handy.js"), "HANDY")      # notes, projects and your own tools, in the basket
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the formula sheet
+IDEAS_JS = page_code(read_page_file("core/fdip_ideas.js"), "IDEAS")      # pure math for the Ideas side of the Playground
+ART_JS = page_code(read_page_file("core/fdip_art.js"), "ART")      # pure layered artwork, palette audit, and slides
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "API": API_JS, "AUDIT": AUDIT_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "STEPS": STEPS_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS, "RINGS": RINGS_JS, "HOUSE": HOUSE_JS, "PICTURE": PICTURE_JS, "FLOATS": FLOATS_JS, "TABLE": TABLE_JS, "WORK": WORK_JS, "DESK": DESK_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "API": API_JS, "CARD": CARD_JS, "AUDIT": AUDIT_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "IDEAS": IDEAS_JS, "ART": ART_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "STEPS": STEPS_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS, "RINGS": RINGS_JS, "HOUSE": HOUSE_JS, "PICTURE": PICTURE_JS, "FLOATS": FLOATS_JS, "TABLE": TABLE_JS, "WORK": WORK_JS, "DESK": DESK_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in FITS_PARTS)}
 
 
@@ -3493,6 +3497,9 @@ DRAWING = {"drawing_board": read_page_file("plugins/drawing_board.js", False), "
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(read_page_file("faces/calculator.html")), " Calculator"), "/sheet": (with_parts(read_page_file("faces/sheet.html")), " Formula sheet"), "/fits": (with_parts(read_page_file("faces/fits.html")), " How many fit"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
          "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"), "/bodies": (with_parts(read_page_file("faces/bodies.html")), " Bodies"), "/engine": (with_parts(read_page_file("faces/engine.html")), " Engine"),
          "/playground": (with_parts(read_page_file("faces/playground.html")).replace('"@@GAMES@@"', read_page_file("data/games.json").strip().replace("</", "<\\/")), " Playground"),
+         "/ideas": (with_parts(read_page_file("faces/ideas.html")).replace('"@@CIRCLES@@"', read_page_file("data/circles_in_circle.json").strip().replace("</", "<\\/")), " Ideas"),
+         "/art": (with_parts(read_page_file("faces/art.html")), " Art Studio"),
+         "/showcase": (with_parts(read_page_file("faces/showcase.html")), " Project Showcase"),
          "/reports": (with_parts(read_page_file("faces/reports.html")), " Report"),
          "/saved": (with_parts(read_page_file("faces/saved.html")), " Saved"),
          "/textbook": (with_parts(read_page_file("faces/textbook.html")).replace('"@@TEXTBOOK@@"', read_page_file("data/textbook.json").strip().replace("</", "<\\/")), " Textbook")}

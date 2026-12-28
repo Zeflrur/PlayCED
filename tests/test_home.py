@@ -95,6 +95,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.page.wait_for_timeout(500)
 
     def drag(self, a, b):
+        a.scroll_into_view_if_needed()
         (ax, ay), (bx, by) = [(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2) for r in (a.bounding_box(), b.bounding_box())]
         mouse = self.page.mouse
         mouse.move(ax, ay)

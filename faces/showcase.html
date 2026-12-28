@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Project Showcase: one job walked through Art Studio, Report 5-step process slides, honest claim auditing,
+     Shapes, and honest dashed frames for planned Studio rooms (U.47, Contract 75). -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Project Showcase</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 18px 34px; display: grid; gap: 14px; }
+  header { max-width: 1180px; }
+  .hero { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  #projectSymbol { width: 54px; height: 54px; flex: 0 0 auto; }
+  .heroText { flex: 1 1 240px; min-width: 0; }
+  .heroText h2 { margin: 0; font-size: calc(18px * var(--text, 1)); }
+  .heroText p { margin: 3px 0 0; color: var(--soft); font-size: calc(13px * var(--text, 1)); }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: calc(12px * var(--text, 1)); border: 1px solid var(--warn-edge); background: var(--warn-ground); color: var(--warn-ink); }
+  .badge.good { border-color: var(--good-edge); background: var(--good-ground); color: var(--good-ink); }
+  .badge.info { border-color: var(--info-edge); background: var(--info); color: var(--ink); }
+  .banner { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--warn-edge); background: var(--warn-ground); color: var(--warn-ink); font-size: calc(13.5px * var(--text, 1)); }
+  #toolFrames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .frame { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+  .frame.wide { grid-column: 1 / -1; }
+  .frame.planned { border: 2px dashed var(--edge); background: var(--deep); }
+  .frame h3 { margin: 0; font-size: calc(15.5px * var(--text, 1)); }
+  .row { display: flex; flex-wrap: wrap; gap: 7px 9px; align-items: center; }
+  .row.between { justify-content: space-between; }
+  .seg { display: inline-flex; flex-wrap: wrap; }
+  .seg button { border-radius: 0; border-inline-end-width: 0; font-size: calc(13px * var(--text, 1)); padding: 6px 10px; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; }
+  .seg [aria-pressed="true"] { background: var(--chosen); border-color: var(--sky); }
+  .compareBox { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(var(--deep) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px; }
+  #compareCanvas { display: block; width: 100%; height: auto; }
+  .sliderRow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: calc(12.5px * var(--text, 1)); color: var(--soft); }
+  .notesList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: calc(13px * var(--text, 1)); color: var(--pale); }
+  .strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .stepCard { background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; min-width: 0; }
+  .stepCard canvas { width: 100%; height: auto; display: block; border-radius: 7px; border: 1px solid var(--line); background: var(--paper); }
+  .stepCard strong { font-size: calc(12.5px * var(--text, 1)); line-height: 1.3; overflow-wrap: anywhere; }
+  .stepCard small { font-size: calc(11.5px * var(--text, 1)); color: var(--soft); }
+  .adPreview { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px; border-radius: 10px; background: var(--deep); border: 1px solid var(--line); }
+  .adPreview canvas { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: calc(13px * var(--text, 1)); color: var(--pale); }
+  .claims { display: grid; gap: 6px; }
+  .claimRow { padding: 7px 9px; border-radius: 8px; background: var(--deep); border: 1px solid var(--line); display: grid; gap: 3px; font-size: calc(13px * var(--text, 1)); overflow-wrap: anywhere; }
+  .claimHead { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .note { margin: 0; color: var(--soft); font-size: calc(13px * var(--text, 1)); line-height: 1.45; }
+  .primary { background: var(--sky); color: var(--on-sky); border-color: transparent; font-weight: 700; }
+  @media (max-width: 860px) {
+    main { padding: 10px 12px 28px; }
+    #toolFrames { grid-template-columns: minmax(0, 1fr); }
+    .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .adPreview { grid-template-columns: minmax(0, 1fr); }
+    .seg button { border-radius: 7px; border-inline-end-width: 1px; margin: 0 2px 2px 0; }
+    .seg button:first-child, .seg button:last-child { border-radius: 7px; }
+  }
+  @media (max-width: 440px) {
+    .strip { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Project Showcase</h1>
+  <p>One job walked through Art Studio, Report process slides, and honest claim checking.</p>
+  <a id="wayHome" href="/home#open=showcase" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <section class="hero" aria-label="Showcase overview">
+    <svg id="projectSymbol" viewBox="0 0 64 64" role="img" aria-label="Honeycomb emblem symbol">
+      <circle cx="32" cy="32" r="28" fill="none" stroke="var(--best)" stroke-width="3"></circle>
+      <polygon points="32,10 51,21 51,43 32,54 13,43 13,21" fill="var(--info)" stroke="var(--sky)" stroke-width="2"></polygon>
+      <circle cx="32" cy="32" r="7" fill="var(--mark)" stroke="var(--ink)" stroke-width="1.5"></circle>
+      <circle cx="32" cy="18" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+      <circle cx="44" cy="25" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+      <circle cx="44" cy="39" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+      <circle cx="32" cy="46" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+      <circle cx="20" cy="39" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+      <circle cx="20" cy="25" r="5" fill="var(--unit)" stroke="var(--ink)" stroke-width="1.2"></circle>
+    </svg>
+    <div class="heroText">
+      <h2>One Job Through All Tools</h2>
+      <p>Follow the same artwork from layered drawing through five build slides and an honest advertisement tied to real counts.</p>
+    </div>
+    <span id="showcaseProvenance" class="badge" data-about="Placeholder">In-house placeholder</span>
+  </section>
+
+  <div id="staleBanner" class="banner" role="alert" hidden>
+    <span id="staleBannerText">Tied artwork changed in Art Studio.</span>
+    <button type="button" id="updateTiedArt" class="primary">Update tied artwork</button>
+  </div>
+
+  <div id="toolFrames">
+    <section id="frame-art" class="frame wide" aria-label="Art Studio frame">
+      <div class="row between">
+        <h3>Art Studio — Example vs Yours</h3>
+        <div class="row">
+          <div class="seg" role="group" aria-label="View mode">
+            <button type="button" id="toggle-art-example" aria-pressed="true">Example (placeholder)</button>
+            <button type="button" id="toggle-art-yours" aria-pressed="false">Your saved artwork</button>
+          </div>
+          <button type="button" id="seeMakeupBtn" data-about="Makeup">See makeup</button>
+          <button type="button" id="openArtBtn">Open in Art Studio</button>
+        </div>
+      </div>
+      <div class="compareBox">
+        <canvas id="compareCanvas" width="640" height="480" aria-label="Split comparison between example and your saved artwork"></canvas>
+      </div>
+      <div class="sliderRow">
+        <label for="splitSlider" data-about="Split wipe">Split wipe</label>
+        <input id="splitSlider" type="range" min="0" max="100" value="100" aria-label="Split comparison slider" />
+        <span id="splitLabel">100% Example</span>
+      </div>
+      <p id="artStatusNote" class="note"></p>
+      <ul id="layerNotesList" class="notesList"></ul>
+    </section>
+
+    <section id="frame-slides" class="frame wide" aria-label="Process slides frame">
+      <div class="row between">
+        <h3 data-about="Process slides">Report — 5-step process slides</h3>
+        <button type="button" id="openSlidesReportBtn">Open Slides in Report</button>
+      </div>
+      <div id="slidesStrip" class="strip"></div>
+    </section>
+
+    <section id="frame-ad" class="frame wide" aria-label="Honest advertisement and claim audit">
+      <div class="row between">
+        <h3 data-about="Claim audit">Honest Advertisement &amp; Claim Audit</h3>
+        <span class="note">Non-blocking: highlights what backs each line.</span>
+      </div>
+      <div class="adPreview">
+        <canvas id="adThumb" width="320" height="240" aria-label="Tied artwork preview"></canvas>
+        <div style="display:grid;gap:6px;min-width:0;">
+          <strong id="adTitle">Honeycomb Emblem</strong>
+          <div id="adFacts" class="facts"></div>
+          <p id="adCredit" class="note"></p>
+        </div>
+      </div>
+      <label for="claimInput" class="note">Test ad or report claims (one per line):</label>
+      <textarea id="claimInput" rows="4"></textarea>
+      <div id="claimAuditOut" class="claims" aria-live="polite"></div>
+    </section>
+
+    <section id="frame-shapes" class="frame" aria-label="Shapes and Report links">
+      <h3>Shapes &amp; Report</h3>
+      <p class="note">Draw containers, units, and fillers in Studio Shapes, or open the linked work examples in Report.</p>
+      <div class="row">
+        <button type="button" id="openShapesBtn">Studio Shapes</button>
+        <button type="button" id="openReportBtn">Report desk</button>
+      </div>
+    </section>
+
+    <section id="frame-planned-builder" class="frame planned" aria-label="Planned Game builder">
+      <h3>Game builder (planned)</h3>
+      <p class="note">A future Studio room for building custom Playground levels; not built yet.</p>
+    </section>
+
+    <section id="frame-planned-makers" class="frame planned" aria-label="Planned Tools and faces">
+      <h3>Tools and faces (planned)</h3>
+      <p class="note">A future Studio room for assembling new tools, modules, and looks from open cards; not built yet.</p>
+    </section>
+  </div>
+</main>
+<script>
+window.FDIP = window.FDIP || {};
+/*__FDIP_KERNEL__*/
+/*__FDIP_CARD__*/
+/*__FDIP_TABLE__*/
+/*__FDIP_WORK__*/
+/*__FDIP_ART__*/
+/*__FDIP_HANDY__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+(() => {
+  const A = PLAYCED_ART;
+  const W = PLAYCED_WORK;
+  const LOOK = PLAYCED_LOOK;
+  const SAVED = PLAYCED_SAVED;
+  const STORE_DOC = "playced_art_v1";
+  const STORE_LIVE = "playced_art_live_v1";
+  const STORE_PIN = "playced_showcase_pin_v1";
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const n = document.createElement(tag);
+    if (text !== undefined && text !== null) n.textContent = text;
+    if (cls) n.className = cls;
+    if (tag === "button") n.type = "button";
+    return n;
+  };
+  const home = (() => {
+    try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; }
+  })();
+
+  const exampleDoc = A.placeholderPiece();
+  const sampleWork = W.settle(W.read({
+    kind: "playced.work",
+    schemaVersion: 1,
+    name: "Honeycomb Emblem — honest advertisement",
+    as: "report",
+    goal: "Honeycomb Emblem facts",
+    parts: [
+      {
+        id: "p1",
+        what: "sheet",
+        name: "Emblem facts",
+        says: "Counts of core circles and hollow fillers.",
+        shows: "both",
+        table: {
+          columns: [
+            { id: "c1", name: "Part" },
+            { id: "c2", name: "Count", total: "sum" },
+          ],
+          rows: [
+            { c1: "Core circles", c2: 19 },
+            { c1: "Hollow fillers", c2: 18 },
+          ],
+          chart: { kind: "bars", x: "c1", y: ["c2"] },
+        },
+      },
+    ],
+    strings: [{ a: "goal", b: "p1", says: "counts" }],
+    order: ["p1"],
+  }));
+
+  const photoCache = new Map();
+  let viewMode = "example";
+  let pinned = loadPin();
+
+  function loadPin() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_PIN) || "null");
+      if (raw && typeof raw === "object" && typeof raw.hash === "string") return raw;
+    } catch (e) {}
+    return null;
+  }
+
+  function savePin(info) {
+    pinned = info;
+    try { localStorage.setItem(STORE_PIN, JSON.stringify(info)); } catch (e) {}
+  }
+
+  function loadSavedArt() {
+    try {
+      const raw = localStorage.getItem(STORE_DOC);
+      if (raw) {
+        const parsed = A.read(raw);
+        if (parsed) return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function liveEntry(artId) {
+    try {
+      const live = JSON.parse(localStorage.getItem(STORE_LIVE) || "{}") || {};
+      if (artId && live[artId]) return { id: artId, entry: live[artId] };
+      const keys = Object.keys(live);
+      if (keys.length) return { id: keys[0], entry: live[keys[0]] };
+    } catch (e) {}
+    return null;
+  }
+
+  function activeDoc() {
+    const saved = loadSavedArt();
+    if (viewMode === "yours" && saved) return saved;
+    return exampleDoc;
+  }
+
+  function tiedDoc() {
+    return loadSavedArt() || exampleDoc;
+  }
+
+  function resolve(ref) {
+    return A.resolveColor(ref, LOOK.color);
+  }
+
+  function shapeVerts(it) {
+    const pts = [];
+    if (it.shape === "hexagon") {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 - Math.PI / 6;
+        pts.push([it.cx + it.r * Math.cos(a), it.cy + it.r * Math.sin(a)]);
+      }
+    } else if (it.shape === "star") {
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 === 0 ? it.r : it.r * 0.44;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        pts.push([it.cx + rr * Math.cos(a), it.cy + rr * Math.sin(a)]);
+      }
+    } else if (it.points) {
+      return it.points;
+    }
+    return pts;
+  }
+
+  function drawDoc(targetCanvas, doc) {
+    if (targetCanvas.width !== doc.width) targetCanvas.width = doc.width;
+    if (targetCanvas.height !== doc.height) targetCanvas.height = doc.height;
+    const g = targetCanvas.getContext("2d");
+    g.clearRect(0, 0, doc.width, doc.height);
+    if (doc.background !== "transparent") {
+      g.fillStyle = resolve(doc.background);
+      g.fillRect(0, 0, doc.width, doc.height);
+    }
+    doc.layers.forEach(layer => {
+      if (!layer.visible) return;
+      g.save();
+      g.globalAlpha = layer.opacity;
+      if (layer.kind === "paint") {
+        const off = document.createElement("canvas");
+        off.width = doc.width;
+        off.height = doc.height;
+        const og = off.getContext("2d");
+        layer.items.forEach(it => {
+          if (!it.points || !it.points.length) return;
+          og.save();
+          og.lineCap = "round";
+          og.lineJoin = "round";
+          og.lineWidth = it.width;
+          if (it.tool === "eraser") {
+            og.globalCompositeOperation = "destination-out";
+            og.strokeStyle = resolve("token:ink");
+          } else {
+            og.strokeStyle = resolve(it.color);
+          }
+          og.beginPath();
+          it.points.forEach((p, i) => (i ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1])));
+          og.stroke();
+          og.restore();
+        });
+        g.drawImage(off, 0, 0);
+      } else if (layer.kind === "photo") {
+        layer.items.forEach(it => {
+          const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
+          let img = photoCache.get(it.src);
+          if (!img) {
+            img = new Image();
+            img.onload = () => renderAll();
+            img.src = it.src;
+            photoCache.set(it.src, img);
+          }
+          if (img.complete && img.naturalWidth > 0) {
+            g.save();
+            g.globalAlpha *= e.opacity;
+            const dw = doc.width * e.scale;
+            const dh = doc.height * e.scale;
+            const ratio = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
+            g.drawImage(img, e.x + (dw - img.naturalWidth * ratio) / 2, e.y + (dh - img.naturalHeight * ratio) / 2, img.naturalWidth * ratio, img.naturalHeight * ratio);
+            g.restore();
+          }
+        });
+      } else {
+        layer.items.forEach(it => {
+          g.beginPath();
+          if (it.shape === "circle") g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
+          else if (it.shape === "rect") g.rect(it.x, it.y, it.w, it.h);
+          else {
+            const pts = shapeVerts(it);
+            pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+            g.closePath();
+          }
+          if (it.fill !== "transparent") {
+            g.fillStyle = resolve(it.fill);
+            g.fill();
+          }
+          if (it.stroke !== "transparent" && it.strokeWidth > 0) {
+            g.lineWidth = it.strokeWidth;
+            g.strokeStyle = resolve(it.stroke);
+            g.lineJoin = "round";
+            g.stroke();
+          }
+        });
+      }
+      g.restore();
+    });
+  }
+
+  function renderCompare() {
+    const cvs = $("compareCanvas");
+    const g = cvs.getContext("2d");
+    const pct = Number($("splitSlider").value);
+    const saved = loadSavedArt();
+    const rightDoc = saved || exampleDoc;
+    const leftOff = document.createElement("canvas");
+    const rightOff = document.createElement("canvas");
+    drawDoc(leftOff, exampleDoc);
+    drawDoc(rightOff, rightDoc);
+    const w = exampleDoc.width;
+    const h = exampleDoc.height;
+    cvs.width = w;
+    cvs.height = h;
+    g.clearRect(0, 0, w, h);
+    const splitX = Math.round((pct / 100) * w);
+    if (splitX > 0) {
+      g.save();
+      g.beginPath();
+      g.rect(0, 0, splitX, h);
+      g.clip();
+      g.drawImage(leftOff, 0, 0, w, h);
+      g.restore();
+    }
+    if (splitX < w) {
+      g.save();
+      g.beginPath();
+      g.rect(splitX, 0, w - splitX, h);
+      g.clip();
+      g.drawImage(rightOff, 0, 0, w, h);
+      g.restore();
+    }
+    if (splitX > 0 && splitX < w) {
+      g.save();
+      g.strokeStyle = resolve("token:sky");
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(splitX, 0);
+      g.lineTo(splitX, h);
+      g.stroke();
+      g.restore();
+    }
+    $("splitLabel").textContent = pct + "% Example / " + (100 - pct) + "% Yours";
+    $("artStatusNote").textContent = saved
+      ? (saved.id === exampleDoc.id && A.hashArt(saved).hash === A.hashArt(exampleDoc).hash
+        ? "Your Art Studio canvas currently holds the in-house Honeycomb Emblem placeholder. Edit it in Art Studio to compare live."
+        : "Comparing the in-house Honeycomb Emblem against your saved piece \"" + saved.title + "\".")
+      : "No saved piece found yet — showing the in-house Honeycomb Emblem placeholder. Open Art Studio to paint your own version.";
+
+    const cur = activeDoc();
+    $("layerNotesList").replaceChildren(...cur.layers.map(l => {
+      const li = el("li");
+      li.textContent = l.name + " (" + l.kind + ", " + l.items.length + " items): " + (l.note || "No note yet.");
+      return li;
+    }));
+  }
+
+  function renderSlides(doc) {
+    const stages = A.storySteps(doc, 5);
+    const cards = stages.map((st, i) => {
+      const box = el("article", undefined, "stepCard");
+      const thumb = el("canvas");
+      drawDoc(thumb, st.doc);
+      const count = st.doc.layers.reduce((acc, l) => acc + l.items.length, 0);
+      box.append(
+        thumb,
+        el("strong", st.label),
+        el("small", "Stage " + (i + 1) + "/" + stages.length + " · " + st.doc.layers.length + " layers · " + count + " items")
+      );
+      return box;
+    });
+    $("slidesStrip").replaceChildren(...cards);
+  }
+
+  function renderAd(doc) {
+    drawDoc($("adThumb"), doc);
+    $("adTitle").textContent = doc.title;
+    const itemCount = doc.layers.reduce((sum, l) => sum + l.items.length, 0);
+    $("adFacts").replaceChildren(
+      el("span", doc.layers.length + " layers"),
+      el("span", itemCount + " drawn items"),
+      el("span", doc.steps.length + " process steps")
+    );
+    $("adCredit").textContent = "By " + (doc.meta.author || "unnamed") + " · License: " + (doc.meta.license || "none recorded");
+    $("showcaseProvenance").textContent = doc.meta.placeholder ? "In-house placeholder" : (doc.meta.author ? "By " + doc.meta.author : "Uncredited artwork");
+    $("showcaseProvenance").className = doc.meta.placeholder ? "badge" : (doc.meta.author && doc.meta.license ? "badge good" : "badge");
+  }
+
+  function renderClaims() {
+    const res = W.claimAudit($("claimInput").value, sampleWork);
+    const rows = res.items.map(it => {
+      const row = el("div", undefined, "claimRow");
+      const head = el("div", undefined, "claimHead");
+      const label = it.kind === "number" ? "Number" : it.kind === "source" ? "Source" : it.kind === "opinion" ? "Opinion" : "Says who?";
+      const cls = it.kind === "number" || it.kind === "source" ? "badge good" : it.kind === "opinion" ? "badge info" : "badge";
+      head.append(el("span", label, cls), el("span", it.message, "note"));
+      row.append(head, el("div", it.text));
+      return row;
+    });
+    $("claimAuditOut").replaceChildren(...rows);
+  }
+
+  function checkStale() {
+    const doc = tiedDoc();
+    const live = liveEntry(doc.id);
+    const liveHash = live && live.entry ? live.entry.hash : A.hashArt(doc).hash;
+    const liveTitle = live && live.entry && live.entry.title ? live.entry.title : doc.title;
+    if (!pinned) {
+      savePin({ artId: live ? live.id : doc.id, hash: liveHash, title: liveTitle });
+    }
+    const stale = Boolean(pinned && pinned.hash && liveHash && pinned.hash !== liveHash);
+    $("staleBanner").hidden = !stale;
+    if (stale) {
+      $("staleBannerText").textContent = "Art Studio updated \"" + liveTitle + "\" (pinned " + pinned.hash.slice(0, 8) + ", latest " + liveHash.slice(0, 8) + ").";
+    }
+  }
+
+  function renderAll() {
+    const doc = activeDoc();
+    renderCompare();
+    renderSlides(doc);
+    renderAd(tiedDoc());
+    checkStale();
+  }
+
+  function setView(mode) {
+    viewMode = mode;
+    $("toggle-art-example").setAttribute("aria-pressed", String(mode === "example"));
+    $("toggle-art-yours").setAttribute("aria-pressed", String(mode === "yours"));
+    $("splitSlider").value = mode === "example" ? "100" : "0";
+    renderAll();
+  }
+
+  $("toggle-art-example").addEventListener("click", () => setView("example"));
+  $("toggle-art-yours").addEventListener("click", () => setView("yours"));
+  $("toggle-art-yours").addEventListener("mouseenter", () => {
+    if (viewMode === "example" && loadSavedArt()) {
+      $("splitSlider").value = "35";
+      renderCompare();
+    }
+  });
+  $("toggle-art-yours").addEventListener("mouseleave", () => {
+    if (viewMode === "example") {
+      $("splitSlider").value = "100";
+      renderCompare();
+    }
+  });
+  $("splitSlider").addEventListener("input", () => renderCompare());
+
+  $("updateTiedArt").addEventListener("click", () => {
+    const doc = tiedDoc();
+    const live = liveEntry(doc.id);
+    const nextHash = live && live.entry ? live.entry.hash : A.hashArt(doc).hash;
+    const nextTitle = live && live.entry && live.entry.title ? live.entry.title : doc.title;
+    savePin({ artId: live ? live.id : doc.id, hash: nextHash, title: nextTitle });
+    renderAll();
+  });
+
+  $("claimInput").value = [
+    "Honeycomb Emblem uses {Emblem facts Count total} circles: 19 core and 18 hollow fillers.",
+    "Hexagonal close packing maximizes planar circle density (SOURCES.md, Fodor 1999).",
+    "[Opinion] In-house placeholder geometry keeps releases unblocked until personal art arrives.",
+  ].join("\n");
+  $("claimInput").addEventListener("input", renderClaims);
+
+  const openRoom = (id, fallbackPath) => {
+    if (home && typeof home.open === "function") home.open(id);
+    else location.href = fallbackPath;
+  };
+  $("seeMakeupBtn").addEventListener("click", () => {
+    const cur = activeDoc();
+    const m = A.describeMakeup(cur, LOOK.color);
+    const noteText = A.makeupNoteText(cur, LOOK.color);
+    const dlg = LOOK.sheet("showcaseMakeupSheet", m.title + " — Makeup & tutorial", 600);
+    dlg.append(el("p", "Canvas: " + m.width + "x" + m.height + ", ground: " + m.background + " · " + m.layerCount + " layers, " + m.itemCount + " items · Author: " + (m.meta.author || "unnamed") + " · License: " + (m.meta.license || "none"), "note"));
+    dlg.append(el("p", "Tools used: " + (m.toolsUsed.length ? m.toolsUsed.join(", ") : "none yet") + " | Color tokens: " + (m.tokensUsed.length ? m.tokensUsed.map(t => t.resolved ? t.ref + " (" + t.resolved + ")" : t.ref).join(", ") : "none"), "note"));
+
+    const stepsSec = el("section", undefined, "claimRow");
+    stepsSec.style.marginTop = "8px";
+    stepsSec.append(el("strong", "Build tutorial (" + m.steps.length + " stages)"));
+    const ol = el("ol");
+    ol.style.cssText = "margin:4px 0 0;padding-left:20px;display:grid;gap:3px;font-size:12.5px;";
+    m.steps.forEach(st => {
+      const delta = st.stage === 1
+        ? st.layerCount + " layer(s), " + st.itemCount + " item(s)"
+        : "+" + st.addedLayers + " layer(s), +" + st.addedItems + " item(s)";
+      ol.append(el("li", st.label + " (" + delta + ")"));
+    });
+    stepsSec.append(ol);
+    dlg.append(stepsSec);
+
+    m.layers.forEach(l => {
+      const sec = el("section", undefined, "claimRow");
+      sec.style.marginTop = "8px";
+      sec.append(el("strong", l.name + " (" + l.kind + ", " + Math.round(l.opacity * 100) + "% opacity, " + l.itemCount + " items)"));
+      if (l.note) sec.append(el("div", l.note, "note"));
+      const ul = el("ul");
+      ul.style.cssText = "margin:2px 0 0;padding-left:18px;display:grid;gap:2px;font-size:12px;";
+      l.items.slice(0, 8).forEach(desc => ul.append(el("li", desc)));
+      if (l.items.length > 8) ul.append(el("li", "...and " + (l.items.length - 8) + " more"));
+      sec.append(ul);
+      dlg.append(sec);
+    });
+
+    const acts = el("div", undefined, "row");
+    acts.style.marginTop = "12px";
+    const saveNote = el("button", "Save recipe to Notes", "primary");
+    saveNote.id = "saveMakeupNoteBtn";
+    saveNote.addEventListener("click", () => {
+      const ok = home && home.note ? home.note({ text: noteText, side: "showcase" }) : PLAYCED_HANDY.save({ text: noteText, side: "showcase" });
+      saveNote.textContent = ok ? "Saved to Notes" : PLAYCED_HANDY.refusal();
+    });
+    const openBook = el("button", "Open walkthrough in Textbook");
+    openBook.id = "openMakeupTextbookBtn";
+    openBook.addEventListener("click", () => {
+      dlg.close();
+      if (typeof PLAYCED_HELP !== "undefined" && PLAYCED_HELP.read) PLAYCED_HELP.read("showcase-path");
+      else location.href = "/textbook#chapter=showcase-path";
+    });
+    const dlBtn = el("button", "Download recipe (.txt)");
+    dlBtn.id = "downloadMakeupBtn";
+    dlBtn.addEventListener("click", () => SAVED.give(cur.id + "-makeup.txt", noteText, "text/plain;charset=utf-8"));
+    acts.append(saveNote, openBook, dlBtn);
+    dlg.append(acts);
+  });
+
+  $("openArtBtn").addEventListener("click", () => openRoom("art", "/art"));
+  $("openShapesBtn").addEventListener("click", () => openRoom("shapes", "/shapes"));
+  $("openReportBtn").addEventListener("click", () => openRoom("reports", "/reports"));
+  $("openSlidesReportBtn").addEventListener("click", () => {
+    const doc = tiedDoc();
+    const off = document.createElement("canvas");
+    drawDoc(off, doc);
+    const work = A.toProcessWork(doc, { previewDataUrl: off.toDataURL("image/png"), colorFn: LOOK.color });
+    const json = JSON.stringify(work, null, 2);
+    try { localStorage.setItem("playced_work_incoming_v1", json); } catch (e) {}
+    if (home && typeof home.bring === "function") {
+      home.bring(new File([json], doc.id + "-slides.json", { type: "application/json" }));
+    } else {
+      SAVED.give(doc.id + "-slides.json", json, "application/json");
+    }
+  });
+
+  window.addEventListener("storage", e => {
+    if (e.key === STORE_DOC || e.key === STORE_LIVE || e.key === STORE_PIN) {
+      pinned = loadPin();
+      renderAll();
+    }
+  });
+  LOOK.onChange(() => renderAll());
+
+  renderClaims();
+  renderAll();
+  window.FDIP.ready = true;
+})();
+</script>
+</body>
+</html>

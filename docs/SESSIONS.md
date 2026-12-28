@@ -191,6 +191,24 @@ Specified in the roadmap under Phase K5. Needs row 11.
 
 Beside this row, asked for by Zeflrur on 2026-12-27: Bodies (U.28, 0.8.9.0) and what lies at hand in the basket (0.8.10.0); and the engine behind the "+" with help from the hardware (0.8.11.0); and what an outside review found (0.8.11.1); and "What is what?", readable machine code and a few circles close together (0.8.12.0). Also the first answer (0.8.14.0), the living home screen (U.36, 0.8.15.0 and 0.8.16.0) and the first step of Report with the sheet (U.33, U.35, 0.9.0.0). Of these two, open are: more kinds of project, a kind that comes as a file or from a plugin, a sheet that takes a number from another one, and dates in a sheet. What is left of U.28 is listed in IDEAS 22.
 
+Planned by Zeflrur on 2026-12-28: one system of cards (U.39 to U.48, [IDEAS 25](../IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)). It is done in steps, and each can be released alone:
+
+| Step | Done when |
+|---|---|
+| Which PlayCED is this (U.45) | **Built in Unreleased:** `fdip_launcher.py --check` finds nested/sibling copies and changed files; `--update FILE.zip` handles flat/wrapped zips with backup, rollback and preserved `LICENSE`/Saved (`tests/test_install_check.py`) |
+| The number that may only fall | **Built in Unreleased:** `tools/count_paths.py --check` checks `tools/path_counts_baseline.json` (18 extension doors, 4 execution paths; `tests/test_count_paths.py`) |
+| The shape of a card | **Built in Unreleased (Contract 72):** `core/fdip_card.js` (`cardSchemaVersion: 1`), one-sentence gate with principle number, 8 example cards across 4 kinds, `tests/test_card_schema.py` |
+| Settings and the bar, floating cards, menus, audits | **First step built in Unreleased:** thin-door registrations into `PLAYCED_CARD.shared()` plus Home `Ctrl+K` finder and 4-side inspector. Old lists stay until U.40 to U.42 remove them |
+| The middle, the question mark, the sheet of a phone (U.40 to U.42) | On 390 by 844 no circle is covered by the bar. Everything the bar had is reached in two presses, also by keyboard |
+| Plugins | Every built-in plugin runs through the old functions and stands in the one list |
+| The sweep | Every golden record is equal in every bit, and its steps are counted. Then the old loop goes |
+| An open card | Every kind opens to Read, Adjust, Audit and Feedback, and has two examples that can be swapped while everything around goes on |
+| Art tools, first step (U.48) | **First version built in Unreleased (Contract 74):** `core/fdip_art.js` and `faces/art.html` (`/art`) with paint/shapes/photo layers, per-layer eraser, step scrubber, palette/provenance audit, 4 `art_tool` cards, and `"Honeycomb Emblem"` placeholder (`tests/test_art_showcase.py`) |
+| Weight and grounds (U.46) | Two presets run on the same map. What is pressed out lies in the rim, added up exactly. At rest no picture is drawn, and the place that can be pressed never moves |
+| One job (U.47) | **First version built in Unreleased (Contract 75):** `faces/showcase.html` (`/showcase`), `core/fdip_work.js` picture provenance/`claimAudit`, and `data/works.json` showcase examples using `"Honeycomb Emblem"` until personal art is added |
+| The space (U.43) and the prompt (U.44) | **Prompt built in Unreleased:** `buildPrompt()` in `core/fdip_card.js` reads the live registry. **Left:** U.43 n-D Home space and final prompt pass after user-art review |
+| Playground Ideas (U.49) | **First version built in Unreleased (Contract 73):** `core/fdip_ideas.js`, `faces/ideas.html` (`/ideas`, second mode of Playground), 5 theorems cited in `SOURCES.md`/`data/citations.json`, `tests/test_ideas.py` |
+
 ## 14. "What's new" window and plugin guide (U.9, 3.16, 4.1)
 
 Done: U.9 in 0.7.35.0, the guide with a prompt for AI helpers (3.16) and a version for the plugin interface (4.1) in 0.8.12.0.

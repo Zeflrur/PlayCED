@@ -18,17 +18,24 @@
       { "id": "engine", "name": "Engine", "says": "Cards of your own, and what hardware helps", "path": "/engine", "keeps": true }
     ] },
     { "id": "reports", "name": "Report", "says": "Show others what you found", "path": "/reports" },
-    { "id": "playground", "name": "Playground", "says": "Games against the engine", "path": "/playground" },
+    { "id": "playground", "name": "Playground", "says": "Games against the engine, and ideas to explore", "modes": [
+      { "id": "games", "name": "Games", "says": "Games against the engine", "path": "/playground" },
+      { "id": "ideas", "name": "Ideas", "says": "Experiments, patterns and theorems from the data", "path": "/ideas" }
+    ] },
     { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
   ],
   "pages": [
     { "id": "saved", "name": "Saved", "says": "Everything you kept, with one search", "path": "/saved" },
-    { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
+    { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" },
+    { "id": "art", "name": "Art Studio", "says": "Layered brush, shape, eraser and photo artwork with provenance and slides", "path": "/art" },
+    { "id": "showcase", "name": "Project showcase", "says": "One job walked through Art Studio, process slides and honest claims", "path": "/showcase" }
   ],
   "adds": [
     { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit, a plugin, or a picture for this screen. You can also drop it here", "do": "file" },
     { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in Playcer", "in": "flat", "press": "#openUpdaterBtn" },
     { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free, a unit or a filler, in the Studio", "opens": "shapes" },
+    { "id": "paint", "name": "Paint artwork", "short": "Layers, palette and slides", "says": "Brush, shapes, eraser, photo layer, provenance and Report process slides", "opens": "art" },
+    { "id": "job", "name": "See project showcase", "short": "One job across tools", "says": "Honeycomb Emblem walked through Art Studio, 5-step slides and claim audit", "opens": "showcase" },
     { "id": "body", "name": "Build a body", "short": "In three dimensions", "says": "Parts in three dimensions, with wind, falling things and balls inside", "opens": "bodies" },
     { "id": "card", "name": "Run the engine", "short": "Cards of your own", "says": "Cards of your own on its wheels, and what this computer's cores, machine code and graphics chip can do for them", "opens": "engine" },
     { "id": "page", "name": "Add a page of your own", "short": "A tool you made", "says": "A page in the folder faces/own becomes a tool", "do": "page" },

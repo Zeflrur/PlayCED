@@ -35,13 +35,16 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **What's next**
 
-- One list of what can be done, and one bar for what all tools share (U.38), then sounds (U.37, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
+- One card for everything and one way to run it (U.39), then the middle, the question mark and a calm phone that rest on it (U.40 to U.42, [IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)).
+- The home screen as a space with n dimensions (U.43) with a weight you can see (U.46), a prompt that carries the values (U.44), and sounds (U.37).
+- Art tools to make it with (U.48), and one real piece of art through Studio, Notes, Report and a project page, as the test of the framework (U.47, [IDEAS 25.1](IDEAS.md#251-open-cards-a-weight-you-can-see-and-one-job-through-all-tools-2026-12-28-later-that-night)).
 - A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
 **Not yet approved** (waiting for the maintainer)
 
+- One system of cards: is it taken as you meant it, and which of the ideas marked ✦ go in ([IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on))?
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
@@ -1280,3 +1283,453 @@ Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hi
 - ✦ **What just happened** [S]: press the glow, and it says in one sentence what changed and how to take it back.
 
 **Limits that hold for all of it:** movement takes a third of a second at most and nobody has to wait for it. "Less movement" in the system switches it off. Sound is off until somebody turns it on, and never the only sign. A slow computer shows the end at once.
+
+## 25. One system of cards (2026-12-28, to be brainstormed on)
+
+Zeflrur: "All modules implemented in PlayCED should be based on one system of cards, no multiple paths just to execute one instance of desired work." And: "PlayCED should be a more unifying system. Little unnecessary repeats and expandable easily by recognizable, easy to understand and add to." Wanted before 1.0 (U.39 to U.45). Everything marked ✦ is Claude's and not yet approved.
+
+**His words, as they were taken.** Whatever is wrong here, he corrects:
+
+| Word | What it becomes |
+|---|---|
+| One system of cards | Every module is a card of the same make: a tool, a setting, a sound, a way to audit, a floating clock, a sweep. One list knows them all |
+| No multiple paths | One way to run a card. Whoever wants the same work several times at once says so in the engine, and nowhere else |
+| The blue middle is the main stay | It opens and spreads out: Engine, Settings, Find, and one button that puts all screens away. Settings hold about, time, looks and "Edit" of the home screen. All of these are cards too |
+| The home screen with n dimensions | Its circles lie in a container with as many dimensions as you like. The first four are time, weight, energy and surrounding energy. A setting, not a must |
+| Values in a container, made of editable, distinguishable and consistent makeup | A card carries its values with it. They can be read, changed and compared, and every place that shows a card reads the same ones |
+| A question mark at the left | One round "?" at the left side holds About and Help, so the bar at the bottom gets shorter |
+| The bottom bar of a phone is far too obtrusive | A handle that can be seen. Pull it up and it shows the basket, quick looks, about and help, bugs, and what is new, made small. What it holds is set in the settings of the home screen |
+| The top bar only says PlayCED | One word. Pressing it opens About |
+| A prompt that promotes the values but does not hold everything itself | The text for an AI helper says what PlayCED believes in. Names, shapes and examples are not written into it: the engine fills them in from its list at that moment. So the prompt does not get old, and a new feature does not need a new prompt |
+| It does not decide whether a thing fits | Whether a card fits is checked by the engine, whoever wrote it and with whatever prompt |
+
+**Where it stands today, counted on 2026-12-28.** At least 18 functions take something in: parts, plugins, menus, stages, shapes, solver modes, examples, energy terms, buttons, what is offered after a run, formulas, borders, ways to audit, ways to fill a space, parts of the Studio, windows, entries of the bar, floating cards. Each has a list of its own. There are four ways to run work: the loop of the main screen, `runPipeline`, the wheels (contract 51) and the backup engine. The word "card" means three things: a card on a wheel, a floating card, and a test card. The idea itself is old and approved: the Act card of 2026-12-21 (roadmap, "Pure representation principle") is this card, and it was only never made the one door.
+
+**The card, as a proposal.** One page at most. Only what applies is filled in:
+
+| Field | Says | Already there as |
+|---|---|---|
+| Who | A name that stays, a kind, a version, who made it, its license | `meta` of a plugin |
+| Asks and gives | What goes in and comes out, with units | `reads` of a wheel card, settings as data (contract 20) |
+| Does | Its steps, as formulas or as code | Steps (contract 60) |
+| Needs | Other cards, by name | `needs`, `maybe` |
+| May touch | Files, this computer, the internet, other cards. Nothing is handed over that does not stand here | New |
+| Shows | Where it can be seen: a circle, a line in Settings, a sound, a window | `places`, rooms, the bar |
+| Values | Time, weight, energy and what is around it, measured | Partly: `ops`, `print`, `used` |
+| Checks | An example with its right answer, and a way back | Canary cases, test cards |
+
+**The note on other tools, before the first line of code:**
+
+| Kind of tool | Praised | Cursed | The problem under both | What PlayCED does |
+|---|---|---|---|---|
+| Programs that live from plugins, such as note tools | Everybody can add what is missing | A plugin may do everything the program may. One maker [says so openly](https://obsidian.md/help/plugin-security): rights cannot be limited reliably | Nobody can see what a part wants before it has it | The card says it first. Until the sealed room (K4) exists, the screen says "asked for, not enforced" |
+| Menus that sort themselves by use | What you need is near | In a [study](https://www.cs.ubc.ca/labs/edapt/papers/findlater2004.pdf) a fixed menu was faster than one that changed by itself, and most people preferred the one they could change themselves | The hand remembers places | Circles never move by themselves. Values glow or change size, "Arrange now" moves them, and one press takes it back |
+| Hidden menus | The screen is calm | In a [test with 179 people](https://www.nngroup.com/articles/hamburger-menus/) hidden navigation was used in 57% of cases on phones, and in 86% when a part of it stayed in sight | What cannot be seen is not there | The handle has a word on it and shows what waits behind it, such as one new thing |
+| Sheets that are pulled up | They stay close to the thumb | The pull is mistaken for a gesture of the phone, and the handle is [easy to overlook](https://www.nngroup.com/articles/bottom-sheet/) | A gesture has no name | The handle is a button as well, stands above the edge of the phone, and the sheet has a "Close" and obeys Back |
+
+**One card, one way (U.39):**
+
+- ✦ **The number that may only fall** [S], rarely done: a test counts the lists that take something in and the ways to run work, today 18 and 4. A change may lower the number, never raise it. So the program becomes one system step by step, and nobody has to rewrite it in one night. Trap: a list must not be hidden to please the test, so it counts by reading the code.
+- ✦ **We have this already** [M], rarely done: every rule is broken into plain steps, and the same step never stands twice (contract 60). So two cards can be compared by what they do and not by their names. Add one and PlayCED says: "This does the same as Count, except for the last step. Use that one, or keep both?" Trap: the same numbers can have another purpose, so it asks and never forbids.
+- ✦ **Old doors stay open** [M]: `registerPart` and the others become thin doors into the one list, so no plugin breaks (principle 19). They leave with the next plugin API, not before.
+- ✦ **The same bits, or it does not go in** [M]: the sweep of the main screen moves onto the wheels only when every golden record comes out equal in every bit. Until then the old loop is the reference and the new way is the second opinion, as in an audit. Trap: the slow part of a sweep is drawing, so the picture must not become a step of the work.
+- ✦ **Rehearse it first** [M], rarely done: before a card goes in, it runs once on your own last question, beside the others. You see before and after: what changed, what it cost, what it asked for. "Keep it" or "Leave it". Trap: only a card without rights can be rehearsed safely, and even one that claims no rights can hang the tab without a step cap, so rehearsal needs a time and step limit and real isolation waits for K4.
+- ✦ **What it asks for, as strings** [M]: a card hangs on strings to what it may touch, as in a web of Report. Cut a string and it no longer gets it; it says what it cannot do now. Trap: today a plugin runs in the page and could reach further. A string is a promise until K4 holds it, and the screen has to say so.
+
+**The middle (U.40):**
+
+- ✦ **Four around the point** [M]: press the middle, and the circles step back while Engine, Settings, Find and "Put all away" take their place. Press it again and everything is as before. Nothing opens a second bar.
+- ✦ **Put all away, and all back** [S]: one press leaves the empty home screen, the next brings every pane back where it was, with what was typed. It puts away and never closes. It clears the screen visually; it is not a lock and does not wipe memory.
+- ✦ **Find by what it does** [M]: type "half", "rows" or "how loud" and find tools, settings, texts and actions, because a card says in words what it gives. The answer can be used right there: a setting shows its switch in the list.
+- ✦ **What differs from how it came** [S], rarely done: Settings can show only what you changed, with the old value beside it, the day, and one press back. The same list is a file: hand it over and another PlayCED looks like yours. Trap: names of places and files stay out of that file.
+- ✦ **How many times** [S]: copies of a piece of work are set at one place, in the engine: how many wheels, how many at once, in which order. A tool only says what it wants.
+
+**The home screen as a space (U.43):**
+
+What the four values are. Each is measured, and what cannot be measured is not shown:
+
+| Dimension | Measured as | Not to be confused with |
+|---|---|---|
+| Time | When you last used it, or how many steps it takes. You choose which | Seconds, which depend on the computer |
+| Weight | How much hangs on it: files it made, cards that need it | Importance. Something light can matter |
+| Energy | Steps it has worked, counted (contract 51) | Watts. A page in a browser cannot measure them |
+| Surrounding energy | Steps of everything tied to it, and how busy the computer is (contract 69) | Its own share |
+
+- ✦ **You choose what each value looks like** [M], rarely done: distance from the middle, size, glow, height. Three are seen at once. Any further dimension gets a slider, and pulling it walks through the space, as in Space when a box is cut open. Trap: more than three at once cannot be read, so it starts with one.
+- ✦ **The home screen is a run** [L], rarely done: the circles become units, the window is the container, and their values are coordinates. So the home screen can be opened in Playcer, audited, saved, and laid out by a formula you built in the Studio. PlayCED then stands on what it does. Trap: a formula can put things where nobody finds them, so "Back to how it came" stays.
+- ✦ **What belongs together comes together** [S]: tools you use one after the other get a string. After a while you see your own way of working as a web. "Arrange now" puts them side by side. Trap: that is a record of a person. It stays on this computer, can be erased, and is off until you switch it on.
+- ✦ **Where did the work go?** [S], rarely done: the glow of all circles together is all PlayCED worked today. What the computer did besides is shown as the dark around them. Nobody has to guess whether PlayCED or something else is slow.
+- ✦ **Any list can be this space** [M]: runs, files in Saved and plugins carry the same values. So the same view shows which run was costly and which file nothing hangs on any more. Trap: nothing is deleted because it is light.
+
+**The question mark, the title and the sheet of a phone (U.41, U.42):**
+
+- ✦ **Drag the "?" onto it** [S], rarely done: pull the question mark from the side onto anything, and it says what that is (contract 61). A phone has no right-click, so this is the first good way there. With the keyboard: "?" and then the thing. Trap: pressing it has to work as well.
+- ✦ **One card, several doors** [S]: About can be reached from the title, from the "?" and from Settings. It stands once, and each door opens the same card. The door you came through is where you go back.
+- ✦ **The handle says what waits** [S]: it stays calm when there is nothing, and carries one word when there is: "New", "Note", "Working". One pull shows the first row: basket, looks, help, bug, new. A second pull shows the rest.
+- ✦ **You fill it yourself** [S]: the sheet is a small ring of cards, so "Edit" sets what it holds, as with the circles. Whatever is taken out is still found with Find.
+- ✦ **Left hand, right hand** [S]: "?" and handle can change sides, for a thumb or for a Deck.
+
+**A prompt with gaps (U.44):**
+
+- ✦ **Values in words, everything else from the engine** [M], rarely done: the prompt has the principles and gaps such as "the cards that are most like it". When it is copied, the engine fills the gaps with names, fields, units and two real examples from the list. A test copies it and looks whether every name in it exists.
+- ✦ **The answer comes back as a card** [M]: paste what the AI wrote, and PlayCED does not read the promises but the card: are the fields right, do the names exist, does the example give its right answer, do we have it already, what does it ask for? Each point gets a yes or a plain sentence that can be handed back to the AI.
+- ✦ **It must work without a prompt** [S]: whoever writes a card by hand, or with no idea of the values, goes through the same gate. The values are kept by the gate. The prompt only makes it likelier to pass at the first try.
+- ✦ **Which principle it touches** [S]: when a card is turned down, it says which principle and why, with the number from the list. So people learn the values from what happens, not from reading them.
+
+**A small one that this day taught (U.45):** an update was unpacked one folder too deep, the old version started, and nothing said so.
+
+- ✦ **Which PlayCED is this?** [S]: `python3 fdip_launcher.py --check` says the version, whether every file belongs to it, and whether a second PlayCED lies inside or beside this one. The launcher looks for the same at the start and offers the newer one. Trap: it never moves or deletes anything by itself.
+- ✦ **One line to update** [S]: `python3 fdip_launcher.py --update FILE.zip` looks into the file first, finds the right folder however it was packed, rejects unsafe entries (`../`, absolute paths, symlinks, and oversized archives), updates only files from the release list, keeps `LICENSE` and everything of yours, and puts the old files into a backup so a failed update rolls back cleanly.
+
+**Fought out.** The hardest thing somebody could say against each large idea, and what is left of it:
+
+| Idea | The objection | What survives |
+|---|---|---|
+| One card for everything | A card that fits a sound, a sweep and a setting is so loose that it says nothing. Many programs broke on such a frame | Few fields that every card must have (`cardSchemaVersion: 1`, who, what it gives, what it may touch, one check). The rest belongs to its kind. When a kind needs a field that no other has, that field stays with the kind |
+| One way to run work | The wheels were made for work of many steps. A click on a switch must not wait for a wheel | One door, not one speed. A card with a single step runs at once, through the same door, with the same record |
+| The home screen has n dimensions | It looks clever and helps nobody find the Calculator | It starts switched off. It earns its place as a view of runs, files and plugins, where nobody knows the places by heart. The circles are only the example everybody sees |
+| Energy as a dimension | Only cards on wheels count their steps today. The sweep of the main screen does not | The sweep learns to count when it moves over (U.39). Until then its circle has no value, and it says so instead of showing 0 |
+| The card says what it may touch | Whoever lies about the rule also lies about the rights | The card asks, PlayCED hands out. What was not handed out is not there. That is true only in the sealed room, so for plugins of strangers it waits for K4 |
+| We have this already | It will point out matches that mean nothing, and people will stop reading it | It speaks only when every step but one is equal, and once for each card |
+| A prompt with gaps | AI helpers change, and a prompt that is good today is bad next year | The gate decides, not the prompt. That protects safety only for formula cards (`fdip-expr@1`); cards with JavaScript code still need review or K4 |
+
+**One card, written out,** to see whether it can be read. Nothing here is built, and the names of the fields are open:
+
+```
+name     Half full
+kind     look at a result
+asks     covered (%), from the layout in front of you
+does     covered < 50
+gives    yes or no
+needs    nothing
+touches  nothing
+shows    a line under the result
+check    covered = 40 gives yes
+```
+
+That is a whole module. It can be made in Block-Math, by hand or by an AI, and it goes through the same gate each time.
+
+**Safe because of its make, not because of trust:**
+
+- ✦ **Values are measured, never claimed** [S]: a card cannot say how light, quick or often used it is. PlayCED fills in the values. So nobody can push a card to the front. Trap: before K4, a plugin runs in the page and could alter those numbers in memory; real enforcement waits for K4.
+- ✦ **An update may not ask for more in silence** [S]: a new version that wants to touch something new waits, and the one line that differs is shown. Everything else goes in as usual.
+- ✦ **No false names** [S]: a card from outside carries where it came from beside its name (namespace isolation, such as `plugin/<origin>/`), and one that looks like a name of PlayCED ("Playcer", "PIaycer") is stopped as a second warning. Trap: a name in another alphabet can look the same, so letter-shape checks help but are not the main defense.
+- ✦ **Settings from somebody else cannot open a door** [S]: a file with looks and places changes looks and places. Rights are never in it, and what it left out is listed.
+- ✦ **What would stop working?** [S], rarely done: before a card goes, PlayCED follows the strings and names what hangs on it. "Take it out" then says: "The report of the bees uses it. Its number stays, and can no longer be worked out again."
+
+**What I would build first, and what I would drop.** Claude's suggestion:
+
+1. First "Which PlayCED is this?", the number that may only fall, and the middle with "Put all away". They are small and can be seen the same day.
+2. Then the card and the one door, kind by kind: settings and the bar, floating cards, menus, ways to audit, plugins, and the sweep last, because everything depends on its bits.
+3. Drop, if something has to go: sides for the left hand, and the glow that adds up to all the work of a day. They are pleasant and nobody waits for them.
+
+**Where these pull against each other:**
+
+- One system and "nobody has to wait": the largest item stands first, so 1.0 comes later. That is the price for not writing sounds, tours and the middle twice (principle 38).
+- One list of everything and security: whoever changes the list changes everything. So the list is guarded with a SHA-256 hash (`hashCanonical` in `core/fdip_kernel.js`, not `PLAYCED_WHEEL.print()`, which is only for comparing), and a changed built-in card is reported as today.
+- Fewer things in sight and "show it, do not hide it" (principle 37): something may go behind a handle only when the handle says that it is there.
+
+### 25.1 Open cards, a weight you can see, and one job through all tools (2026-12-28, later that night)
+
+**His words, as they were taken.** He corrects what is wrong:
+
+| Word | What it becomes |
+|---|---|
+| The one card system must not lose its modularity | Read as "must not rid itself of it". One make of card does not mean one block. Every kind has at least two examples, and one can take the place of the other |
+| Other engines and compilers have the data at hand, to read, adjust, audit and see feedback | Every card can be opened, and has the same four sides: Read, Adjust, Audit, Feedback |
+| Weight against the screen, like cracked glass | A way to show weight. The front is flat: shapes press their flat face against the glass, and each new one cracks its way in. Or they rest on the ground, or float |
+| Shapes for three dimensions or more, as the type of screen changes | A shape is described once and has a form for each type of screen: flat, behind glass, in space, and a slice of something with more dimensions |
+| Examples for each kind | The table of examples below. An example is part of a kind: without one it does not go in |
+| The core can be clicked at the left side or wherever | The same blue core stands small at the edge of every tool. It opens the same engine settings, settings, about, help, basket and finder as the middle at home. It is one card shown in two places |
+| A module added with "+" looks like the rest | It takes the shape, the material and the colors of those around it. In three dimensions the new one stands a little in front until it is used, and the others do not move because of it |
+| Studio, Notes and Report, with a real piece of art | One example project that goes through all of them. He gives the piece when the tools are there |
+| Preset slides and templates for an advertisement | Two new kinds in Report, made from that example |
+| The framework, not all the uses | What has to be finished is the way to get anywhere with these values. An example proves the way, and does not have to cover every use |
+
+**The note on other tools, before the first line of code:**
+
+| Kind of tool | Praised | Cursed | The problem under both | What PlayCED does |
+|---|---|---|---|---|
+| The panel of a game engine | Change a number while it runs and see it at once | In one of them, what was changed while playing is [normally not kept](https://docs.unity3d.com/Packages/com.unity.cinemachine@2.6/manual/CinemachineSavingDuringPlay.html) | Trying out and working are two worlds | One world. A change while it runs is a step like any other: it stays, stands in the list, and can be taken back |
+| [Compiler Explorer](https://godbolt.org) | What you write stands beside what the machine makes of it, matched by color | Only for code, and with everything at once | People want to see the way from one to the other | "Read" shows a rule and its steps side by side. Point at one and the other lights up. The steps are there (contract 60) |
+
+**The four sides of an open card (U.39):**
+
+| Side | Shows | Example with the card "Half full" |
+|---|---|---|
+| Read | What goes in, the rule, its steps, what comes out | covered 40, covered < 50, yes |
+| Adjust | Every value that may change, with its limits and how it came | 50 becomes 60 |
+| Audit | Its example, the second way, who made it, what it may touch | 40 gives yes, worked out in two ways |
+| Feedback | What the last change did: before, after, cost | Before: 3 of 14 runs. Now: 5 of 14. 14 steps |
+
+- ✦ **The swap test** [S], rarely done: a test takes one example of a kind out, puts the other in, and everything around has to go on. A kind with only one example fails. So modularity is not a promise but something that is measured with every change.
+- ✦ **Feedback comes before "Keep"** [M]: while a value is dragged, the last result stands behind it as a shadow. You see what it was, not only what it is. Trap: with heavy work it says how long it takes and waits for a press (contract 59).
+- ✦ **Cards are made of cards, down to a step** [M]: open a tool and see its cards, open a card and see its steps. The same four sides at every depth, and at the bottom a single operation. Trap: nobody wants to start at the bottom, so it opens where you pointed. For speed, step-level cards are an inspection view over `PLAYCED_STEPS`, never runtime wrapper objects inside hot loops.
+- ✦ **The question goes backwards** [M], rarely done: press a result and ask "Which value would change this?". Each value is moved a little, as "What matters most" in the formula sheet does already, and the ones that matter light up. Everywhere, not only there.
+
+**An example for each kind,** so that nobody has to guess what a kind is:
+
+| Kind | First example | A second one that can take its place |
+|---|---|---|
+| Tool | Calculator | Formula sheet |
+| Setting | Text size | Less movement |
+| Look | Dark | High contrast |
+| Sign | A short sound when a run is done | A glow for the same moment |
+| Floating card | Clock with hands | Clock with numbers |
+| Way to audit | Count points | Whole numbers only |
+| Container | Circle | Sheet |
+| Unit | Hexagon | One you drew |
+| Rule that grows | Golden angle | Rows |
+| How weight is shown | Glass | Ground |
+| Type of screen | Flat | Space |
+| Art tool | Brush | Lasso |
+| Rule that writes | Summary | Sources |
+| Project | Web | Advertisement |
+
+**Weight you can see (U.46):**
+
+| Shown as | What it looks like | When a card is heavier | Good for |
+|---|---|---|---|
+| Glass | Shapes press flat faces against the screen | Longer and more cracks around it | Few things, a strong picture |
+| Ground | They lie on a floor that gives way | It sinks deeper | Comparing: the deepest is the heaviest |
+| Floating | They hang free, the heavy ones draw the others nearer | Its neighbors come closer | What belongs together |
+| Plain | A number beside the name | The number | Reading, and for people who see no picture |
+
+- ✦ **The glass is the computer** [M], rarely done: how much the glass can carry is the memory that is free (contract 69). So a crack is not decoration: it says how much of what this computer can carry is in use, and by which card. Trap: a browser tells the memory of PlayCED only roughly, so the crack is as rough as the number, and says so.
+- ✦ **It heals** [S]: put a card away and its cracks close. So "Put all away" shows a whole pane again, and anybody sees what it did.
+- ✦ **The same weight, the same crack** [S]: a crack is drawn by a formula with a seed, so it looks the same after every start and can be built in Block-Math. Cracks follow the rule of the sweep: they never lie over a name.
+- ✦ **The back of the glass** [M]: the front is flat. Turn the screen a little and see what lies behind it, how deep, and where a further dimension points. Flat, behind glass and in space are then one scene seen from three places, and not three programs.
+- ✦ **One shape, one description** [M]: an outline with a depth is flat from the front and a body from the side. Bodies has it as the part "drawn" (contract 50). A shape that has no depth gets a thin one, as glass does.
+- ✦ **Trap for all of them:** broken glass means "broken" to most people, and heavy is not wrong. So the cracks have no warning color, the first look says what they mean, and it starts as Plain.
+
+**One job through all tools (U.47):**
+
+The way, with a real piece of art that Zeflrur gives. Nobody makes one up for him:
+
+| Step | Tool | What is made | What it proves |
+|---|---|---|---|
+| 1 | Studio | The piece, taken apart into layers: outline, colors, light | The art tools are cards like any other |
+| 2 | Notes | Why this color, what it has to say, who made it | A note hangs on a layer and goes along |
+| 3 | Report | Slides from a preset, and an advertisement from a template | A template is a file of data, and another picture fits in as well |
+| 4 | Project page in the Studio | All of it on one page: layers, notes, slides, advertisement | One project, seen whole. Change the color once and look where it turns up |
+
+- ✦ **A picture is a string, too** [M]: the advertisement does not copy the drawing, it is tied to it. When the drawing changes, the advertisement says "There is a newer one" and shows both, as with numbers. Nothing that was printed changes in silence.
+- ✦ **Whose it is goes along** [S], rarely done: name and license hang on a piece, from the first layer to the last slide. The part "Sources" of a report fills itself from them, and a piece without a name is pointed at before it goes out.
+- ✦ **An honest advertisement** [M], rarely done: every claim in a template is either tied to a number, tied to a source, or marked as an opinion. "Holds 104" knows its run. "The best" asks: says who? Trap: it asks and never forbids. An advertisement may be loud.
+- ✦ **How it was made, by itself** [M]: the steps of the drawing are there, since each can be taken back. Choose five of them, and they are slides: from an empty page to the piece. People love to see that, and it costs nothing.
+- ✦ **Leave the tools in** [M]: whoever gets the page can open a layer, change the color and see what happens, without the internet. So the infomercial explains by letting people do it.
+- **The piece stays his.** It goes into the repository only when he says so, with his name and the license he chooses for it. The code is AGPL, and a picture does not have to be.
+
+**What each of his values means in the framework.** A value without anything to hold it is only a word:
+
+| Value | What holds it | Is it there? |
+|---|---|---|
+| Secure | A card gets only what it asked for and was given | Asked for in U.39, enforced with K4 |
+| Transparent | Read: the rule and its steps | Steps are there (contract 60), not for every card |
+| Respectful | Nothing leaves by itself, movement and sound can be switched off, no trick to make people press | Mostly there |
+| Citing | Whose it is goes along with every piece | Numbers and methods, yes. Pictures, no |
+| Analyzing | "Which value would change this?" | Only in the formula sheet |
+| Reporting | Report, and "What was left out" | First step in 0.9.0.0 |
+| Customizing | Adjust, and "What differs from how it came" | In pieces |
+| Implementing | The gate for new cards, the swap test | Planned |
+| Calculating | Two ways that share nothing | There (contract 65) |
+| Creative | Art tools as cards, any shape | Shapes, yes. Art, begun |
+| Fun | The Playground, glass that cracks, making things | Begun |
+| Informing, as an infomercial does | An advertisement whose claims can be opened | Planned |
+
+**Fought out:**
+
+- "Glass that cracks is a toy." As decoration, yes. Tied to what the computer can carry it is an instrument that a child can read. If the number is too rough, it stays a look and nothing more is claimed.
+- "Twelve values are too many to build." Right: so none of them is a feature of its own. Each is a side of the card or a question the gate asks. What cannot be put there is left out for now.
+- "An art studio before 1.0 is far too much." It is. Only the art tools that the one piece needs come before 1.0; the rest of U.15 stays after it.
+- "Slightly in front" and "nothing moves": the new card stands in front of the others, and none of them gives way. When it is used for the first time it steps back into the row.
+
+### 25.2 Grounds that heal, a living dish, and frames for examples (2026-12-28, 02:36)
+
+**His words, as they were taken.** He corrects what is wrong:
+
+| Word | What it becomes |
+|---|---|
+| The ground would be like the glass, with a different kind of impact, viewed from above | All grounds are seen from above, as the glass is seen from the front. A card presses into the material it lies on. This takes the place of the floor seen from the side in 25.1 |
+| Impacts make a divot in wet, shallow water or material | Sand under shallow water: a hollow with a rim, and a ring that runs outwards |
+| A self-healing map | Read so: one map of heights over the whole window, which goes back to rest by itself when nothing presses on it |
+| It washes away after it is removed | The hollow stays for a while when a card is put away, then the water smooths it |
+| In a field, dirt turns back to grass | Bare earth under a card, and grass that grows in from the edge afterwards |
+| Other kinds of energy freeze, burn or shock | Energy has its own marks, apart from weight |
+| Settings have impacts, with added circle modules, notifications, descriptions, pinned things | Whatever lies on the home screen leaves a mark in the same material: circles, cards, messages, pins. Each takes only its own amount |
+| A cell in a petri dish, in three dimensions | One more preset. The core is the nucleus, the circles lie in the cell |
+| The layout does not adjust by itself, but there are alive motions when you interact | Places stay. What is touched bends, sways or leans, and comes to rest. All presets have this and follow the same design |
+| "I will need access to the tools in PlayCED to develop the artwork" | He makes the piece in PlayCED. So the art tools come before the piece, and the piece tests them |
+| The main project type symbol, and placeholders of tool functions | The project page begins with the sign of its kind. Below it every tool has a frame |
+| A slide that changes the visual examples to user examples, when selected, highlighted or hovered over | Each frame holds two pictures: the example that came with PlayCED, and one of a person. Pointing at it, choosing it or going there by keyboard changes from one to the other. His art is the first, and others can add theirs |
+
+**One map under all of them.** ✦ The presets are not five programs. They are one map of small squares with three numbers in each, and a preset only says how these behave:
+
+| Number | What changes it | Rest |
+|---|---|---|
+| Height | Weight presses it down, and what is pressed out makes the rim | It flows back |
+| Growth | A card covers it, and it fades | It grows in from the edge |
+| Energy | Work warms it, sleep cools it | It spreads and fades |
+
+| Preset | Seen from | Weight shows as | After it is put away | When you touch it |
+|---|---|---|---|---|
+| Glass | The front | Cracks | They close | The pane rings, once |
+| Sand under water | Above | A hollow with a rim | The water smooths it | A ring runs out |
+| Field | Above | Bare, trodden earth | Grass grows in from the edge | The blades lean away |
+| Cell in a dish | Above and a little from the side | It sinks into the cell, and the skin around it bulges | The cell closes round | It leans to the finger and sways back |
+| Plain | Nowhere | A number | Nothing | Nothing |
+
+- ✦ **What is pressed out is not lost** [S], rarely done: the sand of a hollow lies in its rim, grain for grain. So the map can be audited: added up, it is always the same. A look that keeps a law can be checked, as a layout can.
+- ✦ **The trace is the way back** [M], rarely done: a hollow that has not healed shows what lay there a moment ago. Press it and the card comes back to its place. So healing is the time in which something can be taken back, and everybody sees how much of it is left. Trap: the list of steps still holds longer, and says so.
+- ✦ **Yesterday can be seen** [S]: where much work was done, the grass is thinner in the evening. Trap: that tells other people what somebody did. It is off at first, stays on this computer, and one press lets the grass grow.
+- ✦ **A material is a file** [S]: name, how deep for which weight, how fast it heals, color by name, what a touch does. Each of these is a formula that Block-Math opens. So people can make snow, clay or felt without a program.
+
+**Energy has marks of its own.** Each stands for something that is measured, or it is not shown:
+
+| Mark | Means | Beside it, for people who do not see it |
+|---|---|---|
+| Burning, a warm glow | Works hard at this moment | "Working", with the steps |
+| Frozen, a pale rim | Asleep: paused, or put off | "Asleep since 02:10" |
+| A shock, one spark | Something wants you: done, or failed | The message itself |
+
+- ✦ **Weight and energy never share a sign** [S]: a heavy card can sleep and a light one can burn. Height is weight, color is energy, so both can be read at once.
+- ✦ **A spark comes once** [S]: it does not blink. Flashing can bring on seizures, and [the rule for web pages](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html) sets a limit of three in a second. PlayCED stays at one, and then the pin stands still.
+- ✦ **No fire for a fault** [S]: burning says "busy" and not "broken". A fault is a spark with words. Trap: people read red as danger, so the glow is a warm yellow.
+
+**The cell, thought further:**
+
+- ✦ **It divides when you want copies** [M], rarely done: how many times a piece of work runs is set in the engine (U.39). In the dish you see it: the cell divides into three, they work, and they join again with one result. The hardest idea of the engine becomes something a child has seen before.
+- ✦ **The microscope is the open card** [M]: come nearer and a circle shows its parts, nearer still its steps. The four sides of 25.1 are the same path, once as words and once as a picture.
+- ✦ **The dish is the computer** [S]: its size is the free memory, as the strength of the glass is. When the cell fills the dish, it is full.
+
+**Alive, but still:**
+
+- ✦ **Nothing moves until it is touched** [S]: then it moves for a second at most and comes to rest. At rest the page draws nothing at all, and a test counts that. So a living home screen costs a Deck no battery. Trap: a dish that never moves looks dead, so "always a little alive" is a switch, off at first.
+- ✦ **The picture bends, the button does not** [S], rarely done: the place that can be pressed stays exactly where it was. Whoever aims at a swaying circle hits it.
+- ✦ **Eight questions for every preset** [S]: what is it made of, from where is it seen, how does weight look, how does energy look, how does it heal, what does a touch do, how does it sound, and how does it look with "Less movement"? A preset that leaves one open does not go in. That is how all of them follow one design.
+
+**Frames for examples (U.47):**
+
+- ✦ **An example is a file, not a picture** [S], rarely done: press it and it opens in its tool, so it can be taken apart. It goes through the same gate as a card.
+- ✦ **Whose it is stands on it** [S]: "Example by PlayCED" or "By Zeflrur". Nothing of a person gets into a frame unless they put it there.
+- ✦ **It changes when you ask, never by itself** [S]: no show that runs on. A phone has no pointer that hovers, so there a press or a swipe changes it, and two dots say that there are two.
+- ✦ **An empty frame is honest** [S]: a tool that does not exist yet has a dashed frame, like the Classroom, with one sentence on what it will do. No picture pretends that it works.
+- ✦ **Yours, beside mine** [M]: a slider between the two pictures shows the same tool in two hands. That teaches more than any text.
+
+**What his piece can use today, and what is missing (U.48):**
+
+| Art tool | Today | Missing |
+|---|---|---|
+| Outlines, freehand, ready-made shapes, by a formula | Studio, Shapes | Several outlines in one picture, each with a color |
+| Brush | Paints areas to keep free | Paint with a color, a width and an edge |
+| Lasso and select | For corners and areas | For what was painted |
+| A photo below, to draw over | Traces one shape | Stays there as a layer |
+| Cut, turn, light, color, softness | The picture tool | As a layer that can be changed later |
+| Layers | None | Order, names, hide, how strong |
+| Rub out, one step back | In each window by itself | One way for all of them |
+| Giving it away | SVG and DXF for cutting | A picture with a clear ground, and the piece itself with its layers |
+
+The first step is the smallest set that can make a picture: layers, a brush with color, shapes with color, rub out, a photo below, and a file that keeps all of it. With that he can begin, and what he misses while he works decides what comes next.
+
+**Fought out:**
+
+- "Five moving grounds for a program about packing?" They are one map with five small files. If they cannot be made that way, only glass and sand stay.
+- "Sand in rows of squares looks like squares." The map is worked out coarsely and drawn smoothly. If it still costs more than a few thousandths of a second at a touch, it gets coarser, and never slower.
+- "He cannot make art with six tools." Perhaps not the piece he has in mind. That is the point of the test: the list of what is missing then comes from work and not from guessing.
+
+### 25.3 The other side of the Playground (2026-12-28, 03:03)
+
+Zeflrur asked how the smallest container grows with every circle, and whether that is like the way prime numbers change. The answer became an idea, and he wants it "kept separate to the games but more experiment/idea showcase side of playground".
+
+| Word | What it becomes |
+|---|---|
+| Separate from the games | The Playground has two sides: "Games" and "Ideas". Ideas has no stars, no opponent and nothing to win |
+| Experiment, idea showcase | A page asks one question, has something to move, and says what is known, what was only measured, and what nobody knows |
+
+**The first page: "Do circles grow like primes?"** Worked out on 2026-12-28 from the best known sizes in `data/circles_in_circle.json`, 1 to 100 circles:
+
+| | Circles in a container | Prime numbers |
+|---|---|---|
+| Trend | The diameter is about 1.11 times the root of the count, near 100 | The n-th prime is about n times ln(n) |
+| One step | 0.31 on average up to 10 circles, 0.06 from 60 to 100: it shrinks | It grows slowly |
+| Smallest step | 0, from 6 to 7 and from 18 to 19 | Never 0 |
+| Why it is uneven | Geometry | What divides what |
+
+**The unit is 1** (Zeflrur, 2026-12-28, 03:06). One circle is 1 across, and everything else is counted in it; prime numbers are counted in ones as well. So the table above holds for a circle of any size: a coin of 24 mm makes every length 24 times as long. The page has a switch for a radius of 1 instead:
+
+| Circles | Container across, circle 1 across | Container across, circle with radius 1 |
+|---|---|---|
+| 1 | 1 | 2 |
+| 7 | 3 | 6 |
+| 19 | 4.864 | 9.727 |
+| 37 | 6.759 | 13.518 |
+| 100 | 11.082 | 22.164 |
+
+With a radius of 1 every length doubles, the steps too, and the radius of the container is the middle column. The trend, the places where a step is 0 and the correlation stay as they are.
+
+**The container as 1** (wished by Zeflrur a few minutes later): the container is 1 across, and every size is a share of it.
+
+| Circles | One circle is | They cover |
+|---|---|---|
+| 1 | 1.0000 | 100% |
+| 2 | 0.5000 | 50.0% |
+| 7 | 0.3333 | 77.8% |
+| 19 | 0.2056 | 80.3% |
+| 37 | 0.1480 | 81.0% |
+| 100 | 0.0902 | 81.4% |
+
+One circle is then about 0.90 divided by the root of the count, near 100. From 6 to 7 and from 18 to 19 it does not get smaller at all. (As n grows without limit, the diameter approaches 1.050 times √n and the share approaches 0.952 divided by √n.)
+
+Two readings of his words were written down that night: one circle as 1 (the table before this one) and the container as 1 (this table). They are one number and its inverse, so the ranking is reversed and nonlinear changes slightly shift Pearson correlations (0.04 vs 0.06 below). The page has one switch with three places: circle 1 across, circle of radius 1, container 1 across. Which one it opens with is his choice.
+
+What is left of both after taking away a short moving-average trend has a correlation near 0 (about 0.04 with circle = 1, 0.06 with container = 1), so nothing to speak of. (In `fake_primes_hunt.py`, moving-average windows of 3 and 6 give 0.048 and 0.007 for `R` vs `p_n`, whereas a quadratic fit in ln n leaves 0.900 because it does not remove the smooth curve difference.) The answer is "alike to look at, not related". There is a true link one door further: in a honeycomb the squared distances are the numbers a² + ab + b², and a prime is among them only when it is 3 or leaves 1 when divided by 3 (Eisenstein integers, SOURCES.md).
+
+- ✦ **Alike, or related?** [M], rarely done: every page of this kind ends with the same test. Two rows of numbers lie over each other, a switch takes the trend away, and what remains says whether there is anything. So people learn to doubt a likeness, their own as well. Trap: a correlation near 0 does not prove that there is no link, and the page says that.
+- ✦ **Fake primes** [S], rarely done: Zeflrur asked to try every function until the likeness grows. Done on 2026-12-28: 4,158 ways (11 rows of circles, 9 of primes, a shift of up to 3, two kinds of correlation, the trend taken away in three ways). The strongest (`|r|`) gave 0.91. Then the same hunt ran 200 times with made-up primes, where each number is "prime" with the chance 1/ln n: they reached 0.87 in the middle, and 7 in 100 beat the real ones. The strongest (`|r|`) way found on circles 1 to 50 gave -0.83 there and -0.26 on 51 to 100. So searching finds a high number every time, and only a test like this shows whether it means anything. The page gets a button that does it. Without taking the trend away it is worse: any two rows that grow match perfectly, real primes and fake ones alike.
+- ✦ **Guess before you look** [S]: draw the next steps by hand, then uncover them. The gap at 7 surprises everybody.
+- ✦ **What nobody knows** [S]: each page names one open question and says it is open. Here: how far the count of honeycomb points in a circle can be from its trend.
+- ✦ **Your question becomes a page** [M]: two rows, from a sheet or a formula, are enough. A page is a card and a file, so it can be handed on, and it begins with whose question it was.
+- ✦ **Into a report** [S]: the page goes along with its numbers, as a run does.
+
+**Three more questions of 03:19, worked out the same night.** Every theorem row below now has a line in `SOURCES.md` and `data/citations.json` (principle 13).
+
+*The line, with fillers as a unit.* Zeflrur: a small filler is a unit too, say 1/10 of a unit across, so 1/100 of its area, and the straight line that the cover draws towards the ideal should be recognized.
+
+| Measured on the best known layouts, 10 to 100 circles | Result |
+|---|---|
+| A straight line in 1/√n | cover = 0.858 - 0.458/√n, fits with R² 0.875 |
+| The same line, made to end at the honeycomb, 90.69% | Fits worse, uncentered R² 0.493 (0.532 if residuals are centered, removing bias). Up to 100 circles the edge still bends it |
+| Above the line, in whole circles | 85: 1.5 more than the line expects, 55: 1.3, 37: 1.2, 19: 1.2, 61: 1.0 |
+| Below it | 22, 41, 42, 92: half a circle fewer |
+| Fillers of 1/10 across in the honeycomb | Three fit into every hollow, 0.103 apart where 0.1 is needed (circle diameter 1; 0.206 vs 0.2 if radius 1). The cover rises from 90.69% to at least 96.13% |
+
+- ✦ **The line is a yardstick** [S]: a result is shown against the line for its number, as "1.2 circles more than the line" or "half a circle fewer". With fillers it counts n + fillers/100, in whole units. The line is measured and says so; it is no law.
+- ✦ **The counts above the line are honeycomb counts** [S]: 19, 37 and 61 are hexagons around one circle. The page lets you find that before it says so.
+- ✦ **A line for every filler size** [M]: the engine fills the hollows at 1/10, 1/5 and more, and each size gets its own line and its own end. Where three fit and where two fit is a step, not a slope.
+
+*Primes in space.* Which primes appear as squared distances between the middles in each packing, worked out up to 200. The rules behind them are classical theorems (listed in `SOURCES.md`):
+
+| Packing | Primes that appear | Missing |
+|---|---|---|
+| Square grid, flat | 2, and those that leave 1 divided by 4 (SOURCES.md: Fermat) | 3, 7, 11, 19, 23... |
+| Honeycomb, flat | 3, and those that leave 1 divided by 3 (SOURCES.md: Eisenstein) | 2, 5, 11, 17, 23... |
+| Cubes, in space | All but those that leave 7 divided by 8 (SOURCES.md: Legendre) | 7, 23, 31, 47... |
+| Balls in an orange stack (FCC), distance of neighbors 1 | Every prime up to 200 | None. Its gaps are 14, 30, 46, 56... and no prime is among them |
+| Four dimensions, a square grid | Every whole number (SOURCES.md: Lagrange) | None |
+
+- A report on all of this, with the theorems and their sources, was written on 2026-12-28 and copied into the repository: [Primes and packings: what the numbers show](docs/primes_and_packings_report.md). The result in short: every row of the table is a known theorem (Fermat, the Eisenstein integers, Legendre, Lagrange), so the link is real but not new. What PlayCED adds is seeing them side by side, in packings people build.
+- ✦ **The sieve of dimensions** [M], rarely done: a page shows the primes as dots, and a switch goes from the square grid to the honeycomb, the cube, FCC and four dimensions. Each step lets more primes through, and the FCC ball packing of space lets all of them through. (HCP also fills 74.05% of space, but has non-integer squared distances such as 8/3.) That is the true link between packing and primes that the hunt above did not find.
+
+*From lines to planes to space.* Each best packing is the one below it, stacked into its own hollows. Worked out from the spacing of the layers:
+
+| Dimension | Made of | Layers apart | Filled | Proven? |
+|---|---|---|---|---|
+| 1 | A row | 1 | 100% | Yes |
+| 2 | Rows in the gaps of the row below | 0.866 | 90.69% | Yes (SOURCES.md: Thue, Fejes Tóth) |
+| 3 | Honeycomb layers in the hollows | 0.816 | 74.05% | Yes (SOURCES.md: Hales) |
+| 4 | Layers of 3 in the shallow hollows | 0.791 | 55.17% | The rule breaks here |
+| 4 | Layers of 3 in the deep hollows (D4) | 0.707 | 61.69% | Best known; best of the regular ones (SOURCES.md: Korkine and Zolotarev) |
+
+- ✦ **Where the rule breaks** [M], rarely done: up to three dimensions "put the next layer into the hollows" gives the best. In four it does not: the deep hollows win, by 61.69% against 55.17%. A page can let people stack layer by layer and feel it break at four. Trap: a page about four dimensions cannot show them, so it shows the numbers and one slice at a time, as Space does with a cut.
+- ✦ **Rods are not balls** [S]: parallel rods in space fill as much as circles in the plane, 90.69%, because every cut is the flat packing. Lines in space pack better than balls. So "made of lines" and "made of balls" are two different questions, and the page asks both.
+

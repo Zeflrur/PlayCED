@@ -545,9 +545,79 @@
     "Often one more part on the sheet is worth less than one minute less of cutting. You only see that when both stand in the same formula.",
     {"next": ["ask"]}
    ]
+  },
+  {
+   "id": "art-emblem",
+   "part": "steps",
+   "name": "Build the Honeycomb Emblem",
+   "says": "See how the in-house placeholder artwork is layered, audited, and turned into slides",
+   "body": [
+    "Every example picture in PlayCED can be opened and taken apart. The **Honeycomb Emblem** placeholder is built solely from Art Studio primitives across four layers and five build stages.",
+    {"figure": "emblem"},
+    {"open": {"side": "art"}, "label": "Open Art Studio"},
+    {
+     "steps": [
+      {"do": "Start on the canvas. Drag to paint, switch to Shape to stamp hexagons or circles, or use Arrow keys plus Enter or Space.", "show": {"side": "art", "at": "#artCanvas"}},
+      {"do": "Open the layer list to toggle visibility, adjust opacity, add notes, reorder layers, or keep an eraser inside one paint layer.", "show": {"side": "art", "at": "#layerList"}},
+      {"do": "Slide the step scrubber from start to finish to replay every recorded edit as a build tutorial.", "show": {"side": "art", "at": "#stepScrub"}},
+      {"do": "Press \"See makeup\" to inspect exact layer counts, color tokens, and tool cards, or save the recipe to your Notes.", "show": {"side": "art", "at": "#seeMakeupBtn"}},
+      {"do": "Press \"Check palette & credit\" to verify contrast, color-blind separation, author, license, and layer notes.", "show": {"side": "art", "at": "#checkPaletteBtn"}},
+      {"do": "Press \"To Report slides\" to turn the five build stages and full makeup into a Report presentation.", "show": {"side": "art", "at": "#toSlides"}}
+     ]
+    },
+    {"ask": "How many circles make up the 19-circle honeycomb core plus its 18 hollow fillers?", "answer": 37, "how": "1 + 6 + 12 + 18", "why": "One center circle, six in the first ring, twelve in the second ring, and eighteen small fillers seated in the triangular gaps."},
+    {"next": ["showcase-path", "show"]}
+   ],
+   "sources": [{"text": "T. C. Hales (2001), The Honeycomb Conjecture", "url": "https://arxiv.org/abs/math/9906042"}]
+  },
+  {
+   "id": "showcase-path",
+   "part": "steps",
+   "name": "One job through every tool",
+   "says": "Follow one artwork from comparison to process slides to an honest claim audit",
+   "body": [
+    "The **Project showcase** walks one example job across built tools without hiding placeholder status, stale links, or planned rooms that are not built yet.",
+    {"open": {"side": "showcase"}, "label": "Open Project Showcase"},
+    {
+     "steps": [
+      {"do": "Compare the built-in placeholder against your own saved Art Studio piece inside the dual canvas.", "show": {"side": "showcase", "at": "#compareCanvas"}},
+      {"do": "Drag the split wipe slider to inspect the same artwork side by side at any position.", "show": {"side": "showcase", "at": "#splitSlider"}},
+      {"do": "Press \"See makeup\" to inspect every layer, color token, and build stage, or send the recipe to Notes.", "show": {"side": "showcase", "at": "#seeMakeupBtn"}},
+      {"do": "Read the five-step process strip showing how the piece grows stage by stage.", "show": {"side": "showcase", "at": "#slidesStrip"}},
+      {"do": "Edit the claim box to see non-blocking badges separate numbers, sources, opinions, and unbacked lines.", "show": {"side": "showcase", "at": "#claimInput"}},
+      {"do": "Unbuilt Studio rooms stay visibly marked with dashed frames instead of fake buttons.", "show": {"side": "showcase", "at": "#frame-planned-builder"}}
+     ]
+    },
+    {"ask": "How many total drawn items sit in the finished Honeycomb Emblem placeholder (3 guide shapes, 19 core circles, 18 fillers, 3 brush arcs)?", "answer": 43, "how": "3 + 19 + 18 + 3", "why": "Container guide has 3 shapes, 19-circle core has 19, Hollow fillers has 18, and Paint highlights has 3 brush arcs."},
+    {"next": ["art-emblem", "show"]}
+   ]
+  },
+  {
+   "id": "ideas-lab",
+   "part": "ideas",
+   "name": "Experiments in the Playground",
+   "says": "How to check correlations, cover lines, prime sieves, and stacking claims honestly",
+   "body": [
+    "The **Ideas** side of the Playground keeps open experiments apart from games, makes zero server calls, and lets you inspect every formula and source.",
+    {"open": {"side": "ideas"}, "label": "Open Playground Ideas"},
+    {
+     "steps": [
+      {"do": "Switch how packing numbers are scaled: circle 1 across, radius 1, or container 1 across.", "show": {"side": "ideas", "at": "#unitSwitch"}},
+      {"do": "Remove the growth trend (Smooth 3, Smooth 6, or trend fit) before trusting any correlation.", "show": {"side": "ideas", "at": "#detrendSwitch"}},
+      {"do": "Press the fake-primes test button to compare the real match against random prime-like draws.", "show": {"side": "ideas", "at": "#runFakePrimes"}},
+      {"do": "Press \"See makeup\" to inspect the formulas, thresholds, and sources behind the active tab.", "show": {"side": "ideas", "at": "#seeIdeasMakeupBtn"}},
+      {"do": "Open the Prime sieve tab to compare which primes appear in 2D, 3D, and 4D grids.", "show": {"side": "ideas", "at": "#tab-sieve"}}
+     ]
+    },
+    {"ask": "Out of the 46 primes up to 200, how many does the 2D square grid miss if it reaches 22?", "answer": 24, "how": "46 - 22", "why": "The 2D square grid misses 24 of the 46 primes up to 200, while 3D FCC and the 4D square grid reach all 46."},
+    {"next": ["gaps", "art-emblem"]}
+   ],
+   "sources": [{"text": "J.-L. Lagrange (1770) and the three-square theorem (Mathematical Gazette, 2020)", "url": "https://www.cambridge.org/core/journals/mathematical-gazette/article/threesquare-theorem-of-gauss-and-legendre/F5E4C8F7CD8BEC11CCB4F89488414648"}]
   }
  ],
  "words": [
+  {"word": "Art layer", "says": "One separate sheet inside an Art Studio piece (paint, shapes, or photo) with its own opacity, visibility, and note.", "see": "art-emblem"},
+  {"word": "Art Studio", "says": "PlayCED's layered drawing tool for brush strokes, shapes, isolated erasing, reference photos, and process slides.", "see": "art-emblem"},
   {"word": "Attempt", "says": "One try at a layout. Each attempt begins a little further along, and the best is kept.", "also": ["Attempts", "Attempts per run", "Every attempt"]},
   {"word": "Audit", "says": "Another look at a result, by a way that works differently from the engine. When the two disagree, both are in question.", "also": ["Earlier audits"], "see": "proof"},
   {"word": "Basket", "says": "What you carry from one tool to the next, and your notes.", "see": "keep"},
@@ -555,6 +625,7 @@
   {"word": "Block", "says": "A piece of a formula you can press and move in the Studio.", "see": "blocks"},
   {"word": "Body", "says": "A thing in three dimensions. Its parts are added, cut away, or melted together.", "also": ["Bodies"], "see": "wheels"},
   {"word": "Card", "says": "One piece of work for the engine, with one result. A card that needs another one waits for it.", "also": ["Cards of your own", "Your cards", "Layers"], "see": "engine"},
+  {"word": "Claim audit", "says": "A gentle check that labels each sentence as tied to a number, backed by a source, marked opinion, or unbacked.", "also": ["Honest Advertisement & Claim Audit", "Says who?"], "see": "showcase-path"},
   {"word": "Container", "says": "What things go into: a circle, a sheet, a box, or a shape you draw.", "also": ["Container radius", "Container width", "Container height", "Container size"]},
   {"word": "Counter wheel", "says": "It does everything once more in the opposite order, without help from hardware. Both results have to agree.", "also": ["Check with a counter wheel"], "see": "wheels"},
   {"word": "Covered", "says": "How much of the container lies under units, in percent.", "see": "edge", "also": ["Efficiency", "How full each height is"]},
@@ -575,10 +646,15 @@
   {"word": "Ideal air", "says": "Air without friction and swirls. It is right in front of a body and beside it, and wrong behind it.", "also": ["Wind", "Lines in the wind"]},
   {"word": "Layout", "says": "Where every unit lies."},
   {"word": "Machine code", "says": "What a processor does directly. PlayCED makes it from the steps of a formula when it is needed, and shows both.", "also": ["The formulas behind it"], "see": "engine"},
+  {"word": "Makeup", "says": "The full breakdown of an example: its layers, formulas, color tokens, tools, and build stages, ready to inspect or save.", "also": ["See makeup", "Example makeup"], "see": "art-emblem"},
   {"word": "Offset step", "says": "How much further along each attempt begins than the one before.", "also": ["First offset"]},
+  {"word": "Palette check", "says": "Measures each artwork color against the ground for contrast and checks pairs across three color-vision views.", "also": ["Check palette & credit", "Theme color swatches"], "see": "art-emblem"},
+  {"word": "Placeholder", "says": "Built-in stand-in art made inside PlayCED so releases are never held up while waiting for personal artwork.", "also": ["In-house placeholder"], "see": "showcase-path"},
   {"word": "Plugin", "says": "A small file that adds something to PlayCED. It can do everything the page can, so read it or trust who made it.", "also": ["Plugins"]},
+  {"word": "Process slides", "says": "Up to five snapshots taken from an artwork's edit history and exported as a Report presentation.", "also": ["To Report slides", "Report — 5-step process slides"], "see": "showcase-path"},
   {"word": "Project", "says": "Your question, with a name. The answer is worked out again when you open it.", "see": "keep", "also": ["Projects", "Your projects", "Make a new project"]},
   {"word": "Proven", "says": "Someone has shown that there can be nothing better.", "see": "proof"},
+  {"word": "Provenance", "says": "Who made a piece, under which license, whether it is a placeholder, and notes explaining every layer.", "see": "art-emblem"},
   {"word": "Rows", "says": "A way to place units: in lines, straight or shifted.", "also": ["In rows, without a formula", "Try rows as well"]},
   {"word": "Run", "says": "A question, its answer and every step between them. It can be saved and checked again.", "see": "keep", "also": ["Run history", "Save this run", "Compare runs"]},
   {"word": "Saved", "says": "The folder on this computer where PlayCED keeps your files and logs.", "also": ["In this browser", "What \"Save\" does"], "see": "keep"},
@@ -586,12 +662,14 @@
   {"word": "Sheet", "says": "In Report: rows and columns that calculate, with one formula for a whole column.", "also": ["+ Sheet"], "see": "show"},
   {"word": "Small units", "says": "Smaller circles that fill the gaps between the full-size ones. They are counted on their own.", "also": ["Small fillers", "Fill the gaps with small units"]},
   {"word": "Snap to touch", "says": "Each unit is moved until it touches what is already there.", "also": ["Placement"]},
+  {"word": "Split wipe", "says": "A slider that reveals PlayCED's built-in example on one side and your saved artwork on the other.", "also": ["Example vs Yours", "Art Studio — Example vs Yours"], "see": "showcase-path"},
   {"word": "Step", "says": "One small piece of a calculation, such as k times phi. A step that is needed twice is worked out once.", "also": ["How it is worked out"], "see": "engine"},
   {"word": "String", "says": "It ties two bubbles of a web together. With words on it, it says how they belong together.", "also": ["Strings"], "see": "show"},
   {"word": "Stroke", "says": "How much a cylinder does before the next one has its turn.", "also": ["Work in one firing"], "see": "wheels"},
   {"word": "Sweep", "says": "Several attempts, one after another.", "also": ["Sweep set"]},
   {"word": "Swirl", "says": "The formula of the sunflower.", "see": "turn"},
   {"word": "Tape", "says": "What you have calculated so far, line by line. Every line can be taken up again.", "see": "sum"},
+  {"word": "Trend", "says": "The steady rise shared by two growing lists. Removing it checks whether a match is real or just shared growth.", "also": ["Alike, or related?"], "see": "ideas-lab"},
   {"word": "Unit", "says": "The thing you place many of: a disc, a label, a ball.", "also": ["Units", "Full-size units"]},
   {"word": "Unit radius", "says": "Half as wide as a round unit. A disc of 25 mm has a radius of 12.5 mm.", "see": "sheet", "also": ["Ball radius"]},
   {"word": "Wall", "says": "It makes a body hollow, so that something fits into it. 0 is solid.", "also": ["Walls, how thick"]},

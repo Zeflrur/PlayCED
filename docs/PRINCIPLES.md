@@ -44,6 +44,8 @@ Whoever makes a plugin, a page or a part of PlayCED starts here. A new rule gets
 | 22 | **Ready for machines that do not exist yet.** Work can move to a stronger computer, and a small one shows the result | Z, 2026-12-27 | K6, K8 |
 | 23 | **A fast helper may propose, the core decides** | C and Z | Contract 56, IDEAS 17.9 |
 | 24 | **What has not changed is not done again** | Z | Cards, test cards |
+| 39 | **One card, one way to run it.** Every module is made the same way and stands in one list. Whoever wants the same work several times says so in the engine, not with a second path (builds on principle 20) | Z, 2026-12-28 | U.39 (planned), IDEAS 25 |
+| 40 | **The means, not every use.** The framework is finished when anybody can get to their own use with its values. One real example proves the way | Z, 2026-12-28 | U.47 (planned), the swap test in IDEAS 25.1 |
 | 25 | **Nothing to install.** Python and a browser, nothing else | Z | CONTRIBUTING |
 
 ## People and safety
@@ -84,6 +86,10 @@ Two good rules can want opposite things. This is where, what PlayCED does today,
 | 7 and 16 | Every part can be swapped, so somebody could swap in an audit that always says yes | The log names every way that looked, and a changed built-in part is reported. Suggestion: a report says when a way came from a plugin |
 | 17 and 25 | A thing should stand once, but three servers can each run alone | Shared code goes into its own file and is put into a single-file build by the bundler. `fdip_saved.py` is the first |
 | 19 and 17 | What was promised stays, so an old way and a new way stand side by side for a while | "Leaving" in the list of functions, with an end after the next number |
+| 39 and 15 | One card system covers tools, settings, sounds and sweeps, but the core may never touch a page | UI, sound and layout fields stay in face cards. Core cards stay pure data and math and never pull DOM or audio into `core/` |
+| 39 and 16 | One make for all cards, but every part can be swapped | Few fields for all, the rest belongs to the kind. Suggestion: a kind needs two examples that can take each other's place |
+| 39 and 19 | One way for everything, but no plugin may break | The old functions stay as thin doors into the one list, until the next plugin API |
+| 39 and 7 | One way to run work, but a result is looked at by ways that work differently | One way to run a card, several cards that audit. An audit never shares code with what it looks at |
 | 21 and 22 | The result may never depend on the machine, but graphics chips round and quantum machines guess | Rule 23: they propose, the core decides |
 | 27 and 7 | Nothing is right by default, but a person may overrule | The reason is written down and stands beside the result from then on |
 | 32 and the contributor agreement | It lets the license change later. A contributor may fear that the source gets closed | Say in the agreement that PlayCED may only move to a license that keeps the source at least as open |

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Ideas: the experimental showcase side of the Playground (U.49, Contract 73).
+     Zero network, no server calls, uses only faces/face.css palette tokens and core/fdip_ideas.js. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Ideas</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 18px 34px; display: grid; gap: 14px; }
+  header { max-width: 1180px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabs [role="tab"] { padding: 8px 13px; border-radius: 10px; font-weight: 600; font-size: calc(13.5px * var(--text, 1)); }
+  .tabs [aria-selected="true"] { background: var(--chosen); border-color: var(--sky); color: var(--ink); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+  .panel[hidden] { display: none; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(250px, 1fr); gap: 14px; align-items: start; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 0; }
+  .seg button { border-radius: 0; border-inline-end-width: 0; font-size: calc(13px * var(--text, 1)); padding: 6px 10px; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; }
+  .seg [aria-pressed="true"] { background: var(--chosen); border-color: var(--sky); }
+  .plot { display: block; width: 100%; height: 310px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); }
+  .stats { display: grid; gap: 8px; margin: 0; }
+  .stat { padding: 9px 11px; border-radius: 9px; background: var(--deep); border-inline-start: 4px solid var(--edge); min-width: 0; }
+  .stat.good { border-color: var(--good-edge); }
+  .stat.warn { border-color: var(--warn-edge); }
+  .stat.mark { border-color: var(--mark); }
+  .stat dt { color: var(--soft); font-size: calc(12.5px * var(--text, 1)); }
+  .stat dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stat small { display: block; color: var(--soft); font-size: calc(12px * var(--text, 1)); margin-top: 2px; }
+  .note { color: var(--soft); font-size: calc(13px * var(--text, 1)); margin: 0; line-height: 1.45; }
+  .callout { padding: 10px 12px; border-radius: 9px; border: 1px dashed var(--edge); background: var(--deep); font-size: calc(13px * var(--text, 1)); color: var(--pale); }
+  table.stackTable { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--text, 1)); font-variant-numeric: tabular-nums; }
+  table.stackTable th, table.stackTable td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  table.stackTable th { color: var(--soft); font-weight: 600; }
+  table.stackTable tr.breaks td { background: var(--warn-ground); color: var(--warn-ink); }
+  .sliderRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .sliderRow input[type="range"] { flex: 1 1 180px; min-width: 140px; }
+  .primeKey { display: flex; flex-wrap: wrap; gap: 12px; font-size: calc(12.5px * var(--text, 1)); color: var(--soft); }
+  .primary { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; }
+  h2 { margin: 0; font-size: calc(17px * var(--text, 1)); }
+  h3 { margin: 0 0 4px; font-size: calc(13.5px * var(--text, 1)); color: var(--soft); }
+  @media (max-width: 820px) {
+    main { padding: 10px 12px 26px; }
+    .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .plot { height: 250px; }
+    .tabs { gap: 4px; }
+    .tabs [role="tab"] { padding: 7px 10px; font-size: calc(12.5px * var(--text, 1)); }
+    .seg button { border-radius: 7px; border-inline-end-width: 1px; margin: 0 3px 3px 0; }
+    .seg button:first-child, .seg button:last-child { border-radius: 7px; }
+    table.stackTable { display: block; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Ideas</h1>
+  <p>Experiments and patterns from the circle data, kept separate from the games. Every theorem names its source in SOURCES.md.</p>
+  <a id="wayHome" href="/home#open=ideas" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <div class="controls" style="justify-content:space-between;">
+    <div class="tabs" role="tablist" aria-label="Idea showcases">
+      <button type="button" role="tab" id="tab-circles" aria-controls="panel-circles" aria-selected="true">Circles &amp; primes</button>
+      <button type="button" role="tab" id="tab-line" aria-controls="panel-line" aria-selected="false">The line &amp; fillers</button>
+      <button type="button" role="tab" id="tab-sieve" aria-controls="panel-sieve" aria-selected="false">Prime sieve of dimensions</button>
+      <button type="button" role="tab" id="tab-stack" aria-controls="panel-stack" aria-selected="false">Stacking 1D to 4D</button>
+    </div>
+    <div class="controls">
+      <button type="button" id="seeIdeasMakeupBtn" data-about="Makeup">See makeup</button>
+      <button type="button" id="openIdeasTextbookBtn">Walkthrough in Textbook</button>
+    </div>
+  </div>
+
+  <section id="panel-circles" class="panel" role="tabpanel" aria-labelledby="tab-circles">
+    <h2>Alike, or related? Circles and primes</h2>
+    <p class="note">Compare the best known container for 1 to 100 equal circles with the first 100 primes. Switch the unit reading and remove the trend to test whether a likeness holds up.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Unit convention" id="unitSwitch">
+        <button type="button" data-unit="circle1" aria-pressed="true">Circle 1 across</button>
+        <button type="button" data-unit="radius1" aria-pressed="false">Circle radius 1</button>
+        <button type="button" data-unit="container1" aria-pressed="false">Container 1 across</button>
+      </div>
+      <div class="seg" role="group" aria-label="Trend removal" data-about="Trend" id="detrendSwitch">
+        <button type="button" data-detrend="raw" aria-pressed="true">Raw</button>
+        <button type="button" data-detrend="ma3" aria-pressed="false">Smooth 3</button>
+        <button type="button" data-detrend="ma6" aria-pressed="false">Smooth 6</button>
+        <button type="button" data-detrend="fit" aria-pressed="false">Curve fit (ln n)</button>
+      </div>
+      <button type="button" id="runFakePrimes" class="primary">Run fake primes test</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <canvas id="circlesPlot" class="plot" role="img" aria-label="Overlay of circle container series and prime numbers"></canvas>
+        <p class="note" id="circlesUnitNote" style="margin-top:8px"></p>
+      </div>
+      <dl class="stats">
+        <div class="stat"><dt>Pearson r (circles vs primes)</dt><dd id="statPearson">-</dd><small id="statTrendNote"></small></div>
+        <div class="stat"><dt>Spearman rank correlation</dt><dd id="statSpearman">-</dd><small>Tied values share their average rank.</small></div>
+        <div class="stat warn"><dt>Zero-growth steps</dt><dd id="statZeroSteps">-</dd><small>Adding one more circle does not enlarge the container.</small></div>
+        <div class="stat mark"><dt>Fake primes test</dt><dd id="statFakeResult">Press &ldquo;Run fake primes test&rdquo;</dd><small id="statFakeDetail">Runs 40 made-up prime lists (chance 1 / ln k) in the browser using mulberry32. Full 200-trial 4,158-way run lives in fake_primes_hunt.py.</small></div>
+      </dl>
+    </div>
+    <div class="callout" id="circlesCaveat">A correlation near 0 does not prove that there is no link; it only shows that these two rows do not move together after removing the trend.</div>
+    <div class="callout" id="openQuestion"><strong>What nobody knows:</strong> how far can the count of honeycomb points inside a large circle drift from its smooth trend?</div>
+  </section>
+
+  <section id="panel-line" class="panel" role="tabpanel" aria-labelledby="tab-line" hidden>
+    <h2>The line in 1/&radic;n and fillers as units</h2>
+    <p class="note">Best known cover for 10 to 100 equal circles plotted against 1/&radic;n. This line is a measured yardstick, not a law.</p>
+    <div class="grid2">
+      <div>
+        <canvas id="linePlot" class="plot" role="img" aria-label="Cover fraction versus one over square root of n"></canvas>
+        <div class="sliderRow" style="margin-top:10px">
+          <label for="fillerSlider">Filler width (share of unit): <strong id="fillerWidthLabel">0.10</strong></label>
+          <input type="range" id="fillerSlider" min="0.05" max="0.20" step="0.01" value="0.10" />
+        </div>
+      </div>
+      <dl class="stats">
+        <div class="stat good"><dt>Measured line (n = 10 to 100)</dt><dd id="statLineEq">-</dd><small id="statLineR2"></small></div>
+        <div class="stat warn"><dt>Forced to honeycomb (90.69%)</dt><dd id="statForcedR2">-</dd><small id="statForcedNote"></small></div>
+        <div class="stat"><dt>Most above the line (whole circles)</dt><dd id="statAbove">-</dd><small>19, 37 and 61 are full hexagons around one circle.</small></div>
+        <div class="stat"><dt>Most below the line</dt><dd id="statBelow">-</dd></div>
+        <div class="stat mark"><dt>Fillers in a honeycomb hollow</dt><dd id="statFillerFit">-</dd><small id="statFillerCover"></small></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="panel-sieve" class="panel" role="tabpanel" aria-labelledby="tab-sieve" hidden>
+    <h2>Prime sieve of dimensions</h2>
+    <p class="note">Which of the 46 primes up to 200 appear as squared distances between centers (neighbor distance 1)? Each packing acts as a sieve.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Packing lattice" id="latticeSwitch">
+        <button type="button" data-lattice="square2d" aria-pressed="true">Square 2D</button>
+        <button type="button" data-lattice="honeycomb2d" aria-pressed="false">Honeycomb 2D</button>
+        <button type="button" data-lattice="cubic3d" aria-pressed="false">Cubic 3D</button>
+        <button type="button" data-lattice="fcc3d" aria-pressed="false">FCC 3D</button>
+        <button type="button" data-lattice="square4d" aria-pressed="false">Square 4D</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <canvas id="sievePlot" class="plot" role="img" aria-label="Grid of the 46 primes up to 200 showing which appear in the selected lattice"></canvas>
+        <div class="primeKey" style="margin-top:8px">
+          <span>Filled circle: prime reached as a squared distance</span>
+          <span>Hollow dashed ring: prime missing</span>
+        </div>
+      </div>
+      <dl class="stats">
+        <div class="stat good"><dt>Primes reached up to 200</dt><dd id="statSieveCount">-</dd><small id="statSieveRule"></small></div>
+        <div class="stat"><dt>First missing primes</dt><dd id="statSieveMissing">-</dd></div>
+        <div class="stat"><dt>First missing whole numbers</dt><dd id="statSieveGaps">-</dd><small id="statSieveNote"></small></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="panel-stack" class="panel" role="tabpanel" aria-labelledby="tab-stack" hidden>
+    <h2>Stacking layers from 1D to 4D</h2>
+    <p class="note">Up to three dimensions, putting the next layer into the hollows wins. In four dimensions, deep hollows (D4) beat shallow hollows.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="3D shape comparison" id="shape3dSwitch">
+        <button type="button" data-shape="balls" aria-pressed="true">Balls in space (FCC)</button>
+        <button type="button" data-shape="rods" aria-pressed="false">Parallel rods in space</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <canvas id="stackPlot" class="plot" role="img" aria-label="Bar chart comparing packing density across 1D to 4D and rods versus balls"></canvas>
+      <div class="stats">
+        <div class="stat mark"><dt id="statShape3dLabel">-</dt><dd id="statShape3dVal">-</dd><small id="statShape3dNote"></small></div>
+        <table class="stackTable" aria-label="Layer stacking densities">
+          <thead><tr><th>Case</th><th>Spacing</th><th>Filled</th><th>Status</th></tr></thead>
+          <tbody id="stackRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="callout">A 2026 preprint claims D4 is optimal among all 4D packings, not just lattices. It has not yet been peer-reviewed, so PlayCED labels D4 as densest lattice only.</div>
+  </section>
+</main>
+<script>
+window.FDIP = {};
+const DATA = "@@CIRCLES@@";
+const RATIOS = DATA.ratio.map(Number);
+const C = PLAYCED_LOOK.color;
+/*__FDIP_IDEAS__*/
+/*__FDIP_HANDY__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+  const I = PLAYCED_IDEAS, $ = id => document.getElementById(id);
+  const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const state = { tab: "circles", unit: "circle1", detrend: "raw", lattice: "square2d", shape3d: "balls" };
+  const PRIMES100 = I.firstPrimes(100);
+  const COVER_LINE = I.coverLine(RATIOS);
+
+  function prepCanvas(canvas) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return null;
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (PLAYCED_LOOK.scale || 1));
+    const pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  function normSeries(vals, zMode) {
+    if (zMode) {
+      const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const sd = Math.sqrt(vals.reduce((a, b) => a + (b - m) * (b - m), 0) / vals.length) || 1;
+      const z = vals.map(v => (v - m) / sd);
+      let lo = Math.min(...z), hi = Math.max(...z);
+      if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+      return z.map(v => (v - lo) / (hi - lo));
+    }
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+    return vals.map(v => (v - lo) / (hi - lo));
+  }
+
+  function renderCircles() {
+    const s = I.seriesFor(RATIOS, state.unit);
+    const cd = I.detrend(s.values, state.detrend);
+    const pd = I.detrend(PRIMES100, state.detrend);
+    const r = I.pearson(cd, pd);
+    const rho = I.spearman(cd, pd);
+    $("circlesUnitNote").textContent = s.unitNote;
+    $("statPearson").textContent = r.toFixed(3);
+    $("statSpearman").textContent = rho.toFixed(3);
+    $("statZeroSteps").textContent = "n = " + s.zeroSteps.join(", ");
+    $("statTrendNote").textContent = state.detrend === "raw"
+      ? "Without removing the trend, any two growing rows score near 1.0."
+      : state.detrend === "fit"
+        ? "Quadratic fit in ln n still leaves smooth curve shape behind."
+        : "Short moving-average trend removed (" + state.detrend.toUpperCase() + ").";
+
+    const box = prepCanvas($("circlesPlot"));
+    if (!box) return;
+    const { ctx, w, h } = box, pad = 28;
+    const nc = normSeries(cd, state.detrend !== "raw");
+    const np = normSeries(pd, state.detrend !== "raw");
+    const xOf = (i, len) => pad + (i / Math.max(1, len - 1)) * (w - pad * 2);
+    const yOf = v => h - pad - v * (h - pad * 2);
+
+    ctx.strokeStyle = C("grid");
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const y = pad + (g / 4) * (h - pad * 2);
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(w - pad, y); ctx.stroke();
+    }
+
+    const line = (arr, color, dash) => {
+      ctx.beginPath();
+      ctx.setLineDash(dash || []);
+      arr.forEach((v, i) => {
+        const x = xOf(i, arr.length), y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    line(nc, C("best"), []);
+    line(np, C("rows"), [7, 4]);
+
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = C("best");
+    ctx.fillText(s.mode === "container1" ? "Circle size (1/R)" : "Container size (R)", pad, 14);
+    ctx.fillStyle = C("rows");
+    ctx.fillText("Primes (p_n, dashed)", Math.min(w - 140, pad + 160), 14);
+  }
+
+  function renderLine() {
+    const l = COVER_LINE;
+    $("statLineEq").textContent = l.intercept.toFixed(4) + " - " + (-l.slope).toFixed(4) + " / sqrt(n)";
+    $("statLineR2").textContent = "R^2 = " + l.r2.toFixed(3);
+    $("statForcedR2").textContent = "uncentered R^2 = " + l.uncenteredR2.toFixed(3);
+    $("statForcedNote").textContent = "Centered R^2 = " + l.centeredR2.toFixed(3) + " (bias removed). Edge still bends the curve up to n = 100.";
+    $("statAbove").textContent = l.above.map(p => p.n + " (+" + p.gapCircles.toFixed(1) + ")").join(", ");
+    $("statBelow").textContent = l.below.map(p => p.n + " (" + p.gapCircles.toFixed(1) + ")").join(", ");
+
+    const d = Number($("fillerSlider").value);
+    $("fillerWidthLabel").textContent = d.toFixed(2);
+    const fill = I.honeycombFillers(d);
+    $("statFillerFit").textContent = fill.countPerHollow + (fill.countPerHollow === 1 ? " filler fits" : " fillers fit") + " per hollow";
+    $("statFillerCover").textContent = "3-filler clearance: " + fill.pairDist.toFixed(4) + " vs " + fill.needed.toFixed(2) + " needed. Cover: " + (fill.cover * 100).toFixed(2) + "% (base 90.69%).";
+
+    const box = prepCanvas($("linePlot"));
+    if (!box) return;
+    const { ctx, w, h } = box, padL = 44, padR = 16, padT = 22, padB = 28;
+    const xMax = 0.34, yMin = 0.65, yMax = 0.94;
+    const xOf = x => padL + (x / xMax) * (w - padL - padR);
+    const yOf = y => h - padB - ((y - yMin) / (yMax - yMin)) * (h - padT - padB);
+
+    ctx.strokeStyle = C("grid");
+    ctx.lineWidth = 1;
+    for (let y = 0.65; y <= 0.95; y += 0.05) {
+      const py = yOf(y);
+      ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+      ctx.fillStyle = C("soft"); ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(Math.round(y * 100) + "%", padL - 6, py);
+    }
+
+    // Honeycomb limit line
+    ctx.beginPath(); ctx.setLineDash([4, 4]);
+    ctx.moveTo(xOf(0), yOf(l.honeycomb)); ctx.lineTo(xOf(xMax), yOf(l.honeycomb));
+    ctx.strokeStyle = C("good-edge"); ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Forced honeycomb line
+    ctx.beginPath(); ctx.setLineDash([8, 5]);
+    ctx.moveTo(xOf(0), yOf(l.honeycomb));
+    ctx.lineTo(xOf(0.32), yOf(l.honeycomb + l.forcedSlope * 0.32));
+    ctx.strokeStyle = C("warn-edge"); ctx.lineWidth = 2; ctx.stroke();
+    ctx.setLineDash([]);
+
+    // OLS fit line
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), yOf(l.intercept));
+    ctx.lineTo(xOf(0.32), yOf(l.intercept + l.slope * 0.32));
+    ctx.strokeStyle = C("best"); ctx.lineWidth = 2.4; ctx.stroke();
+
+    // Points
+    const hexCounts = new Set([19, 37, 61]);
+    for (const p of l.points) {
+      const px = xOf(p.invSqrtN), py = yOf(p.cover);
+      const isHex = hexCounts.has(p.n);
+      ctx.beginPath();
+      ctx.arc(px, py, isHex ? 5.2 : 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = isHex ? C("mark") : C("unit");
+      ctx.fill();
+      if (isHex) {
+        ctx.fillStyle = C("ink"); ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillText(String(p.n), px, py - 6);
+      }
+    }
+    ctx.fillStyle = C("soft"); ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("1 / sqrt(n)  (0 is an endless plane)", (padL + w - padR) / 2, h - 4);
+  }
+
+  function renderSieve() {
+    const res = I.latticeSieve(state.lattice, 200);
+    $("statSieveCount").textContent = res.reached.length + " of " + res.primes.length + " primes";
+    $("statSieveRule").textContent = res.rule;
+    $("statSieveMissing").textContent = res.missing.length ? res.missing.slice(0, 10).join(", ") : "None";
+    $("statSieveGaps").textContent = res.gaps.length ? res.gaps.join(", ") : "None";
+    $("statSieveNote").textContent = res.note;
+
+    const box = prepCanvas($("sievePlot"));
+    if (!box) return;
+    const { ctx, w, h } = box, pad = 16;
+    const cols = w < 420 ? 6 : 10;
+    const rows = Math.ceil(res.primes.length / cols);
+    const cellW = (w - pad * 2) / cols, cellH = (h - pad * 2) / rows;
+    const rad = Math.max(10, Math.min(cellW, cellH) * 0.36);
+    const hitSet = new Set(res.reached);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = Math.max(10, Math.round(rad * 0.85)) + "px system-ui, sans-serif";
+    res.primes.forEach((p, idx) => {
+      const col = idx % cols, row = Math.floor(idx / cols);
+      const cx = pad + (col + 0.5) * cellW, cy = pad + (row + 0.5) * cellH;
+      const hit = hitSet.has(p);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      if (hit) {
+        ctx.fillStyle = C("best");
+        ctx.fill();
+        ctx.fillStyle = C("on-sky");
+      } else {
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = C("edge");
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = C("soft");
+      }
+      ctx.fillText(String(p), cx, cy + 0.5);
+    });
+  }
+
+  function renderStack() {
+    const info = state.shape3d === "rods" ? I.RODS_3D.rods : I.RODS_3D.balls;
+    $("statShape3dLabel").textContent = info.label;
+    $("statShape3dVal").textContent = (info.density * 100).toFixed(2) + "% filled";
+    $("statShape3dNote").textContent = info.note;
+
+    $("stackRows").replaceChildren(...I.STACKING.map(row => {
+      const tr = make("tr", undefined, row.dim === 4 && row.spacing > 0.75 ? "breaks" : "");
+      tr.append(
+        make("td", row.name),
+        make("td", row.spacing.toFixed(3)),
+        make("td", (row.density * 100).toFixed(2) + "%"),
+        make("td", row.status)
+      );
+      return tr;
+    }));
+
+    const box = prepCanvas($("stackPlot"));
+    if (!box) return;
+    const { ctx, w, h } = box, padL = 136, padR = 54, padT = 18, padB = 20;
+    const bars = I.STACKING.map(r => ({ label: r.name, val: r.density, color: r.dim === 4 ? (r.spacing > 0.75 ? C("warn-edge") : C("mark")) : C("best") }));
+    bars.push({ label: state.shape3d === "rods" ? "3D parallel rods" : "3D FCC balls", val: info.density, color: C("rows") });
+    const rowH = (h - padT - padB) / bars.length;
+
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    bars.forEach((b, i) => {
+      const y = padT + i * rowH + rowH * 0.5;
+      const barH = Math.min(26, rowH * 0.58);
+      const bw = Math.max(2, b.val * (w - padL - padR));
+      ctx.fillStyle = C("ink");
+      ctx.textAlign = "right";
+      ctx.fillText(b.label, padL - 10, y);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(padL, y - barH / 2, bw, barH);
+      ctx.fillStyle = C("soft");
+      ctx.textAlign = "left";
+      ctx.fillText((b.val * 100).toFixed(1) + "%", padL + bw + 6, y);
+    });
+  }
+
+  function renderActive() {
+    if (state.tab === "circles") renderCircles();
+    else if (state.tab === "line") renderLine();
+    else if (state.tab === "sieve") renderSieve();
+    else renderStack();
+  }
+
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function selectTab(id) {
+    state.tab = id;
+    tabs.forEach(t => {
+      const active = t.id === "tab-" + id;
+      t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
+      $("panel-" + t.id.slice(4)).hidden = !active;
+    });
+    renderActive();
+  }
+  tabs.forEach((t, idx) => {
+    t.addEventListener("click", () => selectTab(t.id.slice(4)));
+    t.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        const next = e.key === "Home" ? 0
+          : e.key === "End" ? tabs.length - 1
+          : (idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[next].focus();
+        selectTab(tabs[next].id.slice(4));
+      }
+    });
+  });
+
+  function wireSeg(id, key, attr) {
+    const group = $(id);
+    group.addEventListener("click", e => {
+      const btn = e.target.closest("button[" + attr + "]");
+      if (!btn) return;
+      state[key] = btn.getAttribute(attr);
+      group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      renderActive();
+    });
+  }
+  wireSeg("unitSwitch", "unit", "data-unit");
+  wireSeg("detrendSwitch", "detrend", "data-detrend");
+  wireSeg("latticeSwitch", "lattice", "data-lattice");
+  wireSeg("shape3dSwitch", "shape3d", "data-shape");
+
+  $("fillerSlider").addEventListener("input", () => { if (state.tab === "line") renderLine(); });
+  $("runFakePrimes").addEventListener("click", () => {
+    const res = I.fakePrimesRun(RATIOS, 40, 1);
+    $("statFakeResult").textContent = "Real |r| " + res.realBest.absR.toFixed(3)
+      + " vs fake median " + res.fakeMedian.toFixed(3)
+      + " (" + Math.round(res.beatShare * 100) + "% beat real)";
+    $("statFakeDetail").textContent = "Best real match: " + res.realBest.circle + " vs " + res.realBest.prime
+      + " (" + res.realBest.how + ", lag " + res.realBest.lag + "). 95th percentile fake: " + res.fakeP95.toFixed(3)
+      + " across " + res.trials + " trials and " + res.waysCount + " checks.";
+  });
+
+  const home = (() => {
+    try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; }
+  })();
+  const IDEAS_MAKEUP = {
+    circles: {
+      title: "Circles & primes — Makeup",
+      formula: "ratios from data/circles_in_circle.json; circle1 = D/d, radius1 = D/d (same ratio), container1 = d/D",
+      parts: [
+        "100 circle packing ratios compared against the first 100 primes.",
+        "Detrending modes: Raw, Smooth 3 (MA-3), Smooth 6 (MA-6), and trend fit residual.",
+        "Correlations: Pearson r and average-rank Spearman rho (handles ties exactly).",
+        "Null test: deterministic mulberry32 fake primes (40 trials) to expose spurious matches.",
+      ],
+    },
+    line: {
+      title: "The line & fillers — Makeup",
+      formula: "OLS: 0.8582 - 0.4581 / sqrt(n) vs forced honeycomb line pi / sqrt(12); fillers: d <= 5 - 2*sqrt(6) (~0.1010) for 3, d <= 2/sqrt(3) - 1 (~0.1547) for 1",
+      parts: [
+        "Cover line compares best known circle packings against 1 / sqrt(n).",
+        "Highlights honeycomb counts (19, 37, 61) above the trend.",
+        "Filler slider tests triangular hollows in the hexagonal lattice (no dead branches).",
+      ],
+    },
+    sieve: {
+      title: "Prime sieve of dimensions — Makeup",
+      formula: "Representable squared distances across square2d, honeycomb2d, cubic3d, fcc3d, and square4d up to 200",
+      parts: [
+        "46 primes up to 200: 2D square (22/46), 2D honeycomb (22/46), 3D cubic (34/46), 3D FCC (46/46), 4D square (46/46).",
+        "FCC leaves non-prime gaps (14, 30, 46, 56...); HCP also fills 74.05% but has non-integer squared distances.",
+        "Sources: Lagrange (1770) / Mathematical Gazette (2020) in SOURCES.md.",
+      ],
+    },
+    stack: {
+      title: "Stacking 1D to 4D — Makeup",
+      formula: "Ball volume V_d(1/2) with gamma(d/2 + 1); 1D = 100%, 2D = 90.69%, 3D = 74.05%, 4D shallow = 55.17% vs deep D4 = 61.69%",
+      parts: [
+        "Shows exact layer densities where stacking into shallow hollows breaks at 4D.",
+        "Compares parallel rods in 3D (90.69%) against FCC balls in 3D (74.05%).",
+        "2026 D4 preprint is clearly marked unreviewed; see SOURCES.md.",
+      ],
+    },
+  };
+  const openIdeasTextbook = () => {
+    if (typeof PLAYCED_HELP !== "undefined" && PLAYCED_HELP.read) PLAYCED_HELP.read("ideas-lab");
+    else location.href = "/textbook#chapter=ideas-lab";
+  };
+  $("openIdeasTextbookBtn").addEventListener("click", openIdeasTextbook);
+  $("seeIdeasMakeupBtn").addEventListener("click", () => {
+    const info = IDEAS_MAKEUP[state.tab] || IDEAS_MAKEUP.circles;
+    const noteText = [info.title, "Formula: " + info.formula, ...info.parts.map(p => "- " + p)].join("\n");
+    const dlg = PLAYCED_LOOK.sheet("ideasMakeupSheet", info.title, 580);
+    dlg.append(make("p", "Formula: " + info.formula, "note"));
+    const ul = make("ul");
+    ul.style.cssText = "margin:8px 0;padding-left:20px;display:grid;gap:4px;font-size:13px;";
+    info.parts.forEach(p => ul.append(make("li", p)));
+    dlg.append(ul);
+    const acts = make("div", undefined, "controls");
+    acts.style.marginTop = "12px";
+    const saveBtn = make("button", "Save recipe to Notes", "primary");
+    saveBtn.type = "button";
+    saveBtn.id = "saveIdeasNoteBtn";
+    saveBtn.addEventListener("click", () => {
+      const ok = home && home.note ? home.note({ text: noteText, side: "ideas" }) : PLAYCED_HANDY.save({ text: noteText, side: "ideas" });
+      saveBtn.textContent = ok ? "Saved to Notes" : PLAYCED_HANDY.refusal();
+    });
+    const bookBtn = make("button", "Open walkthrough in Textbook");
+    bookBtn.type = "button";
+    bookBtn.addEventListener("click", () => { dlg.close(); openIdeasTextbook(); });
+    acts.append(saveBtn, bookBtn);
+    dlg.append(acts);
+  });
+
+  PLAYCED_LOOK.onChange(renderActive);
+  window.addEventListener("resize", renderActive);
+  selectTab("circles");
+  window.FDIP.ready = true;
+}
+</script>
+</body>
+</html>

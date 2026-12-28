@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Added
+- **Install check and safe updater (U.45):** `fdip_launcher.py --check`, `--update FILE.zip`, `--dry-run`, and `--json`, plus a read-only startup notice and `get_workspace_status()["install_check"]`. Rejects path traversal, symlinks, case clashes, and oversized archives; backs up before replacing; preserves `LICENSE`, `.fdip_tests.json`, `.git`, `.playced_backups`, `sandbox_plugins`, and `saved` (`tests/test_install_check.py`).
+- **Path-count ratchet:** `tools/count_paths.py`, `tools/path_counts_baseline.json`, and `tests/test_count_paths.py` lock extension doors at 18 and execution paths at 4 so neither can silently rise.
+- **Card schema, registry, finder, and prompt builder (U.39, U.44, Contract 72):** `core/fdip_card.js` (`cardSchemaVersion: 1`, 16 kinds, 4 sides, origin namespacing, confusable warning, single execution door with measured `values`, safe `rehearse()`, `findSimilar()` via `PLAYCED_STEPS.plan`, `swapTest()` with 8 built-in examples, SHA-256 `hashCanonical` integrity check, and live `buildPrompt()`). Wired thin-door registrations in `core/fdip_bar.js`, `core/fdip_floats.js`, `core/fdip_menu.js`, and `core/fdip_audit.js`, plus `#cardFind` (`Ctrl+K`/`Cmd+K`) and a 4-side `textContent`-only inspector in `faces/home.html` (`tests/test_card_schema.py`).
+- **Ideas side of the Playground (U.49, Contract 73):** `core/fdip_ideas.js` and responsive 4-tab `faces/ideas.html` served at `/ideas` as the second mode of `playground` (`games` stays default at `/playground`; `WAYS["ideas"]` added to `fdip_launcher.py`). Covers circles vs primes (3-way unit switch, detrending, average-rank Spearman, mulberry32 fake-primes test, open question), the `1/sqrt(n)` cover line with filler clearance slider, the 5-lattice prime sieve up to 200, and 1D to 4D stacking plus rods vs balls. Added 5 verified theorem citations to `SOURCES.md` and `data/citations.json` (`tests/test_ideas.py`).
+- **Art Studio (U.48, Contract 74):** `core/fdip_art.js` and responsive `faces/art.html` served at `/art` (`WAYS["art"]`, `Art` shelf in `core/fdip_saved.js`, dropped `playced.art` routing in `faces/home.html`). Layered paint/shapes/photo canvas with brush, shape, per-layer eraser isolation (offscreen canvas + SVG `<mask>`), SVG-rejected photo imports, theme-token swatches, keyboard stamping, layer notes/opacity/reorder/recolor, process-step scrubber, `PLAYCED_PALETTE` contrast & CVD audit, provenance fields, 4 registered `art_tool` cards with 4-side inspector, PNG/SVG/JSON export, Report process-slide handoff, and the in-house `"Honeycomb Emblem"` placeholder (19 core circles, 18 hollow fillers, 5 stages).
+- **Studio Project Showcase (U.47, Contract 75):** `faces/showcase.html` served at `/showcase` (`WAYS["showcase"]`, `paint`/`job` shortcuts in `faces/home.json`, button links in `faces/shapes.html`), provenance fields (`by`, `license`, `artId`, `artHash`), `art_stale`/`credit` checks, picture credits in `WRITERS.sources`, and standalone `claimAudit()` in `core/fdip_work.js`, plus `art-showcase-ad` and `art-showcase-slides` in `data/works.json`. Shows dual Example vs Yours comparison with split-wipe slider, 5-step process strip, honest claim audit badges, staleness banner tracking Art Studio edits, and dashed frames for planned Studio rooms (`tests/test_art_showcase.py`).
+- **Inspectable example makeup & cross-tool tutorials (Textbook, Help, Report, Notes):** Added `describeMakeup()` / `makeupNoteText()` and an `"Example makeup"` part in `toProcessWork()` (`core/fdip_art.js`), live collapsible `"See makeup (formulas & layers)"` drawers + `"Save to Notes"` on all 9 figures in `core/fdip_figures.js` (including the new 5-stage `emblem` figure), `"See makeup"` sheets in `faces/art.html`, `faces/showcase.html`, and `faces/ideas.html` (`PLAYCED_HANDY` Notes saving + Textbook links), enriched `art-showcase-ad` makeup & hexagon shape parts in `data/works.json` and provenance/shape-settings lines in `core/fdip_desk.js`, 3 new Textbook walkthrough chapters (`art-emblem`, `showcase-path`, `ideas-lab`) with verified `"Show me"` steps, and 10 new `PLAYCED_HELP` glossary words in `data/textbook.json` (`tests/test_textbook.py`, `tests/test_help.py`, `tests/test_art_showcase.py`).
+
+### Fixed
+- Corrected math, citation, and roadmap accuracy findings from the post-0.9.1.0 review across `IDEAS.md`, `ROADMAP.md`, `docs/PRINCIPLES.md`, `docs/primes_and_packings_report.md`, `CHANGELOG.md`, and `data/citations.json` (removed duplicate root `primes_and_packings_report.md`).
+- Rewrote `packing_numbers.py` and `fake_primes_hunt.py` in zero-dependency Python stdlib with SPDX headers, binary-search filler clearance, uncentered `R²`, and average-rank tie handling.
+- Scrolled drag source into view in `tests/test_home.py` (`HomeTest.drag`) so `Label` stays clickable inside a 1280×720 Linux viewport.
+
+## 0.9.1.6 - 2026-12-28 - Pages for the Ideas side
+
+### Changed
+- More for the Ideas side of the Playground (U.49): the line that the cover draws, with fillers as 1/100 of a unit's area (1/10 across); which primes each packing lets through; and how lines stack into planes and planes into space.
+- The idea page on circles and primes can also count in shares of a container that is 1 across. One switch has three places: circle 1 across, radius 1, container 1 ([IDEAS 25.3](IDEAS.md#253-the-other-side-of-the-playground-2026-12-28-0303)).
+
+## 0.9.1.5 - 2026-12-28 - One circle is the unit
+
+### Changed
+- The first Ideas page counts everything in one circle that is 1 across, with a switch for a radius of 1 (wished by Zeflrur, U.49).
+
+## 0.9.1.4 - 2026-12-28 - Ideas beside the games
+
+### Changed
+- **A second side of the Playground** in the plan (wished by Zeflrur): Ideas, for experiments and showcases, apart from the games. The first page is his question whether circles grow like primes (U.49, [IDEAS 25.3](IDEAS.md#253-the-other-side-of-the-playground-2026-12-28-0303)).
+
+## 0.9.1.3 - 2026-12-28 - Grounds that heal, and art tools before 1.0
+
+### Changed
+- **Grounds that heal** in the plan (wished by Zeflrur): sand under water, a field, a cell in a dish, and marks for energy that burns, freezes or shocks, all on one map (U.46). Art tools come before 1.0, because he makes his piece with them (U.48), and every tool on the project page gets a frame for an example and for one of your own (U.47, [IDEAS 25.2](IDEAS.md#252-grounds-that-heal-a-living-dish-and-frames-for-examples-2026-12-28-0236)).
+
+## 0.9.1.2 - 2026-12-28 - Open cards, and one job through all tools
+
+### Changed
+- **More for the plan** (wished by Zeflrur): cards that open to read, adjust, audit and see what a change did, with examples for each kind; a weight you can see, on glass, on the ground or floating (U.46); and one real piece of art that goes through Studio, Notes, Report and a project page (U.47, [IDEAS 25.1](IDEAS.md#251-open-cards-a-weight-you-can-see-and-one-job-through-all-tools-2026-12-28-later-that-night)). Principle 40: the means, not every use.
+
+## 0.9.1.1 - 2026-12-28 - The plan for one system of cards
+
+### Changed
+- **The plan for one system of cards** (wished by Zeflrur): every module is a card of the same make with one way to run it, the blue middle as the main stay, a question mark for help, a calm phone, a home screen with n dimensions, and a prompt that carries the values (U.39 to U.45, [IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)). The order before 1.0 follows from it, and there is a new principle, number 39.
+
 ## 0.9.1.0 - 2026-12-27 - A web you can read from far away
 
 ### Added

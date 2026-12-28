@@ -26,7 +26,7 @@ def blocks(kind):
 class TextbookDataTest(unittest.TestCase):
     def test_every_link_leads_somewhere(self):
         home, examples = json.loads(read("faces", "home.json")), {x["id"]: x for x in json.loads(read("data", "projects.json"))["examples"]}
-        sides = {s for r in home["rooms"] for s in [r["id"]] + [m["id"] for m in r.get("modes", [])]}
+        sides = {s for r in home["rooms"] for s in [r["id"]] + [m["id"] for m in r.get("modes", [])]} | {p["id"] for p in home["pages"]}
         self.assertEqual(len(CHAPTERS), len(BOOK["chapters"]))
         self.assertLessEqual({c["part"] for c in BOOK["chapters"]}, {p["id"] for p in BOOK["parts"]})
         for where, b in blocks("next"):

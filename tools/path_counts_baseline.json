@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "extensionCount": 18,
+  "runnerCount": 4,
+  "extensions": [
+    "addCompletionAction",
+    "addMenu",
+    "addSandboxToolbarButton",
+    "addToolbarButton",
+    "registerAudit",
+    "registerBorderMaker",
+    "registerConstraintTerm",
+    "registerExample",
+    "registerExampleWindow",
+    "registerFormula",
+    "registerGeometry",
+    "registerPart",
+    "registerSkeleton",
+    "registerSolverMode",
+    "registerStage",
+    "registerStageImpl",
+    "registerStudioPart",
+    "registerToolbarGroup"
+  ],
+  "runners": [
+    "host_sweep_loop",
+    "kernel_run_pipeline",
+    "legacy_engine_v1",
+    "wheel_runner"
+  ]
+}

@@ -14,6 +14,7 @@
   #list button { display: flex; gap: 7px; width: 100%; text-align: start; background: none; border: 0; border-radius: 7px; padding: 5px 9px; font-size: 14px; line-height: 1.35; } #list button:hover { background: var(--deep); } #list [aria-current=page] { background: var(--chosen); } #list i { flex: none; width: 13px; color: var(--leaf); font-style: normal; } #none { color: var(--soft); font-size: 13.5px; }
   article { font-size: 16px; line-height: 1.6; } article:focus { outline: none; } article h2 { font-size: 25px; line-height: 1.25; margin: 0; } article .says { color: var(--soft); margin: 4px 0 20px; } article p { margin: 0 0 14px; } article .where { color: var(--soft); font-size: 12.5px; margin: 0 0 3px; }
   .figure { margin: 4px 0 20px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; } .figure canvas { display: block; width: 100%; height: 300px; } .figure .slide { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(84px, auto); gap: 12px; align-items: center; margin-top: 8px; font-size: 14px; } .figure .slide input { padding: 0 !important; accent-color: var(--mark); } .figure .slide b { text-align: end; font-variant-numeric: tabular-nums; } .figure .says { margin: 10px 0 0; color: var(--ink); font-size: 15px; min-height: 3.1em; }
+  .figureMakeup { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13.5px; } .figureMakeup summary { color: var(--sky); cursor: pointer; font-weight: 600; } .figureMakeup .makeupBody { display: grid; gap: 5px; margin-top: 7px; color: var(--pale); } .figureMakeup .makeupSum, .figureMakeup .makeupFormula { margin: 0; } .figureMakeup .makeupFormula { color: var(--soft); font-family: ui-monospace, monospace; font-size: 12.5px; } .figureMakeup .makeupList { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 3px; } .figureMakeup .makeupNoteBtn { margin-top: 8px; font-size: 13px; padding: 4px 10px; }
   ol.walk { list-style: none; counter-reset: s; margin: 0 0 18px; padding: 0; } ol.walk li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); } ol.walk li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--deep); font-size: 13px; font-weight: 700; } ol.walk button { padding: 4px 11px; font-size: 13.5px; }
   .open { margin: 0 0 18px; } .open button { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; padding: 8px 17px; } .ask { margin: 0 0 18px; padding: 13px 15px; border-inline-start: 4px solid var(--mark); background: var(--card); border-radius: 0 11px 11px 0; } .ask label { display: block; margin-bottom: 9px; } .ask form { display: flex; flex-wrap: wrap; gap: 8px; } .ask input { width: 190px; } .ask .told { margin: 9px 0 0; } .ask .told:empty { display: none; } .ask .right { color: var(--good-ink); } :root[data-look=light] .ask .right { color: var(--good-edge); }
   .next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; } .next button { font-size: 14px; padding: 5px 12px; } .sources { color: var(--soft); font-size: 12.5px; margin-top: 18px; } dl.words { margin: 0; } dl.words dt { font-weight: 700; margin-top: 13px; } dl.words dd { margin: 1px 0 0; } dl.words button { background: none; border: 0; padding: 0 0 0 5px; color: var(--sky); text-decoration: underline; font-size: 13.5px; } #say { position: sticky; bottom: 8px; margin: 0; } #say:not(:empty) { padding: 8px 13px; background: var(--deep); border: 1px solid var(--edge); border-radius: 9px; }
@@ -39,6 +40,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_CALC__*/
 /*__FDIP_FIGURES__*/
 /*__FDIP_PROJECTS__*/
+/*__FDIP_HANDY__*/
 /*__FDIP_MENU__*/
 </script>
 <script>
@@ -52,9 +54,10 @@ const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ read, now
 const rich = (e, t) => { t.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/).forEach(s => e.append(/^\*\*/.test(s) ? make("strong", s.slice(2, -2)) : /^\*./.test(s) ? make("em", s.slice(1, -1)) : s)); return e; };
 
 // --- What a chapter can hold. A new kind is one more line here and in contract 48.
+const saveFigureNote = (title, text) => { const ok = home && home.note ? home.note({ text, side: "textbook" }) : PLAYCED_HANDY.save({ text, side: "textbook" }); say(ok ? "Saved \"" + title + "\" makeup to Notes." : PLAYCED_HANDY.refusal()); };
 const PARTS = {
   text: t => rich(make("p"), t),
-  figure(b) { const box = make("div"); PLAYCED_FIGURES.mount(box, b.figure, { color: COLOR, onChange: PLAYCED_LOOK.onChange, scale: PLAYCED_LOOK.scale }, b.start); return box; },
+  figure(b) { const box = make("div"); PLAYCED_FIGURES.mount(box, b.figure, { color: COLOR, onChange: PLAYCED_LOOK.onChange, scale: PLAYCED_LOOK.scale, saveNote: saveFigureNote }, b.start); return box; },
   steps(b) { const ol = make("ol", undefined, "walk"); b.steps.forEach(s => { const li = make("li"); li.append(rich(make("span"), s.do)); if (s.show) { const go = make("button", "Show me"); go.addEventListener("click", () => show(s.show)); li.append(go); } ol.append(li); }); return ol; },
   open(b) { const p = make("p", undefined, "open"), go = make("button", b.label); go.addEventListener("click", () => open(b.open)); p.append(go); return p; },
   ask(b, i) {

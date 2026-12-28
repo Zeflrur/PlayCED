@@ -49,6 +49,25 @@
       "parts": [
        { "id": "p1", "what": "sheet", "name": "Costs", "shows": "both", "table": { "columns": [ { "id": "c1", "name": "What" }, { "id": "c2", "name": "Price" }, { "id": "c3", "name": "Count" }, { "id": "c4", "name": "Cost", "formula": "price * count", "places": 2, "total": "sum" }, { "id": "c5", "name": "So far", "formula": "before_so_far + cost", "places": 2 } ], "rows": [ { "c1": "Boards", "c2": 11.5, "c3": 32 }, { "c1": "Posts", "c2": 18, "c3": 6 }, { "c1": "Roof felt", "c2": 34.9, "c3": 2 }, { "c1": "Screws, box", "c2": 8.75, "c3": 4 }, { "c1": "Door", "c2": 95, "c3": 1, "c4": { "own": 40, "why": "Used one from the old shed, only new hinges" } }, { "c1": "Paint", "c2": 27.5, "c3": 3 } ], "chart": { "kind": "bars", "x": "c1", "y": ["c4"] } } },
        { "id": "p2", "what": "text", "name": "Answer", "text": "Yes. All of it comes to {Costs Cost total}, so there is room for a mistake or two." } ],
-      "strings": [ { "a": "goal", "b": "p1", "says": "depends on" }, { "a": "p1", "b": "p2", "says": "give the" } ], "order": ["p2", "p1"] } }
+      "strings": [ { "a": "goal", "b": "p1", "says": "depends on" }, { "a": "p1", "b": "p2", "says": "give the" } ], "order": ["p2", "p1"] } },
+  { "id": "art-showcase-ad", "tag": "Advertisement", "name": "Honeycomb Emblem — honest advertisement", "says": "One in-house placeholder emblem tied to counts, SOURCES.md, an open opinion, and 5 process steps.",
+    "work": { "name": "Honeycomb Emblem — honest advertisement", "as": "report", "goal": "How honest claims and layered Art Studio work fit together",
+      "parts": [
+       { "id": "p1", "what": "sheet", "name": "Emblem facts", "says": "Circle counts for the 19-circle honeycomb emblem placeholder and its 18 hollow fillers.", "shows": "both", "table": { "columns": [ { "id": "c1", "name": "Part" }, { "id": "c2", "name": "Count", "total": "sum" } ], "rows": [ { "c1": "Core circles", "c2": 19 }, { "c1": "Hollow fillers", "c2": 18 } ], "chart": { "kind": "bars", "x": "c1", "y": ["c2"] } } },
+       { "id": "p2", "what": "text", "name": "Headline and claims", "text": "Honeycomb Emblem uses {Emblem facts Count total} circles: 19 core units and 18 hollow fillers.\n\nHexagonal close packing maximizes circular packing density in the plane (SOURCES.md, Fodor 1999).\n\n[Opinion] Placeholder geometry makes a clear stand-in until personal studio art arrives." },
+       { "id": "p3", "what": "text", "name": "Layer notes and provenance", "text": "Built in-house with PlayCED Art Studio primitives across 4 layers: Container guide, 19-circle core, Hollow fillers, and Paint highlights.\n\nAuthor: PlayCED (in-house placeholder). License: CC0-1.0 (placeholder)." },
+       { "id": "p4", "what": "text", "name": "Sources", "by": "rule", "rule": "sources" },
+       { "id": "p5", "what": "show", "name": "Process slides" },
+       { "id": "p6", "what": "text", "name": "How this example is built (makeup)", "text": "Canvas: 640x480 transparent ground.\n\nLayers (4 layers, 43 drawn items):\n- Container guide (shapes): outer circle r=176, hexagon r=162, framing ring r=212 (3 items).\n- 19-circle core (shapes): 1 center circle + 6 ring 1 + 12 ring 2, r=29 (19 items).\n- Hollow fillers (shapes): 18 small circles seated in triangular gaps, r=6 (18 items).\n- Paint highlights (paint): 3 freehand brush arcs (3 items).\n\nTheme color tokens: token:paper, token:best, token:sky, token:unit, token:mark, token:filler, token:rows, token:ink.\n\nOpen this piece in Art Studio, Project Showcase, or the Textbook chapter \"Build the Honeycomb Emblem\" to inspect or edit every layer." },
+       { "id": "p7", "what": "shape", "name": "One emblem cell", "says": "A hexagon matching the 19-circle honeycomb guide in the Honeycomb Emblem placeholder.", "thing": { "kind": "fdip.thing", "schemaVersion": 1, "what": "unit", "name": "Emblem hexagon", "settings": { "unit": "hexagon", "r0": 29 } } } ],
+      "strings": [ { "a": "goal", "b": "p2", "says": "presents" }, { "a": "p2", "b": "p1", "says": "cites counts from" }, { "a": "p1", "b": "p3", "says": "is drawn as" }, { "a": "goal", "b": "p4", "says": "credits" }, { "a": "goal", "b": "p5", "says": "is walked through in" }, { "a": "p3", "b": "p6", "says": "is built step by step in" }, { "a": "p1", "b": "p7", "says": "uses the geometry of" } ],
+      "order": ["p2", "p1", "p3", "p6", "p7", "p4"],
+      "steps": [
+       { "at": ["p2"], "title": "1. Container & golden guide", "says": "Outer circular frame and subtle hexagon guide." },
+       { "at": ["p1"], "title": "2. 19-circle honeycomb core", "says": "1 center + 6 ring 1 + 12 ring 2 circles." },
+       { "at": ["p1", "p3"], "title": "3. Small 1/10 fillers in hollows", "says": "18 small filler circles placed in triangular gaps." },
+       { "at": ["p3"], "title": "4. Hand-painted highlight strokes", "says": "Painted brush arcs layered over geometry." },
+       { "at": ["p2", "p4", "p6"], "title": "5. Outer framing ring & credits", "says": "Provenance, license, full makeup, and open placeholder note." } ] } },
+  { "id": "art-showcase-slides", "tag": "Presentation", "name": "Honeycomb Emblem, as five steps", "says": "The same honest advertisement opened as a five-step presentation.", "of": "art-showcase-ad", "as": "show" }
  ]
 }

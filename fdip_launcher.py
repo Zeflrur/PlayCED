@@ -6,23 +6,29 @@ Starts PlayCED and opens its home screen. The Control Center itself (safe mode, 
 headless sweeps, stopping) is one press away there, or opens first with --control.
 """
 
+import hashlib
 import http.server
 import json
 import os
+import posixpath
 import re
+import shutil
 import signal
 import socketserver
+import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import webbrowser
 import urllib.request
+import zipfile
 from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.9.1.0"
+VERSION = "0.9.1.6"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -101,7 +107,7 @@ MANAGED_PROCS = {
 
 # The one window: /go/NAME starts what is needed and sends the browser there. "back" is where you were.
 WAYS = {"home": ("host", "/home"), "back": ("host", "/home#open=last"), "calculator": ("host", "/home#open=calculator"), "sheet": ("host", "/home#open=sheet"), "fits": ("host", "/home#open=fits"), "placer": ("host", "/home#open=placer"), "flat": ("host", "/home#open=flat"),
-        "playground": ("host", "/home#open=playground"), "space": ("host", "/home#open=space"), "box": ("host", "/home#open=box"), "studio": ("host", "/home#open=studio"), "shapes": ("host", "/home#open=shapes"), "blocks": ("host", "/home#open=blocks"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
+        "playground": ("host", "/home#open=playground"), "ideas": ("host", "/home#open=ideas"), "art": ("host", "/home#open=art"), "showcase": ("host", "/home#open=showcase"), "space": ("host", "/home#open=space"), "box": ("host", "/home#open=box"), "studio": ("host", "/home#open=studio"), "shapes": ("host", "/home#open=shapes"), "blocks": ("host", "/home#open=blocks"), "citations": ("host", "/home#open=citations"), "current": ("host", "/home#open=last"), "sandbox": ("sandbox", "/")}
 
 
 def click_is_ours(headers):
@@ -239,8 +245,7 @@ def get_workspace_status():
         "host_builds": host_builds,
         "build_versions": {name: look_at_build(name)["version"] for name in host_builds + sandbox_builds},
         "sandbox_builds": sandbox_builds,
-
-    
+        "install_check": check_install(BASE_DIR),
     }
 
 LAUNCHER_HTML = r"""<!DOCTYPE html>
@@ -771,12 +776,411 @@ def running_control(house_url="http://127.0.0.1:8765"):
     return (control, status.get("version")) if status else None
 
 
-def main():
+# --- U.45: Which PlayCED is this? (--check, --update FILE.zip) -----------------
+CORE_INSTALL_FILES = ("fdip_host.py", "fdip_launcher.py", "fdip_sandbox.py")
+VERSION_FILES = ("fdip_host.py", "fdip_launcher.py", "fdip_sandbox.py", "CITATION.cff")
+MAX_ZIP_ENTRIES = 5000
+MAX_ZIP_SINGLE_BYTES = 50 * 1024 * 1024
+MAX_ZIP_TOTAL_BYTES = 250 * 1024 * 1024
+MAX_ZIP_RATIO = 200
+_PRESERVED_NAMES = ("license", ".fdip_tests.json")
+_PRESERVED_DIRS = (".git", ".playced_backups", "sandbox_plugins", "saved")
+
+
+def _read_version_from_file(path):
+    """Read VERSION = "..." from Python or version: ... from CITATION.cff."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read(65536)
+    except OSError:
+        return None
+    if os.path.basename(path) == "CITATION.cff":
+        m = re.search(r'^version:\s*["\']?([\w.+-]+)["\']?\s*$', text, re.M)
+    else:
+        m = re.search(r'^VERSION\s*=\s*["\']([\w.+-]+)["\']', text, re.M)
+    return m.group(1) if m else None
+
+
+def _version_tuple(ver):
+    if not ver:
+        return ()
+    parts = []
+    for piece in ver.split("."):
+        m = re.match(r"(\d+)", piece)
+        parts.append(int(m.group(1)) if m else 0)
+    return tuple(parts)
+
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_playced_dir(path):
+    return os.path.isfile(os.path.join(path, "fdip_host.py")) and os.path.isfile(os.path.join(path, "fdip_launcher.py"))
+
+
+def _find_other_copies(root, max_depth=3):
+    """Find any nested PlayCED copies inside root and sibling copies beside root (read-only)."""
+    abs_root = os.path.abspath(root)
+    nested, siblings = [], []
+    skip_dirs = {".git", "__pycache__", ".playced_backups", "node_modules", "dist"}
+    for cur_dir, dirs, _files in os.walk(abs_root):
+        rel = os.path.relpath(cur_dir, abs_root)
+        depth = 0 if rel == "." else rel.count(os.sep) + 1
+        dirs[:] = sorted(d for d in dirs if d not in skip_dirs and depth < max_depth)
+        if cur_dir != abs_root and _is_playced_dir(cur_dir):
+            nested.append({
+                "path": rel,
+                "version": _read_version_from_file(os.path.join(cur_dir, "fdip_host.py")),
+            })
+    parent = os.path.dirname(abs_root)
+    if parent and parent != abs_root and os.path.isdir(parent):
+        try:
+            entries = sorted(os.listdir(parent))
+        except OSError:
+            entries = []
+        for entry in entries:
+            cand = os.path.join(parent, entry)
+            if cand == abs_root or not os.path.isdir(cand):
+                continue
+            if _is_playced_dir(cand):
+                siblings.append({
+                    "path": cand,
+                    "version": _read_version_from_file(os.path.join(cand, "fdip_host.py")),
+                })
+    return nested, siblings
+
+
+def check_install(root=None):
+    """Inspect a PlayCED folder without moving or deleting anything (U.45)."""
+    abs_root = os.path.abspath(root or BASE_DIR)
+    versions = {}
+    missing = []
+    for name in VERSION_FILES:
+        path = os.path.join(abs_root, name)
+        if os.path.isfile(path):
+            versions[name] = _read_version_from_file(path)
+        elif name in CORE_INSTALL_FILES:
+            missing.append(name)
+
+    known_versions = {v for v in versions.values() if v}
+    mismatch = len(known_versions) > 1
+    primary = versions.get("fdip_host.py") or versions.get("fdip_launcher.py") or (next(iter(known_versions)) if known_versions else None)
+    nested, siblings = _find_other_copies(abs_root)
+
+    checksum_mismatches = []
+    checksum_missing = []
+    sums_path = os.path.join(abs_root, "SHA256SUMS.txt")
+    if os.path.isfile(sums_path):
+        try:
+            with open(sums_path, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    parts = line.split(None, 1)
+                    if len(parts) != 2:
+                        continue
+                    want, rel = parts[0].lower(), parts[1].lstrip("*").replace("\\", "/")
+                    if not re.fullmatch(r"[0-9a-f]{64}", want) or rel.startswith("/") or ".." in rel.split("/"):
+                        continue
+                    target = os.path.join(abs_root, *rel.split("/"))
+                    if not os.path.isfile(target):
+                        checksum_missing.append(rel)
+                    elif _sha256_file(target) != want:
+                        checksum_mismatches.append(rel)
+        except OSError:
+            pass
+
+    newer_other = [
+        c for c in (nested + siblings)
+        if c.get("version") and primary and _version_tuple(c["version"]) > _version_tuple(primary)
+    ]
+    ok = (not missing) and (not mismatch) and (not nested) and (not checksum_mismatches)
+    return {
+        "ok": ok,
+        "root": abs_root,
+        "version": primary,
+        "versions": versions,
+        "versionMismatch": mismatch,
+        "missingCoreFiles": missing,
+        "nestedCopies": nested,
+        "siblingCopies": siblings,
+        "newerCopies": newer_other,
+        "checksumMismatches": checksum_mismatches,
+        "checksumMissing": checksum_missing,
+    }
+
+
+def format_install_check(report):
+    lines = [f"PlayCED folder: {report['root']}", f"Version: {report['version'] or 'unknown'}"]
+    if report["missingCoreFiles"]:
+        lines.append("Missing core files: " + ", ".join(report["missingCoreFiles"]))
+    if report["versionMismatch"]:
+        pairs = ", ".join(f"{k}={v}" for k, v in sorted(report["versions"].items()))
+        lines.append("Version mismatch: " + pairs)
+    if report["nestedCopies"]:
+        desc = ", ".join(f"{c['path']} (v{c['version'] or 'unknown'})" for c in report["nestedCopies"])
+        lines.append("Second PlayCED inside this folder: " + desc)
+    if report["siblingCopies"]:
+        desc = ", ".join(f"{os.path.basename(c['path'])} (v{c['version'] or 'unknown'})" for c in report["siblingCopies"])
+        lines.append("Other PlayCED beside this folder: " + desc)
+    if report["newerCopies"]:
+        desc = ", ".join(f"{c['path']} (v{c['version']})" for c in report["newerCopies"])
+        lines.append("Newer copy found: " + desc)
+    if report["checksumMismatches"]:
+        lines.append("Changed files vs SHA256SUMS.txt: " + ", ".join(report["checksumMismatches"]))
+    if report["checksumMissing"]:
+        lines.append("Missing files vs SHA256SUMS.txt: " + ", ".join(report["checksumMissing"]))
+    if report["ok"]:
+        lines.append("Status: OK (no version mismatch, missing core files, or nested copy).")
+    else:
+        lines.append("Status: NEEDS ATTENTION (nothing was moved or deleted).")
+    return "\n".join(lines)
+
+
+def _normalize_zip_path(raw_name):
+    if "\x00" in raw_name or "\\" in raw_name:
+        raise ValueError(f"Unsafe zip path: {raw_name!r}")
+    if raw_name.startswith("/") or re.match(r"^[A-Za-z]:", raw_name):
+        raise ValueError(f"Absolute path in zip rejected: {raw_name!r}")
+    cleaned = posixpath.normpath(raw_name)
+    if cleaned in ("", "."):
+        return ""
+    parts = cleaned.split("/")
+    if any(p in ("..", "") for p in parts):
+        raise ValueError(f"Path traversal in zip rejected: {raw_name!r}")
+    return cleaned
+
+
+def _is_preserved_rel(rel_posix):
+    parts = rel_posix.split("/")
+    if parts[0].lower() in _PRESERVED_NAMES:
+        return True
+    if parts[0] in _PRESERVED_DIRS:
+        return True
+    return False
+
+
+def _is_symlink_info(info):
+    mode = (info.external_attr >> 16) & 0xFFFF
+    return stat.S_ISLNK(mode)
+
+
+def inspect_update_zip(zip_path):
+    """Validate an update zip and locate its PlayCED root folder (flat or wrapped)."""
+    if not os.path.isfile(zip_path):
+        raise ValueError(f"Update archive not found: {zip_path}")
+    safe_files = []
+    total_bytes = 0
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_ZIP_ENTRIES:
+            raise ValueError(f"Zip has too many entries ({len(infos)} > {MAX_ZIP_ENTRIES}).")
+        for info in infos:
+            if _is_symlink_info(info):
+                raise ValueError(f"Symlink in zip rejected: {info.filename!r}")
+            norm = _normalize_zip_path(info.filename)
+            if not norm or info.is_dir():
+                continue
+            if info.file_size > MAX_ZIP_SINGLE_BYTES:
+                raise ValueError(f"File too large in zip: {info.filename!r} ({info.file_size} bytes).")
+            total_bytes += info.file_size
+            if total_bytes > MAX_ZIP_TOTAL_BYTES:
+                raise ValueError(f"Zip unpacks to more than {MAX_ZIP_TOTAL_BYTES} bytes.")
+            if info.compress_size > 0 and info.file_size > 1024 * 1024:
+                if info.file_size / info.compress_size > MAX_ZIP_RATIO:
+                    raise ValueError(f"Suspicious compression ratio in zip: {info.filename!r}")
+            safe_files.append((info, norm))
+
+        # Locate the shallowest directory containing both fdip_host.py and fdip_launcher.py.
+        by_dir = {}
+        for _info, norm in safe_files:
+            parent = posixpath.dirname(norm)
+            base = posixpath.basename(norm)
+            by_dir.setdefault(parent, set()).add(base)
+        candidates = sorted(
+            (d for d, names in by_dir.items() if "fdip_host.py" in names and "fdip_launcher.py" in names),
+            key=lambda d: (0 if d == "" else d.count("/") + 1, d),
+        )
+        if not candidates:
+            raise ValueError("Zip does not contain a PlayCED folder (missing fdip_host.py and fdip_launcher.py).")
+        prefix = candidates[0]
+        prefix_slash = prefix + "/" if prefix else ""
+
+        to_apply, preserved = [], []
+        seen_lower = {}
+        for info, norm in safe_files:
+            if prefix_slash:
+                if not norm.startswith(prefix_slash):
+                    continue
+                rel = norm[len(prefix_slash):]
+            else:
+                rel = norm
+            if not rel:
+                continue
+            if _is_preserved_rel(rel):
+                preserved.append(rel)
+                continue
+            low = rel.lower()
+            if low in seen_lower and seen_lower[low] != rel:
+                raise ValueError(f"Case-colliding paths in zip: {seen_lower[low]!r} and {rel!r}")
+            seen_lower[low] = rel
+            to_apply.append((info, rel))
+
+        new_version = None
+        for info, rel in to_apply:
+            if rel == "fdip_host.py":
+                data = zf.read(info).decode("utf-8", errors="replace")
+                m = re.search(r'^VERSION\s*=\s*["\']([\w.+-]+)["\']', data, re.M)
+                if m:
+                    new_version = m.group(1)
+                break
+
+    return {
+        "zipPath": os.path.abspath(zip_path),
+        "zipRoot": prefix or ".",
+        "newVersion": new_version,
+        "applyFiles": [rel for _info, rel in to_apply],
+        "preservedFiles": sorted(set(preserved)),
+        "totalBytes": total_bytes,
+    }
+
+
+def update_from_zip(root, zip_path, dry_run=False, backup_root=None):
+    """Safely apply a PlayCED release zip with backup and automatic rollback on failure (U.45)."""
+    abs_root = os.path.abspath(root)
+    plan = inspect_update_zip(zip_path)
+    old_version = _read_version_from_file(os.path.join(abs_root, "fdip_host.py")) or "unknown"
+    result = {
+        "ok": True,
+        "dryRun": bool(dry_run),
+        "root": abs_root,
+        "oldVersion": old_version,
+        "newVersion": plan["newVersion"],
+        "zipRoot": plan["zipRoot"],
+        "updatedCount": len(plan["applyFiles"]),
+        "preservedFiles": plan["preservedFiles"],
+        "backupDir": None,
+    }
+    if dry_run:
+        return result
+
+    stamp = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
+    safe_old = re.sub(r"[^A-Za-z0-9._-]", "_", old_version)
+    backups_base = backup_root or os.path.join(abs_root, ".playced_backups")
+    backup_dir = os.path.join(backups_base, f"backup_{stamp}_{safe_old}")
+    suffix = 1
+    while os.path.exists(backup_dir):
+        suffix += 1
+        backup_dir = os.path.join(backups_base, f"backup_{stamp}_{safe_old}_{suffix}")
+
+    os.makedirs(backup_dir, exist_ok=True)
+    result["backupDir"] = backup_dir
+
+    # Compute exact archive entries matching the inspected prefix.
+    prefix_slash = "" if plan["zipRoot"] == "." else plan["zipRoot"] + "/"
+    backed_up = []
+    created = []
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            for rel in plan["applyFiles"]:
+                entry_name = prefix_slash + rel
+                target = os.path.join(abs_root, *rel.split("/"))
+                # Final safety check: target must remain inside abs_root and not traverse symlinks.
+                real_root = os.path.realpath(abs_root)
+                parent_dir = os.path.dirname(target)
+                if os.path.exists(parent_dir) and os.path.commonpath([real_root, os.path.realpath(parent_dir)]) != real_root:
+                    raise ValueError(f"Refusing to write outside PlayCED folder: {rel}")
+                if os.path.islink(target):
+                    raise ValueError(f"Refusing to overwrite symlink: {rel}")
+
+                existed = os.path.isfile(target)
+                if existed:
+                    bpath = os.path.join(backup_dir, *rel.split("/"))
+                    os.makedirs(os.path.dirname(bpath), exist_ok=True)
+                    shutil.copy2(target, bpath)
+                    backed_up.append((rel, target, bpath))
+                else:
+                    created.append(target)
+
+                os.makedirs(parent_dir, exist_ok=True)
+                data = zf.read(entry_name)
+                fd, tmp_path = tempfile.mkstemp(dir=parent_dir, prefix=".playced_tmp_")
+                try:
+                    with os.fdopen(fd, "wb") as out_f:
+                        out_f.write(data)
+                    os.replace(tmp_path, target)
+                except Exception:
+                    if os.path.exists(tmp_path):
+                        os.unlink(tmp_path)
+                    raise
+    except Exception:
+        # Roll back all modified and newly created files.
+        for _rel, target, bpath in reversed(backed_up):
+            try:
+                shutil.copy2(bpath, target)
+            except OSError:
+                pass
+        for target in reversed(created):
+            try:
+                if os.path.isfile(target):
+                    os.unlink(target)
+            except OSError:
+                pass
+        raise
+
+    result["afterCheck"] = check_install(abs_root)
+    return result
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if "--check" in args:
+        report = check_install(BASE_DIR)
+        if "--json" in args:
+            print(json.dumps(report, indent=2))
+        else:
+            print(format_install_check(report))
+        return 0 if report["ok"] else 1
+    if "--update" in args:
+        idx = args.index("--update")
+        if idx + 1 >= len(args):
+            print("Usage: python3 fdip_launcher.py --update FILE.zip [--dry-run]", file=sys.stderr)
+            return 2
+        zip_path = args[idx + 1]
+        dry_run = "--dry-run" in args
+        try:
+            res = update_from_zip(BASE_DIR, zip_path, dry_run=dry_run)
+        except Exception as exc:
+            print(f"Update stopped (no files changed): {exc}", file=sys.stderr)
+            return 1
+        if "--json" in args:
+            print(json.dumps(res, indent=2))
+        elif dry_run:
+            print(f"Dry run: would update {res['oldVersion']} -> {res['newVersion'] or 'unknown'} ({res['updatedCount']} files from {res['zipRoot']}).")
+            if res["preservedFiles"]:
+                print("Preserved: " + ", ".join(res["preservedFiles"]))
+        else:
+            print(f"Updated {res['oldVersion']} -> {res['newVersion'] or 'unknown'} ({res['updatedCount']} files). Backup: {res['backupDir']}")
+            if res["preservedFiles"]:
+                print("Preserved: " + ", ".join(res["preservedFiles"]))
+            print(format_install_check(res["afterCheck"]))
+        return 0
+
+    startup_check = check_install(BASE_DIR)
+    if not startup_check["ok"] or startup_check["newerCopies"]:
+        print("Notice: PlayCED install check found an issue or newer copy — run 'python3 fdip_launcher.py --check' (nothing was moved or deleted).", flush=True)
+
     show = (lambda url: None) if os.environ.get("FDIP_NO_BROWSER") else webbrowser.open
     before = running_control()
     if before and before[1] == VERSION:
         print(f"{PRODUCT_NAME} is running already at {before[0]}")
-        return show(before[0] + ("/" if "--control" in sys.argv else "/go/back"))
+        return show(before[0] + ("/" if "--control" in args else "/go/back"))
     if before:                            # an older version is still running: this one takes its place
         ask_local(before[0] + "/api/quit", {})
         time.sleep(0.5)
@@ -786,7 +1190,7 @@ def main():
 
         def open_app():
             """Straight into the app. The Control Center only shows itself when it was asked for, or when something went wrong."""
-            if "--control" in sys.argv:
+            if "--control" in args:
                 return show(url)
             with LauncherHandler.changing:
                 out = start_managed_app("host", "fdip_host.py", {"FDIP_CONTROL_URL": url}, patience=20)
@@ -808,5 +1212,5 @@ def main():
             stop_managed_app(k)
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
 

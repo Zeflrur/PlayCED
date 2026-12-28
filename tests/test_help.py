@@ -40,7 +40,7 @@ class HelpPageTest(unittest.TestCase):
 
     def test_every_tool_finds_its_words(self):
         page = self.page
-        for path, word in {"/": "Unit radius", "/fits": "Edge margin", "/space": "Gap", "/box": "Foam", "/calculator": "Tape", "/sheet": "Formula", "/blocks": "Unit", "/bodies": "Wall", "/engine": "Counter wheel", "/projects": "Project", "/reports": "Web"}.items():
+        for path, word in {"/": "Unit radius", "/fits": "Edge margin", "/space": "Gap", "/box": "Foam", "/calculator": "Tape", "/sheet": "Formula", "/blocks": "Unit", "/bodies": "Wall", "/engine": "Counter wheel", "/projects": "Project", "/reports": "Web", "/art": "Makeup", "/showcase": "Claim audit", "/ideas": "Trend"}.items():
             with self.subTest(path):
                 page.goto(self.root + path)
                 page.wait_for_selector("#fdipHelpLink")
