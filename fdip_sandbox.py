@@ -16,7 +16,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HOST_PLUGIN_DIR = os.path.join(BASE_DIR, "plugins")
 SANDBOX_PLUGIN_DIR = os.path.join(BASE_DIR, "sandbox_plugins")
-VERSION = "0.8.11.1"
+VERSION = "0.8.13.0"
 # The Control Center that started this server, if one did. It knows the way back to the other tools.
 CONTROL_URL = os.environ.get("FDIP_CONTROL_URL") if re.fullmatch(r"http://127\.0\.0\.1:\d{1,5}", os.environ.get("FDIP_CONTROL_URL") or "") else None
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
@@ -109,6 +109,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
     <!--WAY_BACK--><a id="fdipAboutLink" href="#about">About</a>
     <div class="row" id="sandboxToolbar">
       <button type="button" id="templateBtn">Start from a template</button>
+      <button type="button" id="askAiBtn">Write it with an AI</button>
       <button type="button" id="upgradesBtn" title="Additions to this sandbox itself">Sandbox upgrades (<span id="sbCount">0</span>)</button>
       <button type="button" id="testsBtn">Earlier tests</button>
     </div>
@@ -133,6 +134,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     <section class="card" aria-labelledby="step3"><h2 id="step3">3. How it looks</h2><iframe id="mountStage" title="The plugin under test" sandbox="allow-scripts"></iframe></section>
   </main>
   <dialog id="panel" aria-labelledby="panelTitle"><div class="row"><h2 id="panelTitle"></h2><button type="button" class="away" id="panelClose">Close</button></div><div id="panelBody"></div></dialog>
+<script id="apiPart">
+/*__FDIP_API__*/
+</script>
 <script>
 const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 const MOCK_UNITS = Array.from({ length: 36 }, (_, i) => ({
@@ -152,7 +156,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
   const claims = [], claim = (kind, id) => { claims.push({ kind, id: String(id) }); };      // what the plugin adds under a name of its own
   stageEl.innerHTML = "";
   const api = {
-    TAU, PHI: (1 + Math.sqrt(5)) / 2, PRESETS: {},
+    apiVersion: PLAYCED_API.VERSION, TAU, PHI: (1 + Math.sqrt(5)) / 2, PRESETS: {},
     getSessions: () => MOCK_SESSIONS,
     getLeader: () => MOCK_SESSIONS.at(0),
     getAttempts: () => MOCK_SESSIONS.map((s, i) => ({ index: s.id, status: "complete", placement: "formula", offset: s.offset, scale: null, size: null, area: null, units: s.units.length, fillers: 0, count: s.units.length, covered: s.eta, reach: s.rEff, skipped: 0, winner: i === 0, whole: true })),
@@ -173,7 +177,7 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
       stageEl.appendChild(b);
     },
     registerToolbarGroup: (group) => { claim("toolbar group", group); },
-    getToolbar: () => [],
+    getToolbar: () => [], isPluginDisabled: () => false, getDisabledPlugins: () => [], setDisabledPlugins: async () => {},
     openResults: () => {}, openSweepSet: () => {}, fillPlaces: () => {},
     addCompletionAction: (label, fn) => {
       claim("result button", label);
@@ -190,6 +194,13 @@ function buildMockHostAPI(stageEl, onRuntimeErr) {
     closePluginModal: () => { const box = stageEl.querySelector(".sb-preview-modal"); if (box) box.remove(); },
     onCleanup: () => {},
     registerBorderMaker: (m) => { if (!m || !m.id || m.apiVersion !== 1 || typeof m.open !== "function") throw new Error("A border maker needs id, apiVersion 1, name and open(desk)."); },
+    // Another way to audit is tried on two units that lie well and two that do not. It has to answer both times.
+    registerAudit: (way) => {
+      if (!way || typeof way.id !== "string" || way.apiVersion !== 1 || ["name", "says", "shares"].some(k => typeof way[k] !== "string" || !way[k].trim()) || typeof way.look !== "function") throw new Error("A way to audit needs id, apiVersion 1, name, says, shares and *look(layout, choice, record).");
+      claim("way to audit", way.id); const ask = far => { const l = { dim: 2, units: [{ c: [0, 0], r: 10, small: false }, { c: [far, 0], r: 10, small: false }], border: { kind: "ball", R: 60 }, zones: [], pair: 0, filler: 0, margin: 0, share: 2 * 100 / 3600 }, c = { on: true, ways: [way.id], hair: 2e-5, points: 10000 }, not = way.fits ? way.fits(l, mockRecord()) : ""; if (not) return not; let it = way.look(l, c, mockRecord()), r = it; if (it && typeof it.next === "function") for (let n = 0; ; n++) { const s = it.next(); if (s.done) { r = s.value; break; } if (n > 1e6) throw new Error("A way to audit has to come to an end."); } if (!r || ![true, false, null].includes(r.ok)) throw new Error("A way to audit answers { ok: true, false or null, found: [], numbers: [] }."); return r.ok === null ? "it cannot tell" : r.ok ? "nothing wrong" : "found: " + (r.found || []).join(" "); };
+      const d = document.createElement("div"); d.textContent = "A way to audit: " + way.name + ". Two units apart: " + ask(25) + ". Two that overlap: " + ask(12) + "."; stageEl.appendChild(d);
+    },
+    audit: { ways: () => [], read: () => ({ why: "" }), run: () => Promise.resolve(null), line: () => { const e = document.createElement("span"); e.textContent = "Audited. 2 ways came to the same: nothing is wrong."; return e; }, open: () => {}, history: () => {} },
     registerPart: (part) => {
       claim("screen part", part.id);
       const record = mockRecord();
@@ -390,6 +401,7 @@ function stageRunner() {                               // runs in there. It gets
       new Function("FDIP", code)(api); const mod = api._captured, meta = mod && mod.meta || {}, version = String(meta.version || "no version"); called = String(meta.name || name); let words = "";
       if (mod) {
         const d = window.SANDBOX.describe(mod); if (d.problem) return fail(new Error(d.problem), called); words = d.text + "\n\n";
+        const wrong = PLAYCED_API.problem(meta, api); if (wrong) return fail(new Error(wrong), called); if (meta.api === undefined) words += "Add api: " + PLAYCED_API.VERSION + " to meta. A later PlayCED then knows which plugin API this was written for.\n\n"; { const l = PLAYCED_API.licenseSays(meta); if (l) words += l + "\n\n"; }
         if (typeof mod.validate === "function") { const v = mod.validate(api); if (!v.ok) return fail(new Error("The app does not offer: " + v.missing.join(", ")), called); }
         if (typeof mod.dryRun === "function") { const v = mod.dryRun(api); if (!v.ok) return fail(new Error("Its own trial run said no: " + v.reason), called); }
         if (typeof mod.mount === "function") mod.mount(api);
@@ -403,7 +415,7 @@ const LOOK = document.querySelector("style").textContent.split("/* ==== THIS PAG
 const STAGE_RULES = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 // The same page twice: handed to the browser as text, or built inside /stage. That one has an address of its own (stage.localhost), so the
 // browser gives it a process of its own, and a loop that never ends there leaves this page alive to stop it.
-const stagePage = () => "<!DOCTYPE html>" + WORN() + "<meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + STAGE_RULES + "\"><style>" + LOOK + " body { padding: 12px; }</style><div id='stage'></div><scr" + "ipt>Object.assign(document.documentElement.dataset, " + JSON.stringify(Object.assign({}, document.documentElement.dataset)) + "); const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2, MOCK_UNITS = " + JSON.stringify(MOCK_UNITS) + ", MOCK_SESSIONS = " + JSON.stringify(MOCK_SESSIONS) + "; window.SANDBOX = { DEPTH: 1, MAX_DEPTH: 1, hostNames: [], describe: " + String(window.SANDBOX.describe) + ", taken: " + String(window.SANDBOX.taken) + " };\n" + String(buildMockHostAPI) + "\n(" + String(stageRunner) + ")();</scr" + "ipt>";
+const stagePage = () => "<!DOCTYPE html>" + WORN() + "<meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + STAGE_RULES + "\"><style>" + LOOK + " body { padding: 12px; }</style><div id='stage'></div><scr" + "ipt>Object.assign(document.documentElement.dataset, " + JSON.stringify(Object.assign({}, document.documentElement.dataset)) + ");\n" + $("apiPart").textContent + "\nconst TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2, MOCK_UNITS = " + JSON.stringify(MOCK_UNITS) + ", MOCK_SESSIONS = " + JSON.stringify(MOCK_SESSIONS) + "; window.SANDBOX = { DEPTH: 1, MAX_DEPTH: 1, hostNames: [], describe: " + String(window.SANDBOX.describe) + ", taken: " + String(window.SANDBOX.taken) + " };\n" + String(buildMockHostAPI) + "\n(" + String(stageRunner) + ")();</scr" + "ipt>";
 const stageBoot = () => { const t = stagePage(), at = t.indexOf("<scr" + "ipt>") + 8; return { css: LOOK + " body { padding: 12px; }", script: t.slice(at, t.lastIndexOf("</scr" + "ipt>")) }; };
 const WORN = () => "<html " + Object.entries(document.documentElement.dataset).map(([k, v]) => "data-" + k + "='" + v + "'").join(" ") + ">";      // the look of this page
 let stageEnd = () => {};
@@ -471,17 +483,22 @@ const panel = $("panel");
 function show(title, ...content) { $("panelTitle").textContent = title; $("panelBody").replaceChildren(...content); if (!panel.open) panel.showModal(); }
 $("panelClose").addEventListener("click", () => panel.close()); panel.addEventListener("click", e => { if (e.target === panel) panel.close(); });
 
-const TEMPLATES = [["A plugin for the app", [
-  "// Plugin: my_feature.js - says how full the winner is", "(function (FDIP) {", "  const MODULE = {", "    meta: {", "      name: \"my_feature\", version: \"1.0.0\",", "      title: \"My feature\", summary: \"Say in one sentence what it does.\", features: [\"One thing it can do\"],",
-  "      requires: [\"getLeader\", \"openPluginModal\", \"addCompletionAction\"]", "    },", "    validate(api) {", "      const missing = this.meta.requires.filter(fn => typeof api[fn] !== \"function\");", "      return { ok: missing.length === 0, missing };", "    },",
-  "    dryRun(mock) {", "      const w = mock.getLeader();", "      return w && w.units.length ? { ok: true } : { ok: false, reason: \"There is no winner to look at.\" };", "    },",
-  "    mount(api) {", "      api.addCompletionAction(\"My feature\", () => {", "        const w = api.getLeader();", "        api.openPluginModal(`<h2>My feature</h2><p>${(w.eta * 100).toFixed(1)}% is covered.</p><button onclick=\"FDIP.closePluginModal()\">Close</button>`);", "      });", "    }", "  };",
-  "  if (FDIP.registerSkeleton) FDIP.registerSkeleton(MODULE);", "  else if (MODULE.validate(FDIP).ok) MODULE.mount(FDIP);", "})(" + APP + ");", ""].join("\n")],
+const TEMPLATES = [["A plugin for the app", @@SKELETON@@],
 ["An upgrade for this sandbox", ["// Sandbox Upgrade: my_tool.js - adds a button up here", "(function (SANDBOX) {", "  SANDBOX.addSandboxToolbarButton(\"My tool\", () => {", "    SANDBOX.getReportBox().textContent = SANDBOX.getEditor().value.length + \" signs of code\";", "  });", "})(window.SANDBOX);", ""].join("\n")]];
 $("templateBtn").addEventListener("click", () => show("Start from a template", ...TEMPLATES.flatMap(([name, code], i) => {
   const row = make("div", undefined, "row"), use = make("button", "Use this", i ? "" : "primary"), copy = make("button", "Copy"); row.style.marginTop = "14px"; use.dataset.template = String(i); use.addEventListener("click", () => { panel.close(); load(code, ""); }); copy.addEventListener("click", () => navigator.clipboard.writeText(code).then(() => { copy.textContent = "Copied"; }));
   row.append(make("strong", name), use, copy); use.classList.add("away"); return [row, make("pre", code)];
 })));
+
+// The wish and everything an assistant has to know, as one text to copy. This page sends it nowhere.
+async function copyText(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const t = make("textarea"); t.value = text; panel.append(t); t.select(); let done = false; try { done = document.execCommand("copy"); } catch (no) { /* then by hand */ } t.remove(); return done; } }
+$("askAiBtn").addEventListener("click", async () => {
+  const got = await fetch("/api/ask_ai").then(r => r.json()).catch(() => null); if (!got) return show("Write it with an AI", make("p", "The text could not be read. It is also in docs/PLUGIN_AUTHORING.md."));
+  const wish = make("textarea"), copy = make("button", "Copy the text", "primary"), said = make("small", "", "soft"), see = make("details"), pre = make("pre"), label = make("label", "What should the plugin do?"), row = make("div", undefined, "row"), whole = () => got.text.replace("{WISH}", () => wish.value.trim() || "(Ask me first what it should do.)"), draw = () => { pre.textContent = whole(); said.textContent = ""; };
+  wish.id = "aiWish"; wish.rows = 4; wish.style.cssText = "width:100%;box-sizing:border-box;"; label.htmlFor = "aiWish"; wish.placeholder = "For example: a button that says how long all the cuts are together."; copy.id = "aiCopy"; pre.id = "aiText"; said.id = "aiSaid"; said.setAttribute("role", "status"); see.append(make("summary", "See what is copied"), pre); wish.addEventListener("input", draw); draw();
+  copy.addEventListener("click", async () => { const ok = await copyText(whole()); if (!ok) see.open = true; said.textContent = ok ? "Copied. Paste it into the assistant you like, then paste its answer into the editor here and press \"Test it\"." : "The browser did not let me copy. Take the text from below."; });
+  row.append(copy, said); show("Write it with an AI", make("p", "This makes one text out of your wish, the rules, the skeleton, all functions and the guide. You copy it and choose who gets it. Nothing is sent from here."), label, wish, row, see, make("p", "Test what comes back, and read it before you add it. An assistant can be wrong, and in the app a plugin can do whatever the page can do.", "soft")); wish.focus();
+});
 
 let upgrades = [];
 $("upgradesBtn").addEventListener("click", () => {
@@ -520,6 +537,14 @@ def page_code(text, marker):
 
 
 HTML_PAGE = HTML_PAGE.replace("/*__FDIP_FACE_CSS__*/", read_page_file("faces/face.css"))      # the look that all screens share
+HTML_PAGE = HTML_PAGE.replace("/*__FDIP_API__*/", page_code(read_page_file("core/fdip_api.js"), "API"))      # the same question the app asks before it starts a plugin
+SKELETON = read_page_file("docs/plugin_skeleton_template.txt")
+GUIDE, NAMES = read_page_file("docs/PLUGINS.md"), re.findall(r"^\| (FDIP\.[\w.]+) \|", read_page_file("API_SURFACE.md"), re.M)
+# The text for an AI: the one in docs/PLUGIN_AUTHORING.md, with the skeleton, the names and the guide put in. The page adds the wish.
+ASK_AI = read_page_file("docs/PLUGIN_AUTHORING.md").split("<!-- prompt:start", 1)[1].split("```text\n", 1)[1].split("\n```\n<!-- prompt:end -->", 1)[0]
+for _word, _text in (("{SKELETON}", SKELETON), ("{NAMES}", ", ".join(NAMES)), ("{GUIDE}", re.sub(r"<!-- skeleton:start.*?skeleton:end -->\n", "It is above.\n", GUIDE, flags=re.S))):
+    ASK_AI = ASK_AI.replace(_word, _text.strip())
+HTML_PAGE = HTML_PAGE.replace("@@SKELETON@@", json.dumps(SKELETON).replace("</", "<\\/"))
 
 # --- About dialog (license notice, source link, credits) --------------------------------------
 # Shown from a small link in every FDIP web page. Deployers who run a modified version for others
@@ -636,6 +661,9 @@ class SandboxHandler(http.server.BaseHTTPRequestHandler):
                     # Files that were taken out hold one comment. The page leaves them out.
                     items.append({"name": fname[:-3], "code": code})
             return self._send_json(items)
+
+        if path == "/api/ask_ai":
+            return self._send_json({"text": ASK_AI})
 
         if path == "/api/host_names":
             return self._send_json(host_names(HOST_PLUGIN_DIR))

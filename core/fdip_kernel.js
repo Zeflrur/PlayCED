@@ -741,13 +741,22 @@ window.FDIP.kernel = (function () {
   // Fallback accept/reject tests for geometries that do not supply isSeparated / isContained.
   // A distance that is not a number is never accepted, whatever form the geometry's own test takes (contract 3.2).
   // Infinity is a number here: it states that two units never touch.
-  // A geometry can say of itself, with alwaysNumber: true, that every distance it gives is a number.
+  // A geometry can say of itself, with alwaysNumber: true, that every distance it gives is a number. It then vouches for its distances: they are
+  // not probed either (see unsoundWith). Those that come with PlayCED do, and have tests of their own.
   function undefinedDistance(g, a, b) { return !alwaysDefined.has(g) && g.alwaysNumber !== true && Number.isNaN(Number(g.clearance(a, b))); }
   function undefinedContainment(g, u, c) { return !!c && !alwaysDefined.has(g) && g.alwaysNumber !== true && Number.isNaN(Number(g.containerClearance(u, c))); }
   function separated(g, a, b, tol) {
     if (g.isSeparated) return g.isSeparated(a, b, tol) && !undefinedDistance(g, a, b);
     const eps = g.epsilon ? g.epsilon.pair : 0;
     return g.clearance(a, b) >= tol - eps;
+  }
+  // A geometry from outside may be wrong in two ways that would let overlaps through: its distance depends on which unit comes first, or its bounds are
+  // too small, so that the search for neighbours never sees a unit that is in the way. So such a pair is asked both ways round, without the search.
+  const PROBED = 64, WHOLE = 1500, vouched = (g) => alwaysDefined.has(g) || g.alwaysNumber === true;
+  function unsoundWith(g, u, o, tol, seen) {        // seen: whether the search found o near u. A sentence, or ""
+    if (undefinedDistance(g, o, u) || undefinedDistance(g, u, o)) return "";      // no number at all has a name of its own: DISTANCE_UNDEFINED
+    const there = separated(g, o, u, tol), back = separated(g, u, o, tol);
+    return there !== back ? "its distance changes when the two units change places" : !there && !seen ? "its bounds are too small: two units that overlap were not found near each other" : "";
   }
   function contained(g, u, c) {
     if (!c) return true;
@@ -1255,6 +1264,10 @@ window.FDIP.kernel = (function () {
         viol.push({ code: undefinedContainment(g, cand, container) ? "DISTANCE_UNDEFINED" : "OUTSIDE_CONTAINER", unitIds: [candId], shortfall: isNum(sf) ? sf : 0, severity: "hard" });
       }
       const bad = conflictIds(cand, tol, candId, false);
+      if (!vouched(g)) for (let i = 0, asked = 0; i < state.entries.length && asked < PROBED; i++) {
+        const e = state.entries[i]; if (!e.alive || e.unit.id === candId) continue; asked++; bump();
+        const wrong = unsoundWith(g, cand, e.unit, tol, bad.includes(e.unit.id)); if (wrong) throw new KernelHalt("GEOMETRY_UNSOUND", "The geometry " + g.id + " cannot be used: " + wrong + ".");
+      }
       if (bad.length) { const o = state.unit(bad[0]); const sf = Math.max(0, tol - g.clearance(o, cand)); const lost = bad.some(id => undefinedDistance(g, state.unit(id), cand)); viol.push({ code: lost ? "DISTANCE_UNDEFINED" : "OVERLAP", unitIds: [candId].concat(bad), shortfall: isNum(sf) ? sf : 0, severity: "hard" }); }
       for (const e of snap.validate) {
         const r = call(e, mkView(stepN, ov, candId, e.trusted), mkCtx(e, stepN));
@@ -1525,8 +1538,34 @@ window.FDIP.kernel = (function () {
   const rowPlans = new WeakMap(), ROW_SHIFTS = 24, ROW_CELLS = 400000;
   function rowPlan(view) {
     const L = view.config.legacy, I = view.internal, known = rowPlans.get(I.state); if (known) return known;
-    const best = rowArrangement({ geometry: I.g, container: L.bounded ? I.container : null, r0: L.r0, tolerance: I.tol, want: isInt(L.rowsWant) ? L.rowsWant : null, offset: L.offset, maxUnits: view.limits && view.limits.maxUnits });
+    const best = rowArrangement({ geometry: I.g, container: L.bounded ? I.container : null, r0: L.r0, tolerance: I.tol, want: isInt(L.rowsWant) ? L.rowsWant : null, offset: L.offset, maxUnits: view.limits && view.limits.maxUnits, close: L.rowsClose === true });
     rowPlans.set(I.state, best); return best;
+  }
+  // A few circles in a round container lie closest in no rows and on no spiral. So they are thrown in at random and pushed apart, while the circle around
+  // them shrinks, again and again; the best try is kept. closeCircles(n) gives n places that are at least 1 apart and all within `reach` of the middle.
+  // It only uses + - * / and roots, and chance that starts the same for the same n, so every computer finds the same places. Contract 63.
+  const CLOSE_MOST = 61, closest = new Map();
+  function closeCircles(n) {
+    if (closest.has(n)) return closest.get(n);
+    const x = new Float64Array(n), y = new Float64Array(n), tries = Math.max(40, Math.min(160, Math.round(1e5 / (n * n)))), sweeps = 900; let chance = 12345 + n, best = null;
+    const random = () => { chance = (Math.imul(chance, 1103515245) + 12345) & 0x7fffffff; return chance / 0x7fffffff; };
+    // How good it is as it lies: the farthest from the middle, when the two that are closest are 1 apart. True for every arrangement, finished or not.
+    const look = () => { let far = 0, near = Infinity; for (let i = 0; i < n; i++) { far = Math.max(far, x[i] * x[i] + y[i] * y[i]); for (let j = 0; j < i; j++) near = Math.min(near, (x[i] - x[j]) * (x[i] - x[j]) + (y[i] - y[j]) * (y[i] - y[j])); } return { reach: Math.sqrt(far / near), one: Math.sqrt(near) }; };
+    for (let t = 0; t < tries; t++) {
+      let R = best ? best.reach : Math.sqrt(n) * 0.75, mine = null;
+      for (let i = 0; i < n; i++) { do { x[i] = 2 * random() - 1; y[i] = 2 * random() - 1; } while (x[i] * x[i] + y[i] * y[i] > 1); x[i] *= R; y[i] *= R; }
+      for (let s = 1; s <= sweeps; s++) {
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < i; j++) { const u = x[i] - x[j], v = y[i] - y[j], q = u * u + v * v; if (q < 1) { const d = Math.sqrt(q) || 1e-9, k = 0.5 * (1 - d) / d; x[i] += u * k; y[i] += v * k; x[j] -= u * k; y[j] -= v * k; } }      // too close: each gives way by half
+          const q = x[i] * x[i] + y[i] * y[i]; if (q > R * R) { const k = R / Math.sqrt(q); x[i] *= k; y[i] *= k; }      // outside: back to the edge
+        }
+        if (s % 25) continue;
+        const now = look(); if (now.one > 0 && (!mine || now.reach < mine.reach)) mine = { reach: now.reach, places: Array.from(x, (v, i) => [v / now.one, y[i] / now.one]) };
+        if (now.reach < R * 1.0005) R = Math.min(R, now.reach) * 0.998; else if (s > 0.4 * sweeps && now.reach > R * 1.03) break;      // they have room: a smaller circle. Or they are stuck: another try
+      }
+      if (mine && (!best || mine.reach < best.reach)) best = mine;
+    }
+    best.places.sort((a, b) => b[1] - a[1] || a[0] - b[0]); closest.set(n, best); return best;
   }
   // The search itself, for anyone who only wants to know what rows would hold.
   function rowArrangement(o) {
@@ -1567,6 +1606,11 @@ window.FDIP.kernel = (function () {
       }
     };
     search();
+    if (o.close && c && c.kind === "disk" && !(c.holes || []).length) {      // when rows do not hold enough: as close together as they were found to lie
+      const room = hi[0] - mid[0], lies = (n) => n > 1 && n <= CLOSE_MOST && closeCircles(n).reach * d <= room * (1 + 1e-12); let n = best ? best.places.length : 0;
+      if (want !== null) n = n < want && lies(want) ? want : 0; else { const rows = n; while (n < most && lies(n + 1)) n++; if (n === rows) n = 0; }
+      if (n) return { places: closeCircles(n).places.map(p => [mid[0] + p[0] * d, mid[1] + p[1] * d]), holes: [], tags: ["close"] };
+    }
     return best || { places: [], holes: [], tags: ["rows"] };
   }
   function legacySeed(view) {              // the findTopSeed scan, then the first unit
@@ -2625,6 +2669,14 @@ window.FDIP.kernel = (function () {
     return sha256(["unitEnergy", "pairEnergy", "globalEnergy", "unitGradient", "pairGradient"].map(k => k + ":" + String(t[k])).join("\n"));
   }
 
+  // What a geometry is, for a record. One that came with the engine is its name and version, as ever. Any other is its code as well.
+  const geometryHead = (g) => hashCanonical({ id: g.id, apiVersion: g.apiVersion, dim: g.dim, shapes: g.shapes });
+  function geometryCodeHash(g) {
+    if (alwaysDefined.has(g)) return geometryHead(g); const lines = [];
+    const walk = (v, path, depth) => { if (typeof v === "function") lines.push(path + ":" + String(v)); else if (isPlain(v) && depth < 6) Object.keys(v).sort().forEach(k => walk(v[k], path + "." + k, depth + 1)); };
+    walk(g, "", 0); return hashCanonical({ id: g.id, apiVersion: g.apiVersion, dim: g.dim, shapes: g.shapes, code: sha256(lines.join("\n")) });
+  }
+
   function buildBlueprint(params) {
     const g = params.geometry;
     const mode = params.solverMode;
@@ -2635,7 +2687,7 @@ window.FDIP.kernel = (function () {
     const status = params.status || "complete";
     const engineVersion = (typeof VERSION !== "undefined") ? VERSION : (window.FDIP_ABOUT || {}).version || "0.4.0";
 
-    const geomHash = hashCanonical({ id: g.id, apiVersion: g.apiVersion, dim: g.dim, shapes: g.shapes });
+    const geomHash = geometryCodeHash(g);
     const modeHash = hashCanonical({ id: mode.id, apiVersion: mode.apiVersion, free: mode.free, parallelism: mode.parallelism });
 
     const constraintStack = Array.of();
@@ -2959,15 +3011,15 @@ window.FDIP.kernel = (function () {
   function* layoutSteps(g, units, meta, container, tol, tolF, stopAtFirst) {
     const roleOf = new Map(), out = { invalid: 0, outside: 0, overlaps: 0, first: null };
     if (Array.isArray(meta)) for (let i = 0; i < meta.length; i++) roleOf.set(meta[i].id, meta[i].role);
-    const grid = new GridIndex(g.dim), reach = Math.max(0, tol, tolF) + (g.epsilon ? g.epsilon.pair : 0);
+    const grid = new GridIndex(g.dim), reach = Math.max(0, tol, tolF) + (g.epsilon ? g.epsilon.pair : 0), all = !vouched(g) && units.length <= WHOLE;      // all: every pair, both ways round, because the bounds may be wrong
     const found = (kind, problem) => { out[kind]++; if (!out.first) out.first = problem; return stopAtFirst; };
     for (let i = 0; i < units.length; i++) {
       const u = units[i], errs = g.validateUnit(u);
       if (errs.length) { if (found("invalid", { path: "finalUnits", reason: "BAD_UNIT", id: u.id, message: errs.join(", ") })) return out; continue; }
       if (container && !contained(g, u, container) && found("outside", { path: "finalUnits", reason: "OUTSIDE_CONTAINER", id: u.id })) return out;
-      for (const j of grid.query(g.bounds(u, reach))) {
+      for (const j of all ? Array.from({ length: i }, (_, k) => k) : grid.query(g.bounds(u, reach))) {
         const w = units[j], t = (roleOf.get(u.id) === "filler" || roleOf.get(w.id) === "filler") ? tolF : tol;
-        if (!separated(g, w, u, t) && found("overlaps", { path: "finalUnits", reason: "OVERLAP", ids: Array.of(w.id, u.id) })) return out;
+        if (!(separated(g, w, u, t) && (!all || separated(g, u, w, t))) && found("overlaps", { path: "finalUnits", reason: "OVERLAP", ids: Array.of(w.id, u.id) })) return out;
       }
       grid.insert(i, g.bounds(u, 0));
       if (i % 2000 === 1999) yield { phase: "layout", done: i + 1, of: units.length };
@@ -3008,12 +3060,13 @@ window.FDIP.kernel = (function () {
     const w = v[2][0], h = v[2][1];
     return w > 0 && h > 0 && [[-w, -h], [w, -h], [w, h], [-w, h]].every((q, i) => q[0] === v[i][0] && q[1] === v[i][1]) ? { width: 2 * w, height: 2 * h } : null;
   }
+  const isClose = (tags) => Array.isArray(tags) && tags[0] === "close";
   // How the winner's rows lie, in words, or null when a formula placed the units.
   function rowsText(bp) {
     const win = bp.winner && bp.attempts.find(a => a.index === bp.winner.attemptIndex), own = win && isPlain(win.spec.overrides) && win.spec.overrides.placement === "rows";
     if (!isPlain(bp.config.legacy) || bp.config.legacy.mode !== "rows" && !own) return null;
     if (isPlain(bp.config.legacy.unit)) { const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; return (Array.isArray(t) && t[1] === "grid" ? "A plain grid" : "A pattern that repeats") + (Array.isArray(t) && t[1] === "paired" ? ", every second unit upside down" : "") + (Array.isArray(t) && t.includes("more") ? ", and more units where it left room" : ""); }
-    const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
+    const t = (bp.unitMeta.find(m => m.role === "seed") || {}).tags; if (isClose(t)) return "Close together, found by trying"; if (!Array.isArray(t) || t[0] !== "rows" || t.length < 3) return "Rows";
     return (t[1] === "straight" ? "Straight rows" : "Staggered rows") + (t[2] === "upright" ? ", standing upright" : ", side to side");
   }
   // The two full-size units that stand closest, measured on the layout itself: { gap, ids }, below 0 when they overlap; null with fewer than two.
@@ -3054,7 +3107,7 @@ window.FDIP.kernel = (function () {
       container: box ? { kind: box.kind, shape: (box.params && box.params.preset) || box.kind, sides: rectangleOf(box), span: box.params && box.params.preset === "custom" && Array.isArray(box.params.vertices) && box.params.vertices.length > 2 ? [0, 1].map(k => Math.max(...box.params.vertices.map(p => p[k])) - Math.min(...box.params.vertices.map(p => p[k]))) : null, start: { size: size(bp.container), area: start }, final: { size: size(box), area: final },
         zones: Array.isArray(box.holes) ? box.holes.length : 0, change: start !== null && final !== null ? num(final - start) : null } : null,
       unit: isPlain(bp.config.legacy) && isPlain(bp.config.legacy.unit) ? jsonClone(bp.config.legacy.unit) : null,      // null for circles
-      rows: rowsText(bp), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
+      rows: rowsText(bp), close: bp.unitMeta.some(m => isClose(m.tags)), length: bp.config.length === "mm" ? "mm" : null, margin: box && isNum(box.inset) ? box.inset : 0,      // every length and area here is in millimetres, or a plain number
       material: { used: num(used), fillers: num(fillerUsed), left: box && final !== null ? num(final - used) : null, share: num(bp.metrics.core.density) },
       reach: reachOf(bp.finalUnits, g), overlapAllowed: layoutTolerance(bp).pair < 0, asked: { gap: Math.max(0, isNum(bp.config.tolerance) ? bp.config.tolerance : 0), overlap: Math.max(0, -layoutTolerance(bp).pair), attempts: mode !== "fit" && isInt(bp.config.totalAttempts) ? bp.config.totalAttempts : null } };
   }
@@ -3093,6 +3146,8 @@ window.FDIP.kernel = (function () {
       return { ok: null, mode, hashMatches, maxDelta: null, firstMismatch: { path: "geometry.id", reason: "PLUGIN_MISSING", id: gId }, warnings };
     }
     const g = getGeometry(gId);
+    // Records from before 0.8.12.0 hold the name of the geometry only, so for them a change of its code cannot be told.
+    if (bp.geometry.codeHash !== geometryCodeHash(g) && bp.geometry.codeHash !== geometryHead(g)) warnings.push("PLUGIN_HASH_MISMATCH");
     const tol = isNum(bp.config.tolerance) ? bp.config.tolerance : 0, leave = layoutTolerance(bp);
     const units = bp.finalUnits, winContainer = winnerBox(bp), smode = bp.config.solveMode && bp.config.solveMode.id;
     const winAtt = bp.winner ? bp.attempts.find(a => a.index === bp.winner.attemptIndex) : null;
@@ -3322,17 +3377,18 @@ window.FDIP.kernel = (function () {
   // Every attempt of a run as plain numbers, for a graph or a table. units and fillers are null when the record holds no steps of it.
   function attemptTable(bp) {
     if (validateBlueprint(bp)) return [];
-    const g = geometries.has(bp.geometry.id) ? getGeometry(bp.geometry.id) : null, log = bp.eventLog && bp.eventLog.embedded ? bp.eventLog.events : [], full = new Map(), whole = new Set();
+    const g = geometries.has(bp.geometry.id) ? getGeometry(bp.geometry.id) : null, log = bp.eventLog && bp.eventLog.embedded ? bp.eventLog.events : [], full = new Map(), whole = new Set(), close = new Set();
     const add = (a, n) => full.set(a, (full.get(a) || 0) + n);
     for (const e of log) {
       if (e.type === "attempt.start") add(e.attempt, 0); else if (e.type === "attempt.end") whole.add(e.attempt);
-      else if (e.type === "step.commit") add(e.attempt, 1); else if (e.type === "seed.patch" && isPlain(e.data) && isPlain(e.data.patch) && Array.isArray(e.data.patch.ops)) add(e.attempt, e.data.patch.ops.filter(o => isPlain(o) && o.op === "add").length);
+      else if (e.type === "step.commit") add(e.attempt, 1); else if (e.type === "seed.patch" && isPlain(e.data) && isPlain(e.data.patch) && Array.isArray(e.data.patch.ops)) { add(e.attempt, e.data.patch.ops.filter(o => isPlain(o) && o.op === "add").length); if (e.data.patch.ops.some(o => isPlain(o) && isClose(o.tags))) close.add(e.attempt); }
     }
+    if (bp.winner && bp.unitMeta.some(m => isClose(m.tags))) close.add(bp.winner.attemptIndex);
     const win = bp.winner ? bp.winner.attemptIndex : null, own = bp.unitMeta.filter(m => m.role !== "filler").length;
     return bp.attempts.map(a => {
       const o = a.spec.overrides || {}, c = a.spec.container, m = a.metrics || {}, num = (v) => isNum(v) ? v : null, count = num(m.count), units = a.index === win ? own : full.has(a.index) ? full.get(a.index) : null;
       let area = null; try { area = g && c ? num(g.containers[c.kind].freeMeasure(c)) : null; } catch (e) { /* unknown */ }
-      return { index: a.index, status: typeof a.status === "string" ? a.status : null, placement: o.placement === "rows" || isPlain(bp.config.legacy) && bp.config.legacy.mode === "rows" ? "rows" : "formula", offset: num(o.offset), scale: num(o.scale),
+      return { index: a.index, status: typeof a.status === "string" ? a.status : null, placement: o.placement === "rows" || isPlain(bp.config.legacy) && bp.config.legacy.mode === "rows" ? "rows" : "formula", close: close.has(a.index), offset: num(o.offset), scale: num(o.scale),
         size: c && c.params && isNum(c.params.R) ? c.params.R : null, area, units, fillers: units === null || count === null ? null : Math.max(0, count - units), count, covered: num(m.eta), reach: num(m.rEff), skipped: num(a.skipped), winner: a.index === win, whole: a.index === win || whole.has(a.index) };
     });
   }
@@ -3757,7 +3813,7 @@ window.FDIP.kernel = (function () {
     { key: "mode", label: "Placement", kind: "choice", start: "tangent", choices: [pick("tangent", "Snap to touch"), pick("raw", "Exactly where the formula says"), pick("rows", "In rows, without a formula")] },
     { key: "rExpr", label: "Distance from the middle, r(n)", kind: "formula", start: FORMULAS[0].r, when: { key: "mode", not: "rows" } },
     { key: "tExpr", label: "Angle, theta(n)", kind: "formula", start: FORMULAS[0].t, when: { key: "mode", not: "rows" } },
-    { key: "rowsToo", label: "Try rows as well", kind: "switch", start: false, when: { key: "mode", not: "rows" }, unusedIn: ["manual"], help: "Some attempts place the units in rows instead. Whatever is best wins." },
+    { key: "rowsToo", label: "Try rows as well", kind: "switch", start: false, when: { key: "mode", not: "rows" }, unusedIn: ["manual"], help: "Some attempts place the units in rows instead, and up to 61 circles in a round container as close together as they get. Whatever is best wins." },
     { key: "topSeedCheck", label: "First unit at the top", kind: "switch", start: true, when: { key: "mode", not: "rows" } },
     { key: "stepDown", label: "Fill the gaps with small units", kind: "switch", start: true },
     { key: "fillEach", label: "Fill the gaps after every force", kind: "switch", start: false, when: { key: "stepDown", is: true } },
@@ -3893,6 +3949,7 @@ window.FDIP.kernel = (function () {
     const both = s.rowsToo && s.mode !== "rows" && s.solveMode !== "manual" && container ? { } : null, rows = s.mode === "rows" ? config.legacy : both;      // where the settings of rows go, if there are any
     if (rows) rows.rowsWant = s.solveMode === "fill" ? null : s.targetN;      // how many the rows have to hold; null for as many as they can
     if (both) config.legacy.rowsToo = both;
+    if (both && container.kind === "disk" && s.unit === "circle") both.rowsClose = true;      // and as close together as a few circles get, since 0.8.12.0
     if (s.fullGap && over < 0) { config.fillerTolerance = -over; config.legacy.fullGap = true; }      // only for a gap, and only when asked
     if (s.length === "mm") config.length = "mm";                    // only when it is so: a run in plain numbers stays the run it was
     if (s.mode === "rows" && s.solveMode === "fit") config.fitTolerance = 0.002;                     // rows are quick, so the search can be finer

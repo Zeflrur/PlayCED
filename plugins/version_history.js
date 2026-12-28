@@ -4,9 +4,9 @@
   const STORE_KEY = "fdip_compressed_history_v1";
   const STATE_KEY = "fdip_disabled_modules_v1";
   // This plugin wraps FDIP itself, so it works on the shared object and only hands over its description here.
-  if (FDIP.registerSkeleton) FDIP.registerSkeleton({ meta: { name: "version_history", version: "1.1.2",
+  if (FDIP.registerSkeleton) FDIP.registerSkeleton({ meta: { name: "version_history", version: "1.1.2", api: 1,
       title: "History and health", summary: "Lists the plugins, shows their health and switches them on and off.",
-      features: ["What each plugin does", "On and off without a reload", "A log of changes"], requires: [] }, validate: () => ({ ok: true, missing: [] }) });
+      features: ["What each plugin does", "On and off without a reload", "A log of changes"], requires: [] } });
   FDIP.healthRegistry = FDIP.healthRegistry || {};
   const esc = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 
@@ -82,7 +82,7 @@
       return `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:13px;">
         <div style="min-width:0;"><b>${esc(m.title || m.name)}</b> &nbsp;${state}
           <div>${m.summary ? esc(m.summary) : "This plugin does not say what it does."}</div>
-          <div style="color:var(--soft);font-size:12px;">${esc(m.name)}${m.version ? " " + esc(m.version) : ""}${m.shipped ? ", built in" : ""}${m.changed ? `<b style="color:var(--warn);">, changed on this computer</b>` : ""}</div>${more}</div>
+          <div style="color:var(--soft);font-size:12px;">${esc(m.name)}${m.version ? " " + esc(m.version) : ""}${m.shipped ? ", built in" : ""}${m.changed ? `<b style="color:var(--warn);">, changed on this computer</b>` : ""}${m.shipped ? "" : m.license ? ", license " + esc(m.license) : ", no license said"}${(m.credits || []).length ? "<br>Uses: " + m.credits.map(esc).join("; ") : ""}</div>${more}</div>
         <div style="display:flex;gap:6px;flex:none;">
           ${m.name === "version_history" ? "" : `<button onclick="window._fdipToggleMod('${esc(m.name)}')">${m.on ? "Switch off" : "Switch on"}</button>`}
           ${m.shipped ? "" : `<button style="background:var(--wrong);" onclick="if (this.dataset.sure) window._fdipRemoveMod('${esc(m.name)}'); else { this.dataset.sure = 1; this.textContent = 'Really remove?'; this.title = 'This deletes the plugin from the folder. Switch off keeps it.'; }">Remove</button>`}

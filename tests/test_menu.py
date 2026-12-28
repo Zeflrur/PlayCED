@@ -25,7 +25,7 @@ class MenuPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(self.menu("#targetNNum"), [], "a text box keeps the browser's own menu")
         self.assertEqual(page.evaluate("() => { const go = (e, o) => !e.dispatchEvent(new MouseEvent('contextmenu', Object.assign({ bubbles: true, cancelable: true, clientX: 600, clientY: 300 }, o))); const c = document.querySelector('.attempt-canvas'), a = [go(c, { shiftKey: true }), go(document.getElementById('fdipAboutLink')), go(c)]; PLAYCED_MENU.close(); return a; }"), [False, False, True], "Shift, and a link, bring the browser's own")
         page.evaluate(test_run_history.SET, ["targetNNum", 12])
-        self.assertEqual(self.menu("label[for=targetNNum]"), ["Usual value (55)", "Try several values"])
+        self.assertEqual(self.menu("label[for=targetNNum]"), ["Usual value (55)", "Try several values", "What is \"Unit\"?"], "what it means comes last, contract 61")
         self.pick("Usual value (55)")
         self.assertEqual(page.input_value("#targetNNum"), "55")
         self.assertEqual(self.menu("#outerRSlider"), ["Usual value (160) (off)", "Try several values"])

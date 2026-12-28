@@ -13,7 +13,7 @@
    "id": "sheet",
    "part": "steps",
    "name": "How many fit on a sheet?",
-   "says": "Your first answer in PlayCER, in five steps",
+   "says": "Your first answer in Playcer, in five steps",
    "body": [
     "You have a sheet of 300 by 200 mm and want discs of 25 mm. How many are there in it?",
     {
@@ -22,15 +22,15 @@
       "name": "Discs from a sheet",
       "question": {"length": "mm", "shape": "rectangle", "width": 300, "height": 200, "r0": 12.5, "mode": "rows", "solveMode": "manual", "targetN": 55, "attempts": 6, "stepDown": false, "forces": []}
      },
-     "label": "Open it in PlayCER"
+     "label": "Open it in Playcer"
     },
-    "Press \"Show me\" at any step, and the place lights up in PlayCER.",
+    "Press \"Show me\" at any step, and the place lights up in Playcer.",
     {
      "steps": [
       {"do": "Set the goal to \"Fill the container\". You do not know the number yet; you want to find it out.", "show": {"side": "flat", "at": "#solveModeSelect"}},
       {"do": "Look at the container: a rectangle, 300 mm wide and 200 mm high.", "show": {"side": "flat", "at": "#shapeSelect"}},
       {"do": "Look at the unit radius. It is half as wide as the disc: 12.5 mm for a disc of 25 mm.", "show": {"side": "flat", "at": "#innerRNum"}},
-      {"do": "Press \"Start Sweep\". PlayCER tries several starts and keeps the best one.", "show": {"side": "flat", "at": "#toggleRunBtn"}},
+      {"do": "Press \"Start Sweep\". Playcer tries several starts and keeps the best one.", "show": {"side": "flat", "at": "#toggleRunBtn"}},
       {
        "do": "The line at the top says how many fit and how much of the sheet is covered. \"No overlaps, all inside\" means that every disc was checked.",
        "show": {"side": "flat", "at": "#metricsBanner"}
@@ -48,7 +48,7 @@
    "says": "Different things in one box, with room between them",
    "body": [
     "A camera, two lenses and some batteries go into a case. Each needs its own hole, with foam between the holes.",
-    {"open": {"side": "box", "example": "foam-case"}, "label": "Open it in PlayCER"},
+    {"open": {"side": "box", "example": "foam-case"}, "label": "Open it in Playcer"},
     {
      "steps": [
       {"do": "The list says what goes in. Press a line to change its size or how many there are.", "show": {"side": "box", "at": "#things"}},
@@ -76,7 +76,7 @@
       {"do": "Move \"Unit\". The picture shows where that unit stands, and every block shows the number it gives.", "show": {"side": "blocks", "at": "#unitNo"}},
       {"do": "Press a block in the formula, then one on the shelf. The new one goes around it or into it.", "show": {"side": "blocks", "at": "#take-sqrt"}},
       {"do": "\"Undo\" goes back as often as you like, so nothing can break.", "show": {"side": "blocks", "at": "#back"}},
-      {"do": "\"Place it in PlayCER\" hands the formula on. The engine then makes sure that nothing overlaps.", "show": {"side": "blocks", "at": "#place"}}
+      {"do": "\"Place it in Playcer\" hands the formula on. The engine then makes sure that nothing overlaps.", "show": {"side": "blocks", "at": "#place"}}
      ]
     },
     {"next": ["turn"]}
@@ -88,7 +88,7 @@
    "name": "Draw a shape",
    "says": "By hand or from a formula, and on to the tools",
    "body": [
-    "The Studio draws containers and units. Every tool there is also in the mini studio of PlayCER.",
+    "The Studio draws containers and units. Every tool there is also in the mini studio of Playcer.",
     {"open": {"side": "shapes"}, "label": "Open Shapes"},
     {
      "steps": [
@@ -96,7 +96,7 @@
       {"do": "\"Formula\" draws an outline from a rule. Press it, then \"Gear\".", "show": {"side": "shapes", "at": "#boardTool-formula"}},
       {"do": "In the rule, *a* is the direction. Write 9 where the 12 stands, and the gear has nine teeth."},
       {"do": "\"Use this shape\" puts it on the shelf below. It says how well such units fit together, too.", "show": {"side": "shapes", "at": "#boardUse"}},
-      {"do": "On the shelf, give it a height and it is solid. Then send it to the packing box, or place it in PlayCER.", "show": {"side": "shapes", "at": "#made"}}
+      {"do": "On the shelf, give it a height and it is solid. Then send it to the packing box, or place it in Playcer.", "show": {"side": "shapes", "at": "#made"}}
      ]
     },
     {"next": ["case", "turn"]}
@@ -135,13 +135,42 @@
     {"open": {"side": "box", "example": "gift-box"}, "label": "Open something to keep"},
     {
      "steps": [
-      {"do": "\"Keep\" at the top of PlayCER gives your question a name. It is then under \"Projects\".", "show": {"side": "home", "at": ".keepIt"}},
+      {"do": "\"Keep\" at the top of Playcer gives your question a name. It is then under \"Projects\".", "show": {"side": "home", "at": ".keepIt"}},
       {"do": "\"Save run\" makes a file of the answer.", "show": {"side": "box", "at": "#saveRun"}},
       {"do": "Drop that file on the home screen, or press \"Open run\". Everything is worked out again and compared.", "show": {"side": "box", "at": "#openRun"}},
-      {"do": "The basket holds units and containers you want to use again. Drag them into PlayCER.", "show": {"side": "home", "at": "#bag"}}
+      {"do": "The basket holds units and containers you want to use again. Drag them into Playcer.", "show": {"side": "home", "at": "#bag"}}
      ]
     },
     "All of it stays on this computer. Nothing is sent anywhere."
+   ]
+  },
+  {
+   "id": "engine",
+   "part": "steps",
+   "name": "Let the engine count",
+   "says": "A rule over many numbers, and what comes of it",
+   "body": [
+    "Some questions need no formula for the answer, only patience: try every number and keep what matters. The engine has that patience.",
+    {
+     "open": {"side": "engine", "name": "Threes", "question": {"cards": [{"name": "threes", "rule": "k % 3 = 0", "from": "1", "to": "1000", "take": "count"}, {"name": "share", "rule": "threes / 1000", "from": "1", "to": "1", "take": "once"}]}},
+     "label": "Open it in the Engine"
+    },
+    {
+     "steps": [
+      {"do": "The rule asks of every number k: is nothing left when you divide it by 3?", "show": {"side": "engine", "at": "#c-0-rule"}},
+      {"do": "\"How often true\" counts the yeses. Other choices add up, or keep the least or the most.", "show": {"side": "engine", "at": "#c-0-take"}},
+      {"do": "Write 1000000 instead of 1000. You hardly wait longer.", "show": {"side": "engine", "at": "#c-0-to"}},
+      {"do": "The second card uses the first one by its name. Only what your change touches is worked out again.", "show": {"side": "engine", "at": "#c-1-rule"}},
+      {"do": "Open \"How it is worked out\". Every step stands there once, and below it the machine code that is made of them.", "show": {"side": "engine", "at": "#c-0-how"}}
+     ]
+    },
+    {
+     "ask": "How many numbers from 1 to 1000 can be divided by 3?",
+     "answer": 333,
+     "how": "floor(1000 / 3)",
+     "why": "Every third one. The last is 999."
+    },
+    {"next": ["wheels", "sum"]}
    ]
   },
   {
@@ -186,7 +215,7 @@
       "name": "Discs from a sheet",
       "question": {"length": "mm", "shape": "rectangle", "width": 300, "height": 200, "r0": 12.65, "mode": "rows", "solveMode": "fill", "targetN": 55, "attempts": 6, "stepDown": false, "forces": []}
      },
-     "label": "Try 25.3 mm in PlayCER"
+     "label": "Try 25.3 mm in Playcer"
     },
     {"next": ["cut", "edge"]}
    ]
@@ -222,7 +251,7 @@
      "how": "(300 - 9 * 0.5) / 10",
      "why": "Nine cuts take 4.5 mm. What is left is shared by ten."
     },
-    "In PlayCER, write the cut as a gap: set \"Overlap or gap\" to \"Fixed length\", and give the length a minus sign.",
+    "In Playcer, write the cut as a gap: set \"Overlap or gap\" to \"Fixed length\", and give the length a minus sign.",
     {"next": ["ask"]}
    ]
   },
@@ -272,7 +301,7 @@
      "why": "phi is (1 + √5) / 2, the golden ratio."
     },
     {"open": {"side": "blocks"}, "label": "Build it out of blocks"},
-    {"open": {"side": "flat", "example": "sunflower"}, "label": "See it in PlayCER"},
+    {"open": {"side": "flat", "example": "sunflower"}, "label": "See it in Playcer"},
     {"next": ["blocks"]}
    ],
    "sources": [{"text": "H. Vogel, \"A better way to construct the sunflower head\" (1979)", "url": "https://doi.org/10.1016/0025-5564%2879%2990080-4"}]
@@ -298,6 +327,32 @@
    "sources": [
     {"text": "T. Hales and others, \"A formal proof of the Kepler conjecture\" (2017)", "url": "https://doi.org/10.1017/fmp.2017.1"},
     {"text": "G. D. Scott and D. M. Kilgour, \"The density of random close packing of spheres\" (1969)", "url": "https://doi.org/10.1088/0022-3727/2/6/311"}
+   ]
+  },
+  {
+   "id": "wheels",
+   "part": "ideas",
+   "name": "An engine with cylinders",
+   "says": "Why the order may change, and the answer may not",
+   "body": [
+    "Bodies and the Engine cut their work into **cards**. Each card does one thing: the surface, the wind, a rule of yours. Cards stand on the **cylinders** of a **wheel**, and the cylinders have their turns one after another, like those of a car engine.",
+    "The **firing order** decides what is ready first. It must never decide what comes out. That is why a card gets only what it needs, and never asks for the time.",
+    "A **degree** says how finely a card works. A higher one takes longer and is closer to the truth. You choose it, because an answer that depends on how fast your computer is would be no answer.",
+    "**Hardware** may help: other cores, machine code, the graphics chip. The first two give the same result in every bit. The graphics chip rounds differently, so the processor checks what it says and finishes it.",
+    "How do you know that all of this is true? The **counter wheel** does everything once more, the other way round and without any help. Both have to agree.",
+    {
+     "steps": [
+      {"do": "Choose another order here. The picture shows whose turn it is.", "show": {"side": "engine", "at": "#settings"}},
+      {"do": "See what helps on your own computer, and by how much.", "show": {"side": "engine", "at": "#measure"}}
+     ]
+    },
+    {
+     "ask": "A wheel has 4 cylinders. In how many orders could they fire, if each has one turn and it does not matter who begins?",
+     "answer": 6,
+     "how": "3 * 2 * 1",
+     "why": "One of them can stand still. The other three can follow in six ways."
+    },
+    {"next": ["engine"]}
    ]
   },
   {
@@ -352,7 +407,7 @@
        "forces": []
       }
      },
-     "label": "Open the labels in PlayCER"
+     "label": "Open the labels in Playcer"
     },
     {
      "ask": "How many labels are in one row of 287 mm, when they lie flat?",
@@ -376,7 +431,7 @@
      "ask": "A sheet has 300 by 200 mm and a disc is 25 mm wide. How many can there never be more than?",
      "answer": 110,
      "how": "floor(300 * 200 * pi / sqrt(12) / (pi * 12.5 ^ 2))",
-     "why": "By area alone it is 122. With the gaps it is 110. PlayCER finds 104, so the guess is good and the answer is believable."
+     "why": "By area alone it is 122. With the gaps it is 110. Playcer finds 104, so the guess is good and the answer is believable."
     },
     "If the answer is far below your guess, look at the edge, the cut and the shape. If it is above, something is wrong.",
     {"next": ["practice", "gaps"]}
@@ -440,31 +495,51 @@
   }
  ],
  "words": [
-  {"word": "Attempt", "says": "One try at a layout. Each attempt begins a little further along, and the best is kept."},
-  {"word": "Best known", "says": "Nobody has published anything better. It may still be beaten.", "see": "proof"},
+  {"word": "Attempt", "says": "One try at a layout. Each attempt begins a little further along, and the best is kept.", "also": ["Attempts", "Attempts per run", "Every attempt"]},
+  {"word": "Audit", "says": "Another look at a result, by a way that works differently from the engine. When the two disagree, both are in question.", "also": ["Earlier audits"], "see": "proof"},
+  {"word": "Basket", "says": "What you carry from one tool to the next, and your notes.", "see": "keep"},
+  {"word": "Best known", "says": "Nobody has published anything better. It may still be beaten.", "see": "proof", "also": ["How good is it"]},
   {"word": "Block", "says": "A piece of a formula you can press and move in the Studio.", "see": "blocks"},
-  {"word": "Container", "says": "What things go into: a circle, a sheet, a box, or a shape you draw."},
-  {"word": "Covered", "says": "How much of the container lies under units, in percent.", "see": "edge"},
-  {"word": "Cut, or kerf", "says": "The width of material that a saw or laser takes away.", "see": "cut"},
+  {"word": "Body", "says": "A thing in three dimensions. Its parts are added, cut away, or melted together.", "also": ["Bodies"], "see": "wheels"},
+  {"word": "Card", "says": "One piece of work for the engine, with one result. A card that needs another one waits for it.", "also": ["Cards of your own", "Your cards", "Layers"], "see": "engine"},
+  {"word": "Container", "says": "What things go into: a circle, a sheet, a box, or a shape you draw.", "also": ["Container radius", "Container width", "Container height", "Container size"]},
+  {"word": "Counter wheel", "says": "It does everything once more in the opposite order, without help from hardware. Both results have to agree.", "also": ["Check with a counter wheel"], "see": "wheels"},
+  {"word": "Covered", "says": "How much of the container lies under units, in percent.", "see": "edge", "also": ["Efficiency", "How full each height is"]},
+  {"word": "Cut, or kerf", "says": "The width of material that a saw or laser takes away.", "see": "cut", "also": ["Width of the cut", "Kerf"]},
+  {"word": "Cylinder", "says": "A place on a wheel where cards stand. When its turn comes, it does one stroke of work.", "also": ["Cylinders", "Cylinders, order, helpers"], "see": "wheels"},
+  {"word": "Degree", "says": "How finely something is worked out, from quick to finest. You choose it; the computer never does.", "see": "wheels"},
   {"word": "Edge margin", "says": "Room to keep free along the wall of the container."},
-  {"word": "Fill", "says": "The goal for \"how many fit\". The container is given, the number is not.", "see": "sheet"},
-  {"word": "Find the smallest container", "says": "The goal for \"how large must it be\". The number is given, the size is not."},
-  {"word": "Foam", "says": "What fills the rest of a packing box, so that things do not touch.", "see": "case"},
-  {"word": "Gap", "says": "Room between two units. In PlayCED it is written with a minus sign, an overlap with a plus.", "see": "cut"},
+  {"word": "Fill", "says": "The goal for \"how many fit\". The container is given, the number is not.", "see": "sheet", "also": ["Fill the container"]},
+  {"word": "Find the smallest container", "says": "The goal for \"how large must it be\". The number is given, the size is not.", "also": ["Find the smallest box"]},
+  {"word": "Firing order", "says": "Which cylinder has its turn next. It decides what is ready first, never what comes out.", "also": ["They fire"], "see": "wheels"},
+  {"word": "Foam", "says": "What fills the rest of a packing box, so that things do not touch.", "see": "case", "also": ["Around the things", "Foam between two holes", "Foam along the walls"]},
+  {"word": "Formula", "says": "A rule that turns the number of a unit into its place.", "also": ["Distance from the middle, r(n)", "Angle, theta(n)"], "see": "blocks"},
+  {"word": "Gap", "says": "Room between two units. In PlayCED it is written with a minus sign, an overlap with a plus.", "see": "cut", "also": ["Overlap or gap", "Gap between balls", "Overlap"]},
   {"word": "Golden angle", "says": "137.5 degrees. Units that turn by it never stand in line.", "see": "turn"},
-  {"word": "Honeycomb", "says": "Rows that are shifted by half a unit. The densest way to lay equal circles.", "see": "gaps"},
+  {"word": "Graphics chip", "says": "The part of a computer that draws. It counts very many things at once but rounds differently, so its answer is checked.", "see": "wheels"},
+  {"word": "Helper", "says": "Another core of the processor. It does pieces of a card while the others go on.", "also": ["Helpers", "This computer", "What helps which card"], "see": "wheels"},
+  {"word": "Honeycomb", "says": "Rows that are shifted by half a unit. The densest way to lay equal circles.", "see": "gaps", "also": ["In neat layers"]},
+  {"word": "Ideal air", "says": "Air without friction and swirls. It is right in front of a body and beside it, and wrong behind it.", "also": ["Wind", "Lines in the wind"]},
   {"word": "Layout", "says": "Where every unit lies."},
-  {"word": "Plugin", "says": "A small file that adds something to PlayCED. It can do everything the page can, so read it or trust who made it."},
-  {"word": "Project", "says": "Your question, with a name. The answer is worked out again when you open it.", "see": "keep"},
+  {"word": "Machine code", "says": "What a processor does directly. PlayCED makes it from the steps of a formula when it is needed, and shows both.", "also": ["The formulas behind it"], "see": "engine"},
+  {"word": "Offset step", "says": "How much further along each attempt begins than the one before.", "also": ["First offset"]},
+  {"word": "Plugin", "says": "A small file that adds something to PlayCED. It can do everything the page can, so read it or trust who made it.", "also": ["Plugins"]},
+  {"word": "Project", "says": "Your question, with a name. The answer is worked out again when you open it.", "see": "keep", "also": ["Projects", "Your projects", "Make a new project"]},
   {"word": "Proven", "says": "Someone has shown that there can be nothing better.", "see": "proof"},
-  {"word": "Rows", "says": "A way to place units: in lines, straight or shifted."},
-  {"word": "Run", "says": "A question, its answer and every step between them. It can be saved and checked again.", "see": "keep"},
-  {"word": "Seed", "says": "A number that starts the chance. The same seed gives the same result again."},
-  {"word": "Small units", "says": "Smaller circles that fill the gaps between the full-size ones. They are counted on their own."},
-  {"word": "Snap to touch", "says": "Each unit is moved until it touches what is already there."},
-  {"word": "Sweep", "says": "Several attempts, one after another."},
+  {"word": "Rows", "says": "A way to place units: in lines, straight or shifted.", "also": ["In rows, without a formula", "Try rows as well"]},
+  {"word": "Run", "says": "A question, its answer and every step between them. It can be saved and checked again.", "see": "keep", "also": ["Run history", "Save this run", "Compare runs"]},
+  {"word": "Saved", "says": "The folder on this computer where PlayCED keeps your files and logs.", "also": ["In this browser", "What \"Save\" does"], "see": "keep"},
+  {"word": "Seed", "says": "A number that starts the chance. The same seed gives the same result again.", "also": ["Start number for chance"]},
+  {"word": "Small units", "says": "Smaller circles that fill the gaps between the full-size ones. They are counted on their own.", "also": ["Small fillers", "Fill the gaps with small units"]},
+  {"word": "Snap to touch", "says": "Each unit is moved until it touches what is already there.", "also": ["Placement"]},
+  {"word": "Step", "says": "One small piece of a calculation, such as k times phi. A step that is needed twice is worked out once.", "also": ["How it is worked out"], "see": "engine"},
+  {"word": "Stroke", "says": "How much a cylinder does before the next one has its turn.", "also": ["Work in one firing"], "see": "wheels"},
+  {"word": "Sweep", "says": "Several attempts, one after another.", "also": ["Sweep set"]},
   {"word": "Swirl", "says": "The formula of the sunflower.", "see": "turn"},
-  {"word": "Unit", "says": "The thing you place many of: a disc, a label, a ball."},
-  {"word": "Unit radius", "says": "Half as wide as a round unit. A disc of 25 mm has a radius of 12.5 mm.", "see": "sheet"}
+  {"word": "Tape", "says": "What you have calculated so far, line by line. Every line can be taken up again.", "see": "sum"},
+  {"word": "Unit", "says": "The thing you place many of: a disc, a label, a ball.", "also": ["Units", "Full-size units"]},
+  {"word": "Unit radius", "says": "Half as wide as a round unit. A disc of 25 mm has a radius of 12.5 mm.", "see": "sheet", "also": ["Ball radius"]},
+  {"word": "Wall", "says": "It makes a body hollow, so that something fits into it. 0 is solid.", "also": ["Walls, how thick"]},
+  {"word": "Wheel", "says": "A round of cylinders with a thread of its own. Several wheels work at the same time.", "also": ["Wheels", "The wheel", "They run"], "see": "wheels"}
  ]
 }

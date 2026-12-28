@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far.
 
-> **Status: pre-release (v0.8.11.1)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.8.13.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,14 +18,16 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
+- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
 - 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
 - 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
-- 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
-- 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 
 **What's next**
 
+- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
+- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -36,11 +38,11 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
-- A sign-off line for contributors.
+- All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
 **Bugs you may notice**
 
-- Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- Fit is up to 3% above the best known size for more than 31 circles ([KI-2](KNOWN_ISSUES.md)).
 - Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
@@ -86,7 +88,8 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - A game against the engine: bring coins into the smallest ring.
 - A textbook with figures that move, and walks through each tool that show you where to press.
 - A home screen that is yours: choose your circles, add pages and parts of the bar.
-- Finished runs can be saved to a file, opened again and checked by replaying them.
+- Every result is audited by ways that share nothing with the engine, and you see who looked and what they found.
+- Everything you save lies in one folder with one search, a bin and backups. Finished runs can be opened again and replayed.
 - A plugin system, a plugin test bench, a single-file bundler and a Control Center.
 
 The full list is in [FEATURES.md](FEATURES.md).
@@ -119,8 +122,9 @@ A backup of the older engine is at `?engine=v1`.
 
 In order (details in the [roadmap](ROADMAP.md)):
 
-1. **More dimensions:** drones that share a corridor in space and time, and patterns in 5 to 12 dimensions.
-2. **Toward 1.0:** isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
+1. **Before 1.0:** a maker for reports and everything else you want to show, a tour of each tool, a home screen that shows what happens, sounds, and one bar for what all tools share.
+2. **More dimensions:** drones that share a corridor in space and time, and patterns in 5 to 12 dimensions.
+3. **After it:** isolated plugins and a verified hub, native and quantum back ends, a visual block builder and classroom lessons.
 
 ## Documentation
 
@@ -130,10 +134,12 @@ In order (details in the [roadmap](ROADMAP.md)):
 | [SOURCES.md](SOURCES.md) | Whose work PlayCED builds on: numbers, proofs, methods |
 | [CITATION.cff](CITATION.cff) | How to cite PlayCED; GitHub shows it under "Cite this repository". The whole citation page is in PlayCED: Home, "Citations" |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Open bugs and limits, with steps and pictures |
+| [docs/PRINCIPLES.md](docs/PRINCIPLES.md) | What PlayCED believes in, and where two rules pull against each other |
 | [IDEAS.md](IDEAS.md) | Design notes and brainstorming behind roadmap items; nothing there is promised |
 | [ROADMAP.md](ROADMAP.md) | The work queue, planned items and wishes |
 | [docs/SESSIONS.md](docs/SESSIONS.md) | What each upcoming piece of work involves |
-| [docs/PLUGINS.md](docs/PLUGINS.md) | Writing a plugin |
+| [docs/PLUGIN_AUTHORING.md](docs/PLUGIN_AUTHORING.md) | Making a plugin, alone or with an AI |
+| [docs/PLUGINS.md](docs/PLUGINS.md) | What a plugin can use, function by function |
 | [docs/KERNEL_CONTRACTS.md](docs/KERNEL_CONTRACTS.md) | Frozen data contracts |
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Project layout, tests, commit rules |
@@ -141,7 +147,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 
 ## Known issues
 
-Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Most noticeable today: Fit is not optimal for a few circles. A sweep you stop keeps the attempts that were done; the size search ("Fit") keeps nothing when you stop it halfway.
+Open bugs and limits are in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Most noticeable today: Fit is up to 3% above the best known size for more than 31 circles. A sweep you stop keeps the attempts that were done; the size search ("Fit") keeps nothing when you stop it halfway.
 
 ## Safety and your source
 

@@ -7,14 +7,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "studio_tools", version: "1.2.0",
+      name: "studio_tools", version: "1.2.0", api: 1,
       title: "Studio tools", summary: "The tools of the mini studio: select, lasso, pen, freehand, ready-made shapes, brush, round areas and tracing a picture.",
       features: ["Select: move, turn, mirror, stretch, copy and paste a whole shape", "Lasso: choose some corners, or all the others", "Pen: corners that snap to a grid and to straight lines", "Brush: paint areas to keep free, or add to a shape and cut from it", "Reverse: what was kept free becomes the room", "Ready-made shapes with small pictures", "Finds the edge of a shape in a picture", "Real sizes: type a length, a place or a total width", "Every tool and panel can be moved, left out or replaced"],
       requires: ["registerStudioPart", "color"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "The tools at the left of the mini studio, and the panels at its right." }; },
 
@@ -389,8 +385,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

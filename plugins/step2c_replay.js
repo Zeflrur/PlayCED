@@ -4,16 +4,12 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2c_replay", version: "2.2.1",
+      name: "step2c_replay", version: "2.2.1", api: 1,
       title: "Slow-motion replay", summary: "Replays how the formula placed each unit, step by step.",
       features: ["Play, single steps and four speeds", "Small fillers at once, faster or one by one", "Shows the math of each step", "Saves the replay as a video"],
       requires: ["getLeader", "getConfig", "registerPart", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile", "color"]
     },
 
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
 
     dryRun(mockCtx) {
       const w = mockCtx.getLeader();
@@ -91,8 +87,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

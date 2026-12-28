@@ -54,9 +54,13 @@ def validate_problem(problem):
     def number(v):
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             _bad("coefficients must be numbers")
+        try:
+            v = float(v)
+        except OverflowError:
+            raise QuboError("NON_FINITE", "a coefficient is too large") from None
         if not math.isfinite(v):
             raise QuboError("NON_FINITE", "NaN and Infinity are forbidden")
-        return float(v)
+        return v
 
     lin = [number(v) for v in linear]
     off = number(offset)
@@ -71,6 +75,9 @@ def validate_problem(problem):
             _bad("quadratic COO entries must be strictly sorted")
         previous = key
         edges.append((row, col, number(value)))
+    # No energy can be larger than all sizes together, so when this is a number, every answer is one.
+    if not math.isfinite(abs(off) + sum(map(abs, lin)) + sum(abs(v) for _, _, v in edges)):
+        raise QuboError("NON_FINITE", "the coefficients are too large to be added up")
     return n, lin, edges, off
 
 
@@ -135,9 +142,11 @@ def anneal_solve(n, linear, edges, offset, shots, seed):
             adjacency[i].append((j, value))
             adjacency[j].append((i, value))
             pair[i][j] = pair[j][i] = value
-    scale = max([abs(x) for x in linear + [v for _, _, v in edges]] + [1.0])
-    steps = max(4000, 400 * n)
-    start_temp, end_temp = scale, 1e-4 * scale
+    sizes = [abs(x) for x in linear + [v for _, _, v in edges] if x]
+    scale = max(sizes + [1.0])
+    # It cools until the smallest coefficient counts too. With penalties far above the rest this takes a longer way, so it gets more steps for it.
+    start_temp, end_temp = scale, min(1e-4 * scale, max(0.05 * min(sizes + [scale]), 1e-12 * scale))
+    steps = int(max(4000, 400 * n) * max(1.0, math.log10(start_temp / end_temp) / 4.0))
     counts = {}
     for _ in range(shots):
         bits = [rng.randrange(2) for _ in range(n)]

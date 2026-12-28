@@ -17,13 +17,12 @@ import sys
 import threading
 import time
 import webbrowser
-import ast
 import urllib.request
 from urllib.parse import quote, urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PYTHON_EXE = sys.executable
-VERSION = "0.8.11.1"
+VERSION = "0.8.13.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -612,99 +611,6 @@ OLDER_HTML = r"""<!DOCTYPE html>
 </body>
 </html>
 """
-import math
-
-_SAFE_NAMES = {"n", "offset", "r0", "R", "r_step", "tau", "phi"}
-_SAFE_FUNCS = {k for k in dir(math) if not k.startswith("_") and callable(getattr(math, k))}
-_SAFE_BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow)
-
-
-def validate_expression(expr, label):
-    """Allow only arithmetic, numbers, known variables and math functions."""
-    if not isinstance(expr, str) or not expr.strip() or len(expr) > 200:
-        raise ValueError(f"{label}: expression missing or longer than 200 characters")
-    tree = ast.parse(expr.strip(), mode="eval")
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Expression):
-            continue
-        if isinstance(node, ast.BinOp) and isinstance(node.op, _SAFE_BINOPS):
-            if isinstance(node.op, ast.Pow) and any(isinstance(x, ast.Pow) for x in ast.walk(node.right)):
-                raise ValueError(f"{label}: nested exponents are not allowed")
-            continue
-        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
-            continue
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and abs(node.value) <= 1e6:
-            continue
-        if isinstance(node, ast.Name) and (node.id in _SAFE_NAMES or node.id in _SAFE_FUNCS):
-            continue
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _SAFE_FUNCS and not node.keywords:
-            continue
-        if isinstance(node, (ast.Load, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow, ast.USub, ast.UAdd)):
-            continue
-        raise ValueError(f"{label}: '{type(node).__name__}' is not allowed")
-    return tree
-
-
-def run_headless_sweep(params):
-    target_n = max(1, min(500, int(params.get("target_n", 42))))
-    r0 = float(params.get("r0", 12.0))
-    R = float(params.get("R", 160.0))
-    bounded = bool(params.get("bounded", True))
-    steps = max(1, min(400, int(params.get("steps", 40))))
-    step_size = float(params.get("step_size", 0.025))
-    r_expr = params.get("r_expr", "r_step * sqrt(n + offset)")
-    t_expr = params.get("theta_expr", "n * tau / (phi ** 2)")
-
-    tau = math.tau
-    phi = (1.0 + math.sqrt(5.0)) / 2.0
-    r_step = 2.0 * r0
-    safe_math = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
-    safe_math.update({"tau": tau, "phi": phi, "r0": r0, "R": R, "r_step": r_step})
-
-    r_code = compile(validate_expression(r_expr, "r(n)"), "<r_expr>", "eval")
-    t_code = compile(validate_expression(t_expr, "theta(n)"), "<theta_expr>", "eval")
-
-    leaderboard = []
-    for s in range(steps):
-        offset = round(s * step_size, 6)
-        safe_math["offset"] = offset
-        placed = []
-        max_r = 0.0
-        for n in range(target_n * 4):
-            if len(placed) >= target_n:
-                break
-            safe_math["n"] = n
-            try:
-                rad = float(eval(r_code, {"__builtins__": {}}, safe_math))
-                ang = float(eval(t_code, {"__builtins__": {}}, safe_math))
-            except Exception:
-                break
-            x = rad * math.cos(ang)
-            y = rad * math.sin(ang)
-            if bounded and math.hypot(x, y) + r0 > R + 1e-6:
-                continue
-            if any(math.hypot(x - ux, y - uy) < (2.0 * r0) - 1e-5 for ux, uy, _ in placed):
-                continue
-            placed.append((x, y, r0))
-            max_r = max(max_r, math.hypot(x, y) + r0)
-
-        ref_r = R if bounded else max(max_r, r0)
-        eta = (len(placed) * (r0 ** 2)) / (ref_r ** 2) if ref_r > 0 else 0.0
-        leaderboard.append({
-            "offset": offset,
-            "placed": len(placed),
-            "r_eff": round(max_r, 3),
-            "eta_pct": round(eta * 100.0, 2),
-            "units": [{"x": round(x, 4), "y": round(y, 4), "r": r} for x, y, r in placed],
-        })
-
-    # Best layouts first: highest efficiency, then most units placed.
-    leaderboard.sort(key=lambda row: (row["eta_pct"], row["placed"]), reverse=True)
-    top5 = [{k: v for k, v in row.items() if k != "units"} for row in leaderboard[:5]]
-    ok = bool(leaderboard) and leaderboard[0]["placed"] > 0
-    return {"ok": ok, "top5": top5, "winner": leaderboard[:1], "sweeps": len(leaderboard)}
-
-
 # --- About dialog (license notice, source link, credits) --------------------------------------
 # Shown from a small link in every FDIP web page. Deployers who run a modified version for others
 # should point FDIP_SOURCE_URL at the repository that contains *their* modified source.
@@ -837,8 +743,6 @@ class LauncherHandler(http.server.BaseHTTPRequestHandler):
                 return threading.Thread(target=self.server.shutdown, daemon=True).start()
             if path == "/api/bundle":
                 return self._send_json(run_bundler_now())
-            if path == "/api/headless_sweep":
-                return self._send_json(run_headless_sweep(data))
             self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
         except Exception as exc:
             self._send_json({"ok": False, "error": str(exc)}, 400)

@@ -69,7 +69,7 @@ class TestSourceFiles(unittest.TestCase):
         for n in os.listdir(PLUGIN_DIRS[0]):
             code = read_text(os.path.join(PLUGIN_DIRS[0], n))
             if "const MODULE" in code:
-                for needle in ("meta:", "validate(", "mount("):
+                for needle in ("meta:", "api: 1", "mount(", "registerSkeleton(MODULE)"):
                     self.assertIn(needle, code, f"{n} is missing '{needle}'")
                 self.assertRegex(code, r'name\s*:\s*["\']' + re.escape(n[:-3]) + r'["\']', f"{n}: meta.name should match file name")
 
@@ -249,30 +249,19 @@ class TestLauncher(unittest.TestCase):
             self.assertIsNone(r("host", bad), bad)
         self.assertIsNone(r("bogus", "fdip_host.py"))
 
-    def test_expression_validator_accepts_builtin_presets(self):
-        for expr in ("r_step * sqrt(n + offset)", "n * tau / (phi ** 2)", "r_step * (1 + floor(n / 6) + offset)",
-                     "(n % 6) * (tau / 6) + floor(n / 6) * 0.25", "r_step * log(n + 2 + offset) * 2.1"):
-            self.m.validate_expression(expr, "t")
-
-    def test_expression_validator_rejects_code_execution_and_bombs(self):
-        for bad in ("__import__('os').system('echo hi')", "().__class__.__bases__", "[x for x in range(9)]",
-                    "open('f')", "9**9**9", "lambda: 1", "n.real", "sqrt(n, x=1)"):
-            with self.assertRaises((ValueError, SyntaxError), msg=bad):
-                self.m.validate_expression(bad, "t")
-
-    def test_headless_sweep_runs(self):
-        out = self.m.run_headless_sweep({"target_n": 12, "steps": 3, "r0": 10, "R": 80})
-        self.assertTrue(out["ok"])
-        self.assertEqual(len(out["winner"]), 1)
-        self.assertTrue(out["winner"][0]["units"])
-        self.assertNotIn("units", out["top5"][0])
+    def test_no_server_runs_a_formula_as_code(self):
+        for name in ("fdip_launcher.py", "fdip_host.py", "fdip_sandbox.py", "bundle_fdip.py"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            called = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+            self.assertEqual(called & {"eval", "exec", "compile"}, set(), name)
 
 
 class TestBundler(unittest.TestCase):
     def test_bundle_in_scratch_copy(self):
         tmp = tempfile.mkdtemp()
         try:
-            for f in ("fdip_host.py", "fdip_sandbox.py"):
+            for f in ("fdip_host.py", "fdip_sandbox.py", "fdip_saved.py"):
                 shutil.copy(os.path.join(ROOT, f), tmp)
             shutil.copytree(os.path.join(ROOT, "plugins"), os.path.join(tmp, "plugins"))
             shutil.copytree(os.path.join(ROOT, "core"), os.path.join(tmp, "core"))

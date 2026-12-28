@@ -8,10 +8,10 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 **Use it to** have your tools beside each other and carry things between them.
 **Steps:** start PlayCED. The tools stand around one point. Press one.
 
-![Five circles around the point, two small ones for news and for adding, and the bar at the bottom](docs/images/home.webp)
+![Five circles around the point, three small ones for news, for adding and for what you saved, and the bar at the bottom](docs/images/home.webp)
 
 - **Calculator** counts and says why, **Studio** makes shapes, bodies and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
-- **PlayCER** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
+- **Playcer** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
 - **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again.
 - **Open a file** takes a saved run, a look, a formula sheet, a unit or a plugin, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
 - **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
@@ -26,7 +26,7 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![The basket, the calculator and the main screen beside each other](docs/images/home-tools.webp)
 
-**Carry things:** drag a unit or a container from the basket onto PlayCER, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
+**Carry things:** drag a unit or a container from the basket onto Playcer, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
 A thing changes only what it is: a unit leaves your container alone. Nothing starts by itself, and "Undo" puts back what was there.
 
@@ -144,13 +144,14 @@ also appears when the formula gives no usable position.
 
 ## Choose the goal
 **Use it to** place a set number of units, fill a container (Fill) or find the smallest container (Fit).
-**Steps:** choose a Goal, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at low counts.
+**Steps:** choose a Goal, then Start Sweep. Fit has a [known limit](KNOWN_ISSUES.md) at high counts.
 
 ![Fill result: as many units as fit, in rows](docs/images/fill-mode.webp)
 
 - Fill and Fit also try rows, and the better one wins. Untick "Try rows as well" under Placement to see what your formula does alone.
 - In Fill the attempt with the most full-size units wins, then the one that covers most; small fillers do not count.
 - In Fit, rows search first and the formula then has to beat them. A formula that has lost is not worked out to the end.
+- **A few circles in a round container** lie closest in no rows and on no spiral. For up to 61 of them, Fill and Fit also push them together again and again and keep the best try. Up to 31 circles this comes within 0.4% of the best known size. The results say "Close together, found by trying".
 - "Place this many units" always follows your formula.
 
 ![Fit result for five circles](docs/images/fit-five.webp)
@@ -258,6 +259,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 ![The menu in the mini studio](docs/images/right-click.webp)
 
 - Everything in a menu also has a button somewhere. A menu is the short way.
+- **"What is ...?"** says in a sentence or two what a word means, and "Read more" opens its whole chapter beside your tool ([more](#what-is-what)).
 - On a setting it says what the setting does, puts its usual value back, or plans a sweep set that tries several values.
 - Text boxes, links and marked text keep the browser's own menu, for copying and pasting. Shift + right-click brings it anywhere.
 - Safari on an iPhone or iPad does not tell a page about a long press, so the menu does not open there.
@@ -272,6 +274,50 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 - A unit can have 64 corners. A finer drawing is made simpler, and the window says how far a line may have moved.
 - "Fit" and the size search keep its proportions. To change its size, type another width or height in the window.
 - "How many fit" has the ready-made shapes only.
+
+## What is what?
+**Use it to** find out what a word on the screen means, without leaving what you do.
+**Steps:** right-click a word or a setting, then "What is ...?". Or press "What is what?" at the top of any tool and choose a word from that page.
+
+![The word "Unit radius" explained, and the other words on the page](docs/images/what-is-what.webp)
+
+- First a sentence or two. "Read more" opens the whole chapter of the [Textbook](#textbook) beside your tool.
+- The explanation stands once, in the Textbook, and every screen points to it. So it says the same everywhere.
+- On an iPhone or iPad use "What is what?", because a long press opens no menu there.
+
+## Audit
+**Use it to** know whether a result is right without having to believe the engine.
+**Steps:** nothing to do: every result is audited by itself. Press "How" beside it to see who looked and what they found.
+
+![Two ways that share nothing with the engine looked at this layout, and both found nothing wrong](docs/images/audit.webp)
+
+| Way | What it does | In common with the engine |
+|---|---|---|
+| Measured with a ruler | Measures every gap with plain geometry | Nothing |
+| Counted with points | Throws 40,000 points evenly and asks what each one lies in. It checks the covered share too | Nothing |
+| Whole numbers only | The same sums without rounding a digit, for circles and balls | Nothing |
+| The engine once more | Works the whole run out again from its recipe. It notices a changed file, never a mistake of the engine | All of it |
+
+- **Tick the ways you want** and press "Audit with these". Plugins can add more.
+- **When two ways disagree, nobody is right by default.** The layout is in question, and so are the ways. You can ask one more way, or accept it as it is with a reason, which stands beside the result from then on.
+- **Every audit is written down** in [Saved](#saved), under "Audits": what was asked, who looked, what they found, how long it took. "Earlier audits" lists them. A log grows for ever; its older parts are packed and only read when you ask.
+- **A run you open from a file** is audited at once, by ways that run nothing from it.
+- **Switched off** under "Settings", every result says "Not audited".
+- **The Calculator** works each line out a second time, with fractions or with 40 digits. Try `0.1 + 0.2 == 0.3`: the two do not agree. In **Engine** and **Bodies** the counter wheel is the audit; press "Audit it".
+
+## Saved
+**Use it to** find everything you kept: runs, cut files, pictures, projects, notes, looks and logs.
+**Steps:** press the small circle "Saved" on the home screen. The basket shows the newest files below your notes.
+
+![Saved, with one search, its shelves and the newest files](docs/images/saved.webp)
+
+- **Every "Save" in PlayCED** downloads the file as before and keeps a copy here. "What Save does" changes that to one of the two.
+- One search looks through all of it. The shelves are folders; rename a file with a "/" in its name to make one of your own.
+- "Open" takes a file to the tool that reads it, or shows a text or a picture here.
+- "Throw away" puts it into the bin, and "Bring it back" is one press away.
+- **"Backup of this browser"** writes your projects, notes, looks and settings into one file, because a browser can forget them.
+- "Take all as a zip" gives you everything for another computer.
+- "Where it is" names the folder on your computer. Nothing in it leaves by itself.
 
 ## Place in rows
 **Use it to** fill a space as full as plain rows allow, or to see how a formula measures up.
@@ -489,7 +535,7 @@ there unless you tick "Expert mode", which also shows the newest one on the main
 
 ## Projects
 **Use it to** say what you want to solve and have the right tool open with it.
-**Steps:** press PlayCER on the home screen. Choose something new, or an example. "Projects" at the top of PlayCER leads back here.
+**Steps:** press Playcer on the home screen. Choose something new, or an example. "Projects" at the top of Playcer leads back here.
 
 ![Ways to begin, and examples for every tool](docs/images/projects.webp)
 
@@ -511,7 +557,7 @@ A project holds the question and not the answer. The tool works it out again and
 
 - **Every tool of the [mini studio](#the-mini-studio)** is here, at full size. What you arrange in one is arranged in the other, and tools that plugins add come along.
 - **"Formula"** draws an outline from a rule: how far the edge is from the middle in every direction. Take a flower, a gear, an egg or a saw blade, and change its formula. It is in the mini studio too.
-- **What you use waits below** as a container and a unit. Place it in PlayCER, or keep it in the basket under a name.
+- **What you use waits below** as a container and a unit. Place it in Playcer, or keep it in the basket under a name.
 - **A height makes a unit solid.** "Into the packing box" puts it there with its height and how many you need.
 - **"As a filler"** puts in as many as fit in what the other things leave over.
 - Drop a unit or a container from the basket here to change it.
@@ -564,6 +610,7 @@ A long calculation asks before it begins, and "Stop" ends whatever works. The or
 - **Ten thousand million numbers** is the most for one card. When a rule has no value somewhere, the card says at which k and why.
 - **This computer** lists its cores, whether it runs machine code, and its graphics chip, with the cards that gain by each.
 - **A long calculation asks first.** It says how many steps it could take, about how long, and that it runs at full power. "Work it out" begins it and "Stop" ends it. Saved as a file, it can be opened on a stronger computer ([picture](docs/images/asks-first.webp)).
+- **"How it is worked out"** under a card lists its steps in plain words. A step that is needed twice stands there once and says how often it is used. Below it are the instructions for the processor that were made from these steps. "The formulas behind it" shows the same for the wind.
 - **"Measure it here"** runs each card alone and with each kind of help, and shows the times. The body is the one you have in Bodies. "Use the quickest" keeps the best way for each card.
 
 | Help | What it is | The result |
@@ -576,7 +623,7 @@ Hardware decides how fast something is done, never quietly what comes out. That 
 
 ## Studio: formulas from blocks
 **Use it to** build the formula that places units, without writing one.
-**Steps:** press "Studio" on the home screen, then "Blocks". Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in PlayCER" hands it on.
+**Steps:** press "Studio" on the home screen, then "Blocks". Choose something to start with, or "Nothing". Press a place in the formula, then a block on the shelf. "Place it in Playcer" hands it on.
 
 ![The swirl as blocks, with what each one gives for unit 7, beside the picture](docs/images/studio.webp)
 
@@ -587,11 +634,11 @@ Hardware decides how fast something is done, never quietly what comes out. That 
 - **The picture** shows the formula alone, with units that lie on each other in red, or what the engine makes of it.
 - Dragging works too, and so does the keyboard: the arrows walk through the blocks, Delete takes one out, Ctrl and Z goes back.
 
-It builds formulas for the flat side of PlayCER. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" goes to [Shapes](#studio-shapes).
+It builds formulas for the flat side of Playcer. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" goes to [Shapes](#studio-shapes).
 
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.
-**Steps:** press PlayCER on the home screen, then "Different things in one box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
+**Steps:** press Playcer on the home screen, then "Different things in one box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
 
 ![Two boxes, three round tins and a bracket in foam, with the squares to pull out](docs/images/box.webp)
 
@@ -607,7 +654,7 @@ The engine checks every place: no overlaps, all inside. The smallest box is the 
 
 ## Three dimensions
 **Use it to** see how many balls fit into a box, a tube or a ball, and how they lie.
-**Steps:** press PlayCER on the home screen, then "Balls in space". Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
+**Steps:** press Playcer on the home screen, then "Balls in space". Choose what you want to know, type the sizes, and press "Place the balls". Drag the picture to turn it, and move "Cut at height" to look inside.
 
 ![Balls in a box, cut open, with the slice from above and how full each height is](docs/images/space.webp)
 
@@ -674,7 +721,7 @@ This page uses the engine alone. The main screen also runs plugins such as clump
 - **You play against the engine,** which has to follow a formula or rows. It can be beaten. "Show the engine's layout" lays its coins over yours.
 - **Three stars** are as good as the best layout anyone has published. Where it says "Proven", nobody can do better.
 - By keyboard: N and P choose a coin, the arrows push it, Enter presses, Z goes back.
-- "Ask PlayCER the same question" goes on with your number of coins in PlayCER.
+- "Ask Playcer the same question" goes on with your number of coins in Playcer.
 
 A game of your own and "Rescue this" are planned. The best known sizes come from [Packomania](SOURCES.md).
 
@@ -682,10 +729,11 @@ A game of your own and "Rescue this" are planned. The best known sizes come from
 **Use it to** read up on something: how a tool works, why things fit the way they do, or how to set up a problem.
 **Steps:** press "Textbook" on the home screen. Choose a chapter. "Show me" lights up the place in the tool beside it.
 
-![A chapter on the left, and the place it talks about lit up in PlayCER](docs/images/textbook.webp)
+![A chapter on the left, and the place it talks about lit up in Playcer](docs/images/textbook.webp)
 
 - **First steps** walk through a tool. The tool stands beside the book, and "Show me" puts a frame around the button a step talks about.
 - **The ideas:** why circles leave gaps, why one hair too large costs a whole row, what the edge and the cut take, coins in a ring, the sunflower, and balls in layers. Every figure moves.
+- **The engine:** how to let it count for you, and why the order of its cylinders never changes an answer.
 - **Set up a problem:** what to write down first, how to guess before you ask, seven short questions, and what to do when money decides.
 - **Words** says what unit, kerf, seed and the others mean here.
 - A question takes a number or a calculation, such as `104 - 91`. "Tell me" shows the way to the answer.
@@ -703,12 +751,17 @@ Every number that comes from someone else names its source at the end of the cha
 ![Module list](docs/images/history.webp)
 ![Sandbox testing a plugin](docs/images/sandbox.webp)
 
+**Make your own:** "Start from a template" in the sandbox has a small one that runs. "Write it with an AI" makes one text out of your wish, the rules, the skeleton, every function and the guide. You copy it and give it to the assistant you like; PlayCED sends nothing. What PlayCED passes on is under the AGPL or an approved license like it, so a plugin says its license and whose work it uses. The [guide](docs/PLUGIN_AUTHORING.md) also says what you can count on: a plugin names the number of the plugin API it was written for, and nothing it uses is taken away while that number stays.
+
+![What the sandbox copies for an AI](docs/images/ask-an-ai.webp)
+
 The plugins that come with PlayCED:
 
 <!-- plugins:start (written by tools/generate_api_surface.py) -->
 
 | Plugin | What it does |
 |---|---|
+| **Audit** (`audit.js`) | Has every result checked by ways that share nothing with the engine, and says what they found. You choose which ways look at it, and other plugins can add some; When two ways disagree, nobody is right by default; Every audit is written down in Saved; Switched off, every result says that it was not audited. |
 | **Change and run again** (`change_and_rerun.js`) | Change the gap, the margin or the number of units from the results, and compare. Smallest gap between units, room along the edge, number of units, small fillers; Says what the change brought; One press goes back. |
 | **Compare formulas** (`step3_series.js`) | Compares formulas in a sweep set, with your settings, and adds four more to choose from. Every formula run by the engine itself; Four extra growth patterns; Save the run, its positions as a table, or its formula as text. |
 | **Cut files** (`cut_files.js`) | Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut. Cut out units of any shape, or cut them as holes; Makes room for the width of the cut; Material left over, length of the cut and cost; Refuses a layout that cannot be cut, and offers a way to mend it. |

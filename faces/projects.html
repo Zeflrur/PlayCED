@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
-     Projects: where PlayCER begins. Something new, what you kept, and examples. All of it is data (data/projects.json and
+     Projects: where Playcer begins. Something new, what you kept, and examples. All of it is data (data/projects.json and
      core/fdip_projects.js); this page shows it and hands the choice to the home screen, which opens the right tool (contract 45). -->
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -65,7 +65,7 @@ P.examples.forEach(x => { const e = card(x, x.tag, x.planned ? null : () => go({
 function mine() {
   const l = P.list(); $("kept").hidden = !l.length; $("mine").replaceChildren(...l.map(p => {
     const s = SIDES[p.side] || {}, row = make("div", undefined, "mine"), e = card({ name: p.name, icon: s.icon, says: (s.name || p.side) + ", " + when(p.at) }, "", () => go(p)), acts = make("div"), save = make("button", "Save"), gone = make("button", "Remove"); row.dataset.project = p.id; save.title = "Save as a file, to pass on or to keep"; save.setAttribute("aria-label", "Save " + p.name + " as a file"); gone.setAttribute("aria-label", "Remove " + p.name);
-    save.addEventListener("click", () => { const a = make("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 1)], { type: "application/json" })); a.download = (p.name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().replace(/ +/g, "-").toLowerCase() || "project") + ".playced-project.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); });
+    save.addEventListener("click", () => { PLAYCED_SAVED.give((p.name.replace(/[^\p{L}\p{N} _-]+/gu, "").trim().replace(/ +/g, "-").toLowerCase() || "project") + ".playced-project.json", JSON.stringify(p, null, 1), "application/json"); });
     gone.addEventListener("click", () => { P.drop(p.id); mine(); say("Removed: " + p.name + ". "); const b = make("button", "Take it back"); b.style.padding = "1px 9px"; b.addEventListener("click", () => { P.save(p); mine(); say(""); }); $("say").append(b); }); acts.append(save, gone); row.append(e, acts); return row; }));
 }
 function open() { const l = home ? home.sides() : []; $("goOn").hidden = !l.length; $("open").replaceChildren(...l.map(x => { const s = SIDES[x.id] || {}, e = card({ name: x.name, icon: s.icon, says: x.project || x.says }, "", () => home.open(x.id)); e.dataset.go = x.id; return e; })); }

@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2a_results", version: "2.4.1",
+      name: "step2a_results", version: "2.4.1", api: 1,
       title: "Results window", summary: "Shows the finished layout large, with its details, formula and what other plugins add.",
       features: ["Large picture of the winner, and a wide view of it", "Shows any other attempt, with a way back to the winner", "The proven smallest circle for round containers", "Works before the first sweep too"],
       requires: ["getLeader", "getConfig", "fullSizeCircle", "openPluginModal", "closePluginModal", "addCompletionAction", "registerPart", "registerToolbarGroup", "getToolbar", "fillPlaces", "getContainerOutline", "renderLayout", "watchCanvas", "saveFile", "color"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
     },
     dryRun(mock) {
       const w = mock.getLeader();
@@ -77,7 +73,7 @@
         // Another attempt than the winner is on show: the title says so and offers the way back. It stays in sight, and nothing below it moves.
         const list = () => (api.getAttempts ? api.getAttempts() : []).filter(a => a.whole), sayShown = () => {
           const w = winner(), own = list(), at = w ? own.findIndex(a => a.index === w.id) : -1, a = own[at], other = !!a && !a.winner;
-          shown.hidden = !other; title.textContent = other ? "Attempt #" + a.index + ", " + (a.placement === "rows" ? "in rows" : "by the formula") + ": not the winner" : "Results"; picture.querySelector(".rw-title span").textContent = other ? "Attempt #" + a.index : "Finished layout"; if (!other) return;
+          shown.hidden = !other; title.textContent = other ? "Attempt #" + a.index + ", " + (a.close ? "close together" : a.placement === "rows" ? "in rows" : "by the formula") + ": not the winner" : "Results"; picture.querySelector(".rw-title span").textContent = other ? "Attempt #" + a.index : "Finished layout"; if (!other) return;
           before.disabled = at <= 0; after.disabled = at >= own.length - 1; before.onclick = () => api.showAttempt(own[at - 1].index); after.onclick = () => api.showAttempt(own[at + 1].index);
         };
         home.addEventListener("click", () => api.showAttempt(null)); if (api.watchShown) { const undo = api.watchShown(() => { if (root.isConnected) sayShown(); else undo(); }); } sayShown();
@@ -132,14 +128,11 @@
         const w = winner(), cfg = api.getConfig(); if (!w) return;
         const line = (name, text) => { const d = make("div"); d.style.cssText = "font-family:monospace; font-size:13px; line-height:1.6; overflow-wrap:anywhere;"; d.append(make("b", name + " = "), text); return d; };
         const rows = part.record && part.summary().rows;
-        if (rows) box.append(make("div", rows + "."), make("div", "Of all the rows that were tried, these hold the most units." + (part.record.config.legacy.mode === "rows" ? "" : " They did better than the formula."), "rw-note")); else box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
+        if (rows) box.append(make("div", rows + "."), make("div", part.summary().close ? "Thrown in at random and pushed apart in a circle that shrinks, again and again. The best try did better than rows and the formula." : "Of all the rows that were tried, these hold the most units." + (part.record.config.legacy.mode === "rows" ? "" : " They did better than the formula."), "rw-note")); else box.append(line("r(n)", w.rExpr || cfg.rExpr), line("theta(n)", w.thetaExpr || cfg.thetaExpr), line("offset", String(+Number(w.offset || 0).toFixed(4))));
         if (!part.record) { const full = w.units.filter(u => !u.gen).length; box.appendChild(make("div", "Efficiency " + ((w.eta || 0) * 100).toFixed(2) + "%. " + full + " units and " + (w.units.length - full) + " small fillers.", "rw-note")); }
       } });
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

@@ -50,7 +50,7 @@ class BlocksTest(unittest.TestCase):
     def test_what_is_built_places_units(self):
         self.node(r"""
           for (const f of K.FORMULAS) {
-            const r = B.read(f.r).tree, t = B.read(f.t).tree, thing = PLAYCED_THINGS.read(K, { kind: "fdip.thing", schemaVersion: 1, what: "question", name: "Mine", settings: { mode: "raw", rExpr: B.text(r), tExpr: B.text(t) } }); assert(thing, "PlayCER takes it: " + B.text(r));
+            const r = B.read(f.r).tree, t = B.read(f.t).tree, thing = PLAYCED_THINGS.read(K, { kind: "fdip.thing", schemaVersion: 1, what: "question", name: "Mine", settings: { mode: "raw", rExpr: B.text(r), tExpr: B.text(t) } }); assert(thing, "Playcer takes it: " + B.text(r));
             const mine = K.cleanSettings({ r0: 9, R: 300, targetN: 12, width: 33 }), now = PLAYCED_THINGS.into(K, mine, thing); assert.deepStrictEqual([now.r0, now.R, now.targetN, now.width, now.mode], [9, 300, 12, 33, "raw"], "only the formula changes");
             const at = B.places(r, t, 2000, { r_step: 18, r0: 9, R: 300, offset: 0 }), run = (await K.runPipeline(K.requestFrom(Object.assign({}, now, { targetN: 40, attempts: 1, stepDown: false, topSeedCheck: false, bounded: false }))).result).blueprint;
             run.finalUnits.slice(1).forEach(u => { assert(at.some(p => p && Math.hypot(p.x - u.coords[0], p.y - u.coords[1]) < 1e-6), f.id + ": a unit stands where the blocks say"); });

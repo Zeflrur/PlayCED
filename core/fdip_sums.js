@@ -4,53 +4,37 @@
 // Cards of your own for the engine. Each works out a rule for every whole number k in a range and keeps the sum, the mean, the least, the most, or
 // how often it is true; or it is one value and has no k. A rule can use the results of the cards above it. Contract 57.
 // A rule is a formula of the engine (contract 21) and never runs as code. It is worked out piece by piece: always the same pieces, put together in
-// the same order, so helpers change nothing. Machine code is made of the same formula and gives the same bits; a test holds it to that.
-// Uses: core/fdip_wheel.js. Used by: faces/engine.html.
+// the same order, so helpers change nothing. Its steps stand in a list, each of them once (contract 60); machine code is made of that list and gives the
+// same bits, and a test holds it to that. A page can show both.
+// Uses: core/fdip_wheel.js, core/fdip_steps.js. Used by: faces/engine.html.
 
 // ==== SUMS BEGIN ====
 const PLAYCED_SUMS = (() => {
   "use strict";
-  const SLOTS = 16, PIECE = 65536, GROUP = 16 * PIECE, MOST = 1e10, WHOLE = Number.MAX_SAFE_INTEGER, MATH = { pow: (a, b) => a ** b };
+  const SLOTS = 16, PIECE = 65536, GROUP = 16 * PIECE, MOST = 1e10, WHOLE = Number.MAX_SAFE_INTEGER, T = PLAYCED_STEPS;
   const TAKES = [{ id: "sum", name: "Add them up" }, { id: "mean", name: "Their mean" }, { id: "least", name: "The least" }, { id: "most", name: "The most" }, { id: "count", name: "How often true", yes: true }, { id: "once", name: "Work it out once", once: true }];
-  const f = name => MATH[name] || Math[name], two = { add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b, div: (a, b) => a / b, mod: (a, b) => a % b, pow: (a, b) => a ** b, lt: (a, b) => a < b, le: (a, b) => a <= b, gt: (a, b) => a > b, ge: (a, b) => a >= b, eq: (a, b) => a === b, ne: (a, b) => a !== b, and: (a, b) => a && b, or: (a, b) => a || b };
 
-  // --- The tree of a rule as plain data: only what is needed to work it out. slots: which name is which card. A power of 2, 3 or 4 becomes a product,
-  // because machines do not agree in the last bit of a power.
+  // --- The tree of a rule as plain data: only what is needed to work it out. slots: which name is which card. A power of 2, 3 or 4 becomes products,
+  // because machines do not agree in the last bit of a power; k^3 is k^2 times k, and k^4 the square of k^2.
   function small(t, slots) {
     if (t.op === "const") return { op: "const", value: t.value }; if (t.op === "name") return { op: "name", name: Object.prototype.hasOwnProperty.call(slots, t.name) ? slots[t.name] : t.name }; const args = t.args.map(a => small(a, slots)), pow = t.op === "pow" || t.op === "call" && t.name === "pow";
     if (pow && args[1].op === "const" && [2, 3, 4].includes(args[1].value)) return { op: "self", n: args[1].value, args: [args[0]] }; if (pow) return { op: "call", name: "pow", args }; return t.op === "call" ? { op: "call", name: t.name, args } : { op: t.op, args };
   }
   const uses = (t, out = new Set()) => { if (t.op === "name") out.add(t.name); (t.args || []).forEach(a => uses(a, out)); return out; };
-  // The plain way: v holds the values, v.k the number that is asked about. A function for every knot of the tree.
-  function plain(t, v) {
-    const a = (t.args || []).map(x => plain(x, v)), [x, y, z] = a; if (t.op === "const") { const c = t.value; return () => c; } if (t.op === "name") { if (t.name === "k") return () => v.k; const c = v[t.name]; return () => c; }
-    if (t.op === "self") return t.n === 2 ? () => { const c = x(); return c * c; } : t.n === 3 ? () => { const c = x(); return c * c * c; } : () => { const c = x(), d = c * c; return d * d; };
-    if (t.op === "neg") return () => -x(); if (t.op === "not") return () => !x(); if (t.op === "select") return () => x() ? y() : z(); if (t.op === "call") { const g = f(t.name); return a.length === 1 ? () => g(x()) : a.length === 2 ? () => g(x(), y()) : () => g(...a.map(q => q())); } const g = two[t.op]; return () => g(x(), y());
-  }
+  // The steps of a tree (core/fdip_steps.js), made once for each tree. The plain way works through them, and machine code is made of them.
+  const planned = new WeakMap(), plan = t => { if (!planned.has(t)) planned.set(t, T.plan(t)); return planned.get(t); }, plain = (t, v) => T.plain(plan(t), v);
 
-  // --- The same rule as machine code: a small WebAssembly module of its own. What the processor does by itself is written out, the rest (sin, powers) is
-  // called, so it is the same function as in the plain way. go(from, n) leaves what it found in s, c, at and bad.
-  const leb = n => { const out = []; do { let b = n & 127; n >>>= 7; if (n) b |= 128; out.push(b); } while (n); return out; }, num = v => [0x44, ...new Uint8Array(new Float64Array([v]).buffer)], block = b => leb(b.length).concat(b), part = (id, items) => [id, ...block(leb(items.length).concat(...items))], text = s => block([...s].map(c => c.charCodeAt(0)));
-  const D = 0x7c, I = 0x7f, get = i => [0x20, ...leb(i)], set = i => [0x21, ...leb(i)], tee = i => [0x22, ...leb(i)], gget = i => [0x23, i], gset = i => [0x24, i], ONE = { neg: 0x9a, abs: 0x99, ceil: 0x9b, floor: 0x9c, sqrt: 0x9f }, TWO = { add: 0xa0, sub: 0xa1, mul: 0xa2, div: 0xa3, eq: 0x61, ne: 0x62, lt: 0x63, gt: 0x64, le: 0x65, ge: 0x66, and: 0x71, or: 0x72 };
-  function build(t, v, take) {
-    const calls = [], own = []; const fresh = () => own.push(D) + 7;      // 0 k, 1 how many; 2 the value, 3 the sum, 4 what rounding lost, 5 a place to work, 6 the best or where it is; from 8 on for the rule
-    const yes = x => ["lt", "le", "gt", "ge", "eq", "ne", "and", "or", "not"].includes(x.op) || x.op === "select" && yes(x.args[1]);
-    const e = x => {
-      if (x.op === "const") return num(x.value); if (x.op === "name") return x.name === "k" ? get(0) : num(v[x.name] === undefined ? NaN : v[x.name]); if (x.op === "select") return [...e(x.args[0]), 0x04, yes(x.args[1]) ? I : D, ...e(x.args[1]), 0x05, ...e(x.args[2]), 0x0b]; if (x.op === "not") return [...e(x.args[0]), 0x45];
-      if (x.op === "self") { const i = fresh(), twice = [...e(x.args[0]), ...tee(i), ...get(i), 0xa2]; return x.n === 2 ? twice : x.n === 3 ? [...twice, ...get(i), 0xa2] : [...twice, ...tee(i), ...get(i), 0xa2]; }
-      if (x.op === "mod") {      // for whole numbers, and for what is behind the point, a - b * floor(a / b) is exact; everything else is asked of the language
-        const a = fresh(), b = fresh(), whole = i => [...get(i), ...get(i), 0x9c, 0x61]; return [...e(x.args[0]), ...set(a), ...e(x.args[1]), ...set(b), ...get(a), ...num(0), 0x64, ...get(a), ...num(2 ** 53), 0x63, 0x71, ...get(b), ...num(1), 0x61, ...whole(a), ...whole(b), 0x71, ...get(b), ...num(0), 0x64, 0x71, ...get(b), ...num(2 ** 53), 0x63, 0x71, 0x72, 0x71, 0x04, D, ...get(a), ...get(b), ...get(a), ...get(b), 0xa3, 0x9c, 0xa2, 0xa1, 0x05, ...get(a), ...get(b), ...call("mod", 2), 0x0b];
-      }
-      if (x.op === "neg") return [...e(x.args[0]), 0x9a]; if (x.op !== "call") return [...e(x.args[0]), ...e(x.args[1]), TWO[x.op]]; if (ONE[x.name]) return [...e(x.args[0]), ONE[x.name]]; if (x.name === "min" || x.name === "max") return x.args.map((q, i) => i ? [...e(q), x.name === "min" ? 0xa4 : 0xa5] : e(q)).flat(); return [...x.args.flatMap(e), ...call(x.name, x.args.length)];
-    }, call = (name, n) => { let i = calls.findIndex(c => c.name === name && c.n === n); if (i < 0) i = calls.push({ name, n }) - 1; return [0x10, ...leb(i)]; };
-    const rule = e(t), stop = [...get(0), ...gset(3), 0x0f], sound = [...get(2), ...get(2), 0xa1, ...num(0), 0x62, 0x04, 0x40, ...stop, 0x0b], keep = [...get(3), ...gset(0), ...get(4), ...gset(1), ...get(6), ...gset(2)];
-    const each = take === "count" ? [...rule, 0x04, 0x40, ...get(3), ...num(0), 0x61, 0x04, 0x40, ...get(0), ...set(6), 0x0b, ...get(3), ...num(1), 0xa0, ...set(3), 0x0b]
-      : take === "least" || take === "most" ? [...rule, ...set(2), ...sound, ...get(6), ...get(6), 0x62, ...get(2), ...get(3), take === "least" ? 0x63 : 0x64, 0x72, 0x04, 0x40, ...get(2), ...set(3), ...get(0), ...set(6), 0x0b]
-      : [...rule, ...set(2), ...sound, ...get(3), ...get(2), 0xa0, ...set(5), ...get(4), ...get(3), 0x99, ...get(2), 0x99, 0x66, 0x04, D, ...get(3), ...get(5), 0xa1, ...get(2), 0xa0, 0x05, ...get(2), ...get(5), 0xa1, ...get(3), 0xa0, 0x0b, 0xa0, ...set(4), ...get(5), ...set(3)];
-    const body = [...num(NaN), ...set(6), ...num(NaN), ...gset(3), 0x03, 0x40, ...each, ...get(0), ...num(1), 0xa0, ...set(0), ...get(1), 0x41, 1, 0x6b, ...tee(1), 0x0d, 0, 0x0b, ...keep, 0x0b], kinds = [...new Set(calls.map(c => c.n))];
-    const bytes = [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, ...part(1, [[0x60, 2, D, I, 0], ...kinds.map(n => [0x60, ...leb(n), ...Array(n).fill(D), 1, D])]), ...part(2, calls.map((c, i) => [...text("m"), ...text(String(i)), 0, ...leb(1 + kinds.indexOf(c.n))])), ...part(3, [[0]]), ...part(6, Array.from({ length: 4 }, () => [D, 1, ...num(0), 0x0b])), ...part(7, [[...text("go"), 0, ...leb(calls.length)], ...["s", "c", "at", "bad"].map((n, i) => [...text(n), 3, i])]), ...part(10, [block([1, ...leb(6 + own.length), D, ...body])])];
-    return new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(bytes)), { m: Object.fromEntries(calls.map((c, i) => [i, c.name === "mod" ? two.mod : f(c.name)])) }).exports;
+  // --- The same steps as machine code: a small WebAssembly module of its own. go(from, n) leaves what it found in s, c, at and bad. Places: 0 k, 1 how many; 2 the value,
+  // 3 the sum, 4 what rounding lost, 5 a place to work, 6 the best or where it is; from 7 on for the steps.
+  function machine(t, v, take) {
+    const { op, get, set, tee, gset, num, small, test, loop, again, D, I } = T, calls = [], room = [D, D, D, D, D], rule = T.code(plan(t), v, type => 1 + room.push(type), T.callsIn(calls)), when = [get(0), num(1), op("f64.add"), set(0)];
+    const sound = [get(2), get(2), op("f64.sub"), num(0), op("f64.ne"), test(), get(0), gset(3), op("return"), op("end")], keep = [get(3), gset(0), get(4), gset(1), get(6), gset(2)];
+    const each = take === "count" ? [...rule, test(), get(3), num(0), op("f64.eq"), test(), get(0), set(6), op("end"), get(3), num(1), op("f64.add"), set(3), op("end")]
+      : take === "least" || take === "most" ? [...rule, set(2), ...sound, get(6), get(6), op("f64.ne"), get(2), get(3), op(take === "least" ? "f64.lt" : "f64.gt"), op("i32.or"), test(), get(2), set(3), get(0), set(6), op("end")]
+      : [...rule, set(2), ...sound, get(3), get(2), op("f64.add"), set(5), get(4), get(3), op("f64.abs"), get(2), op("f64.abs"), op("f64.ge"), test(D), get(3), get(5), op("f64.sub"), get(2), op("f64.add"), op("else"), get(2), get(5), op("f64.sub"), get(3), op("f64.add"), op("end"), op("f64.add"), set(4), get(5), set(3)];
+    const body = [num(NaN), set(6), num(NaN), gset(3), loop(), ...each, ...when, get(1), small(1), op("i32.sub"), tee(1), again(0), op("end"), ...keep], made = T.module({ calls, parts: [{ name: "go", takes: [D, I], gives: [], room, body }], globals: ["s", "c", "at", "bad"].map(name => ({ name, type: D })) }); return Object.assign(made, { calls, rule: rule.map(x => x[0]) });
   }
+  const build = (t, v, take) => T.run(machine(t, v, take));
   // One piece, the plain way. The same steps in the same order as build().
   function slow(t, v, take) {
     const rule = plain(t, v), out = { go: (from, n) => {
@@ -66,7 +50,7 @@ const PLAYCED_SUMS = (() => {
   }
 
   // --- The cards. There are SLOTS places; a place without a card is off. The question: { cards: [{ rule, from, to, take }] }, as read() gives them.
-  const parts = t => (t.op === "call" && !["abs", "ceil", "floor", "sqrt", "min", "max"].includes(t.name) ? 5 : 1) + (t.args || []).reduce((n, a) => n + parts(a), 0), id = i => "own" + (i + 1), called = i => (t => [...uses(t)].filter(n => /^own\d+$/.test(n)))(i);
+  const parts = t => 1 + T.each(plan(t)).reduce((n, s) => n + (s.op === "call" && !["abs", "ceil", "floor", "sqrt", "min", "max"].includes(s.name) ? 5 : 1), 0), id = i => "own" + (i + 1), called = i => (t => [...uses(t)].filter(n => /^own\d+$/.test(n)))(i);
   const CARDS = Array.from({ length: SLOTS }, (_, i) => ({
     id: id(i), name: "Card " + (i + 1), degrees: [{ name: "Whole" }], lanes: ["cores", "native"], works: { group }, among: Array.from({ length: i }, (_, j) => id(j)), needs: q => { const c = q.cards[i]; return c ? [...new Set([c.rule, c.from, c.to].flatMap(called))] : []; }, reads: q => q.cards[i] || null,
     cost: (q, d, got) => { const v = Object.fromEntries(Object.entries(got).map(([n, r]) => [n, r.value])); return Math.max(0, plain(q.to, v)() - plain(q.from, v)() + 1) * parts(q.rule); },
@@ -99,6 +83,6 @@ const PLAYCED_SUMS = (() => {
     { id: "grid", name: "Units on a grid in a circle", says: "How many centres of a square grid lie in a circle 50,000 units across?", cards: [["radius", "25000", 1, 1, "once"], ["centres", "2 * floor(sqrt(radius^2 - k^2)) + 1", "-radius", "radius", "sum"], ["share", "centres / (pi * radius^2)", 1, 1, "once"]] },
     { id: "waste", name: "Cut with the least waste", says: "Pieces of 372 and 535 mm from a bar of 6 m: how many of the first?", cards: [["bar", "6000", 1, 1, "once"], ["left_over", "(bar - 372 * k) % 535", 0, "floor(bar / 372)", "least"]] }
   ].map(x => Object.assign(x, { cards: x.cards.map(([name, rule, from, to, take]) => ({ name, rule, from: String(from), to: String(to), take })) }));
-  return { SLOTS, TAKES, CARDS, EMPTY, EXAMPLES, PIECE, GROUP, small, plain, build, slow, read, clean, explain, id };
+  return { SLOTS, TAKES, CARDS, EMPTY, EXAMPLES, PIECE, GROUP, small, plan, plain, machine, build, slow, read, clean, explain, id };
 })();
 // ==== SUMS END ====

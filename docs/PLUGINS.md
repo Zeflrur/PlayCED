@@ -1,39 +1,125 @@
 # Writing a PlayCED plugin
 
+What a plugin can use, by topic. The way from an idea to a running plugin, what you can count on, and a text for an AI are in
+[PLUGIN_AUTHORING.md](PLUGIN_AUTHORING.md).
+
 ## Skeleton
 
+<!-- skeleton:start (written by tools/generate_api_surface.py) -->
 ```javascript
-// @visualTitle: Example Feature
-// Plugin: example_feature.js - short description
-(function(FDIP) {
-  const MODULE = {
-    meta: { name: "example_feature", version: "1.0.0", title: "Example feature",
-      summary: "Shows the winner's efficiency in a small window.", features: ["One button after a sweep"],
-      requires: ["getLeader", "openPluginModal", "addCompletionAction"] },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
-    dryRun(mock) {
-      const w = mock.getLeader();
-      return (w && w.units && w.units.length) ? { ok: true } : { ok: false, reason: "No leader units" };
-    },
-    mount(api) {
-      api.addCompletionAction("Run My Feature", () => {
-        const w = api.getLeader();
-        api.openPluginModal(`<h3>Winner</h3><p>η = ${(w.eta * 100).toFixed(2)}%</p>
-          <button onclick="FDIP.closePluginModal()">Close</button>`);
-      });
-    }
-  };
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
-```
+// Plugin: my_feature.js - says how full the winner is
+FDIP.registerSkeleton({
+  // People read title and summary before they switch it on. The app checks api and requires, and says what is missing.
+  meta: {
+    name: "my_feature", version: "1.0.0", api: 1,
+    license: "AGPL-3.0-or-later", credits: [],      // whose work it uses, one line each: name, what, address
+    title: "My feature", summary: "Shows how full the winner is, in a small window.", features: ["One button after a sweep"],
+    requires: ["getLeader", "openPluginModal", "addCompletionAction"],
+    news: { text: "The first version. It adds one button after a sweep." }
+  },
 
-Host API highlights: `getLeader`, `getSessions`, `getConfig`, `getSettings` / `setSettings`, `registerFormula`, `addToolbarButton`, `addCompletionAction`, `onSweepComplete`, `openPluginModal` / `closePluginModal`, `theoreticalMinRadius` / `theoreticalRadiusFor`, and the shared drawing helpers `containsCircle`, `getAllowedOverlapUnits`, `getContainerOutline`, `renderLayout`, `unitPath`, `fitCanvas`, `watchCanvas` (draw through these and your plugin automatically handles every container and unit shape, resizing and high-DPI screens). A unit that is not a circle has `form: { corners, round }`; its `r` reaches the farthest corner.
+  // A trial run on made-up results. Only the sandbox asks for it, and you can leave it out.
+  dryRun(mock) {
+    const w = mock.getLeader();
+    return w && w.units.length ? { ok: true } : { ok: false, reason: "There is no winner to look at." };
+  },
+
+  // Starts it. What you add through api goes away by itself when the plugin is switched off or updated.
+  mount(api) {
+    api.addCompletionAction("My feature", () => {
+      const w = api.getLeader();
+      api.openPluginModal(`<h2>My feature</h2><p>${(w.eta * 100).toFixed(1)}% is covered.</p><button onclick="FDIP.closePluginModal()">Close</button>`);
+    });
+  }
+});
+```
+<!-- skeleton:end -->
+
+## Every function in one line
+All of them stand on `FDIP`. "Contract" leads to the exact rules in [KERNEL_CONTRACTS.md](KERNEL_CONTRACTS.md).
+
+**The run on screen**
+
+| Function | What it gives or does |
+|---|---|
+| `getLeader()` | The winner, or `null` before the first sweep: `{ id, units, eta, rEff, offset, r0, rExpr, thetaExpr }`. `eta` is the covered share from 0 to 1, `rEff` how far the units reach from the middle. A unit is `{ x, y, r, step, gen }`; `gen` 0 is a full-size unit. One that is not a circle has `form: { corners, round }`, and its `r` reaches the farthest corner |
+| `getSessions()` | All attempts in this form, the winner first |
+| `getAttempts()`, `showAttempt(index)` | Every attempt as a row of numbers, and a way to show one in the results window. `null` shows the winner. Contract 29 |
+| `getShown()`, `watchShown(fn)` | The attempt the results window shows, and a call when that changes |
+| `attemptLayout(index)`, `layoutOf(record)` | An attempt, or a finished run, the way `renderLayout` wants it |
+| `getCheckpoints()` | The rows of the log of attempts: `{ attempt, offset, placed, r_eff, efficiency_pct, outcome }` |
+| `onRunComplete(fn, key)` | Calls `fn` after every sweep with the run's record, which cannot be changed |
+| `onSweepComplete(fn, key)` | The same moment, for changing what is on screen |
+| `saveRun()`, `runAgain(changes)` | Opens the window that saves the run, or starts it again with other settings |
+
+**Settings and sizes**
+
+| Function | What it gives or does |
+|---|---|
+| `getSettings()`, `setSettings(changes)` | What the next run will use. A change that is not allowed throws, and then none of them is made. Contract 20 |
+| `getConfig()` | The settings of the run on screen, in a short form: `{ R, r0, targetN, bounded, shape, solveMode, rExpr, thetaExpr, customPolygon }` |
+| `getUnit()` | `"mm"`, `"cm"` or `"in"` when sizes are real, else `null` |
+| `registerFormula(key, label, r, theta)`, `PRESETS` | Adds a formula to the list, and the formulas that are in it |
+| `registerExample(example)`, `getExamples()`, `tryExample(id)` | A question that is ready to run. Contract 27 |
+| `registerExampleWindow(open)` | A window of your own that shows the examples |
+
+**Drawing**
+
+| Function | What it gives or does |
+|---|---|
+| `renderLayout(canvas, layout, options)` | Draws a layout with its container, whatever shape both have |
+| `unitPath(ctx, unit)`, `getContainerOutline()` | The outline of one unit, and that of the container |
+| `fitCanvas(canvas)`, `watchCanvas(canvas, draw)` | Sharp on every screen, and drawn again when its size changes |
+| `color(name, fade)`, `openLook()` | A color of the look as a number for a canvas, and the window where people choose the look |
+| `layoutPrefs` | What people chose for all pictures, such as `showRTheo`, the ring of the smallest possible circle |
+
+**Numbers and checks**
+
+| Function | What it gives or does |
+|---|---|
+| `containsCircle(x, y, r)` | Whether a circle lies in the container, by the same rule as the engine |
+| `getAllowedOverlapUnits(r0)` | How far two units may overlap. Below 0 it is the gap they must keep |
+| `theoreticalMinRadius(n, r0)`, `theoreticalRadiusFor(units)` | No smaller circle can hold them. Proven |
+| `fullSizeCircle(units)` | The smallest circle around the full-size units: `{ count, limit, x, y, radius }` |
+| `limits.yardsticks(record)` | How good a run is: beside rows, the best known layout and the proven limit. Contract 23 |
+| `audit.line(record)`, `registerAudit(way)` | What the audit says about a run, as one line for your window, and another way to look at a result. Contract 65 |
+| `cut.plan(record, options)`, `cut.write(plan, "svg", "mm")` | Whether a run can be cut, and the file for the machine. Contract 22 |
+| `board.problems(corners)` | What is wrong with a drawn border, and more tools for borders. Contract 24 |
+| `TAU`, `PHI`, `apiVersion` | 2 pi, the golden ratio, and the number of the plugin API |
+
+**Places on the screen**
+
+| Function | What it gives or does |
+|---|---|
+| `addToolbarButton(label, press, options)`, `addCompletionAction(label, press, options)` | A button on the bar or in a menu, and one after a sweep |
+| `registerToolbarGroup(group, changed)`, `getToolbar(group)` | A home for a group of buttons, and what is in it |
+| `openPluginModal(html, { wide })`, `closePluginModal()` | A window. Text from a run or a file goes in afterwards, with `textContent` |
+| `registerPart(part)`, `getFace()`, `showPart(place, id, on)`, `fillPlaces()` | A piece of screen that shows a run, which parts are where, hiding one, and filling the places in a window of your own. Contract 19 |
+| `registerStudioPart(part)`, `getStudioParts()`, `arrangeStudio(change)` | Tools and panels of the mini studio, and their order. Contract 35 |
+| `registerBorderMaker(maker)` | A way to make a border |
+| `addMenu(menu)` | Entries for the right-click. Contract 33 |
+| `openResults(view)`, `openSweepSet(setting)`, `openNews()` | Opens the results (`"replay"` or `"graph"` goes straight there), the planner for a set of sweeps, and what is new |
+
+**Things, files and plugins**
+
+| Function | What it gives or does |
+|---|---|
+| `takeThing(thing)`, `things` | Puts a unit, a container or a question into the controls, and the tools that make and read such things. Contract 30 |
+| `saveFile(name, data, type)` | Saves text or a `Blob` to the person's downloads |
+| `addNote(code, text)` | A quiet note under the run history |
+| `registerSkeleton(module)`, `onCleanup(fn)` | Hands over your plugin, and says how to undo what `FDIP` cannot see |
+| `getPlugins()`, `syncPlugins()` | Every plugin with what it says about itself, and loading new ones from the folder |
+| `isPluginDisabled(name)`, `getDisabledPlugins()`, `setDisabledPlugins(names)` | Which are switched off |
+
+**The engine**
+
+| Function | What it gives or does |
+|---|---|
+| `registerStage(name, fn, options)` | A step between placing and the gap fill. See "Settle stages" |
+| `registerGeometry(geometry)` | Units of a new kind, or in more dimensions. Contract 3 |
+| `registerSolverMode(mode)`, `registerConstraintTerm(term)` | A new way to search, and a new force. Contracts 6 and 7 |
+| `runPipeline(request)`, `blueprint` | A run of your own, and reading, checking and comparing records. Contracts 5 and 8 |
+| `kernel` | Everything else. Often used: `lengthText(v, "mm", unit)`, `areaText`, `summarizeRun(record)`, `checkLayout(record)`, `cleanSettings(settings)`, and `compileExpr(parseExpr(text))`, which makes a function of a formula without running it as code. Contract 21 |
 
 ## Say what it does
 `title`, `summary` and `features` in `meta` are what people see: in "History & Health", when the plugin is installed, and when the pointer rests on its button.
@@ -143,7 +229,7 @@ runs on screen may use them. If your new version throws while starting, the old 
 
 Paste your plugin into the Sandbox to validate it, then press **Add to PlayCED**. Never write the literal string `window.FDIP` inside a *sandbox* upgrade (split it as `"window." + "FDIP"`), or the router will treat it as a host plugin.
 
-A plugin is one `.js` file in `./plugins/`; hot reload picks it up. A longer copyable skeleton is in
+A plugin is one `.js` file in `./plugins/`; hot reload picks it up. The skeleton is also a file of its own,
 [plugin_skeleton_template.txt](plugin_skeleton_template.txt), and every host function is listed in
 [API_SURFACE.md](../API_SURFACE.md).
 
@@ -180,6 +266,23 @@ If the stage presses units into each other on purpose, say how far, or the finis
 ```
 
 If it could not do what the person asked for, say so with `ctx.log("MY_CODE", { ... })`. The remark is saved with the run.
+
+## Another way to audit
+Every finished run is looked at by ways that work differently from the engine. Add one, and people can tick it.
+
+```javascript
+FDIP.registerAudit({ id: "heaviest-side", apiVersion: 1, name: "Is it in balance?",
+  says: "Adds up where the units lie, by their area.", shares: "Nothing with the engine.",
+  *look(layout) {
+    let m = 0, x = 0, y = 0;
+    for (const u of layout.units) { const a = u.r * u.r; m += a; x += a * u.c[0]; y += a * u.c[1]; }
+    yield;                                       // now and then, so that the page stays quick
+    const off = Math.hypot(x / m, y / m);
+    return { ok: off < 1, found: off < 1 ? [] : ["It is heavier on one side."], numbers: [["Middle of the weight", off.toFixed(3) + " from the middle"]] };
+  } });
+```
+
+Say honestly what your way has in common with the engine. When you cannot judge a layout, return `ok: null`. Your answer is one among others: it is never right by default either.
 
 ## Distances in custom geometries
 `clearance` must return a number for every pair. `NaN` means undefined, and the engine refuses the placement. Return `Infinity` if two

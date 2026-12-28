@@ -181,7 +181,7 @@ function reportText(r) {
 }
 function saveFile() {
   update();                                          // what is on screen now, also when typed a moment ago
-  const a = make("a"); a.href = URL.createObjectURL(new Blob([S.save(doc)], { type: "application/json" })); a.download = (doc.title || "sheet").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60).replace(/ +/g, "-").toLowerCase() + ".playced-sheet.json"; a.click();
+  PLAYCED_SAVED.give((doc.title || "sheet").replace(/[^\p{L}\p{N} _-]+/gu, "").trim().slice(0, 60).replace(/ +/g, "-").toLowerCase() + ".playced-sheet.json", S.save(doc), "application/json");
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. Anyone can open it here; it holds text and numbers only.");
 }
 ["title", "formula", "rule"].forEach(id => $(id).addEventListener("input", later));

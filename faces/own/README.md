@@ -4,7 +4,8 @@ Every `NAME.html` in this folder is a tool behind the "+" of the home screen. Lo
 
 - `NAME` is made of small letters, digits and `-`.
 - `<title>` is its name, and `<meta name="description" content="...">` says what it is for.
-- Write `/*__FDIP_KERNEL__*/` where you want a part of PlayCED. The parts: `FACE_CSS` (the look), `KERNEL` (the engine), `SHAPES`, `DRAW`, `CUT`, `BOARD`, `THINGS`, `MENU`, `LIMITS`, `SPACE`, `BOX`, `SHEET`, `SOLID` (bodies in three dimensions), `WHEEL` (cards on wheels of cylinders), `LANES` (machine code and the graphics chip), `SUMS` (cards that work out a rule), `GAUGE` (settings and picture of the wheels), `AIR`, `SCENE`, `STAGE` (draws three dimensions). Each stands in `core/`, with its contract in `docs/KERNEL_CONTRACTS.md`.
+- Write `/*__FDIP_KERNEL__*/` where you want a part of PlayCED. The parts: `FACE_CSS` (the look), `KERNEL` (the engine), `SHAPES`, `DRAW`, `CUT`, `BOARD`, `THINGS`, `MENU`, `LIMITS`, `AUDIT` (looks at a result in ways of its own; needs `CUT`), `SPACE`, `BOX`, `SHEET`, `SOLID` (bodies in three dimensions), `WHEEL` (cards on wheels of cylinders), `STEPS` (a formula as a list of steps, and machine code made of it), `LANES` (the inner loops that use it, and the graphics chip), `SUMS` (cards that work out a rule), `GAUGE` (settings and picture of the wheels), `AIR`, `SCENE`, `STAGE` (draws three dimensions). Each stands in `core/`, with its contract in `docs/KERNEL_CONTRACTS.md`.
+- To keep a file, call `PLAYCED_SAVED.give(name, data)`. It is there in every page, and does what the person chose under "What Save does".
 - The page runs with the same rights as a plugin: it can reach this server and nothing outside. Safe mode leaves it out. Only put a page here that you trust.
 
 A page to start from. Save it as `rows.html`:

@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "yardsticks", version: "1.0.1",
+      name: "yardsticks", version: "1.0.1", api: 1,
       title: "Yardsticks", summary: "Shows how good a layout is: beside plain rows, the best known layout and the proven limit.",
       features: ["The most that can ever fit, by a proven bound", "The best published layouts for circles in a circle", "What plain rows would hold, with a way to try them"],
       requires: ["registerPart", "limits"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "limits" ? "object" : "function"));
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "Four bars: this layout, plain rows, the best known one and the proven limit." }; },
 
@@ -25,7 +21,7 @@
         // A size in the words of its container, and how much larger one is than another.
         const words = K.containerWords(s), size = v => K.describeContainer(words, v, part.unit).replace(/^.*? (of radius |with sides of |of size |of )/, ""), more = (a, b) => ((a / b - 1) * 100).toFixed(1) + "%";
         const show = v => count ? n(v) : size(v), rows = [["This layout", y.mine, "var(--leaf)", ""]];
-        const byRows = !!s.rows, best = count ? Math.max : Math.min, rowsBest = y.rows === null ? null : byRows ? best(y.rows, y.mine) : y.rows;
+        const byRows = !!s.rows && !s.close, best = count ? Math.max : Math.min, rowsBest = y.rows === null ? null : byRows ? best(y.rows, y.mine) : y.rows;
         if (rowsBest !== null && !(byRows && (count ? y.mine >= y.rows : y.mine <= y.rows * 1.003))) rows.push(["Plain rows", rowsBest, "var(--sky)", "Worked out here"]);
         if (y.known !== null) rows.push(["Best known", y.known, "var(--filler-edge)", "Published; not always proven"]);
         if (y.limit !== null) rows.push(["Proven limit", y.limit, "var(--warn)", count ? "More can never fit" : "Smaller is impossible"]);
@@ -61,8 +57,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

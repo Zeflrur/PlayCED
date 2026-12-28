@@ -21,7 +21,7 @@ class TestK3PluginsAndUi(unittest.TestCase):
         let registeredTerm = null;
         const mockApi = Object.assign({{}}, window.FDIP, {{
           addToolbarButton() {{}},
-          onSweepComplete() {{}}, getLeader() {{ return null; }}, getSessions() {{ return []; }}, openPluginModal() {{}}, closePluginModal() {{}}, registerSkeleton(m) {{ if (m.validate(mockApi).ok) m.mount(mockApi); }},
+          onSweepComplete() {{}}, getLeader() {{ return null; }}, getSessions() {{ return []; }}, openPluginModal() {{}}, closePluginModal() {{}}, registerSkeleton(m) {{ m.mount(mockApi); }},
           getConfig() {{ return {{ R: 160, r0: 16, mode: "tangent", bounded: true, count: 10, maxSteps: 100, attempts: 1, jitter: 0.18, rExpr: "", thetaExpr: "" }}; }},
           registerConstraintTerm(t) {{ registeredTerm = t.id; return K.registerConstraintTerm(t); }},
           registerStage(stage, fn, opts) {{ registeredStage = opts.id; return K.registerStage(stage, fn, opts); }}

@@ -58,9 +58,12 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_LIMITS__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_MENU__*/
+/*__FDIP_API__*/
+/*__FDIP_CUT__*/
+/*__FDIP_AUDIT__*/
 // Parts offer themselves here, exactly as they do on the main screen (contract 19).
 const shownParts = [];
-window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS;
+window.FDIP.registerPart = part => { shownParts.push(part); }; window.FDIP.limits = LIMITS; window.FDIP.audit = PLAYCED_AUDIT; window.FDIP.registerSkeleton = M => PLAYCED_API.start(M, window.FDIP);
 </script>
 /*__FDIP_PARTS__*/
 <script>
@@ -202,7 +205,7 @@ function show(t) {
   const found = t.record.winner && t.record.winner.container, sides = found && K.rectangleOf(found), own = Object.assign({}, t.settings, found ? { R: found.params.R } : {}, sides || {}), named = "From the calculator";
   $("carry").hidden = !t.record.finalUnits.length; $("carried").replaceChildren(...["unit", "container", "question"].filter(w => w !== "container" || found).map(w => {
     const b = make("button", w === "question" ? "Whole question" : w === "unit" ? "Unit" : "Container"), get = () => PLAYCED_THINGS.pack(K, w, own, named); b.type = "button"; b.dataset.thing = w; b.title = "Drag it onto the main screen, or press it to send it there";
-    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "PlayCER opens with it." : "It is in PlayCER."); }); return b;
+    PLAYCED_THINGS.offer(b, get); b.addEventListener("click", async () => { const how = await PLAYCED_THINGS.send(get()); say(how === "new" ? "Playcer opens with it." : "It is in Playcer."); }); return b;
   }));
   place(document.querySelector('[data-place="results.summary"]'), "results.summary", "full", t);
   const spot = document.querySelector('[data-place="results.yardstick"]'); spot.replaceChildren(); if (shownParts.some(p => p.places.includes("results.yardstick"))) place(spot, "results.yardstick", "full", t);
@@ -222,12 +225,11 @@ function show(t) {
   }));
 }
 // Right-click: the same things that have a button here (contract 33).
-PLAYCED_MENU.add({ id: "answer", where: "#picture", items: () => [{ label: "Save this picture", run: () => $("picture").toBlob(b => { const a = make("a"); a.href = URL.createObjectURL(b); a.download = "playced-layout.png"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }) }, open && { label: "Save run", run: () => save(open) }, "-", ...($("carry").hidden ? [] : [{ title: "To the main screen" }].concat(Array.from($("carried").children).map(b => PLAYCED_MENU.press(b))))] });
+PLAYCED_MENU.add({ id: "answer", where: "#picture", items: () => [{ label: "Save this picture", run: () => $("picture").toBlob(b => { PLAYCED_SAVED.give("playced-layout.png", b); }) }, open && { label: "Save run", run: () => save(open) }, "-", ...($("carry").hidden ? [] : [{ title: "To the main screen" }].concat(Array.from($("carried").children).map(b => PLAYCED_MENU.press(b))))] });
 PLAYCED_MENU.add({ id: "calculations", where: "#rows li", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b)) });
 async function save(t) {
-  const bp = t.bp || (await K.runPipeline(Object.assign(K.requestFrom(t.settings), { background: true })).result).blueprint, a = make("a");
-  a.href = URL.createObjectURL(new Blob([K.exportBlueprint(bp)], { type: "application/json" })); a.download = "playced-run-" + t.no + ".json"; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000); say("Saved. \"Open run\" on the main screen shows and checks it.");
+  const bp = t.bp || (await K.runPipeline(Object.assign(K.requestFrom(t.settings), { background: true })).result).blueprint;
+  PLAYCED_SAVED.give("playced-run-" + t.no + ".json", K.exportBlueprint(bp), "application/json"); say("Saved. \"Open run\" on the main screen shows and checks it.");
 }
 $("copy").addEventListener("click", async () => {
   const each = t => t.settings.length === "mm" ? per() : 1, head = ["Question", "Answer", "Units", "Small fillers", "Unit radius", "Container radius", "Sizes in", "Covered %"], rows = tape.slice().reverse().map(t => { const s = summaryOf(t), n = (v, d) => v === null || v === undefined ? "" : String(+v.toFixed(d)); return [question(t), headline(t), s.units.placed, s.units.fillers, n(t.settings.r0 / each(t), 6), n(s.container && s.container.final.size / each(t), 6), t.settings.length === "mm" ? K.LENGTH_UNITS[unit || "mm"].label : "", n(s.material.share === null ? null : s.material.share * 100, 4)]; });

@@ -1,16 +1,18 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Opt-in, atomic local NDJSON run-log storage. Not imported by the application."""
+"""Opt-in, atomic local NDJSON run-log storage. Not imported by the application.
+
+Several programs can save into one folder at the same time. Each file is whole or not there. When the folder is full, each of them makes room, so a file
+that was just saved can be the one that has to go."""
 from dataclasses import dataclass
-import ntpath
 import os
-import posixpath
 import re
-import sys
 import tempfile
 import threading
 import time
 from typing import Optional
+
+from fdip_saved import default_data_dir  # noqa: F401 (the one place that knows the data folder)
 
 
 # DECISION: proposed defaults; the maintainer should set final retention limits.
@@ -40,23 +42,6 @@ class SaveResult:
     evicted: tuple
     notice: Optional[Notice]
     skipped: bool
-
-
-def default_data_dir(env=None, platform=None, home=None):
-    """Return the platform data folder without creating it."""
-    env = os.environ if env is None else env
-    platform = sys.platform if platform is None else platform
-    home = os.path.expanduser("~") if home is None else home
-    override = env.get("FDIP_DATA_DIR")
-    if override:
-        return override
-    if platform.startswith("win") or platform == "nt":
-        path = env.get("APPDATA") or ntpath.join(home, "AppData", "Roaming")
-        return ntpath.join(path, "PlayCED")
-    if platform == "darwin" or platform == "mac":
-        return posixpath.join(home, "Library", "Application Support", "PlayCED")
-    path = env.get("XDG_DATA_HOME") or posixpath.join(home, ".local", "share")
-    return posixpath.join(path, "PlayCED")
 
 
 class RunLogStore:
@@ -128,7 +113,10 @@ class RunLogStore:
             path = os.path.join(folder, name)
             if os.path.islink(path) or not os.path.isfile(path):
                 continue
-            stat = os.stat(path)
+            try:
+                stat = os.stat(path)
+            except FileNotFoundError:
+                continue         # another program made room in between
             files.append((name, stat.st_size, stat.st_mtime))
         used = sum(item[1] for item in files)
         return {"files": len(files), "bytes": used, "cap": self.total_cap,
@@ -183,10 +171,10 @@ class RunLogStore:
                     os.fsync(stream.fileno())
                 if os.path.lexists(target) and os.path.islink(target):
                     raise ValueError("RUNLOG_PATH_UNSAFE")
+                stamp = float(self.clock())
+                os.utime(temp_path, (stamp, stamp))      # before it gets its name: from then on another program may take it away
                 os.replace(temp_path, target)
                 temp_path = None
-                stamp = float(self.clock())
-                os.utime(target, (stamp, stamp))
             finally:
                 if temp_path and os.path.exists(temp_path):
                     os.unlink(temp_path)
@@ -198,8 +186,11 @@ class RunLogStore:
                     break
                 if name == os.path.basename(target):
                     continue
-                os.unlink(os.path.join(folder, name))
-                evicted.append(os.path.join(folder, name))
+                try:
+                    os.unlink(os.path.join(folder, name))
+                    evicted.append(os.path.join(folder, name))
+                except FileNotFoundError:
+                    pass             # another program was faster; the room is there either way
                 usage["bytes"] -= size
                 usage["files"] -= 1
             usage["ratio"] = (usage["bytes"] / self.total_cap if self.total_cap

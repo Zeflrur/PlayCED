@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "examples", version: "1.0.1",
+      name: "examples", version: "1.0.1", api: 1,
       title: "Examples", summary: "Real questions, ready to run: brackets from a scrap sheet, coins on a tray, a wind farm and more.",
       features: ["Try one with a single press", "Your own settings wait, and come back with one press", "Every number from someone else names its source", "Other plugins can add their own"],
       requires: ["registerExample", "getExamples", "tryExample", "registerExampleWindow", "openPluginModal", "closePluginModal", "renderLayout", "layoutOf", "board", "color"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "board" ? "object" : "function"));
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "Six questions with their settings, and a window to choose one." }; },
 
@@ -81,8 +77,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

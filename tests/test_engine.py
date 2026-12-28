@@ -87,7 +87,7 @@ class LongWorkTest(unittest.TestCase):
         node(r'''
           const cards = [{ id: "a", degrees: [1], reads: q => q.x, run: function* (j) { yield 1; if (j.input === 2) throw new Error("no"); return { v: j.input }; } }], how = { cards: { a: {} } }, seen = []; let m = null; await new Promise(done => { m = W.engine({ cards, onChange: s => { if (!s.rests) return; seen.push([s.cards[0].state, m.sure("a") && m.sure("a").v]); if (seen.length === 1) { m.ask({ x: 2 }, how); assert.strictEqual(m.sure("a"), null, "asked, not answered"); assert.strictEqual(m.value("a").v, 1, "the picture keeps the last one"); } else done(); } }); m.ask({ x: 1 }, how); }); assert.deepStrictEqual(seen, [["done", 1], ["failed", null]]); m.stop();
           const read = U.read(K, U.clean([{ name: "a", rule: "1 / (n - k)", to: "10" }]))[0], w = W.wheel(U.CARDS); w.ask({ cards: [read.ask] }, { cards: some2(1, {}) }); assert.strictEqual(U.explain(K, read, w.run().cards[0].why, {}), "At k = 10: This divides by zero.");
-          const big = U.read(K, U.clean([{ name: "n1", rule: "20000000000", take: "once" }, { name: "a", rule: "k * k", to: "n1 / 4" }])); w.ask({ cards: big.map(x => x.ask) }, { most: W.MUCH, cards: some2(2, {}) }); assert.deepStrictEqual(w.run().cards.slice(0, 2).map(c => [c.state, c.cost]), [["done", 1], ["asks", 1.5e10]], "also when another card says how many");''')
+          const big = U.read(K, U.clean([{ name: "n1", rule: "20000000000", take: "once" }, { name: "a", rule: "k * k", to: "n1 / 4" }])); w.ask({ cards: big.map(x => x.ask) }, { most: W.MUCH, cards: some2(2, {}) }); assert.deepStrictEqual(w.run().cards.slice(0, 2).map(c => [c.state, c.cost]), [["done", 1], ["asks", 1e10]], "also when another card says how many");''')
 
     def test_a_wrong_word_of_the_graphics_chip_is_caught(self):
         node(r'''
@@ -305,30 +305,42 @@ class EnginePageTest(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
 
-class BytesTest(unittest.TestCase):
-    def test_the_machine_code_belongs_to_its_source(self):
-        """Nobody can read the bytes, so they are tied to the source: whoever changes one has to build the other (contract 56) and put both sums here."""
-        import base64
-        import hashlib
+@unittest.skipUnless(has_node(), "Node.js not installed")
+class StepsTest(unittest.TestCase):
+    """Contract 60: a calculation is a list of steps, each there once. What is shown, the plain way, machine code and the chip's program are made of that list."""
+    def test_what_comes_again_is_pointed_to(self):
+        node(r'''
+          const T = PLAYCED_STEPS, p = t => T.plan(U.small(K.parseExpr(t).tree, { a: "own1" })), says = t => T.words(p(t), id => id === "own1" ? "a" : id).map(w => w.text + (w.once ? " once" : "") + (w.times > 1 ? " x" + w.times : "")), size = t => [p(t).written, T.each(p(t)).length, T.once(p(t)).length];
+          assert.deepStrictEqual(says("sin(k*phi)^2 + cos(k*phi)^2 + sin(phi*k)"), ["k \u00d7 phi x2", "sin([1]) x2", "[2]^2", "cos([1])", "[4]^2", "[3] + [5]", "[2] + [6]"]); assert.deepStrictEqual(size("sin(k*phi)^2 + cos(k*phi)^2 + sin(phi*k)"), [10, 7, 0], "k * phi and phi * k are the same step");
+          assert.deepStrictEqual(says("k * k + k^2 + k^4 - k^3"), ["k^2 x4", "[1] + [1]", "[1]^2", "[2] + [3]", "k \u00d7 [1]", "[4] - [5]"]); assert.deepStrictEqual(says("sqrt(a^2 + 1) * k"), ["a^2 once", "[1] + 1 once", "sqrt([2]) once", "[3] \u00d7 k"]); assert.deepStrictEqual(size("k"), [0, 0, 0]); assert.strictEqual(size("(k > 3 ? k / 3 : 1) - k / 3")[1], 4);
+          assert.notStrictEqual(says("k - 1")[0], says("1 - k")[0], "the order counts where it matters"); assert.strictEqual(new Set([p("0 * k"), p("-0 * k")].map(x => JSON.stringify(T.words(x)))).size, 2);''')
+
+    def test_the_text_beside_machine_code_is_the_machine_code(self):
+        """The words are kept with the bytes, instruction by instruction. Here they are put together once more from the bytes alone."""
+        node(r'''
+          const names = new Map([["f64.add", 0xa0], ["f64.mul", 0xa2], ["f64.sub", 0xa1], ["f64.div", 0xa3], ["f64.sqrt", 0x9f], ["local.get", 0x20], ["local.set", 0x21]]), m = U.machine(U.small(K.parseExpr("sqrt(k * k + 2) / k").tree, {}), { n: 1 }, "sum"); assert(WebAssembly.validate(m.bytes)); const code = [...m.bytes];
+          let at = code.length; const line = m.text[0].lines; for (const [name, byte] of names) if (!name.startsWith("local")) assert(line.filter(l => l === name).length <= code.filter(b => b === byte).length, name); assert.deepStrictEqual(m.rule, ["local.get 0", "local.get 0", "f64.mul", "f64.const 2", "f64.add", "f64.sqrt", "local.get 0", "f64.div"]); assert(line.join("\n").includes(m.rule.join("\n")), "the rule stands in it as it is shown");
+          const s = L.steps(); assert.deepStrictEqual(s.loops.map(l => l.name), ["times", "step", "turn"]); assert(s.loops.every(l => l.says && l.text.length && L.WGSL.includes("fn " + l.name)) && s.bytes > 300 && s.code.length === 6);''')
+
+    def test_a_changed_formula_changes_what_runs(self):
+        """The loops are text. Another text is another loop, on the processor and for the graphics chip alike, and a wrong one is refused with its line."""
+        node(r'''
+          const T = PLAYCED_STEPS, go = (text, name, give) => { const m = T.vector(text), run = T.run(m), n = 8, f = new Float32Array(run.memory.buffer), place = {}; let at = 16; for (const [row, v] of Object.entries(give.rows)) { f.set(v, at); place[row] = 4 * at; at += 16; } run.clear(); run[name](...m.order[name].map(x => x === "n" ? 4 * n : x in place ? place[x] : give[x])); return { sum: run.sum(), most: run.most(), row: r => [...f.slice(place[r] / 4, place[r] / 4 + n)] }; }, a = [1, 2, 3, 4, 5, 6, 7, 8], b = [2, 2, 2, 2, 3, 3, 3, -30];
+          let r = go("mix(a, b; c)\n  b = a * c - b\n  sum += b * b\n  most b", "mix", { rows: { a, b }, c: 2 }); assert.deepStrictEqual(r.row("b"), a.map((x, i) => 2 * x - b[i])); assert.strictEqual(r.sum, a.reduce((s, x, i) => s + (2 * x - b[i]) ** 2, 0)); assert.strictEqual(r.most, 46); r = go("mix(a, b)\n  b = (a + a[+1]) / 2", "mix", { rows: { a: a.concat(9), b } }); assert.deepStrictEqual(r.row("b"), a.map(x => x + 0.5));
+          assert(T.shader(T.loops("x(a, b; c)\n  b = a[-X] * c")[0], (n, at) => n + "[" + at + "]", n => n.toUpperCase()).includes("let new_b = (a[-X] * C); b[] = new_b;"));
+          for (const [text, want] of [["b = a", /begins with its name/], ["x(a)\n  a = a *", /Line 2: something is missing/], ["x(a)\n  a = (a", /bracket/], ["x(a)\n  a = c", /does not know c/], ["x(a)\n  sum += a", /adds products/], ["x(a)\n  a = a + a\n  a = a[+1]", /has changed/]]) assert.throws(() => T.vector(text), want, text);''')
+
+    def test_nothing_in_the_source_is_unreadable(self):
+        """Machine code is made from formulas when it is needed. No file of ours holds a block that only a machine can read."""
+        import glob
         import os
         import re
-        import shutil
-        import subprocess
-        import tempfile
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "tools", "wat", "air.wat"), encoding="utf-8") as f:
-            source = f.read()
-        with open(os.path.join(root, "core", "fdip_lanes.js"), encoding="utf-8") as f:
-            made = base64.b64decode(re.search(r'const AIR = "([^"]+)"', f.read()).group(1))
-        self.assertEqual((hashlib.sha256(source.encode()).hexdigest(), hashlib.sha256(made).hexdigest()), ("5da1523cc6e017baead7b36e7a874607aa9321349648477bda51716f2a0bd3f8", "40ccdc5a9b7d15166c4b951ec567b456689a615027188e65eca4775a11fa0837"))
-        if shutil.which("wat2wasm"):
-            with tempfile.TemporaryDirectory() as d:
-                src, out = os.path.join(d, "air.wat"), os.path.join(d, "air.wasm")
-                with open(src, "w", encoding="utf-8") as f:
-                    f.write(source)
-                subprocess.run(["wat2wasm", src, "-o", out], check=True)
-                with open(out, "rb") as f:
-                    self.assertEqual(f.read(), made)
+        for path in [p for f in ("core/*.js", "faces/*.html", "faces/own/*", "plugins/*.js", "*.py") for p in glob.glob(os.path.join(root, f))]:
+            if os.path.isfile(path) and "standalone" not in path:
+                with open(path, encoding="utf-8") as f:
+                    found = [m for m in re.findall(r"[A-Za-z0-9+/=]{160,}", f.read()) if re.search(r"\\d", m)]
+                self.assertEqual(found, [], path + " has a long run of letters and digits that nobody can read")
 
 
 class ChipTest(unittest.TestCase):

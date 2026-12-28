@@ -4,16 +4,12 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step2b_graph", version: "3.0.1",
+      name: "step2b_graph", version: "3.0.1", api: 1,
       title: "Graph of all attempts", summary: "Shows every attempt as a point you can look at.",
       features: ["Point at an attempt to see its layout and numbers", "Click it to see it large, and go back to the winner", "Choose what each axis shows", "Lines for what is possible", "The same as a table"],
       requires: ["getLeader", "getSessions", "registerPart", "renderLayout", "color"]
     },
 
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
     dryRun(mock) {
       const n = (mock.getSessions() || []).length;
       return n ? { ok: true, preview: "Ready to draw " + n + (n === 1 ? " attempt." : " attempts.") } : { ok: false, reason: "There are no attempts to draw." };
@@ -98,7 +94,7 @@
         box.append(bar, wrap, key);
 
         let points = [], hot = null, shown = null, size = "";
-        const nameOf = a => "Attempt #" + a.index + (a.placement === "rows" ? ", in rows" : ", by the formula"), short = a => mode === "fit" && record.config.count && a.units !== null && a.units < record.config.count;      // Fit: a size that did not hold them all
+        const nameOf = a => "Attempt #" + a.index + (a.close ? ", close together" : a.placement === "rows" ? ", in rows" : ", by the formula"), short = a => mode === "fit" && record.config.count && a.units !== null && a.units < record.config.count;      // Fit: a size that did not hold them all
         const facts = a => [a.units === null ? a.count ? n(a.count) + " units with small fillers" : null : n(a.units) + (a.units === 1 ? " unit" : " units") + (a.fillers ? ", " + n(a.fillers) + " small fillers" : ""), a.covered === null ? null : (a.covered * 100).toFixed(2) + "% covered",
           varies("size") && a.size !== null ? "Container size " + say("size", a.size) : null, a.offset ? "Offset " + n(a.offset, 4) : null, a.skipped ? n(a.skipped) + (a.skipped === 1 ? " step" : " steps") + " without a place" : null, short(a) ? "Not all of them fit" : null].filter(Boolean);
 
@@ -154,7 +150,7 @@
         });
 
         const legend = (mark, text) => { const s = make("span"); s.append(make("span", mark[0] + " ", "color:" + mark[1]), text); key.appendChild(s); };
-        if (list.some(a => a.placement === "formula")) legend(["\u25cf", FORMULA], "By the formula"); if (list.some(a => a.placement === "rows")) legend(["\u25a0", ROWS], "In rows"); if (list.some(short)) legend(["\u25cb", INK], "Too small for all of them");
+        if (list.some(a => a.placement === "formula")) legend(["\u25cf", FORMULA], "By the formula"); if (list.some(a => a.placement === "rows")) legend(["\u25a0", ROWS], list.some(a => a.close) ? "In rows or close together" : "In rows"); if (list.some(short)) legend(["\u25cb", INK], "Too small for all of them");
         // The same numbers for whoever would rather read them. It is filled when it is opened.
         const more = make("details", undefined, "font-size:12px;margin-top:6px;"), scroll = make("div", undefined, "overflow:auto;max-height:260px;margin-top:6px;"), cols = ["index", ...Object.keys(MEASURES).filter(k => k !== "index" && list.some(a => valueOf(k, a) !== null))]; more.append(make("summary", "As a table"), scroll); more.id = "graphTable";
         more.addEventListener("toggle", () => {
@@ -171,8 +167,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

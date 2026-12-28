@@ -46,7 +46,8 @@ class OneFileTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("core", "faces", "plugins", "data"):
                 shutil.copytree(os.path.join(ROOT, name), os.path.join(tmp, name))
-            shutil.copy(os.path.join(ROOT, "fdip_host.py"), tmp)
+            for f in ("fdip_host.py",) + tuple(m + ".py" for m in bundle_fdip.SUPPORT_MODULES):
+                shutil.copy(os.path.join(ROOT, f), tmp)
             bundle_fdip.bundle_target(tmp, "fdip_host.py", "plugins", "fdip_standalone.py", "fetchAndLoadPlugins();", "FDIP", None)
             for name in ("core", "faces", "plugins", "data", "fdip_host.py"):
                 path = os.path.join(tmp, name)
@@ -109,7 +110,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertTrue(page.is_visible('[data-room="placer"]'), "nothing has to be pressed first")
         self.assertTrue(page.is_disabled("#seed"), "there is nothing to close yet")
         names = lambda: page.evaluate("() => [...document.querySelectorAll('.petal:not(.small)')].map(e => e.firstChild.textContent)")
-        self.assertEqual(names(), ["PlayCED", "PlayCER", "Calculator", "Studio", "Playground", "Textbook", "Classroom"])
+        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Studio", "Playground", "Textbook", "Classroom"])
         self.assertEqual(page.locator(".petal.planned").evaluate_all("all => all.map(e => [e.tagName, e.dataset.room])"), [["DIV", "classroom"]], "what is only planned cannot be pressed")
         page.click("#moreGo")
         self.assertIn("start PlayCED with fdip_launcher.py", page.inner_text("#workshop"), "this server was started alone")
@@ -117,13 +118,13 @@ class HomeTest(test_run_history.HistoryPageTest):
         for tool in ("classroom", "studio", "textbook", "plugins"):
             page.click("[data-tool=%s] .put" % tool)
         page.click("#toolsShut")
-        self.assertEqual(names(), ["PlayCED", "PlayCER", "Calculator", "Playground", "Add a plugin"])
+        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Playground", "Add a plugin"])
         page.click('.petal[data-room="plugins"]', button="right")
         page.click("#playcedMenu button[aria-label^='Take its circle away']")
-        self.assertEqual(names(), ["PlayCED", "PlayCER", "Calculator", "Playground"])
+        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Playground"])
         page.reload()
         page.wait_for_selector("#flower.open")
-        self.assertEqual(names(), ["PlayCED", "PlayCER", "Calculator", "Playground"], "they stay")
+        self.assertEqual(names(), ["PlayCED", "Playcer", "Calculator", "Playground"], "they stay")
         enter(page, "calculator")
         self.assertEqual(self.panes(), ["calculator"])
         self.assertTrue(page.is_hidden("#flower"))
@@ -142,10 +143,10 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.placer.locator("#toggleRunBtn").wait_for()
         self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash"), page.inner_text("#dock")), (["placer"], 1, "", "Home"))
         page.click("#dock")
-        self.assertEqual((page.inner_text("#flower h1"), page.inner_text("#seed").split()), ("PlayCED Home", ["Back", "to", "PlayCER"]), "the home screen cannot be taken for a tool that closes")
+        self.assertEqual((page.inner_text("#flower h1"), page.inner_text("#seed").split()), ("PlayCED Home", ["Back", "to", "Playcer"]), "the home screen cannot be taken for a tool that closes")
         enter(page, "calculator")
         page.click("#dock")
-        self.assertEqual(page.inner_text("#seed").split(), ["Back", "to", "PlayCER", "and", "Calculator"])
+        self.assertEqual(page.inner_text("#seed").split(), ["Back", "to", "Playcer", "and", "Calculator"])
         page.evaluate("() => { document.querySelector('[data-pane=\"placer\"] iframe').contentWindow.same = true; }")
         enter(page, "playground")
         page.frame_locator('[data-pane="playground"] iframe').locator("h1").wait_for()
@@ -201,7 +202,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.placer.locator("#tookUndo").click()
         self.assertEqual(self.placer_has("width", "unit"), [297, "circle"], "one step back")
         page.locator(".thing", has_text="Whole question").locator("button").first.click()
-        page.wait_for_function("() => /In PlayCER/.test(document.getElementById('say').textContent)")
+        page.wait_for_function("() => /In Playcer/.test(document.getElementById('say').textContent)")
         self.assertEqual(self.placer_has("width", "unit"), [297, "rectangle"])
         self.placer.locator("#toggleRunBtn").click()
         page.wait_for_function("() => { const w = document.querySelector('[data-pane=\"placer\"] iframe').contentWindow; return w.FDIP.kernel.getLastBlueprint(); }", timeout=60000)
@@ -269,7 +270,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         side(page, "space")
         page.click("#bag")
         page.locator(".thing", has_text="US quarter").locator("button").click()
-        page.wait_for_function("() => /In PlayCER: US quarter/.test(document.getElementById('say').textContent)")
+        page.wait_for_function("() => /In Playcer: US quarter/.test(document.getElementById('say').textContent)")
         self.assertAlmostEqual(float(awake.locator("#s-r0").input_value()), 12.13, 6)
         page.locator(".thing", has_text="Hexagon").locator("button").click()
         page.wait_for_function("() => document.querySelector('[data-pane]').dataset.mode === 'flat'")
@@ -474,6 +475,14 @@ class HomeTest(test_run_history.HistoryPageTest):
         placer.close()
         self.assertEqual(self.errors, [])
 
+    def test_a_message_never_catches_a_click_meant_for_what_is_under_it(self):
+        under = "() => { const r = document.getElementById('say').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + r.height / 2).id; }"
+        self.assertTrue(self.page.evaluate("PLAYCED_HOME.note({ text: 'Ask for the 3 mm sheet' })"))
+        self.assertIn("Noted", self.page.inner_text("#say"))
+        self.assertNotEqual(self.page.evaluate(under), "say")
+        self.page.click("#sayGo")                                 # its own button still works
+        self.assertEqual(self.page.inner_text("#say"), "")
+
     def test_the_circles_never_lie_on_each_other(self):
         """From no circle to six, on a desk and on a phone: nothing overlaps, and nothing leaves the window."""
         page = self.page
@@ -486,7 +495,7 @@ class HomeTest(test_run_history.HistoryPageTest):
                 page.wait_for_selector("#flower.open")
                 page.add_style_tag(content=".petal { transition: none !important; }")
                 at = page.evaluate("() => [...document.querySelectorAll('.petal:not([hidden])')].map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2]; })")
-                self.assertEqual(len(at), n + 3)
+                self.assertEqual(len(at), n + 4)      # the middle, the news, the "+" and Saved
                 for i, a in enumerate(at):
                     self.assertTrue(a[0] - a[2] > -1 and a[0] + a[2] < size["width"] + 1 and a[1] - a[2] > -1, (size, n, a))
                     for b in at[:i]:

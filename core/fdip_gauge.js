@@ -52,6 +52,15 @@ const PLAYCED_GAUGE = (() => {
     if (lost) out += " The graphics chip was not used: " + lost + "."; if (c) out += c.same ? c.near ? " The counter wheel came to the same result: " + c.near.map(x => names(x.id) + " within " + (100 * x.off).toFixed(x.off < 0.001 ? 3 : 2) + "%, as the graphics chip rounds differently").join(", ") + (c.follow.length ? ", and " + c.follow.map(names).join(", ") + " with it" : "") + "; everything else in every bit." : " The counter wheel came to the same result in every bit." : " The counter wheel disagrees about: " + c.odd.map(names).join(", ") + ". Do not rely on this result."; return out + (s.note ? " " + s.note : "");
   }
 
+  // --- The audit of the engine is the counter wheel (contract 65): everything once more, the other way round and without any help. box: where the line stands;
+  // what(): the question in words; go(): called after the counter wheel was switched on. Every answer is written down in Saved, once.
+  let noted = "";
+  function audit(box, s, e, { what, go, names }) {
+    const c = s.check, make = PLAYCED_LOOK.make, some = s.rests && s.cards.some(x => x.state === "done"); if (!some) return box.replaceChildren(); if (!c) { if (e.counter) return box.replaceChildren(make("span", "Auditing...", "color:var(--soft);")); const b = make("button", "Audit it", "padding:2px 10px;font-size:12px;margin-left:8px;"); b.id = "engineAuditGo"; b.title = "A counter wheel works it out once more, the other way round and without any help"; b.addEventListener("click", () => { e.counter = true; go(); }); return box.replaceChildren(make("span", "Not audited yet.", "color:var(--soft);"), b); }
+    const says = c.same ? "The counter wheel came to the same result." : "The two wheels disagree about " + c.odd.map(names).join(", ") + ". Nobody is right by default: the rule, the layer and both wheels are in question."; box.replaceChildren(make("span", (c.same ? "\u2713 Audited. " : "? ") + says, "color:" + (c.same ? "var(--good-ink)" : "var(--warn)") + ";"));
+    const line = what(), key = line + "|" + c.same + "|" + s.work; if (key !== noted && s.cards.some(x => x.fired) && typeof PLAYCED_SAVED !== "undefined") { noted = key; PLAYCED_SAVED.log("Audits", { at: new Date().toISOString(), playced: (window.FDIP_ABOUT || {}).version || "", what: line, state: c.same ? "holds" : "open", says, ways: [{ id: "counter wheel", ok: c.same, found: c.same ? [] : c.odd.map(names), numbers: (c.near || []).map(x => [names(x.id), "within " + x.off]) }] }); }
+  }
+
   // --- A long calculation is not begun unasked, and whatever works can be stopped. It says what it would take; nothing is cut short in silence.
   // The time is a guess from 5 billionths of a second for a step, so it is told in round words.
   const steps = n => n < 1e9 ? big(n) : n < 1e15 ? Math.round(n / 1e9).toLocaleString("en-US") + " thousand million" : "more than a million times a thousand million";
@@ -77,6 +86,6 @@ const PLAYCED_GAUGE = (() => {
       g.fillStyle = PLAYCED_LOOK.color("soft"); g.font = "11.5px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(counter ? "Counter" : all > 1 ? "Wheel " + (i + 1) : "One wheel", x, h - 5); }
     c.setAttribute("aria-label", all + (all === 1 ? " wheel" : " wheels") + " with " + n + (n === 1 ? " cylinder" : " cylinders") + ", firing in the order " + seq.map(i => i + 1).join("-") + ".");
   }
-  return { KEEP, STROKES, PACES, make, big, choice, tick, start, take, order, panel, hardware, keep, lanes, helpers, usual, allow, listen, words, guard, steps, span, pulse, picture };
+  return { KEEP, STROKES, PACES, make, big, choice, tick, start, take, order, panel, hardware, keep, lanes, helpers, usual, allow, listen, words, audit, guard, steps, span, pulse, picture };
 })();
 // ==== GAUGE END ====

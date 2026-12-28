@@ -21,7 +21,7 @@ const some = n => body(Array.from({ length: n }, (_, i) => { const kind = Object
 const lines = m => { const e = new Map(); for (let q = 0; q < m.who.length; q++) for (let i = 0; i < 4; i++) { const k = m.faces[4 * q + i] + ">" + m.faces[4 * q + (i + 1) % 4]; e.set(k, (e.get(k) || 0) + 1); } return [...e].filter(([k, n]) => e.get(k.split(">").reverse().join(">")) !== n).length; };
 const ask = (b, on, more) => Object.assign(copy(C.START), { body: b }, more), cards = (degree, ids) => Object.fromEntries(C.CARDS.map(c => [c.id, { on: !ids || ids.includes(c.id), degree: Math.min(degree, c.degrees.length) }]));
 '''
-PARTS = [("fdip_wheel.js", "WHEEL"), ("fdip_solid.js", "SOLID"), ("fdip_air.js", "AIR"), ("fdip_lanes.js", "LANES"), ("fdip_scene.js", "SCENE")]
+PARTS = [("fdip_wheel.js", "WHEEL"), ("fdip_steps.js", "STEPS"), ("fdip_solid.js", "SOLID"), ("fdip_air.js", "AIR"), ("fdip_lanes.js", "LANES"), ("fdip_scene.js", "SCENE")]
 
 
 def node(body, payload=None):

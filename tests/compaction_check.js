@@ -7,6 +7,7 @@ const code = fs.readFileSync(path.join(__dirname, "..", "plugins", "tolerance_an
 
 let sweepHook = null;
 const api = {
+  registerSkeleton: m => m.mount(api),
   getSessions: () => [],
   getConfig: () => ({ r0: 10 }),
   addToolbarButton() {},

@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "cut_files", version: "1.3.1",
+      name: "cut_files", version: "1.3.1", api: 1,
       title: "Cut files", summary: "Writes a layout as SVG or DXF for a laser cutter or CNC machine, after checking that it can be cut.",
       features: ["Cut out units of any shape, or cut them as holes", "Makes room for the width of the cut", "Material left over, length of the cut and cost", "Refuses a layout that cannot be cut, and offers a way to mend it"],
       requires: ["registerPart", "openPluginModal", "openResults", "renderLayout", "watchCanvas", "saveFile", "runAgain", "onRunComplete", "cut", "color"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== (fn === "cut" ? "object" : "function"));
-      return { ok: missing.length === 0, missing };
     },
     dryRun(mock) {
       const w = mock.getLeader();
@@ -188,8 +184,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

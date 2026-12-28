@@ -46,7 +46,7 @@ const PLAYCED_CALC = function (K, B) {
       if (t.op === "select") { const c = go(t.args[0], t, 0); return go(t.args[c ? 1 : 2], t, 1); }
       const inner = t.op === "call" && t.args[0].degrees === "in", a = inner ? [go(t.args[0].args[0].args[0], t, 0)] : t.degrees === "out" ? [t.args[0].args[0]] : t.args.map((x, k) => go(x, t, k)), v = value(t, known); let text, reason = "";
       if (t.degrees === "out") { const c = t.args[0].args[0], b = c.args.map((x, k) => go(x, c, k)); text = c.name + "(" + b.map(show).join(", ") + ")"; reason = (WHAT[c.name] || "") + ", in degrees"; } else if (t.op === "call") { text = t.name + "(" + a.map(show).join(", ") + (inner ? "\u00b0" : "") + ")"; reason = WHAT[t.name] || ""; }
-      else if (t.op === "neg") text = "\u2212" + part(a[0]); else if (t.op === "not") text = "not " + show(a[0]); else text = part(a[0]) + " " + SIGN[t.op] + " " + part(a[1]);
+      else if (t.op === "neg") text = "\u2212" + part(a[0]); else if (t.op === "not") text = "not " + show(a[0]); else if (LEVEL[t.op] === 4 && a[0] !== a[1] && show(a[0]) === show(a[1])) { text = a[0] + " " + SIGN[t.op] + " " + a[1]; reason = "The computer rounded, so the last digits differ"; } else text = part(a[0]) + " " + SIGN[t.op] + " " + part(a[1]);
       if (!reason && up) { const l = LEVEL[t.op], u = LEVEL[up.op]; if (up.op === "call") reason = ""; else if (t.wrapped && l <= u) reason = "Brackets go first"; else if (l > u && CALLED[t.op] && LESS[up.op]) reason = CALLED[t.op] + " before " + LESS[up.op]; else if (l === u && i === 0 && t.op !== "pow") reason = "From left to right"; } out.push({ text, value: v, why: reason }); return v;
     };
     go(tree, null, 0); return out;

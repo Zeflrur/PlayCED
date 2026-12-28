@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "change_and_rerun", version: "1.0.1",
+      name: "change_and_rerun", version: "1.0.1", api: 1,
       title: "Change and run again", summary: "Change the gap, the margin or the number of units from the results, and compare.",
       features: ["Smallest gap between units, room along the edge, number of units, small fillers", "Says what the change brought", "One press goes back"],
       requires: ["registerPart", "openResults", "closePluginModal", "runAgain", "onRunComplete"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "Three fields and a button beside the summary." }; },
 
@@ -62,8 +58,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

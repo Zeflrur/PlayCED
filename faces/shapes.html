@@ -36,6 +36,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_DRAW__*/
 /*__FDIP_LIMITS__*/
 /*__FDIP_BOARD__*/
+/*__FDIP_API__*/
 /*__FDIP_BENCH__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_MENU__*/
@@ -59,7 +60,7 @@ function lay(s) {
 // --- The drawing window asks its host for a few things. This page gives them: a place, the parts, and what is in hand.
 const problems = [], host = Object.assign(window.FDIP, {
   board: B, limits: LIMITS, color: COLOR, watchCanvas: D.watchCanvas, fitCanvas: D.fitCanvas, unitPath: D.unitPath, addMenu: m => PLAYCED_MENU.add(m), registerStudioPart: p => bench.register(p), getStudioParts: () => bench.list(), arrangeStudio: c => bench.arrange(c), registerBorderMaker: m => { maker = m; }, getSettings: () => copyOf(now.settings), setSettings: c => { Object.assign(now.settings, K.cleanSettings(Object.assign({}, now.settings, c))); },
-  openPluginModal: html => { $("bench").innerHTML = html; }, closePluginModal: () => { setTimeout(() => draw(at), 0); }, registerSkeleton(M) { const v = M.validate(host); if (!v.ok) throw new Error("it needs " + v.missing.join(", ")); M.mount(host); }
+  openPluginModal: html => { $("bench").innerHTML = html; }, closePluginModal: () => { setTimeout(() => draw(at), 0); }, registerSkeleton(M) { PLAYCED_API.start(M, host); }
 });
 function draw(start) {
   at = start; if (!maker) return; const s = copyOf(now.settings), forUnit = start === "unit", desk = { kinds: ["border", "zones", "unit"], go: draw, setUnit: u => { unit = u; now.settings.length = u ? "mm" : "none"; if (u) try { localStorage.setItem("playced_unit_v1", u); } catch (e) {} shelf(); keep(); return { settings: copyOf(now.settings), unit }; }, start, settings: s, unit };
@@ -72,7 +73,7 @@ function done(what) { shelf(); keep(); say(what === "unit" ? "Your unit waits be
 // --- What waits below. Each can be carried by its picture, or handed on by a button.
 const lengths = v => K.lengthText(v, now.settings.length, unit), per = () => unit ? K.LENGTH_UNITS[unit].per : 1, thing = what => T.pack(K, what, now.settings, now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container"));
 function shelf() {
-  const card = (what, title, words, more) => { const e = make("section", undefined, "made"), pic = make("canvas"), h = make("h2", title + " "), a = make("div", undefined, "row"), l = make("label", "Name"), n = make("input"), go = make("button", "Place it in PlayCER"), kept = make("button", "Keep it in the basket"); e.id = "made-" + what; h.append(make("small", words)); n.id = "name-" + what; l.htmlFor = n.id; n.maxLength = 40; n.value = now.names[what]; n.addEventListener("input", () => { now.names[what] = n.value; keep(); });
+  const card = (what, title, words, more) => { const e = make("section", undefined, "made"), pic = make("canvas"), h = make("h2", title + " "), a = make("div", undefined, "row"), l = make("label", "Name"), n = make("input"), go = make("button", "Place it in Playcer"), kept = make("button", "Keep it in the basket"); e.id = "made-" + what; h.append(make("small", words)); n.id = "name-" + what; l.htmlFor = n.id; n.maxLength = 40; n.value = now.names[what]; n.addEventListener("input", () => { now.names[what] = n.value; keep(); });
     const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
   if (now.made.container) { const v = K.shapeVertices(s.shape, s.R, s.polygon, s), b = v ? B.boxOf(v).size : [2 * s.R, 2 * s.R]; out.push(card("container", "Container", lengths(b[0]) + " by " + lengths(b[1]) + (s.zones.length ? ", " + s.zones.length + (s.zones.length === 1 ? " area" : " areas") + " kept free" : ""))); }
   if (now.made.unit) {
@@ -81,7 +82,7 @@ function shelf() {
   }
   $("made").replaceChildren(...out.length ? out : [make("section", "Draw a shape and press \"Use this\". It then waits here, as a container, a unit, or a filler.", "made empty")]);
 }
-async function hand(what) { const t = T.read(K, thing(what)); if (!t) return say("PlayCER cannot use this shape."); const how = await T.send(t); say(how === "new" ? "PlayCER opens with it." : "It is in PlayCER."); }
+async function hand(what) { const t = T.read(K, thing(what)); if (!t) return say("Playcer cannot use this shape."); const how = await T.send(t); say(how === "new" ? "Playcer opens with it." : "It is in Playcer."); }
 // A drawn unit as one of the things of the packing box; with a height it is a solid.
 async function box() { const s = now.settings, [w, d] = B.boxOf(s.unitCorners).size, item = { shape: "drawn", corners: copyOf(s.unitCorners), w, d, high: now.high, amount: now.amount, fill: now.fill, name: now.names.unit || "Drawn thing" }; if (home) { const t = await home.give("box", item); if (t) say(t); return; } try { localStorage.setItem("playced_project_next_v1", JSON.stringify({ side: "box", name: item.name, question: { length: s.length, items: [item] } })); } catch (e) {} location.href = "/home#open=box"; }
 

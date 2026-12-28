@@ -26,7 +26,7 @@ import tempfile
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 KERNEL_LINE = "KERNEL_JS = read_kernel_js(KERNEL_PATH)  # __FDIP_KERNEL_SOURCE__"
 VERSION_TOKEN = "__FDIP_VERSION__"   # optional: replaced inside the source if present
-SUPPORT_MODULES = ()
+SUPPORT_MODULES = ("fdip_saved",)       # embedded where they are used
 
 
 def format_visual_title(raw):
@@ -188,11 +188,13 @@ def add_support_modules(root, source):
     if not SUPPORT_MODULES:
         return source
     modules = []
-    for name in SUPPORT_MODULES:
+    for name in [n for n in SUPPORT_MODULES if re.search(r"^\s*(?:from|import) %s\b" % re.escape(n), source, re.M) or not n.isidentifier()]:
         if not name.isidentifier():
             raise ValueError(f"Invalid support module name: {name!r}")
         with open(os.path.join(root, name + ".py"), "r", encoding="utf-8") as module_file:
             modules.append((name, module_file.read()))
+    if not modules:
+        return source
     block = [
         "import sys as _fdip_sys, types as _fdip_types",
         f"_fdip_support_sources = {modules!r}",

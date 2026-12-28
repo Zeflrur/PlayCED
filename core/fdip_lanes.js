@@ -2,39 +2,61 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // What a computer can do besides counting one number after another: machine code with the vector unit of the processor, the graphics chip, and
-// more cores. Which card can use which is said in the card. Contract 56.
+// more cores. Which card can use which is said in the card. Contract 56. The formulas stand here once, and machine code and the chip's program are made from them.
 // The rule: hardware decides how fast something is done and never quietly what comes out. Machine code and helpers give the same bits as the plain
 // way. The graphics chip rounds differently, so it only proposes: the processor checks what it says and brings it to the same exactness.
-// Used by: core/fdip_scene.js, core/fdip_sums.js, faces/engine.html, faces/bodies.html.
+// Uses: core/fdip_steps.js. Used by: core/fdip_scene.js, faces/engine.html, faces/bodies.html.
 
 // ==== LANES BEGIN ====
 const PLAYCED_LANES = (() => {
   "use strict";
+  const T = PLAYCED_STEPS;
   const LANES = [
     { id: "cores", name: "Helpers", says: "Other cores do pieces of it at the same time", good: "Work that falls apart into pieces which need nothing from each other", same: true },
     { id: "native", name: "Machine code", says: "Its inner loop runs as WebAssembly, on the vector unit where that helps", good: "Long loops of the same few sums", same: true },
     { id: "chip", name: "Graphics chip", says: "Thousands of cells at once. It rounds differently, so the processor checks it and finishes it", good: "The same sums for hundreds of thousands of cells that stay on the chip", same: false }
   ];
 
-  // --- Machine code for the air. The bytes are tools/wat/air.wat; a test compares what comes out with the plain way.
-  const AIR = "AGFzbQEAAAABKwZgAABgAAF8YAJ7ewBgCX9/f39/f39/fwBgB399f39/f38AYAV/fX9/fwADCAcAAQECAwQFBQMBAAEGQAN7Af0MAAAAAAAAAAAAAAAAAAAAAAt7Af0MAAAAAAAAAAAAAAAAAAAAAAt7Af0MAAAAAAAAAAAAAAAAAAAAAAsHNQcGbWVtb3J5AgAFY2xlYXIAAANzdW0AAQRtb3N0AAIFdGltZXMABARzdGVwAAUEdHVybgAGCpgFBz4A/QwAAAAAAAAAAAAAAAAAAAAAJAD9DAAAAAAAAAAAAAAAAAAAAAAkAf0MAAAAAAAAAAAAAAAAAAAAACQCCxkAIwD9IQAjAP0hAaAjAf0hACMB/SEBoKALGgAjAv0fACMC/R8BlyMC/R8CIwL9HwOXl7sLTgAjACAA/V8gAf1f/fIB/fABJAAjASAAIAD9DQgJCgsMDQ4PCAkKCwwNDg/9XyABIAH9DQgJCgsMDQ4PCAkKCwwNDg/9X/3yAf3wASQBC/YBAgN/AXsDQCAFIAlqIQogBCAJav0ABAAgCv0ABAD95gEhDCABIAlqIQsgDCALQQRr/QAEACAKQQRr/QAEAP3mAf3lASEMIAwgC/0ABAAgCv0ABAT95gH95QEhDCACIAlqIQsgDCALIAdr/QAEACAKIAdr/QAEAP3mAf3lASEMIAwgC/0ABAAgCiAHav0ABAD95gH95QEhDCADIAlqIQsgDCALIAhr/QAEACAKIAhr/QAEAP3mAf3lASEMIAwgC/0ABAAgCiAIav0ABAD95gH95QEhDCAGIAlqIAz9CwQAIAr9AAQAIAwQAyAJQRBqIgkgAEkNAAsLjwECAX8DeyAB/RMhCANAIAIgB2ogAiAHav0ABAAgCCAEIAdq/QAEAP3mAf3kAf0LBAAgAyAHav0ABAAgCCAFIAdq/QAEAP3mAf3lASEJIAMgB2ogCf0LBAAgCSAGIAdq/QAEAP3mASEKIwIgCf3gAf3pASAK/eAB/ekBJAIgCSAKEAMgB0EQaiIHIABJDQALC0oCAX8BeyAB/RMhBgNAIAMgBWogAiAFav0ABAAgBCAFav0ABAD95gEgBiADIAVq/QAEAP3mAf3kAf0LBAAgBUEQaiIFIABJDQALCw==";
-  let code = null, tried = false;
-  function machine() { if (tried) return code; tried = true; try { const text = atob(AIR), b = Uint8Array.from(text, c => c.charCodeAt(0)); code = new WebAssembly.Instance(new WebAssembly.Module(b)).exports; } catch (e) { code = null; } return code; }
-  const native = () => !!machine();
+  // --- The inner loops of the air, as formulas. They are what `solve` in core/fdip_air.js does in plain JavaScript, in the same order, so both give the same bits; the
+  // tests compare them. core/fdip_steps.js makes the machine code and the program of the graphics chip from this text, so whoever changes a formula changes both.
+  const LOOPS = `
+# How much air each cell loses: its own push through all its openings, less what the pushes of its six neighbours send in.
+# E, F, G: how open the way to the next cell is along x, y and z. D: their sum. X and L: how far on the next cell along y and z is.
+times(E, F, G, D, s, to)
+  v = D * s - E[-1] * s[-1] - E * s[+1] - F[-X] * s[-X] - F * s[+X] - G[-L] * s[-L] - G * s[+L]
+  to = v
+  sum += s * v
+# One step of size a: p, the push in each cell, gets better, and r is what is still out of balance. I: 1 / D, or 0 in a cell that is shut.
+step(p, r, s, w, I; a)
+  p = p + a * s
+  r = r - a * w
+  u = r * I
+  sum += r * u
+  most r, u
+# Where to go next: along what is out of balance, and a bit of the way it went before.
+turn(r, s, I; b)
+  s = r * I + b * s
+`;
+  let code = null, made = null, tried = false;
+  function machine() { if (tried) return code; tried = true; try { made = T.vector(LOOPS); code = T.run(made); } catch (e) { code = null; } return code; }
+  const native = () => !!machine(), steps = () => { machine(); return { loops: T.loops(LOOPS), code: made ? made.text : [], bytes: made ? made.bytes.length : 0 }; };
   // `solve` of core/fdip_air.js on the vector unit: the same steps in the same order, so the same bits. air: PLAYCED_AIR.
   function* solve(air, q) {
     const m = machine(); if (!m) return yield* air.solve(q); const { n, X, L, E, F, G, D, p, tol } = q, M = n + 2 * L, a = air.begin(q), H = L + 3 & ~3, { first } = a, need = 64 + 9 * (4 * M + 16);
-    if (m.memory.buffer.byteLength < need) m.memory.grow(Math.ceil((need - m.memory.buffer.byteLength) / 65536)); let at = 64; const buffer = m.memory.buffer, [e, f, g, d, P, R, S, Q, I] = [E, F, G, D, p, a.r, a.s, a.w, a.I].map(v => { const o = at; new Float32Array(buffer, o, M).set(v); at += 4 * M + 15 & ~15; return o + 4 * L; });
+    if (m.memory.buffer.byteLength < need) m.memory.grow(Math.ceil((need - m.memory.buffer.byteLength) / 65536)); let at = 64; const buffer = m.memory.buffer, rows = {}; Object.entries({ E, F, G, D, p, r: a.r, s: a.s, w: a.w, I: a.I }).forEach(([name, v]) => { new Float32Array(buffer, at, M).set(v); rows[name] = at + 4 * L; at += 4 * M + 15 & ~15; }); rows.to = rows.w;
+    const go = (name, c, count, single) => m[name](...made.order[name].map(x => x === "n" ? 4 * count : x === "X" ? 4 * X : x === "L" ? 4 * L : x in rows ? rows[x] + 4 * c : single));      // the cells from c on
     let rz = a.rz, turns = 0, by = null, left = a.left; yield n;
     for (; turns < 2000 && left >= tol * first && rz > 0; turns++) {
-      const turn = (from, to) => { if (to > from) m.turn(4 * (to - from), by, R + 4 * from, S + 4 * from, I + 4 * from); }; m.clear(); if (by !== null) turn(0, Math.min(n, H));
-      for (let c = 0; c < n; c += H) { const o = 4 * c; if (by !== null) turn(Math.min(n, c + H), Math.min(n, c + 2 * H)); m.times(4 * (Math.min(n, c + H) - c), e + o, f + o, g + o, d + o, S + o, Q + o, 4 * X, 4 * L); } const sq = m.sum(); if (!(sq > 0)) break;
-      m.clear(); m.step(4 * n, rz / sq, P, R, S, Q, I); left = m.most(); const next = m.sum(); yield n; by = Math.fround(next / rz); rz = next;
-    } p.set(new Float32Array(m.memory.buffer, P - 4 * L, M)); return { p, turns };
+      const turn = (from, to) => { if (to > from) go("turn", from, to - from, by); }; m.clear(); if (by !== null) turn(0, Math.min(n, H));
+      for (let c = 0; c < n; c += H) { if (by !== null) turn(Math.min(n, c + H), Math.min(n, c + 2 * H)); go("times", c, Math.min(n, c + H) - c); } const sq = m.sum(); if (!(sq > 0)) break;
+      m.clear(); go("step", 0, n, rz / sq); left = m.most(); const next = m.sum(); yield n; by = Math.fround(next / rz); rz = next;
+    } p.set(new Float32Array(m.memory.buffer, rows.p - 4 * L, M)); return { p, turns };
   }
 
   // --- The graphics chip, through WebGPU. The same way of solving, in 32 bits, with everything kept on the chip; only one small word comes back now and then.
   // A cell is worked on together with 255 others, their sums are gathered in three steps, and the chip itself decides how far to go in each turn.
+  // What it does in a cell is written by core/fdip_steps.js from the formulas above.
+  const near = at => at ? "c " + at[0] + " " + (/\d/.test(at) ? at.slice(1) + "u" : "q." + at.slice(1)) : "c", CELL = { E: "x", F: "y", G: "z", D: "w" }, onChip = (name, at) => CELL[name] ? "open[" + near(at) + "]." + CELL[name] : name === "I" ? "share(" + near(at) + ")" : (name === "to" ? "w" : name) + "[" + near(at) + "]", forChip = name => T.shader(T.loops(LOOPS).find(l => l.name === name), onChip, x => ({ a: "word.go", b: "word.by" })[x]);
   const GROUP = 256, ROUND = 24, WGSL = `
     struct Ask { n: u32, X: u32, L: u32, groups: u32, second: u32, goal: f32, a: u32, b: u32 }
     struct Word { rz: f32, go: f32, by: f32, left: f32, turns: f32, done: f32 }
@@ -49,14 +71,12 @@ const PLAYCED_LANES = (() => {
     var<workgroup> mine: array<vec2f, 256>;
     fn gather(k: u32) -> vec2f { var h = 128u; loop { if (h == 0u) { break; } workgroupBarrier(); if (k < h) { let o = mine[k + h]; mine[k] = vec2f(mine[k].x + o.x, max(mine[k].y, o.y)); } h = h / 2u; } return mine[0]; }
     fn share(c: u32) -> f32 { let d = open[c].w; return select(0.0, 1.0 / d, d > 1e-6); }
-    @compute @workgroup_size(256) fn times(@builtin(global_invocation_id) g: vec3u, @builtin(local_invocation_index) k: u32, @builtin(workgroup_id) at: vec3u) {
-      var v = 0.0; if (g.x < q.n && word.done == 0.0) { let c = g.x + q.L; let o = open[c];
-        v = o.w * s[c] - open[c - 1u].x * s[c - 1u] - o.x * s[c + 1u] - open[c - q.X].y * s[c - q.X] - o.y * s[c + q.X] - open[c - q.L].z * s[c - q.L] - o.z * s[c + q.L]; w[c] = v; v = v * s[c]; }
-      mine[k] = vec2f(v, 0.0); let sum = gather(k); if (k == 0u) { part[at.x] = sum; } }
-    @compute @workgroup_size(256) fn step(@builtin(global_invocation_id) g: vec3u, @builtin(local_invocation_index) k: u32, @builtin(workgroup_id) at: vec3u) {
-      var v = vec2f(0.0); if (g.x < q.n && word.done == 0.0) { let c = g.x + q.L; p[c] = p[c] + word.go * s[c]; let e = r[c] - word.go * w[c]; let z = e * share(c); r[c] = e; v = vec2f(e * z, max(abs(e), abs(z))); }
-      mine[k] = v; let sum = gather(k); if (k == 0u) { part[at.x] = sum; } }
-    @compute @workgroup_size(256) fn turn(@builtin(global_invocation_id) g: vec3u) { if (g.x < q.n && word.done == 0.0) { let c = g.x + q.L; s[c] = r[c] * share(c) + word.by * s[c]; } }
+    ${["times", "step"].map(name => `@compute @workgroup_size(256) fn ${name}(@builtin(global_invocation_id) g: vec3u, @builtin(local_invocation_index) k: u32, @builtin(workgroup_id) at: vec3u) {
+      var sum = 0.0; var top = 0.0; if (g.x < q.n && word.done == 0.0) { let c = g.x + q.L;
+        ${forChip(name)} }
+      mine[k] = vec2f(sum, top); let all = gather(k); if (k == 0u) { part[at.x] = all; } }`).join("\n    ")}
+    @compute @workgroup_size(256) fn turn(@builtin(global_invocation_id) g: vec3u) { if (g.x < q.n && word.done == 0.0) { let c = g.x + q.L;
+        ${forChip("turn")} } }
     @compute @workgroup_size(256) fn fold(@builtin(global_invocation_id) g: vec3u, @builtin(local_invocation_index) k: u32, @builtin(workgroup_id) at: vec3u) { mine[k] = select(vec2f(0.0), part[g.x], g.x < q.groups); let sum = gather(k); if (k == 0u) { part[q.groups + at.x] = sum; } }
     @compute @workgroup_size(256) fn along(@builtin(local_invocation_index) k: u32) { mine[k] = select(vec2f(0.0), part[q.groups + k], k < q.second); let sum = gather(k); if (k == 0u && word.done == 0.0) { if (sum.x > 0.0) { word.go = word.rz / sum.x; } else { word.done = 2.0; } } }
     @compute @workgroup_size(256) fn after(@builtin(local_invocation_index) k: u32) { mine[k] = select(vec2f(0.0), part[q.groups + k], k < q.second); let sum = gather(k); if (k == 0u && word.done == 0.0) { word.by = sum.x / word.rz; word.rz = sum.x; word.left = sum.y; word.turns = word.turns + 1.0; if (sum.y < q.goal || !(sum.x > 0.0)) { word.done = 1.0; } } }`;
@@ -92,6 +112,6 @@ const PLAYCED_LANES = (() => {
   async function look(soft) {
     const nav = typeof navigator === "object" ? navigator : {}, out = { cores: nav.hardwareConcurrency || 0, memory: nav.deviceMemory || 0, native: native(), chip: { name: "", why: "" } }; try { const c = await open(soft); out.chip = { name: c.name || "", why: c.why || "", stand: !!c.stand }; } catch (e) { out.chip.why = "The browser did not open it"; } return out;
   }
-  return { LANES, native, solve, solved, look, bytes: AIR };
+  return { LANES, native, solve, solved, look, steps, WGSL };
 })();
 // ==== LANES END ====

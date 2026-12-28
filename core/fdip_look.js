@@ -34,6 +34,8 @@ const PLAYCED_LOOK = (function () {
     return c.slice(0, 7) + Math.round(Math.max(0, Math.min(1, fade)) * (c.length === 9 ? parseInt(c.slice(7), 16) : 255)).toString(16).padStart(2, "0");
   }
   const make = (tag, text, css) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (css) e.style.cssText = css; if (tag === "button") e.type = "button"; return e; };
+  // Hands a file to the browser, which puts it where the person's downloads go. Pages with the folder "Saved" use PLAYCED_SAVED.give, which calls this.
+  function download(name, data, type) { const b = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }), a = make("a"), url = URL.createObjectURL(b); a.href = url; a.download = String(name).split("/").pop(); a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); return b; }
   // A small window over any page: for this choice, for "About" and for what is new. The browser keeps the keyboard inside and Esc closes it.
   function sheet(id, title, wide) {
     const old = document.getElementById(id); if (old) old.remove(); const d = make("dialog", undefined, "width:" + (wide || 560) + "px;max-width:calc(100vw - 24px);max-height:90vh;overflow:auto;padding:18px;border:1px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font:14px/1.5 system-ui,sans-serif;"), head = make("div", undefined, "display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;"), h = make("h2", title, "margin:0;font-size:17px;"), x = make("button", "Close");
@@ -58,6 +60,6 @@ const PLAYCED_LOOK = (function () {
   window.addEventListener("storage", e => { if (e.key === KEEP) { read(); wear(); } });
   // The sandbox and the Control Center have another address, so the home screen that shows them tells them.
   if (framed) { window.addEventListener("message", e => { if (e.source === window.parent && e.data && e.data.playced === "look") { choice = clean(e.data.choice); keep(); wear(); } }); window.parent.postMessage({ playced: "look?" }, "*"); }
-  return { color, set, open, sheet, make, own, onChange: fn => { watchers.add(fn); return () => watchers.delete(fn); }, get choice() { return Object.assign({}, choice); }, get look() { return look(); }, get scale() { return framed ? choice.text : 1; } };
+  return { color, set, open, sheet, make, download, own, onChange: fn => { watchers.add(fn); return () => watchers.delete(fn); }, get choice() { return Object.assign({}, choice); }, get look() { return look(); }, get scale() { return framed ? choice.text : 1; } };
 })();
 // ==== LOOK END ====

@@ -4,16 +4,12 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "hot_reload_plugins", version: "1.0.5",
+      name: "hot_reload_plugins", version: "1.0.5", api: 1,
       title: "Plugin sync", summary: "Loads new and changed plugins without reloading the page.",
       features: ["Sync New Plugins button", "Auto-Sync checks every few seconds", "Keeps the version that worked if a new one cannot start"],
       requires: new Array("addToolbarButton", "syncPlugins")
     },
 
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
 
     dryRun() {
       return { ok: true, preview: "Live plugin hot-reloader & code-hash tracker ready." };
@@ -62,8 +58,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

@@ -11,9 +11,9 @@ const MAX_OPERATIONS = 1800000000;
 function validateUnits(units) {
   if (!Array.isArray(units)) throw new TypeError('units must be an array');
   return units.map((u, i) => {
-    const x = Number(u && u.coords && u.coords[0]);
-    const y = Number(u && u.coords && u.coords[1]);
-    const r = Number(u && u.params && u.params.r);
+    const x = u && u.coords ? u.coords[0] : undefined;      // as it is: Number(null) would be a 0 that nobody wrote
+    const y = u && u.coords ? u.coords[1] : undefined;
+    const r = u && u.params ? u.params.r : undefined;
     if (![x, y, r].every(Number.isFinite) || r < 0) throw new TypeError('BAD_UNIT_' + i);
     return { x, y, r };
   });

@@ -33,12 +33,13 @@ class CalculatorFileTest(unittest.TestCase):
             with self.subTest(path):
                 self.assertNotIn("__FDIP_", face, "every part a page asks for is there")
                 self.assertLessEqual(face.count(fdip_host.KERNEL_JS), 1)
-                if path not in ("/home", "/shapes"):
-                    self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""), "only the home screen asks the server for something, and Shapes for its tools, which are plugins")
+                if path not in ("/home", "/shapes", "/saved"):
+                    self.assertNotIn("/api/", face.replace(fdip_host.KERNEL_JS, ""), "only the home screen and Saved ask the server for something, and Shapes for its tools, which are plugins")
 
     def test_a_standalone_build_carries_it_too(self):
         with tempfile.TemporaryDirectory() as tmp:
-            shutil.copy(os.path.join(ROOT, "fdip_host.py"), tmp)
+            for f in ("fdip_host.py",) + tuple(m + ".py" for m in bundle_fdip.SUPPORT_MODULES):
+                shutil.copy(os.path.join(ROOT, f), tmp)
             for d in ("plugins", "core", "faces", "data"):
                 shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
             bundle_fdip.bundle_target(tmp, "fdip_host.py", "plugins", "fdip_standalone.py", "fetchAndLoadPlugins();", "FDIP", None)

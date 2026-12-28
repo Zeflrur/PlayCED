@@ -18,6 +18,7 @@
   #tape { margin: 0; padding: 0; list-style: none; max-height: 46vh; overflow: auto; } #tape li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line); } #tape .again { display: grid; text-align: end; background: none; border: 0; border-radius: 6px; padding: 6px 8px; } #tape .again:hover { background: var(--chosen); } #tape .again span { color: var(--soft); font: 13px/1.35 ui-monospace, monospace; overflow-wrap: anywhere; } #tape .again b { font-size: 17px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } #tape .gone { align-self: center; padding: 2px 8px; background: none; border: 0; color: var(--soft); }
   .acts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; } .acts button { padding: 5px 11px; font-size: 13.5px; } #library { display: grid; gap: 5px; margin-top: 8px; } #library button { display: grid; text-align: start; padding: 5px 10px; line-height: 1.35; font-size: 13.5px; } #library code { color: var(--soft); font-size: 12px; overflow-wrap: anywhere; } #say { min-height: 1.4em; margin: 8px 0 0; color: var(--soft); font-size: 13.5px; }
   @media (max-width: 1080px) { main { grid-template-columns: minmax(300px, 350px) minmax(0, 1fr); } #kept { grid-column: 1 / -1; } } @media (max-width: 720px) { main { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; } }
+  #second { margin: 6px 2px 10px; min-height: 1.35em; font-size: 13.5px; line-height: 1.35; color: var(--soft); overflow-wrap: anywhere; } #second.same { color: var(--good-ink); } #second.other { color: var(--warn); }
 </style>
 </head>
 <body>
@@ -29,6 +30,7 @@
 <main>
   <section id="calc" aria-label="Calculator">
     <div id="screen"><label for="line" hidden>Your calculation</label><input id="line" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="text" placeholder="3 + 4 * 2" aria-label="Your calculation" aria-describedby="aside" /><output id="result" for="line" aria-live="polite">0</output><small id="aside"></small></div>
+    <p id="second" role="status"></p>
     <div id="keys"></div>
     <div id="named" hidden><h3>Numbers with a name</h3><div id="fields"></div></div>
     <p id="say" role="status"></p>
@@ -57,6 +59,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_KERNEL__*/
 /*__FDIP_BLOCKS__*/
 /*__FDIP_CALC__*/
+/*__FDIP_AUDIT__*/
 /*__FDIP_MENU__*/
 </script>
 <script>
@@ -73,7 +76,9 @@ function restore(s) {
   tape = []; names = {}; degrees = !s || s.degrees !== false; if (s && s.names && typeof s.names === "object") Object.entries(s.names).slice(0, 100).forEach(([n, v]) => { if (/^[A-Za-z_]\w{0,40}$/.test(n) && Number.isFinite(v)) names[n] = v; });
   (s && Array.isArray(s.tape) ? s.tape : []).slice(-MOST).forEach(t => { if (!t || typeof t.line !== "string" || t.line.length > 1000) return; const r = C.read(t.line, { known: known(), degrees: t.degrees !== false }); if (r.ok && !r.asks.length) put(t.line, t.degrees !== false, r); }); line.value = s && typeof s.line === "string" ? s.line.slice(0, 1000) : "";
 }
-function put(text, deg, r) { const value = C.value(r.tree, known()); tape.push({ line: text, degrees: deg, value, name: r.name }); if (tape.length > MOST) tape.shift(); if (r.name && typeof value === "number" && Number.isFinite(value)) names[r.name] = value; return value; }
+// A second way for every answer (contract 65): with fractions, or with 40 digits. What is kept on the tape is written down in Saved too.
+function second(r, value) { const e = $("second"), off = !PLAYCED_AUDIT.choice().on, a = !r || r.asks.length ? null : off ? { ok: null, text: "Not audited: audits are switched off." } : PLAYCED_AUDIT.sum(r.tree, known(), value); e.textContent = !a ? "" : a.ok === true ? "\u2713 " + a.text : a.ok === false ? "? " + a.text + " Neither is right by default: a computer rounds, and a second way can be wrong too." : a.text; e.className = !a || a.ok === null ? "" : a.ok ? "same" : "other"; return a; }
+function put(text, deg, r) { const value = C.value(r.tree, known()), a = second(r, value); if (a && PLAYCED_AUDIT.choice().on) PLAYCED_SAVED.log(PLAYCED_AUDIT.SHELF, { at: new Date().toISOString(), playced: (window.FDIP_ABOUT || {}).version || "", what: text.slice(0, 300) + " = " + C.show(value), state: a.ok === null ? "none" : a.ok ? "holds" : "open", says: a.text, ways: [{ id: "a second way to calculate", ok: a.ok, found: [], numbers: [["Exactly", a.exact]] }] }); tape.push({ line: text, degrees: deg, value, name: r.name }); if (tape.length > MOST) tape.shift(); if (r.name && typeof value === "number" && Number.isFinite(value)) names[r.name] = value; return value; }
 
 // --- The keys. Each writes at the cursor, so the keyboard and the keys can be mixed.
 const KEYS = [["sin", "sin("], ["cos", "cos("], ["tan", "tan("], ["\u03c0", "pi", "Half a turn, 3.14159"], ["DEG", null, "Angles in degrees. Press for radians", "", "angle"], ["ln", "ln(", "Logarithm to the base e"], ["log", "log10(", "Logarithm to the base 10"], ["x\u00b2", "^2", "Squared"], ["x\u02b8", "^", "To the power of"], ["\u221a", "\u221a(", "Square root"], ["(", "("], [")", ")"], ["%", "%", "Percent. After + or \u2212 it is a share of what stands before"], ["C", null, "Clear the line", "", "wipe"], ["\u232b", null, "Take the last sign away", "", "back"],
@@ -92,7 +97,7 @@ function update() {
   const text = line.value, r = text.trim() ? C.read(text, { known: known(), degrees }) : null; now = r && r.ok ? Object.assign({ value: r.asks.length ? null : C.value(r.tree, known()) }, r) : null; $("key-angle").textContent = degrees ? "DEG" : "RAD"; $("key-angle").title = degrees ? "Angles in degrees. Press for radians" : "Angles in radians. Press for degrees"; $("key-angle").setAttribute("aria-pressed", String(!degrees));
   const bad = r && !r.ok, lack = now && now.asks.length, none = now && !lack && typeof now.value !== "boolean" && !Number.isFinite(now.value), res = $("result"), aside = $("aside"); res.classList.toggle("wait", !now || !!lack || !!none);
   if (now && !lack && !none) res.textContent = C.show(now.value); else if (!text.trim()) res.textContent = tape.length ? C.show(tape[tape.length - 1].value) : "0"; else if (none) res.textContent = "no value"; else if (lack) res.textContent = "?";
-  const looks = now && !lack && !none && typeof now.value === "number" ? C.looksLike(now.value) : null; aside.classList.toggle("lack", !!none); aside.textContent = bad ? text.trim().length > 1 ? r.message : "" : lack ? "Fill in " + now.asks.join(", ") + " below" : none ? C.why(now.tree, known()) : [looks && "Looks like " + looks, ...(now ? now.notes : [])].filter(Boolean).join(" \u00b7 "); ask(); reasons(); remember();
+  const looks = now && !lack && !none && typeof now.value === "number" ? C.looksLike(now.value) : null; aside.classList.toggle("lack", !!none); aside.textContent = bad ? text.trim().length > 1 ? r.message : "" : lack ? "Fill in " + now.asks.join(", ") + " below" : none ? C.why(now.tree, known()) : [looks && "Looks like " + looks, ...(now ? now.notes : [])].filter(Boolean).join(" \u00b7 "); if (now || !tape.length || text.trim()) second(now, now && now.value); ask(); reasons(); remember();
 }
 function commit() { if (!line.value.trim()) return; if (!now) { const r = C.read(line.value, { known: known(), degrees }); return say(r.message); } if (now.asks.length) { const f = $("name-" + now.asks[0]); if (f) f.focus(); return; } put(line.value.trim(), degrees, now); line.value = ""; other = null; chosen = 0; say(""); drawTape(); update(); showLast(); }
 // After "=" the reasons of the kept line stay in view until you type the next one.

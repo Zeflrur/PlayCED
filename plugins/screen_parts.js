@@ -3,14 +3,10 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "screen_parts", version: "1.0.3",
+    meta: { name: "screen_parts", version: "1.0.3", api: 1,
       title: "Screen parts", summary: "Lets you choose which parts of the screen are shown where.",
       features: ["One tick per part and place", "Remembers your choice in this browser"],
       requires: ["getFace", "showPart", "addToolbarButton", "openPluginModal"] },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
     dryRun() { return { ok: true, preview: "A list of screen parts to switch on and off." }; },
 
     mount(api) {
@@ -36,8 +32,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

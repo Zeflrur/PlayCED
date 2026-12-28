@@ -87,6 +87,7 @@ class TextbookPageTest(unittest.TestCase):
             self.assertEqual(page.inner_text("article h2"), c["name"])
             self.assertEqual(page.locator("article > *").count(), 3 + len(c["body"]) + ("sources" in c))
             self.assertNotIn("**", page.inner_text("article"))
+            page.wait_for_function("() => [...document.querySelectorAll('article canvas')].every(c => c.width !== 300 || c.clientWidth === 300)")     # drawn with the next picture of the page
             for cvs in page.locator("article canvas").all():
                 self.assertGreater(cvs.evaluate("c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4) s.add(d[i] + ',' + d[i + 1]); return s.size; }"), 3, c["id"])
         page.click("[data-chapter=practice]")
@@ -109,7 +110,7 @@ class TextbookPageTest(unittest.TestCase):
         page.fill("#find", "")
         page.click("[data-chapter=words]")
         self.assertEqual(page.locator("dt").count(), len(BOOK["words"]))
-        page.locator("dd button").first.click()
+        page.locator("dd:has(button)").nth([w["word"] for w in BOOK["words"] if "see" in w].index("Best known")).locator("button").first.click()
         self.assertEqual(page.inner_text("article h2"), "Proven, best known, found")
         page.reload()
         self.assertEqual((page.inner_text("article h2"), page.locator("#list i[aria-label=read]").count()), ("Proven, best known, found", len(CHAPTERS) + 1), "you go on where you were")

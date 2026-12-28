@@ -6,18 +6,15 @@ Every entry needs **Steps:** and either a picture or a **No picture:** reason.
 
 ## Bugs
 
-### KI-17 A changed custom geometry is not noticed
-The geometry's `codeHash` covers its name, version, dimension and shapes, not its code. `verify` gives no `PLUGIN_HASH_MISMATCH`.
-**Steps:** from code, register a geometry again under the same id with a different `measure`, then verify an older Blueprint.
-**No picture:** code only.
+None is known.
 
 ## Limits
 
-### KI-2 Fit is not optimal for a few circles
-The radius is up to 11% above the best known for 2 to 19 equal circles, also with rows tried. Worst measured: 5 circles, R 48.02 against 43.22.
-**Steps:** goal "Find the smallest container", unit radius 16, target 5, Start Sweep.
-
-![Fit result for five circles](docs/images/fit-five.webp)
+### KI-2 Fit is not the best known for many circles, and in other containers
+For 32 to 61 equal circles in a round container the radius is up to 2.7% above the best known, for 62 to 100 up to 3.3%. Up to 31 it is at most 0.4%. In a
+container of another shape only rows and your formula are tried, and nobody has measured how much is missing there.
+**Steps:** goal "Find the smallest container", unit radius 16, target 61, Start Sweep. "How good is it?" shows the best known beside it.
+**No picture:** the difference is too small to see.
 
 ### KI-4 The backup engine does less
 `?engine=v1` has Manual mode only and writes no engine Blueprint. It also clumps after the gap fill, which can leave gaps.
@@ -45,23 +42,6 @@ A wall thinner than about one and a half faces has holes in the picture and in a
 **Steps:** in Bodies, start from "Vase to fill", set "Walls, how thick" to 2.
 **No picture:** the hint under the picture names it.
 
-### KI-18 Custom geometries are not checked for sound distances
-Registration accepts a geometry whose distance depends on the order of the pair, or whose bounds are too small, and overlaps can
-then be kept. No warning is given.
-**Steps:** from code, register a disc geometry whose `bounds` returns a single point, then place two overlapping discs.
-**No picture:** code only.
-
-### KI-20 The run-record store is not safe with several writers
-Two programs saving to one folder can get an error although the file was written. No app uses the store yet.
-**Steps:** from code, save from four `RunLogStore` objects on one folder at the same time.
-**No picture:** code only.
-
-### KI-21 Rough edges in the experiments
-`qubo_ref.py` stops with a raw error on huge integers, returns `inf` when a sum overflows, and its annealing is weak when penalties are very large.
-`exposure.js` reads a missing coordinate (`null`) as 0.
-**Steps:** from code, solve a one-variable problem with the linear value `10**400`.
-**No picture:** code only.
-
 ### KI-22 Some things that shape a run cannot be saved
 A recheck can still differ if a formula or plugin uses its own random numbers, a plugin's code changed, a plugin keeps settings
 it does not declare, or a custom energy term has settings of its own.
@@ -69,15 +49,13 @@ it does not declare, or a custom energy term has settings of its own.
 `FDIP.blueprint.verify(FDIP.blueprint.get(), {mode: "recompute", allowSeedCode: true})`.
 **No picture:** console output only.
 
+### KI-68 Not every result has a second way yet
+"Counted with points" needs a flat layout, and "Whole numbers only" needs circles or balls. In Bodies and Engine only the wind and the layers are worked out twice, by the counter wheel. The big formula sheet and Block-Math are not audited; the Calculator is. Where fewer than two ways can look, the line says how many did.
+**Steps:** in Space, place balls in a tube and press "How" beside the audit.
+**No picture:** the line says it.
+
 ### KI-67 The graphics chip was never timed on a real one
 The program for the graphics chip is right on the stand-in of the browser, which counts the same way. How much time it saves, and whether every
 maker's chip takes it, was not seen yet. It is off until you switch it on, and the processor checks what it says.
 **Steps:** open "Engine" on a computer with WebGPU, press "Measure it here" and look at "Graphics chip" under "Wind". "Note it down" keeps the times.
 **No picture:** the numbers are what is missing.
-
-## Cleanup
-
-### KI-5 The old Python sweep is still in the launcher
-Nothing in the launcher page uses it.
-**Steps:** search `fdip_launcher.py` for `headless_sweep`.
-**No picture:** code only.

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
+     Saved: everything a person kept, in one place with one search. The files of the folder on this computer (fdip_saved.py), and what this browser
+     holds: projects and notes. Contract 64. -->
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@@PRODUCT_NAME@@ Saved</title>
+<style>
+/*__FDIP_FACE_CSS__*/
+  main { max-width: 1000px; margin: 0 auto; padding: 10px 20px 60px; } h2 { font-size: 15px; margin: 24px 0 8px; color: var(--soft); font-weight: 600; } .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } #find { flex: 1 1 220px; min-width: 0; }
+  #shelves { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; } #shelves button { border-radius: 99px; padding: 4px 12px; font-size: 13.5px; } #shelves button[aria-pressed=true] { border-color: var(--sky); color: var(--sky); }
+  ul.files { list-style: none; margin: 0; padding: 0; } ul.files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 9px 2px; border-top: 1px solid var(--line); } ul.files b { overflow-wrap: anywhere; font-weight: 600; } ul.files small { color: var(--soft); display: block; } .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } .acts button { padding: 4px 10px; font-size: 13px; }
+  .quiet { color: var(--soft); font-size: 13.5px; } .ways label { display: block; padding: 5px 0; } details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; } summary { cursor: pointer; color: var(--sky); } code { overflow-wrap: anywhere; } #say { min-height: 1.4em; color: var(--ink); }
+  @media (max-width: 620px) { ul.files li { grid-template-columns: minmax(0, 1fr); } .acts { justify-content: flex-start; } main { padding-inline: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>@@PRODUCT_NAME@@ Saved</h1>
+  <p>Everything you kept, in one place.</p>
+  <a id="wayHome" href="/home" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
+</header>
+<main>
+  <div class="top"><input type="search" id="find" placeholder="Find in everything" aria-label="Find in everything" /><button type="button" id="bring">Put a file in</button><input type="file" id="bringFile" multiple hidden aria-label="Files to put in" /><button type="button" id="zip">Take all as a zip</button></div>
+  <div id="shelves" role="group" aria-label="Shelves"></div>
+  <p id="say" role="status"></p>
+  <ul class="files" id="files"></ul>
+  <p class="quiet" id="none" hidden></p>
+  <button type="button" id="more" hidden>Show more</button>
+  <div id="browser" hidden><h2>In this browser</h2><ul class="files" id="mine"></ul></div>
+  <details id="ways" class="ways"><summary>What "Save" does</summary>
+    <label><input type="radio" name="way" value="both" id="wayBoth" /> Download it, and keep a copy here</label>
+    <label><input type="radio" name="way" value="here" id="wayHere" /> Only keep it here</label>
+    <label><input type="radio" name="way" value="download" id="wayDownload" /> Only download it</label>
+  </details>
+  <details id="backups"><summary>Backup of this browser</summary>
+    <p class="quiet">Projects, notes, looks and settings live in this browser until you clear it. A backup writes all of it into one file here. To bring one back, open it from the shelf "Backups".</p>
+    <button type="button" id="backup">Make a backup now</button>
+  </details>
+  <details id="bin"><summary>Bin (<span id="binCount">0</span>)</summary><ul class="files" id="gone"></ul><button type="button" id="empty">Empty the bin</button></details>
+  <details id="where"><summary>Where it is</summary><p class="quiet">All of it lies in this folder of your computer. You can open it with any file manager. Large texts are packed (.gz) and unpacked by themselves when you open them here.</p><p><code id="folder"></code></p><p class="quiet" id="used"></p></details>
+</main>
+<script>
+window.FDIP = {};
+/*__FDIP_PROJECTS__*/
+/*__FDIP_HANDY__*/
+/*__FDIP_MENU__*/
+</script>
+<script>
+"use strict";
+{
+const S = PLAYCED_SAVED, $ = id => document.getElementById(id), { make } = PLAYCED_LOOK, home = (() => { try { return window.parent !== window && window.parent.PLAYCED_HOME || null; } catch (e) { return null; } })(), FEW = 40;
+let all = { files: [], bin: [], folder: "", used: 0 }, shelf = "", most = FEW, renaming = "";
+const size = n => n < 1000 ? n + " bytes" : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + " KB" : (n / 1e6).toFixed(1) + " MB", when = t => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }), shelfOf = n => n.includes("/") ? n.slice(0, n.indexOf("/")) : "", last = n => n.slice(n.lastIndexOf("/") + 1);
+let quiet = 0; function say(text, label, act) { $("say").textContent = text; if (act) { const b = make("button", label); b.id = "sayGo"; b.addEventListener("click", () => { $("say").textContent = ""; act(); }); $("say").append(" ", b); } clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, act ? 15000 : 6000); }
+const tried = fn => async (...a) => { try { await fn(...a); } catch (e) { say(e.message); } };
+const OPENS = /\.(json|js|ndjson)$/i, READS = /\.(txt|csv|md|ndjson)$/i, SHOWS = /\.(png|jpe?g|webp|gif|svg|webm|mp4)$/i, TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", webm: "video/webm", mp4: "video/mp4" };
+
+async function load() { all = await S.list(); draw(); }
+function row(title, says, acts, name) { const li = make("li"), t = make("div"), box = make("div"); box.className = "acts"; if (name) li.dataset.name = name; t.append(make("b", title), make("small", says)); acts.filter(Boolean).forEach(([label, fn, id]) => { const b = make("button", label); b.dataset.act = id || label.toLowerCase().split(" ")[0]; b.setAttribute("aria-label", label + ": " + title); b.addEventListener("click", tried(fn)); box.append(b); }); li.append(t, box); return li; }
+function draw() {
+  const words = $("find").value.trim().toLowerCase().split(/\s+/).filter(Boolean), has = (...t) => { const x = t.join(" ").toLowerCase(); return words.every(w => x.includes(w)); }, found = all.files.filter(f => has(f.name)).sort((a, b) => b.at - a.at), names = Array.from(new Set(all.files.map(f => shelfOf(f.name)))).sort(); if (shelf && !names.includes(shelf)) shelf = "";
+  $("shelves").replaceChildren(...[["", "Everything", found.length]].concat(names.map(n => [n, n || "Loose", found.filter(f => shelfOf(f.name) === n).length])).filter((x, i) => i === 0 || x[0] || x[2]).map(([id, label, n], i) => { const b = make("button", label + " " + n); b.id = "shelf" + i; b.setAttribute("aria-pressed", String(shelf === id && (i === 0 || id !== ""))); b.addEventListener("click", () => { shelf = id; most = FEW; draw(); $("shelf" + i).focus(); }); return b; }));
+  const here = found.filter(f => !shelf || shelfOf(f.name) === shelf); $("files").replaceChildren(...here.slice(0, most).map(f => renaming === f.name ? rename(f) : row(last(f.name), (shelfOf(f.name) ? shelfOf(f.name) + ", " : "") + when(f.at) + ", " + size(f.size) + (f.packed ? ", packed" : ""), [(OPENS.test(f.name) || READS.test(f.name) || SHOWS.test(f.name)) && ["Open", () => open(f), "open"], ["Download", async () => { S.download(last(f.name), await S.blob(f.name)); }, "download"], ["Rename", () => { renaming = f.name; draw(); $("newName").select(); }, "rename"], ["Throw away", async () => { const { token } = await S.act({ act: "drop", name: f.name }); await load(); say("\"" + last(f.name) + "\" is in the bin.", "Bring it back", tried(async () => { await S.act({ act: "back", token }); await load(); })); }, "drop"]], f.name)));
+  $("more").hidden = here.length <= most; $("none").hidden = here.length > 0; $("none").textContent = all.files.length ? "Nothing here has these words." : "Nothing is kept yet. Whatever you save in a tool gets a copy here.";
+  const projects = PLAYCED_PROJECTS.list().filter(p => has(p.name, "project")).map(p => row(p.name, "Project", [home && ["Open", () => home.project(p), "open"], ["Keep as a file", async () => { say("Kept as " + await S.put(p.name.replace(/\//g, "-") + ".playced-project.json", JSON.stringify(p, null, 1)) + "."); await load(); }, "keep"]])), notes = PLAYCED_HANDY.list().filter(n => has(n.text, n.project.name, "note")); if (notes.length) projects.push(row(notes.length + (notes.length === 1 ? " note" : " notes"), notes[0].text.slice(0, 90), [["Keep as a file", async () => { say("Kept as " + await S.put("Texts/Notes.txt", PLAYCED_HANDY.asText(notes, id => id)) + "."); await load(); }, "keep"]]));
+  $("mine").replaceChildren(...projects); $("browser").hidden = !projects.length || !!shelf; $("binCount").textContent = all.bin.length; $("gone").replaceChildren(...all.bin.slice().sort((a, b) => b.name < a.name ? -1 : 1).map(f => { const at = f.name.indexOf("/"); return row(last(f.name), "Thrown away " + f.name.slice(0, 10) + ", " + size(f.size), [["Bring back", async () => { const { name } = await S.act({ act: "back", token: f.name }); await load(); say("It is back as " + name + "."); }, "back"]]); })); $("empty").hidden = !all.bin.length; $("folder").textContent = all.folder; $("used").textContent = all.files.length + (all.files.length === 1 ? " file" : " files") + ", " + size(all.used) + " in all.";
+}
+function rename(f) { const li = make("li"), i = make("input"), acts = make("div"), ok = make("button", "Done"), no = make("button", "Leave it"); acts.className = "acts"; i.id = "newName"; i.value = f.name; i.setAttribute("aria-label", "New name. A / makes a folder"); i.title = "A / makes a folder"; const go = tried(async () => { const to = i.value.trim(); renaming = ""; if (to && to !== f.name) { await S.act({ act: "move", name: f.name, to: /\.[a-z0-9]+$/i.test(to) ? to : to + (/\.[a-z0-9]+$/i.exec(f.name) || [""])[0] }).catch(e => { draw(); throw e; }); } await load(); }); ok.addEventListener("click", go); no.addEventListener("click", () => { renaming = ""; draw(); }); i.addEventListener("keydown", e => { if (e.key === "Enter") go(); if (e.key === "Escape") { e.stopPropagation(); renaming = ""; draw(); } }); acts.append(ok, no); li.append(i, acts); return li; }
+// Opening: a text or a picture is shown here, a backup is offered, everything else goes to the tool that reads it, which checks it as always.
+async function open(f) {
+  const b = await S.blob(f.name); if (SHOWS.test(f.name) || READS.test(f.name)) return look(f, b); let kind = ""; try { kind = JSON.parse(await b.text()).kind; } catch (e) { /* the tool says what is wrong */ }
+  if (kind === "playced.backup") return bringBack(f, b); if (home) return home.bring(new File([b], last(f.name))); location.href = "/home#saved=" + encodeURIComponent(f.name);
+}
+async function look(f, b) { const d = PLAYCED_LOOK.sheet("savedLook", last(f.name), 900), url = URL.createObjectURL(new Blob([b], { type: TYPES[f.name.split(".").pop().toLowerCase()] || "text/plain" })); d.addEventListener("close", () => URL.revokeObjectURL(url)); if (READS.test(f.name)) { const p = make("pre", (await b.text()).slice(0, 400000)); p.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0;"; d.append(p); } else { const v = make(/\.(webm|mp4)$/i.test(f.name) ? "video" : "img"); v.src = url; v.style.cssText = "max-width:100%;display:block;margin:auto;"; if (v.tagName === "VIDEO") v.controls = true; else v.alt = last(f.name); d.append(v); } }
+
+// --- A backup of what this browser holds, as one file. Bringing one back keeps what was there before as another.
+const OURS = /^(playced|fdip)_/, held = () => { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (OURS.test(k)) out[k] = localStorage.getItem(k); } } catch (e) { /* nothing is kept */ } return out; };
+const backup = async () => { const h = held(), n = Object.keys(h).length; if (!n) throw new Error("This browser holds nothing yet."); return S.put("Backups/" + new Date().toLocaleDateString("sv") + ".playced-backup.json", JSON.stringify({ kind: "playced.backup", schemaVersion: 1, at: Date.now(), version: (window.FDIP_ABOUT || {}).version || "", keep: h })); };
+$("backup").addEventListener("click", tried(async () => { const at = await backup(); await load(); say("Kept as " + at + "."); }));
+async function bringBack(f, b) {
+  const d = JSON.parse(await b.text()), keep = d.keep && typeof d.keep === "object" ? Object.entries(d.keep).filter(([k, v]) => OURS.test(k) && typeof v === "string") : []; if (!keep.length) throw new Error("There is nothing in this backup."); const w = PLAYCED_LOOK.sheet("savedBack", "Bring this backup back?", 460), go = make("button", "Bring it back"); go.id = "backGo"; go.className = "primary";
+  w.append(make("p", "It is from " + when(Number(d.at) || f.at) + " and holds " + keep.length + (keep.length === 1 ? " thing" : " things") + ": projects, notes, looks and settings as they were then. What this browser holds now becomes a backup first."), go); go.addEventListener("click", tried(async () => { if (Object.keys(held()).length) await backup(); Object.keys(held()).forEach(k => localStorage.removeItem(k)); keep.forEach(([k, v]) => localStorage.setItem(k, v)); w.close(); await load(); say("It is back. Load PlayCED again to see all of it."); }));
+}
+
+$("find").addEventListener("input", () => { most = FEW; draw(); }); $("more").addEventListener("click", () => { most += FEW; draw(); }); $("zip").addEventListener("click", () => { const a = make("a"); a.href = "/api/saved/zip" + (shelf ? "?folder=" + encodeURIComponent(shelf) : ""); a.download = ""; a.click(); });
+const take = tried(async list => { const got = []; for (const f of list) got.push(await S.put(f.name, f)); await load(); if (got.length) say(got.length === 1 ? "Kept as " + got[0] + "." : got.length + " files are kept."); }); $("bring").addEventListener("click", () => $("bringFile").click()); $("bringFile").addEventListener("change", () => { const l = Array.from($("bringFile").files); $("bringFile").value = ""; take(l); });
+document.addEventListener("dragover", e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault(); }); document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); take(Array.from(e.dataTransfer.files)); } });
+$("empty").addEventListener("click", () => { const w = PLAYCED_LOOK.sheet("binSheet", "Empty the bin?", 420), go = make("button", "Empty it"); go.id = "emptyGo"; w.append(make("p", all.bin.length + (all.bin.length === 1 ? " file is" : " files are") + " gone for good then."), go); go.addEventListener("click", tried(async () => { w.close(); await S.act({ act: "empty" }); await load(); say("The bin is empty."); })); });
+document.querySelectorAll("[name=way]").forEach(e => { e.checked = e.value === S.way(); e.addEventListener("change", () => S.setWay(e.value)); });
+PLAYCED_MENU.add({ id: "saved", where: "#files li, #mine li, #gone li", items: ({ at }) => Array.from(at.querySelectorAll(".acts button")).map(b => PLAYCED_MENU.press(b, b.textContent)) });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load().catch(() => {}); });
+load().catch(e => say(e.message)).then(() => { window.FDIP.ready = true; }); window.FDIP.reload = () => load();
+}
+</script>
+</body>
+</html>

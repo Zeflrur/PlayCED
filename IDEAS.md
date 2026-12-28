@@ -26,14 +26,16 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
+- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
 - 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
 - 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
-- 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
-- 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 
 **What's next**
 
+- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
+- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -44,11 +46,11 @@ Copied from the roadmap. The status of each section is in its own first lines.
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
-- A sign-off line for contributors.
+- All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
 **Bugs you may notice**
 
-- Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- Fit is up to 3% above the best known size for more than 31 circles ([KI-2](KNOWN_ISSUES.md)).
 - Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
@@ -1078,11 +1080,11 @@ Zeflrur's idea: PlayCED starts as an empty house. One point in the middle or at 
 
 **Branches (Zeflrur, 2026-12-26, for later):** when there are more tools than doors, a door may open into branches of its own: choose "Placer", and its kinds stand around it. The same layers as everywhere: one level at a time, and the point leads back. Not to be used much, so that the first screen stays calm. The news already sits there as a small circle between two doors, as a small filler sits between units.
 
-**Decided by Zeflrur on 2026-12-26, built in 0.8.3.0:** placing, packing and space are one object, PlayCER, from a flat container to many things and dimensions. Around the point stand PlayCER, Calculator, Studio (with the block coder and whatever makes things), Playground and Classroom, and two small circles: the news, and a "+" for a plugin, an import, a problem to report or whatever a plus can mean. The sides of PlayCER are the first branches; they stand at the top of the tool and not around the door, so the first screen stays calm. What you set stands in a bar at the bottom, very small until the pointer comes near, in groups that can be switched off, replaced and added, and all of it is known to "Report a problem". Not built: a volume control, until something makes a sound.
+**Decided by Zeflrur on 2026-12-26, built in 0.8.3.0:** placing, packing and space are one object, Playcer, from a flat container to many things and dimensions. Around the point stand Playcer, Calculator, Studio (with the block coder and whatever makes things), Playground and Classroom, and two small circles: the news, and a "+" for a plugin, an import, a problem to report or whatever a plus can mean. The sides of Playcer are the first branches; they stand at the top of the tool and not around the door, so the first screen stays calm. What you set stands in a bar at the bottom, very small until the pointer comes near, in groups that can be switched off, replaced and added, and all of it is known to "Report a problem". Not built: a volume control, until something makes a sound.
 
 **Decided by Zeflrur on 2026-12-26, in the evening:**
 
-- PlayCER begins like "make a new project" and shows examples of every kind: packing, a solution in three dimensions, cost and material, a corridor for drones or windmills. More are added as the roadmap is built. *Built in 0.8.5.0.*
+- Playcer begins like "make a new project" and shows examples of every kind: packing, a solution in three dimensions, cost and material, a corridor for drones or windmills. More are added as the roadmap is built. *Built in 0.8.5.0.*
 - The calculator becomes a much more traditional one with a PlayCED twist: what it could do before, together with what the playground had, such as ready-made block math, the reasons behind a formula, and its limits. *Built in 0.8.6.0.*
 - The Playground becomes the place for games. *First game in 0.8.6.0; the game builder is K7.10.*
 - A sixth circle for tutorials: help facts, walks through the features, and how to set up a problem. It is the textbook to read when the lesson was not clear enough, or outside class. The Classroom is for assignments. *Built in 0.8.7.0 under the name Textbook.*
@@ -1148,8 +1150,18 @@ How the words were taken, by Claude, to be corrected by Zeflrur:
 | Hardware specific advantages | Lanes: a card names the kinds of help that suit it, and the page measures them on your computer |
 | Modular | A card is one rule with one result, and the next card can build on it |
 
+On the same evening Zeflrur asked for more, and it became:
+
+| Words | What it became (0.8.12.0) |
+|---|---|
+| "just the string to it" | An explanation stands once in the Textbook, and every screen finds its words there (contract 61). The same for the check of a plugin and for its skeleton |
+| "if this results in an unreadable code to be executed than the steps to get there should be visible and itself adaptable" | No bytes in the source. The page makes the machine code from formulas and shows every step (contract 60) |
+| "the compression method" | The same step is stored once and pointed to, as a compressed text does with a word that comes again |
+| "see what test cards are best fit" | `tools/test_cards.py`: a test runs when something it reads has changed |
+
 Next steps, not yet approved:
 
+- ✦ **Close together in any container** [M]: what now works for a few circles in a round container (contract 63), for sheets, drawn borders and other units. Trap: the edge has to push back in the right direction, also in corners and around areas to keep free.
 - ✦ **Which way up** [S], from the review: width, depth and height of a body for each side it can lie on, and one is chosen for the packing box. Trap: a side it should not lie on, so it never chooses by itself.
 - ✦ **Say what came out** [S], from the review: one sentence for a screen reader when the engine is done, and the new place after an arrow key. Trap: too much talk. It carries K10.2 to these pages.
 - ✦ **Try one k** [S], from the review: a small table of a rule at the first few k, at the last, and where it has no value.
@@ -1165,3 +1177,76 @@ Next steps, not yet approved:
 - ✦ **Real air behind a body** [L]: friction and swirls. Trap: hours instead of seconds in a browser, so it belongs to the bridge (K10.5).
 - ✦ **Files at hand** [M]: saved runs and reports in the same list, not only what this browser keeps. Trap: a page cannot look into your folders by itself, so the app would have to offer one folder of its own.
 - ✦ **A body over time** [M]: a wheel that turns, a lid that opens, as one more dimension (K5.4).
+
+## 23. Report, tutorials and the sheet (2026-12-27, to be brainstormed on)
+
+Zeflrur, on what 1.0 needs: "a report maker, something that's creatable or handed at the end, in the middle or at the beginning of any work on the platform". Not to be built at once: first the problems, then the solutions. Everything marked ✦ is Claude's and not yet approved.
+
+**His words, as they were taken:**
+
+| Word | What it becomes |
+|---|---|
+| A report module, another circle | "Report", a room like Studio and Textbook |
+| Open to project types | The first question is what you want to make: report, presentation, page with text and pictures, sheet, brochure, web page, sales page, shopping list, drawing for a 3D printer or a CNC machine, a plan to cut by hand, an advertisement, a logo, a film |
+| The selector is modular | A kind is a small file of data: its parts, their order, its paper. A plugin or a file adds one, as `data/projects.json` does for Playcer |
+| Any part can be written by the person, or else by itself | Every part (summary, problem, experiment, issues, sources) has a writer made of plain rules, without a network of neurons. It uses what is in Saved: runs, notes, pictures, audits |
+| Pictures from the mini studio | A picture in a report is a thing that can be opened again, not a dead image |
+| Later | A small engine of neurons of its own for words, experiments and plugins, and a part that goes online, kept apart from the offline program (IDEAS 16.3 has the first thoughts) |
+
+**The problems first.** What goes wrong when people write up their work, and what could solve it:
+
+- ✦ **Numbers go stale** [M]: a number is copied into a text, the calculation changes, the text does not. Here a number in a report is a string to the calculation. When that changes, the number turns amber and shows both values; it never changes behind your back. Trap: a printed page cannot change, so each number keeps the date and the short name of its run.
+- ✦ **What was left out** [S], rarely done: PlayCED has a log of every run and audit. So a report can say at its end: "You worked out 14 runs. This report shows 1. The others gave between 71% and 83%." Whoever reads it sees that nobody picked the best one in silence. Trap: it must be offered, not forced, and say so when it is switched off.
+- ✦ **Who wrote this sentence?** [S]: what was filled in by itself has a quiet mark at the edge until you confirm or change it. A report says how much of it a person wrote. Trap: too many marks; they show while you write and once at the end.
+- ✦ **What would change my mind** [S], rarely done: beside a claim you can write which result would prove it wrong. The audit can then look for exactly that. Trap: only useful for claims with a number.
+- ✦ **One work, many faces** [M]: text, pictures and numbers are blocks that exist once. Report, presentation and brochure are only ways to lay them out, so a correction is made once. Trap: a slide wants fewer words than a page, so a block has a short and a long form, as in the Textbook.
+- ✦ **The reader answers** [M]: a report saved as one web page works without the internet. The reader can mark "I do not understand this" and send a small file back, and the marks stand beside your text. Trap: nothing may be sent by itself.
+- ✦ **A recipe at the end** [S]: every report carries what is needed to do it again, as a file that Playcer opens.
+
+**The sheet.** Audits of real spreadsheets find mistakes in most of them: 49 of 54 in one collection by Raymond R. Panko, as told by [Computerworld](https://www.computerworld.com/article/1704893/sidebar-oops.html). Formulas are hidden behind the numbers, they are copied from cell to cell and one of them is different, and a range forgets its last row.
+
+- ✦ **One formula for a column** [M]: it stands at the top in words, `price * count`, and cannot be different in row 17 unless that row says why. Trap: people know A1 and B2 from elsewhere; opening such a file has to work.
+- ✦ **Every cell says why** [S]: the Calculator has the reasons and the second way already. A sheet shows both for the cell you point at.
+- ✦ **A row that does not fit in** [S]: the sheet points at the one number that is a hundred times the others and asks.
+
+**Tutorials.** At the first start of a tool a small window asks: do you want to be shown around, or see what is new? Zeflrur: "a simplified piece that unlocks more as you execute the steps, all of which is easily escapable".
+
+- ✦ **Your own question, not a made-up one** [M], rarely done: the tour asks what you want to find out and uses that. When it ends, you have your answer and not an example to throw away. Trap: some questions are too hard for a first tour, so it says so and offers a near one.
+- ✦ **The tool grows with you** [M]: the first step shows three controls. Each step adds one and says why it was hidden. "Show me everything" is always there. Trap: whoever comes back must not lose what they know, so it only happens in the tour.
+- ✦ **What you never touched** [S]: PlayCED knows on this computer which parts you have not used. When one would have helped just now, the Textbook mentions it, once. Trap: never a pop-up.
+- ✦ **Make a tour by doing** [M]: "Report a problem" can write down steps already. The same recorder makes a tour for somebody else: a teacher does it once, and the steps become "Show me" steps.
+- A tour is a chapter of the Textbook with "Show me" steps, so its text stands once.
+
+**Other tools, looked at before and not copied.** For each addition write down what people praise in such tools, what they curse, which problem lies under both, and how PlayCED solves that problem with what it has. That note belongs in this file before the first line of code.
+
+## 24. Show it, do not hide it (2026-12-27, home screen, sounds and one menu)
+
+Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hide the thing you're hovering over or interacted with. Show it through harmless minimal animations, sounds and feedback." Wanted before 1.0 if possible (U.36 to U.38). Everything marked ✦ is Claude's and not yet approved.
+
+**His words, as they were taken:**
+
+| Word | What it becomes |
+|---|---|
+| The home screen shows what was added | The new circle appears, moves to its place and stays lit for a moment |
+| It packs its way into the core, or moves on the outside | Two ways: the others get smaller, or keep their size and the new one goes to an outer ring |
+| Drag it anywhere around the middle | Each circle can be taken and put down, also from the outer ring; the others move aside |
+| Basic shapes, or a shape somebody designed | Hexagon, square, triangle, or any container or unit from Shapes |
+| A glow like the middle | What the pointer or the keyboard is on grows a little or lights up |
+| Set on the home screen's own page | One page with order, sizes, shapes, movement and sound |
+| A sound system in the volume menu | Messages, mistakes, opening, closing, typing, calculating, and a way to hear the screen. Each has its own loudness |
+| What all programs share | File, View, Help, export, the engine, what is open or connected: small lists that open from one bar, up or down, at the top, the bottom or a side |
+| "PlayCED Module Faces, or anything" | The part called "Tools" can be renamed |
+| Never quite gone | A hidden bar leaves small dots at the edge of the screen, for the basket and the tools |
+| A clock that can be read | On an upright bar the time stands in short lines, not on its side |
+
+**Thoughts on them:**
+
+- ✦ **The home screen is a packing** [M], rarely done: the circles are placed by PlayCED's own engine. Drop one between two others and they are pushed close together again, by the way that already does it for a few circles (contract 63). So the first thing a person sees is what the program is about. Trap: nothing may jump far, or people lose their places.
+- ✦ **Two ways that agree sound like one** [S], rarely done: an audit plays one note for each way. When they agree, the notes are the same. When they disagree, the two notes lie close beside each other and beat, which everybody hears, also without looking. Trap: never the only sign.
+- ✦ **Sounds from formulas** [S]: every sound is a short formula the browser works out, not a file. Nothing is downloaded, the Calculator can show it, and a person can change it. Trap: phones allow sound only after the first touch.
+- ✦ **Heard where it is** [S]: what lies on the left is heard on the left. For people who do not see the screen, the ring of circles becomes a ring of places. Trap: many devices have one speaker, so words come first.
+- ✦ **Every sign has a twin** [S]: what is heard can also be seen, and what moves is also said. On a Deck or phone a short buzz can be the third.
+- ✦ **One list of what can be done** [M]: each tool writes down once what it can do: its name, its key, where it belongs. The bar, the right-click menu, the search for commands, the keys and the Help all read that list (rule 17). Trap: a list that lies there and is not used by the tool itself grows old, so buttons read it too.
+- ✦ **What just happened** [S]: press the glow, and it says in one sentence what changed and how to take it back.
+
+**Limits that hold for all of it:** movement takes a third of a second at most and nobody has to wait for it. "Less movement" in the system switches it off. Sound is off until somebody turns it on, and never the only sign. A slow computer shows the end at once.

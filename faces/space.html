@@ -38,7 +38,7 @@
   </form>
   <section id="answer">
     <h2 id="headline" aria-live="polite">Fill in what you know, then press "Place the balls"</h2>
-    <p id="asked"></p><p id="verdict"></p>
+    <p id="asked"></p><p id="verdict"></p><div id="audit"></div>
     <div id="result" hidden>
       <div class="views">
         <div>
@@ -67,6 +67,8 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_KERNEL__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_SPACE__*/
+/*__FDIP_CUT__*/
+/*__FDIP_AUDIT__*/
 /*__FDIP_MENU__*/
 </script>
 <script>
@@ -111,7 +113,7 @@ const boxWords = m => m.shape === "box" ? "box of " + size(2 * m.X) + " by " + s
 function headline({ q, sum: s }) { if (!s.count) return "Not even one ball fits"; if (q.goal === "fit") return "A " + boxWords(s.inside) + " holds " + count(s.count); if (q.goal === "fill" && s.count >= S.MOST) return count(s.count) + " fit, and more would"; if (q.goal === "fill") return count(s.count) + (s.count === 1 ? " fits" : " fit"); return s.missing ? s.count.toLocaleString("en-US") + " of " + count(q.targetN) + " fit" : "All " + count(s.count) + " fit"; }
 function show(t) {
   shown = t; const { q, sum: s } = t, m = s.inside; $("result").hidden = false; $("headline").textContent = headline(t); $("asked").textContent = "Balls of radius " + size(q.r0) + (q.gap ? " with gaps of " + size(q.gap) : "") + ", " + (q.goal === "fit" ? "as tight as found; a smaller one may exist. " : "in a " + boxWords(m) + ". ") + (t.words ? t.words[0].toUpperCase() + t.words.slice(1) + "." : "");
-  const ok = t.check && t.check.ok; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" + (s.count && s.reach < 2 * m.top - 0.01 * m.top && q.goal === "manual" ? ". They fill it up to " + size(s.reach) + "." : "") : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink");
+  const ok = t.check && t.check.ok; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" + (s.count && s.reach < 2 * m.top - 0.01 * m.top && q.goal === "manual" ? ". They fill it up to " + size(s.reach) + "." : "") : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink"); $("audit").replaceChildren(PLAYCED_AUDIT.line(t.bp));
   picked = null; $("picked").textContent = "Drag to turn it. Press a ball to see where it lies and which ones it touches."; levels = S.profile(t.bp.finalUnits, s.box, 160); near = null; good(t); redraw(); $("others").hidden = S.ways.size < 2 || runs.length >= S.ways.size;
 }
 // How good it is: this layout beside what is proven and what was measured. Sources: SOURCES.md.
@@ -167,7 +169,7 @@ pic.addEventListener("keydown", e => { const d = { ArrowLeft: [0.12, 0], ArrowRi
 $("front").addEventListener("click", () => look(0, 0)); $("above").addEventListener("click", () => look(0, Math.PI / 2)); $("corner").addEventListener("click", () => look(0.6, 0.42));
 
 // --- Taking it along.
-const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+const save = (blob, name) => PLAYCED_SAVED.give(name, blob);
 $("savePicture").addEventListener("click", () => pic.toBlob(b => save(b, "playced-space.png"))); $("savePlaces").addEventListener("click", () => save(new Blob([S.table(shown.bp, per(), unit ? K.LENGTH_UNITS[unit].label : "")], { type: "text/csv" }), "playced-space-positions.csv")); $("saveRun").addEventListener("click", () => save(new Blob([K.exportBlueprint(shown.bp)], { type: "application/json" }), "playced-space-run.json"));
 $("openRun").addEventListener("click", () => $("runFile").click()); $("runFile").addEventListener("change", async () => { const f = $("runFile").files[0]; $("runFile").value = ""; if (f) openText(await f.text()); });
 function openText(text) { const got = K.importBlueprint(text), bp = got.blueprint, sum = got.ok ? S.fits(bp) : null; if (!sum) return say("This is no run made in Space, or it was changed since."); unit = bp.config.length === "mm" ? unit || "mm" : null; fill(sum.q); const t = { q: sum.q, bp, sum, words: "", check: K.checkLayout(bp) }; runs = [t]; cutAt = 1; show(t); say("Opened. Every ball was checked again."); }

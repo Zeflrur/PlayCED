@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "step3_series", version: "2.1.1",
+      name: "step3_series", version: "2.1.1", api: 1,
       title: "Compare formulas", summary: "Compares formulas in a sweep set, with your settings, and adds four more to choose from.",
       features: ["Every formula run by the engine itself", "Four extra growth patterns", "Save the run, its positions as a table, or its formula as text"],
       requires: ["registerFormula", "registerPart", "openSweepSet", "closePluginModal", "saveRun", "saveFile"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "Four formulas, and a way to compare them all." }; },
 
@@ -36,8 +32,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

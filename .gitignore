@@ -12,3 +12,4 @@ dist/
 bundles/
 handoffs/
 .fdip_disabled.json
+.fdip_tests.json

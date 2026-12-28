@@ -1,6 +1,6 @@
 {
   "rooms": [
-    { "id": "placer", "name": "PlayCER", "says": "Place, pack and fill, flat or in space", "takes": true, "modes": [
+    { "id": "placer", "name": "Playcer", "says": "Place, pack and fill, flat or in space", "takes": true, "modes": [
       { "id": "projects", "name": "Projects", "says": "Make a new one, go on with one, or start from an example", "path": "/projects", "start": true },
       { "id": "flat", "name": "Flat", "says": "Units of one kind in a flat container", "path": "/" },
       { "id": "box", "name": "Packing box", "says": "Different things in one box, with foam", "path": "/box" },
@@ -21,11 +21,12 @@
     { "id": "textbook", "name": "Textbook", "says": "Read up on it, step by step", "path": "/textbook" }
   ],
   "pages": [
+    { "id": "saved", "name": "Saved", "says": "Everything you kept, with one search", "path": "/saved" },
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" }
   ],
   "adds": [
     { "id": "file", "name": "Open a file", "short": "A run, a look, a sheet", "says": "A saved run, a look, a formula sheet, a unit or a plugin. You can also drop it here", "do": "file" },
-    { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in PlayCER", "in": "flat", "press": "#openUpdaterBtn" },
+    { "id": "plugins", "name": "Add a plugin", "short": "Or see what is at work", "says": "Paste one, or see what is at work in Playcer", "in": "flat", "press": "#openUpdaterBtn" },
     { "id": "draw", "name": "Draw a shape", "short": "A container or a unit", "says": "A container, areas to keep free, a unit or a filler, in the Studio", "opens": "shapes" },
     { "id": "body", "name": "Build a body", "short": "In three dimensions", "says": "Parts in three dimensions, with wind, falling things and balls inside", "opens": "bodies" },
     { "id": "card", "name": "Run the engine", "short": "Cards of your own", "says": "Cards of your own on its wheels, and what this computer's cores, machine code and graphics chip can do for them", "opens": "engine" },

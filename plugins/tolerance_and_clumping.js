@@ -4,16 +4,12 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "tolerance_and_clumping", version: "1.8.1",
+      name: "tolerance_and_clumping", version: "1.8.1", api: 1,
       title: "Spacing and clumping", summary: "Pulls units inward after they were placed.",
       features: ["Clumping strength", "Keeps the first unit in place if you want", "Shows and changes the gap or overlap of the run"],
       requires: ["getSessions", "getConfig", "addToolbarButton", "onSweepComplete"]
     },
 
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
 
     dryRun(mockCtx) {
       const s = mockCtx.getSessions();
@@ -392,8 +388,5 @@
     }
   };
 
-   const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+   FDIP.registerSkeleton(MODULE);
+})(FDIP);

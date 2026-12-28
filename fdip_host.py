@@ -16,7 +16,9 @@ import socketserver
 import sys
 import threading
 import webbrowser
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, quote, urlparse
+
+from fdip_saved import SavedError, SavedFolder
 
 PLUGIN_DIR = PLUGIN_DIR_HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins")
 KERNEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "fdip_kernel.js")
@@ -31,7 +33,7 @@ def read_kernel_js(path):
     start = text.index(KERNEL_BEGIN)
     return text[start:text.index(KERNEL_END, start) + len(KERNEL_END)]
 # Safe mode (set by the launcher): serve the core simulator with no plugins.
-VERSION = "0.8.11.1"
+VERSION = "0.8.13.0"
 PRODUCT_NAME = "PlayCED"                      # short form (logo, headers)
 PRODUCT_DESCRIPTOR = "An FDIP Engine"           # full form is PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
 PRODUCT_FULL = PRODUCT_NAME + " - " + PRODUCT_DESCRIPTOR
@@ -54,6 +56,9 @@ def request_is_local(headers):
         return False
     origin = headers.get("Origin")
     return origin is None or origin == "http://" + host
+
+
+SAVED = SavedFolder()                         # what people keep, in one folder of this computer. Contract 64
 
 
 def disabled_file():
@@ -374,7 +379,7 @@ HTML_APP = r"""<!DOCTYPE html>
     <input type="text" id="rExprInput" value="r_step * sqrt(n + offset)" style="margin-bottom:4px;" />
     <label for="thetaExprInput">Angle, theta(n)</label>
     <input type="text" id="thetaExprInput" value="n * tau / (phi ** 2) + offset * tau" />
-    <div class="row" id="rowsTooRow" style="margin-top:6px;"><label title="Some attempts place the units in rows instead of by the formula. Whatever is best wins"><input type="checkbox" id="rowsTooCheck" checked /> Try rows as well</label></div>
+    <div class="row" id="rowsTooRow" style="margin-top:6px;"><label title="Some attempts place the units in rows instead of by the formula, and up to 61 circles in a round container as close together as they get. Whatever is best wins"><input type="checkbox" id="rowsTooCheck" checked /> Try rows as well</label></div>
     </div>
   </div>
 
@@ -940,11 +945,9 @@ async function saveText(text, bp, plainAsked, suffix) {
     "Written by PlayCED " + bp.stamp.engineVersion + ", " + bp.stamp.createdAt + "\r\nhttps://github.com/Zeflrur/PlayCED\r\n"]]);
   saveFile(name + (plain ? ".json" : ".zip"), blob);
 }
-// Hands a file to the browser, which saves it where the person's downloads go. Every export uses this.
+// Every export of this page and of its plugins uses this: a download, and a copy in Saved (contract 64).
 function saveFile(name, data, type) {
-  const blob = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }), a = document.createElement("a"), url = URL.createObjectURL(blob);
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const blob = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }); PLAYCED_SAVED.give(name, blob);
   document.getElementById("statusBanner").textContent = "Saved " + name + " (" + sizeText(blob.size) + ").";
   return name;
 }
@@ -1050,7 +1053,7 @@ function runFinished(bp, entry) {
 const SETTING_NAMES = [[/^config\.legacy\.rowsWant$|^config\.fitTolerance$/, null], [/^container\.params\.R$/, "Container radius"], [/^container\.inset$/, "Edge margin"], [/^container\.holes/, "Areas kept free"], [/^container/, null], [/^config\.length$/, "Real sizes"],
   [/^config\.count$|^config\.targetN$/, "Target units"], [/^config\.legacy\.unit\.(how|by)$/, "How units stand"], [/^config\.legacy\.(unit|pattern|stages)\b|^config\.unitDefaults\.(shape|params\.(?!r$))|^geometry\./, "Unit shape"], [/(legacy\.r0|unitDefaults\.params\.r|vars\.r0)$/, "Unit radius"], [/^config\.tolerance$/, "Overlap (-) or gap (+)"], [/^config\.fillerTolerance$/, null],
   [/^config\.solveMode\.id$/, "Solve mode"], [/^config\.legacy\.rExpr$|terms\.0\.source$/, "Formula for r(n)"], [/^config\.legacy\.tExpr$|terms\.1\.source$/, "Formula for \u03b8(n)"], [/^config\.legacy\.mode$/, "Placement"],
-  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.rowsToo/, "Rows tried too"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
+  [/^config\.legacy\.stepDown$/, "Fill gaps"], [/^config\.legacy\.fillAfter$/, "Fill gaps after every force"], [/^config\.legacy\.fullGap$/, "Small fillers keep the whole gap"], [/^config\.legacy\.rowsToo\.rowsClose$/, "A few circles pushed together"], [/^config\.legacy\.rowsToo/, "Rows tried too"], [/^config\.legacy\.topSeedCheck$/, "Start at the top"], [/^config\.legacy\.bounded$/, "Keep inside the container"], [/^config\.maxSteps$/, "Step limit"], [/^config\.seed$/, "Seed"], [/^config\.jitter$/, "Offset step"], [/^config\.offsetStart$|^config\.offset$/, "First offset"], [/^config\.totalAttempts$/, "Attempts"], [/^config\.legacy\.settlePlugins$/, "Forces used"],
   [/^config\.legacy\.(R|rStep|breach|offset)$|^seedExpression\.|codeHash$|^config\.solveMode\./, null], [/^constraintStack\.adjust:legacy_interstitial#\d+$/, "Extra gap fill"], [/^constraintStack\.adjust:legacy_/, null], [/^constraintStack\.order$/, "Order of the steps"]];
 function settingName(path) {
   const hit = SETTING_NAMES.find(([re]) => re.test(path));
@@ -2117,8 +2120,12 @@ document.addEventListener("keydown", e => {
   if (!w.box.contains(at) || e.shiftKey && (at === first || at === w.box.querySelector(".modal"))) { e.preventDefault(); (e.shiftKey ? last : first).focus(); } else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
 });
 const buttonStates = new WeakMap();       // button -> how things stand now, in a few words
-const barOptions = o => typeof o === "string" ? { className: o } : o && typeof o === "object" ? o : {};      // it was a class name once
+const barOptions = o => typeof o === "string" ? (leaving("bar-class"), { className: o }) : o && typeof o === "object" ? o : {};      // it was a class name once
+// Something a plugin uses goes with the next plugin API. It still works; a quiet note says what to use then. Contract 62
+function leaving(id) { const l = PLAYCED_API.LEAVING[id]; addTechNote("PLUGIN_API_LEAVING", (pluginRunning ? "Plugin " + pluginRunning.name + ": " : "") + l.what + " goes with plugin API " + (PLAYCED_API.VERSION + 1) + ". Use " + l.use + " instead."); }
 
+/*__FDIP_API__*/
+/*__FDIP_AUDIT__*/
 // --- Screen parts (contract 19). A part is one piece of screen that shows a finished run. It gets a box to draw in and the
 // run's record, nothing else. A place is a spot on the page that holds parts; the face says which parts go where.
 const PLACES = { "main.summary": ["Main screen", "line"], "results.summary": ["Results window", "full"], "ledger.summary": ["Run history", "line"], "save.summary": ["Save window", "line"],
@@ -2134,8 +2141,9 @@ function recordForParts() {
   const K = window.FDIP.kernel, bp = K.getLastBlueprint();
   return partRecord = bp ? deepFreeze(JSON.parse(K.exportBlueprint(bp, { includeEvents: false }))) : null;
 }
-const partsFor = place => Array.from(parts.values()).filter(p => p.places.includes(place) && !(face[place] || []).includes(p.id));
-const sumPlaces = () => recordForParts() ? partsFor("main.summary") : [];
+const partsAt = place => Array.from(parts.values()).filter(p => p.places.includes(place)).sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));      // order: a part with a higher one stands further down
+const partsFor = place => partsAt(place).filter(p => !(face[place] || []).includes(p.id));
+const sumPlaces = () => recordForParts() ? partsFor("main.summary").filter(p => !(Number(p.order) > 0)) : [];      // a part that stands further down adds to a summary, it is none
 function emptyPlace(box) { (mounted.get(box) || []).forEach(m => runUndo(m.undo, "part " + m.part.id)); mounted.delete(box); box.replaceChildren(); }
 function fillPlaces(only) {                          // only: the start of a place's name. Then parts that show the whole run stay as they are
   for (const box of Array.from(mounted.keys())) if (!box.isConnected) emptyPlace(box);
@@ -2207,22 +2215,21 @@ function newsOf(n) {
 function readMeta(m) {
   const text = (v, most) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, most) : "";
   m = m && typeof m === "object" ? m : {};
-  return { title: text(m.title, 60), summary: text(m.summary, 160), version: text(m.version, 20), features: Array.isArray(m.features) ? m.features.map(f => text(f, 100)).filter(Boolean).slice(0, 12) : [], news: newsOf(m.news) };
+  return { title: text(m.title, 60), summary: text(m.summary, 160), version: text(m.version, 20), license: text(m.license, 60), credits: Array.isArray(m.credits) ? m.credits.map(c => text(c, 200)).filter(Boolean).slice(0, 12) : [], features: Array.isArray(m.features) ? m.features.map(f => text(f, 100)).filter(Boolean).slice(0, 12) : [], news: newsOf(m.news) };
 }
 // The same from a plugin that is not running, read from its text without running it.
 function metaFromCode(code) {
   const one = key => { const hit = new RegExp("\\b" + key + '\\s*:\\s*("(?:[^"\\\\\\n]|\\\\.)*")').exec(code || ""); try { return hit ? JSON.parse(hit[1]) : ""; } catch (e) { return ""; } };
-  return readMeta({ title: one("title"), summary: one("summary"), version: one("version") });
+  return readMeta({ title: one("title"), summary: one("summary"), version: one("version"), license: one("license") });
 }
 
 window.FDIP = {
+  apiVersion: PLAYCED_API.VERSION,                    // what a plugin can count on: contract 62
   // Plugins hand over their MODULE here. The app notes its `meta`, checks what it needs, and mounts it.
   registerSkeleton: (mod) => {
     const at = pluginRunning, api = at ? at.api : window.FDIP;
     if (at) pluginInfo.set(at.name, readMeta(mod.meta));
-    const need = typeof mod.validate === "function" ? mod.validate(api) : { ok: true };
-    if (!need.ok) throw new Error("It needs something this version does not have: " + (need.missing || []).join(", "));
-    if (typeof mod.mount === "function") mod.mount(api);
+    PLAYCED_API.start(mod, api);
   },
   // Every plugin in the folder: { name, running, on, error, title, summary, version, features }.
   getPlugins: async () => (await (await fetch("/api/plugins?t=" + Date.now())).json()).filter(p => p && p.code).map(p =>
@@ -2269,7 +2276,7 @@ window.FDIP = {
   // Entries for the menu of a right-click: { id, where: a CSS selector, items({ target, at, event }) -> [{ label, run, note?, keys?, off?, on? } | "-"] }. Contract 33
   addMenu: (menu) => { own("menu", menu && menu.id); const undo = PLAYCED_MENU.add(menu); onPluginUnload(undo); return undo; },
   // Which parts are where. showPart(place, id, false) takes one out of one place; the choice is kept in this browser.
-  getFace: () => Object.keys(PLACES).map(p => ({ place: p, name: PLACES[p][0], size: PLACES[p][1], parts: Array.from(parts.values()).filter(x => x.places.includes(p)).map(x => ({ id: x.id, name: x.name, shown: !(face[p] || []).includes(x.id) })) })),
+  getFace: () => Object.keys(PLACES).map(p => ({ place: p, name: PLACES[p][0], size: PLACES[p][1], parts: partsAt(p).map(x => ({ id: x.id, name: x.name, shown: !(face[p] || []).includes(x.id) })) })),
   showPart: (place, id, on) => {
     if (!Object.prototype.hasOwnProperty.call(PLACES, place)) throw new Error("There is no place called " + place);
     face[place] = (face[place] || []).filter(x => x !== id).concat(on === false ? [id] : []);
@@ -2289,6 +2296,9 @@ window.FDIP = {
   openLook: () => { PLAYCED_LOOK.open(); },           // the window for dark, light, high contrast and the size of the text
   color: (name, fade) => PLAYCED_LOOK.color(name, fade),      // a color of the look by its name, as a number, for canvases. Everything else writes var(--name). Contract 34
   get board() { return PLAYCED_BOARD; },              // drawn borders without a screen: checking, snapping, rounding, shapes in pictures. Contract 24
+  get audit() { return PLAYCED_AUDIT; },              // line(record): what the audit says, as an element; run(record) and ways(). Contract 65
+  // Another way to look at a result: { id, apiVersion: 1, name, says, shares, fits?, cost?, *look(layout, choice, record) -> { ok, found, numbers } }. Contract 65
+  registerAudit: (way) => { own("way to audit", way && way.id); onPluginUnload(PLAYCED_AUDIT.add(way)); },
   get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
   saveRun: () => openSaveRun(),                       // the dialog that writes the engine's Blueprint to a file
@@ -2300,7 +2310,7 @@ window.FDIP = {
   getShown: () => shownSession(),
   watchShown: (fn) => { shownWatchers.add(fn); const undo = () => shownWatchers.delete(fn); onPluginUnload(undo); return undo; },      // fn(index), null for the winner
   takeThing: (thing) => takeThing(thing),              // a unit, a container or a question from another screen; false when it cannot be used. Contract 30
-  // For the home screen, when you turn from one side of PlayCER to another: what this side can use, taking several at once, and what it has. Contract 42
+  // For the home screen, when you turn from one side of Playcer to another: what this side can use, taking several at once, and what it has. Contract 42
   openFile: async (file) => { if (!/\.js$/i.test(file.name)) return openRunFile(file); byId("pluginNameInput").value = file.name.replace(/\.js$/i, "").replace(/\W+/g, "_").slice(0, 60); byId("pluginCodeInput").value = await file.text(); byId("updaterModal").classList.add("open"); },      // a plugin is only laid out to read; installing stays a press of yours
   // A project (contract 45): the whole question. An example starts by itself, as it does here; a new one has the usual values.
   getProject: () => { const s = Object.assign(readSettings(), { params: jsonCopy(forceParams()) }); return jsonCopy(s); },
@@ -2875,7 +2885,7 @@ function rebuildViewportDOM() {
     const badgeText = sess.outcome === "Idle" ? "Ready" : sess.status === "leader" ? running ? "Best so far" : "Best" : sess.status === "overtaken" ? "Overtaken" : sess.done ? "Tried" : "Running";
     const header = document.createElement("div");
     header.className = "attempt-header";
-    header.innerHTML = `<span><b>Attempt #${sess.id}</b>${sess.outcome === "Idle" ? "" : (sess.placement === "rows" ? ", in rows" : ", offset " + sess.offset.toFixed(2)) + ": " + (sess.eta * 100).toFixed(2) + "% covered"}</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
+    header.innerHTML = `<span><b>Attempt #${sess.id}</b>${sess.outcome === "Idle" ? "" : (sess.placement === "rows" ? rowWord(sess) : ", offset " + sess.offset.toFixed(2)) + ": " + (sess.eta * 100).toFixed(2) + "% covered"}</span><span class="attempt-badge ${badgeClass}">${badgeText}</span>`;
     const cvs = document.createElement("canvas");
     cvs.className = "attempt-canvas"; cvs._sess = sess; cvs.setAttribute("role", "img"); cvs.setAttribute("aria-label", sess.outcome === "Idle" ? "The empty container" : "Attempt " + sess.id + ": " + (sess.units || []).filter(u => !u.gen).length + " units, " + (sess.eta * 100).toFixed(2) + "% covered. The summary above says more");
     card.appendChild(header); card.appendChild(cvs); grid.appendChild(card);
@@ -2920,7 +2930,8 @@ function applyInterstitialStepDown(sess, r0, overlapUnits) {
   sess.eta = computeSessionEfficiency(sess.units);
 }
 
-const wonText = w => !w ? "" : w.placement === "rows" ? "Rows did better than the formula (attempt #" + w.id + ")." : "Attempt #" + w.id + " won.";
+const closeOf = w => !!(w._runner && w._runner.metas) && w._runner.metas().some(m => Array.isArray(m.tags) && m.tags[0] === "close"), rowWord = w => closeOf(w) ? ", close together" : ", in rows";
+const wonText = w => !w ? "" : w.placement === "rows" && closeOf(w) ? "Pushed close together they did better than by the formula (attempt #" + w.id + ")." : w.placement === "rows" ? "Rows did better than the formula (attempt #" + w.id + ")." : "Attempt #" + w.id + " won.";
 function finishSweep(headline) {
   running = false;
   updateLeaderPromotion();
@@ -3418,13 +3429,15 @@ def page_code(text, marker):
 DRAW_JS = page_code(read_page_file("core/fdip_draw.js"), "DRAW")      # draws a layout, for every face
 LIMITS_JS = (page_code(read_page_file("core/fdip_limits.js"), "LIMITS")              # yardsticks, with the published table they use
              + "\nconst LIMITS = PLAYCED_LIMITS(window.FDIP.kernel, " + read_page_file("data/circles_in_circle.json").replace("</", "<\\/") + ");\n")
+AUDIT_JS = page_code(read_page_file("core/fdip_audit.js"), "AUDIT")      # other ways to look at a result than the engine's own
+API_JS = page_code(read_page_file("core/fdip_api.js"), "API")      # what a plugin can count on
 BOARD_JS = page_code(read_page_file("core/fdip_board.js"), "BOARD")      # the drawing board without a screen
 CUT_JS = page_code(read_page_file("core/fdip_cut.js"), "CUT")      # measures a layout and writes cut files
 THINGS_JS = page_code(read_page_file("core/fdip_things.js"), "THINGS")      # units, containers and questions carried between screens
 MENU_JS = page_code(read_page_file("core/fdip_menu.js"), "MENU")      # the menu of a right-click
 FACE_CSS = read_page_file("faces/face.css")                                                # the look of every screen
 LOOK_CSS = FACE_CSS[FACE_CSS.index("/* --- names --- */"):FACE_CSS.index("/* --- end of names --- */")]      # its colors alone, for the main screen
-FITS_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False))      # the same parts as on the main screen
+FITS_PARTS = (read_page_file("plugins/run_summary.js", False), read_page_file("plugins/yardsticks.js", False), read_page_file("plugins/audit.js", False))      # the same parts as on the main screen
 SHAPES_JS = page_code(read_page_file("core/fdip_shapes.js"), "SHAPES") + "\nPLAYCED_SHAPES(window.FDIP.kernel).register();\n"      # units that are not circles
 SPACE_JS = page_code(read_page_file("core/fdip_space.js"), "SPACE")      # balls in three dimensions
 BOX_JS = page_code(read_page_file("core/fdip_box.js"), "BOX")      # different things in one box
@@ -3435,6 +3448,7 @@ COINS_JS = page_code(read_page_file("core/fdip_coins.js"), "COINS")      # the g
 FIGURES_JS = page_code(read_page_file("core/fdip_figures.js"), "FIGURES")      # figures that move, for the textbook
 BENCH_JS = page_code(read_page_file("core/fdip_bench.js"), "BENCH")      # which tools the drawing window has, and their order
 WHEEL_JS = page_code(read_page_file("core/fdip_wheel.js"), "WHEEL")      # wheels of cylinders that work through cards
+STEPS_JS = page_code(read_page_file("core/fdip_steps.js"), "STEPS")      # a calculation as steps: in words, plain, as machine code
 SOLID_JS = page_code(read_page_file("core/fdip_solid.js"), "SOLID")      # bodies in three dimensions
 AIR_JS = page_code(read_page_file("core/fdip_air.js"), "AIR")      # wind around a body, and things that fall on it
 LANES_JS = page_code(read_page_file("core/fdip_lanes.js"), "LANES")      # machine code and the graphics chip, for the cards that gain by it
@@ -3446,7 +3460,7 @@ HANDY_JS = page_code(read_page_file("core/fdip_handy.js"), "HANDY")      # notes
 BAR_JS = page_code(read_page_file("core/fdip_bar.js"), "BAR")      # the bar at the bottom of the home screen
 SHEET_JS = page_code(read_page_file("core/fdip_sheet.js"), "SHEET")      # formulas and rules, for the formula sheet
 # A page writes one of these names where it wants the part. It works for the pages below and for your own in faces/own alike.
-PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS,
+PAGE_PARTS = {"FACE_CSS": FACE_CSS, "LOOK": LOOK_CSS, "KERNEL": KERNEL_JS, "SHAPES": SHAPES_JS, "DRAW": DRAW_JS, "CUT": CUT_JS, "BOARD": BOARD_JS, "API": API_JS, "AUDIT": AUDIT_JS, "BENCH": BENCH_JS, "THINGS": THINGS_JS, "MENU": MENU_JS, "LIMITS": LIMITS_JS, "SPACE": SPACE_JS, "BOX": BOX_JS, "SHEET": SHEET_JS, "BAR": BAR_JS, "BLOCKS": BLOCKS_JS, "CALC": CALC_JS, "COINS": COINS_JS, "FIGURES": FIGURES_JS, "PROJECTS": PROJECTS_JS, "WHEEL": WHEEL_JS, "STEPS": STEPS_JS, "SOLID": SOLID_JS, "AIR": AIR_JS, "LANES": LANES_JS, "SCENE": SCENE_JS, "SUMS": SUMS_JS, "GAUGE": GAUGE_JS, "STAGE": STAGE_JS, "HANDY": HANDY_JS,
               "PARTS": "\n".join("<script>\n// file: plugins/" + re.search(r"name: ['\"](\w+)", p).group(1) + ".js\n" + re.sub("</(?=script)", r"<\\/", p, flags=re.I) + "\n</script>" for p in FITS_PARTS)}
 
 
@@ -3463,6 +3477,7 @@ DRAWING = {"drawing_board": read_page_file("plugins/drawing_board.js", False), "
 FACES = {"/home": (HOME_HTML, " Home"), "/citations": (CITATIONS_HTML, " Citations"), "/calculator": (with_parts(read_page_file("faces/calculator.html")), " Calculator"), "/sheet": (with_parts(read_page_file("faces/sheet.html")), " Formula sheet"), "/fits": (with_parts(read_page_file("faces/fits.html")), " How many fit"), "/space": (with_parts(read_page_file("faces/space.html")), " Space"),
          "/box": (with_parts(read_page_file("faces/box.html")), " Packing box"), "/blocks": (with_parts(read_page_file("faces/blocks.html")), " Blocks"), "/shapes": (with_parts(read_page_file("faces/shapes.html")).replace('"@@DRAWING@@"', json.dumps(DRAWING).replace("</", "<\\/")), " Shapes"), "/projects": (with_parts(read_page_file("faces/projects.html")), " Projects"), "/bodies": (with_parts(read_page_file("faces/bodies.html")), " Bodies"), "/engine": (with_parts(read_page_file("faces/engine.html")), " Engine"),
          "/playground": (with_parts(read_page_file("faces/playground.html")).replace('"@@GAMES@@"', read_page_file("data/games.json").strip().replace("</", "<\\/")), " Playground"),
+         "/saved": (with_parts(read_page_file("faces/saved.html")), " Saved"),
          "/textbook": (with_parts(read_page_file("faces/textbook.html")).replace('"@@TEXTBOOK@@"', read_page_file("data/textbook.json").strip().replace("</", "<\\/")), " Textbook")}
 
 # Pages of your own: every faces/own/NAME.html is a tool behind the "+" of the home screen, at /own/NAME. Its <title> is its name and its
@@ -3503,6 +3518,10 @@ SOURCE_URL = os.environ.get("FDIP_SOURCE_URL", "https://github.com/Zeflrur/PlayC
 
 PALETTE_JS = page_code(read_page_file("core/fdip_palette.js"), "PALETTE")      # "Your own colors"
 REPORT_JS = page_code(read_page_file("core/fdip_report.js"), "REPORT")      # "Report a problem"
+SAVED_JS = page_code(read_page_file("core/fdip_saved.js"), "SAVED")      # one way to save for every tool
+HELP_JS = page_code(read_page_file("core/fdip_help.js"), "HELP")      # "What is this?", from the words of the Textbook
+BOOK = json.loads(read_page_file("data/textbook.json"))
+WORDS = json.dumps({"words": BOOK["words"], "chapters": {c["id"]: c["name"] for c in BOOK["chapters"]}}, ensure_ascii=False).replace("</", "<\\/")
 ABOUT_JS = page_code(read_page_file("core/fdip_about.js"), "ABOUT")
 WEAR_JS = page_code(read_page_file("core/fdip_look.js"), "LOOK")      # which look the page wears; it runs before anything is drawn
 
@@ -3534,10 +3553,10 @@ def inject_about(page, app_name, news=False, file="fdip_host.py"):
         extra_globals += "window.FDIP_MANIFEST = " + json.dumps(manifest_obj).replace("</", "<\\/") + ";"
     if branding_obj is not None:
         extra_globals += "window.FDIP_BRANDING = " + json.dumps(branding_obj).replace("</", "<\\/") + ";"
-    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + PALETTE_JS + "</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n"
+    block = "<script>window.FDIP_ABOUT = " + cfg + ";" + extra_globals + "</script>\n<script>" + PALETTE_JS + "</script>\n<script>" + REPORT_JS + "</script>\n<script>" + ABOUT_JS + "</script>\n<script>window.FDIP_WORDS = " + WORDS + ";</script>\n<script>" + HELP_JS + "</script>\n"
     if news:
         block = "<script>window.FDIP_ABOUT = " + cfg + "; window.FDIP_NEWS = " + json.dumps(NEWS).replace("</", "<\\/") + ";</script>\n<script>" + NEWS_JS + "</script>\n" + block
-    page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n</head>", 1)
+    page = page.replace("</head>", "<script>" + WEAR_JS + "</script>\n<script>" + SAVED_JS + "</script>\n</head>", 1)
     return page.replace("</body>", block + "</body>", 1)
 
 
@@ -3579,11 +3598,13 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
     timeout = 30                          # seconds without a word before a connection is closed
     changing = threading.Lock()           # requests that change something go one at a time
 
-    def _send_bytes(self, status, body, ctype):
+    def _send_bytes(self, status, body, ctype, name=None):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if name:                          # a file somebody saved: never shown as a page of ours, whatever is in it
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(name))
         self.send_header("X-Frame-Options", "SAMEORIGIN")      # no other site may show this one inside itself; the home screen of this very server does
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", HOME_RULES if urlparse(self.path).path == "/home" else PAGE_RULES)
@@ -3632,6 +3653,18 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
 
         if path == "/api/disabled":
             return self._send_json({"disabled": read_disabled()})
+
+        if path == "/api/saved":
+            return self._send_json(SAVED.list())
+
+        if path in ("/api/saved/file", "/api/saved/zip"):
+            ask = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+            try:
+                if path.endswith("zip"):
+                    return self._send_bytes(200, SAVED.zip(ask.get("folder", "")), "application/zip", (ask.get("folder") or "PlayCED saved").split("/")[-1] + ".zip")
+                return self._send_bytes(200, SAVED.read(ask.get("name", "")), "application/octet-stream", ask.get("name", "").split("/")[-1])
+            except (SavedError, OSError) as exc:
+                return self._send_json({"ok": False, "error": str(exc)}, 404)
 
         if path == "/api/house":
             return self._send_json({"app": PRODUCT_NAME, "version": VERSION, "base": os.path.dirname(os.path.abspath(__file__)), "control": CONTROL_URL})
@@ -3688,6 +3721,8 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
                 return self._send_json({"ok": True, "disabled": write_disabled(data.get("disabled"))})
             except Exception as exc:
                 return self._send_json({"ok": False, "error": str(exc)}, 400)
+        if path in ("/api/saved/put", "/api/saved/do"):
+            return self._saved(path)
         if path != "/api/install_plugin":
             return self._send_json({"ok": False, "error": "Unknown endpoint"}, 404)
         try:
@@ -3705,6 +3740,36 @@ class ModularHandler(http.server.BaseHTTPRequestHandler):
             os.replace(target + ".part", target)          # nobody ever reads half a plugin
             self._send_json({"ok": True, "saved": f"{safe_name}.js"})
         except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc)}, 400)
+
+
+    def _saved(self, path):
+        """put: the bytes of a file, its name in the address. do: { act: move, drop, back, empty or log, ... }."""
+        try:
+            if path.endswith("put"):
+                if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/octet-stream":      # a page of another site would have to ask first
+                    raise ValueError("Content-Type must be application/octet-stream")
+                length = int(self.headers.get("Content-Length") or -1)
+                if not 0 <= length <= SAVED.LARGE:
+                    raise SavedError("This file is larger than %d MB." % (SAVED.LARGE >> 20))
+                ask = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                return self._send_json({"ok": True, "name": SAVED.write(ask.get("name", ""), self.rfile.read(length), again=ask.get("again") == "1")})
+            data = self._read_json()
+            act, name = data.get("act"), data.get("name", "")
+            if act == "move":
+                return self._send_json({"ok": True, "name": SAVED.move(name, data.get("to", ""))})
+            if act == "drop":
+                return self._send_json({"ok": True, "token": SAVED.drop(name)})
+            if act == "back":
+                return self._send_json({"ok": True, "name": SAVED.back(data.get("token"))})
+            if act == "empty":
+                SAVED.empty_bin()
+                return self._send_json({"ok": True})
+            if act == "log":
+                SAVED.log(name, json.dumps(data.get("line"), ensure_ascii=False))
+                return self._send_json({"ok": True})
+            raise ValueError("Unknown act")
+        except (ValueError, OSError) as exc:
             self._send_json({"ok": False, "error": str(exc)}, 400)
 
 

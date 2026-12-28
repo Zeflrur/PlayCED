@@ -129,7 +129,7 @@ const half = 60, r = 8, allow = -2.4;                       // square box, 2.4 p
 const inside = (x, y, q) => Math.abs(x) <= half - q + 1e-6 && Math.abs(y) <= half - q + 1e-6;
 function clump(bounded, allowance, units) {
   let hook = null;
-  const api = { getSessions: () => [], getConfig: () => ({ r0: r, bounded }), addToolbarButton() {},
+  const api = { registerSkeleton: m => m.mount(api), getSessions: () => [], getConfig: () => ({ r0: r, bounded }), addToolbarButton() {},
     onSweepComplete(f) { hook = f; }, containsCircle: bounded ? inside : () => true,
     getAllowedOverlapUnits: () => allowance };
   const mod = new Function("FDIP", PAYLOAD)(api);
@@ -160,7 +160,7 @@ class TestAuditClumping(unittest.TestCase):
     def test_clumping_never_moves_a_unit_out_of_a_concave_container(self):
         self.run_clump(r'''const inL = (x, y, q) => inside(x, y, q) && (x <= -q || y >= q);   // top-right of an L is cut away
         let hook = null;
-        const api = { getSessions: () => [], getConfig: () => ({ r0: r, bounded: true }), addToolbarButton() {},
+        const api = { registerSkeleton: m => m.mount(api), getSessions: () => [], getConfig: () => ({ r0: r, bounded: true }), addToolbarButton() {},
           onSweepComplete(f) { hook = f; }, containsCircle: inL, getAllowedOverlapUnits: () => 0 };
         const mod = new Function("FDIP", PAYLOAD)(api);
         if (mod && typeof mod.init === "function") mod.init(api);
@@ -176,7 +176,7 @@ class TestAuditRepo(unittest.TestCase):
         tracked = set(subprocess.check_output(("git", "-C", ROOT, "ls-files", "tests"), text=True).split("\n"))
         missing = [n for n in os.listdir(os.path.join(ROOT, "tests"))
                    if n.endswith(".py") and "tests/" + n not in tracked]
-        self.assertEqual(missing, [], "run git add on these test files")
+        self.assertEqual(missing, [], "Nothing is broken: git does not know these new test files yet. Run git add -A, then this passes")
 
 
 class TestAuditBrowser(unittest.TestCase):

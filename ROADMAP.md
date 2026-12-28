@@ -11,14 +11,16 @@
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.8.13.0: every result is audited by ways that share nothing with the engine ([picture](FEATURES.md#audit)), and "Saved" keeps all your files in one place ([picture](FEATURES.md#saved)).
+- 0.8.12.0: "What is what?" on every screen, from one text ([picture](FEATURES.md#what-is-what)); a few circles lie as close as the best known way, or nearly; a guide and a version number for plugins; machine code you can follow step by step.
 - 0.8.11.1: long calculations ask before they begin and can be stopped, and what an outside review of the engine found is fixed.
 - 0.8.11.0: Engine, behind the "+" and in the Studio. Cards of your own on its wheels, and what the cores, machine code and graphics chip of your computer do for each card ([picture](FEATURES.md#studio-the-engine-and-cards-of-your-own)).
 - 0.8.10.0: notes in the basket that belong to what is open, with your projects and your own tools beside them ([picture](FEATURES.md#at-hand)).
-- 0.8.9.0: Bodies, a third side of the Studio. Build in three dimensions, print it, fill it with balls, and stand it in wind, snow and scenery, on an engine whose cylinders fire in the order you choose ([picture](FEATURES.md#studio-bodies)).
-- 0.8.8.0: the Studio opens into its own circles. "Shapes" draws containers, solid units and fillers at full size, also from a formula ([picture](FEATURES.md#studio-shapes)).
 
 **What's next**
 
+- Report, a maker for everything you want to show (U.33), and a tour for each tool (U.34): first the thoughts in [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on).
+- A home screen that shows what happens, sounds, and one bar for what all tools share (U.36 to U.38, [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu)).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -29,14 +31,47 @@
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
 - The first answer: should the main screen start with "Fill the container" instead of 55 units, and without small fillers until you ask for them?
 - Whether the long section 16 keeps its full text in one file only, with a link from the other.
-- A sign-off line for contributors.
+- All questions with their choices, and what each one holds up: [Waiting for Zeflrur](ROADMAP.md#waiting-for-zeflrur).
 
 **Bugs you may notice**
 
-- Fit is not optimal for a few circles ([KI-2](KNOWN_ISSUES.md)).
+- Fit is up to 3% above the best known size for more than 31 circles ([KI-2](KNOWN_ISSUES.md)).
 - Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
 - The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
 <!-- status:end -->
+
+## Waiting for Zeflrur
+
+Questions that only the maintainer can settle. What Claude would choose stands first, as a suggestion. None of this is legal advice.
+
+| # | Question | Choices | What waits for it |
+|---|---|---|---|
+| 1 | **Is this what you meant with 1.0?** | The table "What is left before 1.0" under [Release gate](#release-gate-v100). It moves the hub, the bridge, the block builder and the Classroom behind 1.0 | The date of 1.0 |
+| 2 | **What does the main screen show first?** | "Fill the container", without small fillers. Or 55 units, as now. The small window with a tour (U.34) comes on top of either | The first minute of every new person |
+| 3 | **Which kinds of project first?** (U.33) | Report, sheet and presentation, then one more at a time. Or another three | The report maker |
+| 4 | **What happens to the others when a circle is added?** (U.36) | They keep their size and the new one goes outside, or all get smaller. Which one is the default? | The home screen |
+| 5 | **Who holds the rights in the contributor agreement?** (L.2) | You, by name. Or a body of its own, once there is one | A lawyer's draft |
+| 6 | **Which other licenses are as good as the AGPL?** (L.1) | None by default; each is asked about. Or GPL-3.0-or-later from the start, which the AGPL allows to be combined with it | The list for the hub |
+| 7 | **Principles that pull against each other** | The table at the end of [PRINCIPLES.md](docs/PRINCIPLES.md) | Whichever you want to change |
+| 8 | **How long do plugins for an older API run?** (4.1) | One year, as written in the [guide](docs/PLUGIN_AUTHORING.md#what-you-can-count-on). Or longer | Nothing yet: it counts from the day the number becomes 2 |
+| 9 | **Who can be written to?** (4.12) | An address for the code of conduct. It may be one made for this | The code of conduct |
+| 10 | **Which AI models helped?** (4.12) | Your exports and answers | The first GitHub Release |
+| 11 | **A lawyer's look** at `TRADEMARK.md` and the contributor agreement (L.2, L.3) | Before contributions come and before the hub opens | The hub (4.9) |
+
+Things only you can try: the home screen on a real Steam Deck (U.27), "Measure it here" with a real graphics chip ([KI-67](KNOWN_ISSUES.md)), and a second reader for the cards in `experiments/systems` (G.12).
+
+**Decided by Zeflrur on 2026-12-27:**
+
+| Question | Decision |
+|---|---|
+| Licenses of plugins (L.1) | AGPL, or a license he has approved because it asks for the same: the whole source stays open, also when it is run for others, and whose work is used is cited |
+| Contributors (L.2) | An agreement (CLA). PlayCED stays under the AGPL until it moves to a license that keeps the source at least as open |
+| Opened runs (4.3) | Nothing is taken to be right without an audit. An opened run is audited at once, by ways that run nothing from the file. It can be switched off, with a warning |
+| Audits (contract 65) | For every calculation a person asks for, with a choice of ways, all of them visible, adaptable and logged. When two disagree, nobody is right by default |
+| What 1.0 is | Only that which gives people the things they need, with the tools that are there. What is greyed out and gets in the way is finished first; what is only one more example can wait |
+| Before 1.0 | Saved with its folder (U.29, done), the report maker (U.33), tutorials (U.34). If possible, also the home screen that shows what happens (U.36), sounds (U.37) and one bar for all tools (U.38) |
+| After 1.0 | The engine in every tool (U.30), weather to be trusted (U.32), the Classroom and other greyed-out circles that keep nobody from working |
+| The name | PlayCER is called Playcer |
 
 ## How to read this roadmap
 
@@ -73,8 +108,8 @@ A row marked "next" takes its number when it ships ([rule](CONTRIBUTING.md#relea
 | 10 | Trustworthy output and cut files | U.6, 3.9 (after 1.0: U.20) | 0.7.12 to 0.7.16 | Done |
 | 11 | Shapes and borders | U.7 (after 1.0: U.15, U.21 to U.26, 3.20) | 0.7.17 to 0.7.20 | Done |
 | 12 | Showcase examples | K5 | 0.7.21, 0.8.0, next | K5.1 to K5.3 and Packing box (0.8.2.0) done. **Next:** K5.4 and K5.5 |
-| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.8.3 | U.8, your own colors, and U.27 up to PlayCER, the "+" and the bar done. Left: a try on a real Deck |
-| 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, next | U.9 done. **Next:** 3.16 and 4.1 |
+| 13 | Themes, accessibility, Deck ergonomics, home screen | U.8, U.27 | 0.7.24 to 0.8.3 | U.8, your own colors, and U.27 up to Playcer, the "+" and the bar done. Left: a try on a real Deck |
+| 14 | "What's new" window and plugin guide | U.9, 3.16, 4.1 | 0.7.35, 0.8.12 | Done |
 | 15 | Community basics and licensing decisions | 4.2, 4.5, 4.6, 4.12, 5.2, L.1 to L.4 | 0.7.36, next | 4.5 done, 4.12 and 5.2 begun. The rest needs decisions |
 | 16 | Isolated runtime, verified plugins and hub | K4, 4.3, 4.4, 4.7 to 4.9 | next | Planned |
 | 17 | Server and quantum bridge | K6 | next | Planned |
@@ -141,13 +176,19 @@ Face = which parts go where
 | U.24 | ✦ **Offcut to stock with material genealogy** | M | Each offcut records the hash of the run that made it. The shelf list of real stock waits for K10.1 |
 | U.25 | ✦ **Formula pattern and perforation fill:** web-width heat map, graded edge, density field, open-area ratio | M | Spacing and open area only; no airflow or heat claims until the physics packs (K10.5) |
 | U.26 | ✦ **Race My Design:** multi-viewport formula race on a Studio shape, synced replay, photo finish, shared seed, verified leaderboard | M | The leaderboard needs K9.1; entries are Blueprints checked by replay |
-| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). Since 0.8.3.0 PlayCER holds placing, packing and space, a small "+" adds files, plugins and pages of your own, and a bar at the bottom holds what you set (decided 2026-12-26). The Studio opened in 0.8.4.0 with formulas from blocks; the Classroom has its circle and waits to be built. Since 0.8.10.0 the basket also holds notes, projects and your own tools (contract 55). The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
+| U.27 | **Home screen:** one point that opens into all tools, side by side or on two screens, with things carried between them | M | First step done in 0.7.24.0. PlayCED opens with it since 0.7.29.0, in one window (decided 2026-12-26). Since 0.8.3.0 Playcer holds placing, packing and space, a small "+" adds files, plugins and pages of your own, and a bar at the bottom holds what you set (decided 2026-12-26). The Studio opened in 0.8.4.0 with formulas from blocks; the Classroom has its circle and waits to be built. Since 0.8.10.0 the basket also holds notes, projects and your own tools (contract 55). The plan is [IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built) |
 | U.28 | **Bodies, a workshop in three dimensions:** build from parts, with layers such as wind around it, on an engine of cylinders and cards | L | Zeflrur's idea of 2026-12-27 ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built)). **First step in 0.8.9.0** (contracts 50 to 54): seven kinds of parts, walls, scenery, wind, falling things, balls inside, STL. **Second step in 0.8.11.0** (contracts 56 to 58): the engine as a tool of its own, with cards of your own and help from the hardware. Left: parts and layers from plugins, after K4; balls that pour in and of several sizes; a body as a unit that is placed many times; rounding of single edges |
 
-| U.29 | **Saved, a circle of its own:** everything you kept, made or added in one place, like News and the "+" | M | Asked for by Zeflrur on 2026-12-27. Projects, notes, runs, shapes, cards, own pages and plugins, with one search. The basket stays the quick way to what belongs to the thing in front of you, and both read the same lists (rule 6). A page cannot look into folders by itself, so files need one folder that the host offers. After 1.0 unless promoted |
+| U.29 | **Saved, a circle of its own:** everything you kept, made or added in one place, like News and the "+" | M | Asked for by Zeflrur on 2026-12-27. Projects, notes, runs, shapes, cards, own pages and plugins, with one search. The basket stays the quick way to what belongs to the thing in front of you, and both read the same lists (rule 6). A page cannot look into folders by itself, so files need one folder that the host offers. **Before 1.0 (Zeflrur, 2026-12-27). Done in 0.8.13.0** (contract 64): the folder, the page, its circle, the part in the basket, backups. Left: folders of your own by drag, and opening a file in the tool that is open |
 | U.30 | **The engine within reach of every tool** | L | Asked for by Zeflrur on 2026-12-27. The engine is a frame for doing calculations, not one more calculator. A calculation in any tool can be opened as a card, adjusted or refined there, and the result goes back with its name and date. First the Calculator and Formula sheet, then the tools with a sweep, which wait for K4. After 1.0 unless promoted |
-| U.31 | **Explained where you are** | M | Asked for by Zeflrur on 2026-12-27. A right-click offers "What is this?" beside the usual entries: a short summary from the Textbook, and from there the whole chapter. The text stands once, in `data/textbook.json`, and the summary is the `says` of its chapter (rule 6), so nothing is written twice. Also a button, because a menu may not be the only way. The first chapter to add: the engine, its cards and its degrees |
+| U.31 | **Explained where you are** | M | Asked for by Zeflrur on 2026-12-27. A right-click offers "What is this?" beside the usual entries: a short summary from the Textbook, and from there the whole chapter. The text stands once, in `data/textbook.json`, and the summary is the `says` of its chapter (rule 6), so nothing is written twice. Also a button, because a menu may not be the only way. The first chapter to add: the engine, its cards and its degrees. **Done in 0.8.12.0** (contract 61), with two chapters on the engine. Left: words for what the Classroom and the drawing tools bring |
 | U.32 | **Weather that can be trusted** | L | Zeflrur, 2026-12-27: the wind stays as an example of what the engine can carry, and as physics to experiment with. After 1.0: swirls and friction behind a body, checked against published measurements, with the range where it holds. Until then each layer says what is not in it. Heavy cases go to a stronger computer (K8.1, K10.5) |
+| U.33 | **Report,** a circle of its own | L | Zeflrur, 2026-12-27: a maker for everything people want to present their work with. You choose a kind of project, and kinds are data that plugins can add. Every part can be written by you, or is filled in by plain rules from what is in Saved. Thoughts and problems: [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-to-be-brainstormed-on). Before 1.0, after the brainstorm |
+| U.34 | **Tutorials** | M | Zeflrur, 2026-12-27: each tool begins with a small window that offers a tour and what is new. The tour begins with a simple piece, unlocks more with each step, and can be left at any time. Its text is a chapter of the Textbook. Before 1.0, after the brainstorm |
+| U.35 | **Sheet** | L | Zeflrur, 2026-12-27: cells that calculate, also as a part of a report. Solved from the problem, not copied from another program (IDEAS 23) |
+| U.36 | **A home screen that shows what happens** | M | Zeflrur, 2026-12-27: when a tool is added, its circle appears and finds its place in front of your eyes. Drag a circle anywhere around the middle, or from the outer ring. A new one makes the others smaller, or they keep their size and it goes outside: you choose. The shapes of the circles can be changed: hexagon, square, triangle, or one you designed. What the pointer is over glows or grows a little, like the middle. All of it is set on the home screen's own page. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu). Before 1.0 if possible |
+| U.37 | **Sounds** | M | Zeflrur, 2026-12-27: for messages, mistakes, opening, closing, typing and calculating, and for people who see little or nothing. Each kind is set in one volume menu. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu); K10.2 has the part for screen readers. Before 1.0 if possible |
+| U.38 | **One bar for what all tools share** | M-L | Zeflrur, 2026-12-27: File, View, Help, export, the engine and what is open or connected open from one bar, each as a small list, at whichever side you like. It also holds the basket and the tools, which may get another name. So there are never many bars. Hidden, it leaves small dots at the edge instead of nothing, so the basket stays in reach. Standing upright, the clock stays readable. Thoughts: [IDEAS 24](IDEAS.md#24-show-it-do-not-hide-it-2026-12-27-home-screen-sounds-and-one-menu). Before 1.0 if possible |
 
 ## Tier A - Audit follow-ups
 
@@ -167,6 +208,7 @@ Items marked ✦ were brainstormed by Claude (Anthropic) on 2026-12-16 and 2026-
 | W.4 | ✦ **Layout health line** after each sweep: overlaps, units outside, record verified | S | One checker shared by the app, the sandbox and the tests. Done in 0.7.3.0 |
 | W.5 | ✦ **Engine cross-check:** run one job on the main and backup engines and show the differences | S | Lasts as long as the backup engine does. Done as a test (`test_backup_engine_stays_usable`) that runs both and compares the layouts |
 | W.7 | **Cleaning sweep before 1.0:** go through the whole repository for leftovers | M | One pass, listed first and approved by the maintainer before anything is removed. Covers: text pasted from chats, unused files and functions, repeated documentation (IDEAS 16 is also copied in Tier G), old names such as "Step 2A", stale pictures, and files no test or page uses. Ideas are never dropped by it: approved text, including IDEAS 16.3, moves whole or stays. The writing rules and checks that prevent new leftovers are already in place ([rules](CONTRIBUTING.md#writing-rules-for-the-docs)) |
+| W.8 | **Audit for repeated systems** | M | Asked for by Zeflrur on 2026-12-27: look for systems that exist twice and could be one, and for explanations that could point to one text. `python3 tools/find_repeats.py` makes the first list. On that day it found 56 pieces in more than one file, about 9,700 signs. The largest groups: what the three servers share (each can run alone, so it needs a file they all read), the checks of fields in Packing box and Space, and the small helper `make` in twenty files. Done already: the check that each plugin made by itself, three copies of the plugin skeleton, three of the wind's inner loop, and eleven pieces that saved a file (0.8.13.0). Before 1.0, with W.7 |
 
 ## Tier K - Microkernel & security architecture
 
@@ -413,7 +455,7 @@ Both modes respect signed tolerance and clumping; the ledger records mode, free 
 | 2.3 | `attempt_inspector.js`: clickable viewport cards and log rows, Quick-Inspect popup, expandable diagnostics | M-L | |
 | 2.4 | `core_modules/` (built into the host) vs `plugins/` (community only) split | M | |
 | 2.5 | `plugin_dropzone.js`: drag-and-drop `.js` importer that runs the validate/dry-run contract first; retire the copy/paste "Software Updater". Manual installs stay available but are always labelled **unverified** | S-M | |
-| 2.6 | Launcher: headless sweep polish (progress, CSV/JSON export) sharing one solver with the tests | M | |
+| 2.6 | Launcher: headless sweep polish (progress, CSV/JSON export) sharing one solver with the tests | M | It runs on the engine and exports JSON. The second solver in Python is gone since 0.8.12.0 (KI-5). Left: progress and CSV |
 | 2.7 | Sandbox: explicit `@requires` / `@order` headers instead of alphabetical load order ✦ | S | |
 
 ### R_theo note
@@ -447,7 +489,7 @@ Scheduled: 2.1 phases A to C work since 0.5.0 (C by scaling the outline); D is d
 | 3.12 | **Auto-Discover formulas** ✦: built-in optimiser (random search, then evolutionary) tunes a formula's constants for a given container and N; runs headless from the launcher | M-L | Possible genuinely new results |
 | 3.14 | **Teaching mode** ✦: guided tour, annotated "why does efficiency jump around (sawtooth)?", classroom experiments, printable handouts | M | Authoring and playback delivered by K7.9; the guided-tour content ships as built-in lessons. **First step in 0.8.7.0:** the Textbook (contract 48) has walks with "Show me", the sawtooth as a figure that moves, and questions with answers. Handouts and assignments stay with K7.9 |
 | 3.15 | `workstation_mode.js`: Steam Deck vs ultrawide defaults; hotkeys (Space run/pause, Esc close, 1-9 inspect attempt) plus **gamepad navigation, colour-blind-safe palettes, large-text mode, shipped Steam Input profile** ✦ | M | |
-| 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack |
+| 3.16 | **`docs/PLUGIN_AUTHORING.md`** ✦: API reference + skeleton + sandbox rules + copy-paste prompt so anyone can use any AI assistant to write a valid plugin | S | The examples part is **absorbed by Phase K5**; the RF guard-band preset stays a Tier 6 domain pack. **Done in 0.8.12.0**, with one line about every function and "Write it with an AI" in the sandbox |
 | 3.17 | **ABSORBED by K2.1** - `schemaVersion` in stored/exported blueprints; reproducibility stamp (engine version + all parameters) in every export ✦ | S | Delivered through the Blueprint `recipe` and `stamp` |
 | 3.18 | ✦ **Chain and path packing:** transition rules (step length, turn, bend radius, clearance), a why-blocked breakdown, "what would it take" thresholds | L | IDEAS 12.3. Budgets count steps, never seconds; stuck is an answer, not a hang |
 | 3.19 | ✦ **Overlays:** curvature comb, strain margin (a labelled textbook estimate), clearance halos, search-grid view | M | Uses `Primitive.tag` (contracts 18.4) with a pattern as well as colour |
@@ -493,9 +535,9 @@ Scheduled: 3.20 is in row 11. 3.2 to 3.4 and 3.18 to 3.22 are approved and order
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| 4.1 | **Plugin API versioning** ✦: `FDIP.apiVersion`, `meta.api`, written deprecation policy | S-M | Otherwise one core change silently breaks every community plugin |
+| 4.1 | **Plugin API versioning** ✦: `FDIP.apiVersion`, `meta.api`, written deprecation policy | S-M | Otherwise one core change silently breaks every community plugin. **Done in 0.8.12.0** (contract 62). The number is 1 |
 | 4.2 | **Sandbox contract tests + permission scanner** ✦ | M | The duplicate-button bugs fixed in 0.2.0 are what this catches |
-| 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Required before sharing formulas. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint. Evaluator done in 0.7.8.0 and used for every formula that JavaScript reads the same way. Left: the decision on rerunning opened runs without asking |
+| 4.3 | **Safe expression evaluator in the browser** ✦ (no `new Function`), compile once and reuse | M | Required before sharing formulas. The language is `fdip-expr@1`, the only seed language that may auto-run from an imported blueprint. Evaluator done in 0.7.8.0 and used for every formula that JavaScript reads the same way. **Decided 2026-12-27:** an opened run is audited at once, by ways that run nothing from the file (contract 65); working it out again still asks when its formula is code |
 | 4.4 | **Recipes + Verify** ✦: one text string describes a run; a button recomputes and confirms the claimed efficiency | S-M | Trust by recomputation; the recipe is the Blueprint `recipe` hash and Verify uses `recompute` mode |
 | 4.5 | **Report a problem / copy diagnostics** ✦ (launcher + host) pre-filling a forum post or issue with version, OS, plugin list and last error, reviewed by the user first; "Share to Gallery". Also for someone who stops a sweep because something looks wrong: it copies the settings and formula, never a half layout. **Done in 0.7.36.0**, with steps, a picture to mark and the code behind a part in 0.7.38.0; "Share to Gallery" waits for a gallery | S | Right after the repo is public |
 
@@ -541,8 +583,8 @@ Decided by the maintainer in 0.2.2: the code is under the **GNU AGPL v3.0 or lat
 
 | # | Item | Notes |
 |---|---|---|
-| L.1 | **Plugin license policy** ✦: whether separately written plugins loaded into the app count as part of the program is genuinely unsettled; decide and publish a rule. Suggested start: hub-listed plugins must use an OSI-approved license compatible with the AGPL, authors keep their copyright | Decide before 4.9 ships |
-| L.2 | **Contribution terms** ✦: choose between the Developer Certificate of Origin (`Signed-off-by:` on commits) and a Contributor License Agreement. Relicensing or dual-licensing later needs every contributor's consent, so decide *before* outside contributions arrive | Decide before the repo advertises for contributors |
+| L.1 | **Plugin license policy** ✦: whether separately written plugins loaded into the app count as part of the program is genuinely unsettled; decide and publish a rule. Suggested start: hub-listed plugins must use an OSI-approved license compatible with the AGPL, authors keep their copyright. **Decided 2026-12-27:** AGPL-3.0-or-later, or a license Zeflrur has approved because it asks for the same. `meta.license` and `meta.credits` say it; the sandbox reminds the author. A plugin that stays on your own computer may be anything | Decided. The list of approved licenses is empty so far |
+| L.2 | **Contribution terms** ✦: choose between the Developer Certificate of Origin (`Signed-off-by:` on commits) and a Contributor License Agreement. Relicensing or dual-licensing later needs every contributor's consent, so decide *before* outside contributions arrive. **Decided 2026-12-27:** an agreement (CLA). What it has to say is in [docs/CLA_PLAN.md](docs/CLA_PLAN.md) | A lawyer's draft, before contributions are asked for |
 | L.3 | **Name and logo policy** ✦: **direction decided 2026-12-01.** *PlayCED* and *FDIP Engine* are both reserved project marks, and the "Verified" family of badges is reserved to the official catalog. Descriptive attribution stays permitted: compliant forks use `[Fork Name] — based on FDIP Engine`, and plugins use `for PlayCED` or `FDIP-compatible`. The AGPL does not itself protect names, so the wording goes into a short `TRADEMARK.md` (maintainer and, ideally, a lawyer; this roadmap is not legal advice). The technical side is K4.5 | **`TRADEMARK.md` written 2026-12-06**; a lawyer's read is still advised before 4.9 ships; K4.5 stage 1 does not need it |
 | L.4 | **Source-offer visibility** ✦: the About dialog (1.6) links to the source; keep that link (and the `TRADEMARK.md` link) when anyone deploys a modified version as a network service | |
 | L.5 | **`LICENSE` file**: use the official AGPL-3.0 text from gnu.org. It is intentionally not included in release zips from this project's assistants | Maintainer's copy is authoritative |
@@ -651,6 +693,18 @@ v1.0.0 is the point where the `schemaVersion: 1` contracts become a promise. It 
 | Performance | Reference timings are measured on the Steam Deck baseline and recorded in the release notes. Budgets are set from those measurements, not guessed | Benchmark script |
 | Clean repository | The cleaning sweep (W.7) is done and its list is archived in `docs/audits/` | Read-through, plus `tools/check_docs.py --check` |
 | Versioning | Semantic versioning; additive-only schema changes until 2.0; deprecations announced two minor releases ahead | `CHANGELOG.md` rule, tested by the golden fixtures |
+
+**What is left before 1.0 (2026-12-27)**
+
+Zeflrur's rule: "only that which gives people the things they need with the tools already provided". This is how Claude sorted the plan by it. It waits for his yes; until then the older table below holds.
+
+| Class | Items |
+|---|---|
+| **Before 1.0** | Report (U.33) and tutorials (U.34), first thought through; the living home screen (U.36), sounds (U.37) and one bar (U.38), if possible; the cleaning sweeps (W.7, W.8); a try on a real Deck (U.27); the first screen of Playcer; the code of conduct and the record of AI models (4.12); one independent look at the security; translations of nothing yet, but no text that stands in the way of one (4.13) |
+| **May come with it** | Drones and higher dimensions (K5.4, K5.5) and the sheet (U.35), when they are ready |
+| **After 1.0** | The hub (4.7 to 4.9) with the sealed room for plugins of strangers (K4), the bridge to servers and quantum machines (K6), the block builder and the Classroom (K7), many computers at once and the exchange (K8, K9), the engine in every tool (U.30), weather to be trusted (U.32) |
+
+**What that means:** in 1.0 a person installs plugins by hand and is told that they are not checked. Nothing on the home screen is greyed out that somebody needs to finish their work; the Classroom stays visible and closed.
 
 **Triage (approved 2026-12-05)**
 

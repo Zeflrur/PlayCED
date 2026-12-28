@@ -4,6 +4,30 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.8.13.0",
+   "date": "2026-12-27",
+   "title": "Audits, and a place for what you keep",
+   "text": [
+    "Every result is audited by ways that share nothing with the engine. Press \"How\" to see who looked and what they found.",
+    "\"Saved\" is a new small circle: runs, pictures, projects, notes and logs in one folder of your computer, with one search.",
+    "Every \"Save\" still downloads the file, and keeps a copy there. PlayCER is called Playcer now."
+   ],
+   "picture": "audit",
+   "more": "audit"
+  },
+  {
+   "version": "0.8.12.0",
+   "date": "2026-12-27",
+   "title": "What is what, and closer circles",
+   "text": [
+    "Right-click a word and choose \"What is ...?\", or press \"What is what?\" at the top. A short answer comes first, and the whole chapter opens beside your tool.",
+    "A few circles in a round container lie much closer together now. Try the smallest container for 5.",
+    "The sandbox can write a text for any AI, so that it makes a plugin for you. You copy it; PlayCED sends nothing."
+   ],
+   "picture": "what-is-what",
+   "more": "what-is-what"
+  },
+  {
    "version": "0.8.11.1",
    "date": "2026-12-27",
    "title": "Long calculations ask first",
@@ -91,7 +115,7 @@
    "date": "2026-12-26",
    "title": "Make a new project",
    "text": [
-    "PlayCER begins with what you want to solve. The right tool opens with it.",
+    "Playcer begins with what you want to solve. The right tool opens with it.",
     "Sixteen examples: a camera case with foam, drones in a corridor, what 120 brackets cost, and more.",
     "\"Keep\" makes a project of your question. It is there next time, or goes into a file."
    ],
@@ -105,7 +129,7 @@
    "text": [
     "Press \"Studio\" and build the formula that places units, block by block. No code to write.",
     "Every block can show what it gives, and the picture follows at once.",
-    "\"Place it in PlayCER\" hands the formula on and leaves the rest as it is."
+    "\"Place it in Playcer\" hands the formula on and leaves the rest as it is."
    ],
    "picture": "studio",
    "more": "studio-formulas-from-blocks"
@@ -113,9 +137,9 @@
   {
    "version": "0.8.3.0",
    "date": "2026-12-26",
-   "title": "PlayCER, a \"+\" and a bar",
+   "title": "Playcer, a \"+\" and a bar",
    "text": [
-    "Placing, packing and space are one tool now: PlayCER. Its three sides are at the top, and your unit and container can come along.",
+    "Placing, packing and space are one tool now: Playcer. Its three sides are at the top, and your unit and container can come along.",
     "The small \"+\" opens files and adds plugins, pages and circles.",
     "Move to the bottom of the window: a bar rises with looks, text size, full screen and a clock."
    ],
@@ -127,7 +151,7 @@
    "date": "2026-12-26",
    "title": "Packing box",
    "text": [
-    "\"Packing box\" in PlayCER puts different things into one box: rectangles, circles and shapes you draw.",
+    "\"Packing box\" in Playcer puts different things into one box: rectangles, circles and shapes you draw.",
     "With foam it shows which squares to pull out, or saves the holes as a cut file.",
     "Something small can fill what is left."
    ],
@@ -139,7 +163,7 @@
    "date": "2026-12-26",
    "title": "Three dimensions",
    "text": [
-    "\"Space\" in PlayCER places balls in a box, a tube or a ball.",
+    "\"Space\" in Playcer places balls in a box, a tube or a ball.",
     "In neat layers, poured in like real ones, or by your own formula.",
     "Turn the picture, cut it open at any height, and see how close it comes to the densest there is."
    ],

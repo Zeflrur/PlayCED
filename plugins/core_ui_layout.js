@@ -4,14 +4,10 @@
 (function(FDIP) {
   const MODULE = {
     meta: {
-      name: "core_ui_layout", version: "2.2.0",
+      name: "core_ui_layout", version: "2.2.0", api: 1,
       title: "Menus and sidebar", summary: "Gathers the system buttons in a menu and folds or hides the sidebar.",
       features: ["The System & Settings menu", "Sidebar sections that fold", "Side tab, also on the H key", "A sidebar card for each plugin that asks for one"],
       requires: ["addToolbarButton", "registerToolbarGroup", "getToolbar", "openResults", "openPluginModal", "openLook", "openNews"]
-    },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
     },
     dryRun() { return { ok: true, preview: "The system menu, sidebar cards that fold, and the side tab." }; },
 
@@ -97,8 +93,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

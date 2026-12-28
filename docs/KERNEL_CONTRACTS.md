@@ -206,6 +206,8 @@ Geometry {
 
 ### 3.3 Registration and activation [F]
 - `registerGeometry(provider)`; the active geometry is chosen by `config.geometry: { id, params }`. The default is `default_circle_geometry`.
+- **Its code is part of the record (0.8.12.0).** The `codeHash` of a geometry that did not come with the engine covers all its functions, also those of its containers. When they have changed, `verify` warns with `PLUGIN_HASH_MISMATCH`. Records from before hold its name only, so for them this cannot be told.
+- **It is probed (0.8.12.0).** Every new unit is asked against the first 64 others both ways round and without the neighbour search. A distance that depends on the order, or `bounds` that are too small, end the run with `GEOMETRY_UNSOUND` and a sentence. `checkLayout` asks every pair for up to 1,500 units. A geometry with `alwaysNumber: true` vouches for itself and is not probed.
 - Dimension cannot change within a session. A hot reload with the same `id` and `dim` is allowed, and the run's Blueprint records the geometry `codeHash`. A different `dim` forces a new session.
 - Plugins declare `meta.dim` (default 2). The host refuses to mount a plugin whose `meta.dim` does not match the active geometry, with a clear message.
 
@@ -811,7 +813,7 @@ BuildIdentity     { schemaVersion: 1, origin: { kind: 'official-release' | 'offi
 
 ## 12. Codes named in the design sessions
 
-`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`, `CROSSCHECK_MISMATCH`, `PAIR_BUDGET`, `MONOTONE_VIOLATED`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
+`PATCH_REJECTED`, `CONFLICT`, `NESTED_RUN`, `SLOW_HANDLER`, `EMPTY_FREE_SPACE`, `MEASURE_OVERFLOW`, `INFEASIBLE`, `PLUGIN_MISSING`, `PLUGIN_HASH_MISMATCH`, `GEOMETRY_UNSOUND`, `NOT_QUADRATIC`, `MISSING_RANGE`, `TOO_LARGE`, `NON_FINITE`, `RESERVED_TERM`, `UNSUPPORTED_STACK`, `NONREPRODUCIBLE_SOURCE`, `CROSSCHECK_MISMATCH`, `PAIR_BUDGET`, `MONOTONE_VIOLATED`. Statuses and flags: `rejected_result`, `repaired`, `unsettled`, `capped`, `monotone: 'violated'`, `complete: false`, `lossy: true`, `legacy: true`.
 Further codes will be added here as they are implemented.
 
 ---
@@ -1484,11 +1486,11 @@ Added in 0.8.2.0, additive. `PLAYCED_BOX(K, H)` (`core/fdip_box.js`; `H` is `PLA
 - The same question gives the same layout. Chance comes from `makeRng(seed, 1, 0, "box")`.
 - The home flower takes more than six doors since this release: the ring gets wider and the doors a little smaller.
 
-## 42. PlayCER, the "+", and pages of your own
+## 42. Playcer, the "+", and pages of your own
 
 Added in 0.8.3.0. It changes how section 31 is used; `#open=NAME`, `/go/NAME` and `PLAYCED_HOME` stay.
 
-- **Sides.** A room in `faces/home.json` may have `modes: [{ id, name, says, path }]` in place of `path`. The room `placer` (PlayCER) has `flat`, `box` and `space`. `#open=box` opens the room on that side; `#open=placer` opens it as it was left. Each side is a frame of its own, made when it is first shown. A side out of sight is hidden, not closed, so a sweep goes on.
+- **Sides.** A room in `faces/home.json` may have `modes: [{ id, name, says, path }]` in place of `path`. The room `placer` (Playcer) has `flat`, `box` and `space`. `#open=box` opens the room on that side; `#open=placer` opens it as it was left. Each side is a frame of its own, made when it is first shown. A side out of sight is hidden, not closed, so a sweep goes on.
 - **Taking and giving.** A page that is a side of the room with `takes` has, on `window.FDIP`: `takes(thing)`, true when it can use it, without changing anything; `takeThings([thing])`, true when at least one is in place, with one step back for all; `giveThings()`, the unit and the container in hand. Things are those of section 30, and each page checks them again. A question goes to the first side, and so does what the side in sight cannot use.
 - **Circles.** `doors` in `faces/home.json` says which rooms have a circle at the start. After that the browser of each person decides, up to eight (`doors` in `playced_home_v1`, `modes` for the side that was open last). Two small circles lie in the gaps: the news and the "+".
 - **"+"** lists `adds`, `rooms`, `planned`, `workshop` and pages of your own. An entry of `adds` is `{ id, name, says, do }`, where `do` is `file`, `page` or `report`, or `{ id, name, says, in, press }`: it opens the side `in` and presses the button `press`, a CSS selector. `planned` holds `{ id, name, says }`; it can have a circle and cannot be opened. When it is built it becomes a room with the same `id`. A new tool is one line in this file. `short` is what stands in its circle when `says` is too long for one.
@@ -1510,10 +1512,10 @@ Added in 0.8.3.0. `PLAYCED_BAR` (`core/fdip_bar.js`) stands at the bottom of the
 Added in 0.8.4.0. `PLAYCED_BLOCKS(K)` (`core/fdip_blocks.js`) has no screen; `faces/studio.html` (`/studio`) is one. (Since 0.8.8.0 it is `faces/blocks.html` at `/blocks`.) It is a view of `fdip-expr@1` (section 21), not yet of `fdip.blocks` (section 14), which describes whole rules and stays as it is.
 
 - **The tree** is the engine's: `{ op, args, name?, value? }` without places in a text, and with holes `{ op: "hole", type: "num" | "bool", args: [] }`. `read(text, type)` makes one, `text(tree)` writes it with no more brackets than needed. The engine and JavaScript read that text as the same tree and get the same number, bit for bit; a test holds this on thousands of random trees. `check(tree, type)` cleans one that comes from outside, or gives `null`.
-- **`TABLE`** drives the shelf, the kinds, the text and the words: `{ id, group, op, name?, takes, gives, show, say, says }`, or `{ id, group, gives, label, text, says }` for a ready-made one. Only names and functions of `FORMULA_PARAMS` have a block, so what is built always runs in PlayCER without being run as code.
+- **`TABLE`** drives the shelf, the kinds, the text and the words: `{ id, group, op, name?, takes, gives, show, say, says }`, or `{ id, group, gives, label, text, says }` for a ready-made one. Only names and functions of `FORMULA_PARAMS` have a block, so what is built always runs in Playcer without being run as code.
 - **Changing** never alters a tree in place. A place is a list of argument numbers. `put(tree, path, block)` gives `{ tree, path }`, with what was there in the first empty hole of its kind and `path` at the next hole, or `{ error }`; `take` leaves a hole, `unwrap` keeps what is inside, `move(tree, from, to)` lets two blocks change places. At most 60 deep and 400 blocks.
 - **`work(tree, values)`** gives the number of any block, `why` the reason when there is none, `words` a sentence for people and screen readers. `places(r, t, many, values)` says where units stand by two formulas alone.
-- What goes to PlayCER is a question (section 30) that holds only `mode`, `rExpr` and `tExpr`, so everything else there stays.
+- What goes to Playcer is a question (section 30) that holds only `mode`, `rExpr` and `tExpr`, so everything else there stays.
 
 ## 45. Projects
 
@@ -1628,7 +1630,7 @@ Added in 0.8.11.0. **The rule: hardware decides how fast something is done and n
 - **How it is asked:** `cards: { [id]: { lanes: { cores, native, chip } } }`. Without it `USUAL` holds: helpers and machine code on, the graphics chip off. Only `chip` is part of the key of a card, because only it changes bits. Switching the others makes nothing fire.
 - **Helpers:** `helpers` in `how` is the number of threads that do pieces for all wheels, at most 16; `W.helpers(cores)` is the usual number. `crew(ports)` is the end in the wheel, `helper(cards)` the other. Each piece goes over a `MessagePort` between the two, not through the page. A piece that fails, or a helper that dies, costs only time: the wheel does it all itself. What nobody waits for any more is dropped.
 - **`away`** is one more state. When `run` yields a promise, the card is away and its cylinder goes on with other cards. A promise may only bring something that does not depend on when it comes.
-- **Machine code** has to give the same bits as the plain way, which stays the reference. `PLAYCED_LANES.solve` (`core/fdip_lanes.js`) is `PLAYCED_AIR.solve` on the vector unit. Its source is `tools/wat/air.wat`; the bytes stand in the file as text, and a test ties the two together. For that the plain way rounds each step to 32 bits and keeps four sums side by side.
+- **Machine code** has to give the same bits as the plain way, which stays the reference. `PLAYCED_LANES.solve` (`core/fdip_lanes.js`) is `PLAYCED_AIR.solve` on the vector unit. It is built in the page from the formulas in the same file (section 60), so nothing in the source is unreadable. For that the plain way rounds each step to 32 bits and keeps four sums side by side.
 - **The graphics chip** (WebGPU) only proposes. `solved(air, q, lanes, note)` takes its answer as the place to begin, and the processor goes on until `tol` holds. `solve` counts along how far off it is, and after a very wrong start that count is wrong too. So since 0.8.11.1 it is worked out afresh from the answer itself, and when it does not hold, all is done again without the chip. No chip, a chip that is lost, or an answer that is no number leads to the processor. A stand-in that only pretends to be a chip is not used, except with `chip: "soft"`, which the tests use.
 - **The check:** the counter wheel runs with `PLAIN`, without any lane. A card that used the chip gives `near(a, b)`, how far two results are apart, and `allow`, how far they may be. `state().check` is then `{ same, odd, near: [{ id, off, allow }], follow }`; `follow` are cards that differ only because they need such a one.
 - `look()` says what this computer has. Nothing of it leaves the page, and it is no part of a Blueprint or a record.
@@ -1660,6 +1662,71 @@ Added in 0.8.11.1. It is point 3 of the pure representation: a device that canno
 - **`sure(id)`** is the result of the question as it stands, or null. `value(id)` is the last one there was, for a picture that should not go dark. What is saved, noted, sent on or explained takes `sure`.
 - **`PLAYCED_GAUGE.guard(box, does)`** is the question and the Stop button that pages share.
 - A question is plain data with a declared cost, and a result can be checked by whoever gets it. That is what a stronger computer needs to take it over (K6.1, K8.1, K8.2). Nothing is sent anywhere yet.
+
+## 60. Lists of steps, and the machine code made of them
+
+Added in 0.8.12.0. `core/fdip_steps.js` (`PLAYCED_STEPS`). **The rule: whatever a processor does stands in the source as a formula a person can read, and the page shows the way from one to the other.** Before this, the inner loops of the wind were bytes in a text, made elsewhere.
+
+- **`plan(tree)`** turns a formula (section 21) into `{ steps, root, uses, written }`. Every step is one operation on numbers or on earlier steps. **The same step is never listed twice**: what is needed again points to the first one, whatever order `a * b` was written in. `written` counts the steps as written, `steps.length` those that are left.
+- `words(plan, name)` says the steps for people, `plain(plan, values)` works them out one by one, and `module(...)` and `run(...)` make WebAssembly of them. All three give the same bits.
+- **`loops(text)`** reads the formulas of an inner loop (`LOOPS` in `core/fdip_lanes.js`), `vector(text)` makes machine code for the vector unit of it, and `shader(loop, row, single)` the same for the graphics chip. So `times`, `step` and `turn` stand once for all three.
+- Whoever changes a formula changes what runs. No other tool is needed. The tests compare the bytes with the text, and the result with the plain way in every bit.
+
+## 61. What is this?
+
+Added in 0.8.12.0. `core/fdip_help.js` (`PLAYCED_HELP`), in every page of the host. **The rule: an explanation stands once, in `data/textbook.json`, and everything else points to it.**
+
+- A word is `{ word, says, also?, see? }`. `says` is at most 150 signs. `also` lists other names that stand on screens. `see` is the id of the chapter that has the whole story. A name belongs to one word only.
+- **A label finds its word by itself:** by what it says, without its unit, its number and what is in brackets. An element can name its word with `data-about`. So a page holds no help text, and a test looks for texts that were copied into one.
+- `find(element)` gives the word for a spot, `here()` all words on the page, `open(word)` the card, `read(chapter)` the chapter, beside the tool on the home screen.
+- It adds "What is ...?" as the last entry of a right-click (section 33), and the link "What is what?" beside "About", because a menu must not be the only way.
+
+## 62. The plugin API has a number
+
+Added in 0.8.12.0. `core/fdip_api.js` (`PLAYCED_API`). The promise to people is in [PLUGIN_AUTHORING.md](PLUGIN_AUTHORING.md#what-you-can-count-on).
+
+- `FDIP.apiVersion` is `VERSION`, now 1. `OLDEST` is the oldest number whose plugins still run. `meta.api` is the number a plugin was written for; without it, 1.
+- **`VERSION` rises only when something is taken away or comes to mean something else.** `tools/generate_api_surface.py` reads the names from the pages themselves, refuses when one is gone, and the tests run it.
+- **`problem(meta, api)`** says in one sentence why a plugin cannot start: the wrong number, or a name in `meta.requires` that is not there. A name may have a path, such as `kernel.lengthText`. The app, the sandbox and the Shapes page ask this same function, so plugins no longer check by themselves. A `validate` of their own is still asked.
+- **`LEAVING`** lists what goes with the next number, since when that is known, and what to use then. Using such a thing leaves the quiet note `PLUGIN_API_LEAVING`.
+- The names that PlayCED's pages use among themselves stand under "Not for plugins". They are in no version.
+- **`meta.license` and `meta.credits`** (0.8.13.0) say under which license a plugin stands and whose work it uses. `licenseSays(meta)` is the reminder of the sandbox. The app runs a plugin without them, because on your own computer it may be anything; PlayCED only passes on the AGPL or a license that was approved (L.1).
+- The skeleton is `docs/plugin_skeleton_template.txt`. The guide and the sandbox show that file. The text for an AI is in the authoring guide; the sandbox puts the skeleton, the names and the guide into it (`/api/ask_ai`).
+
+## 63. A few circles, close together
+
+Added in 0.8.12.0, additive. Rows and formulas are poor at placing a few circles in a round container: five needed 11% more room than the best known way.
+
+- `closeCircles(n)`, for 2 to 61: `n` places that are at least 1 apart, all within `reach` of the middle. They are thrown in at random and pushed apart while the circle around them shrinks, 40 to 160 times; the best try is kept. Only `+ - * /` and roots are used, and chance that starts the same for the same `n`, so every computer finds the same places. Nothing is looked up in a table.
+- It is part of the attempts in rows, for circles in a round container without areas to keep free. `config.legacy.rowsToo.rowsClose: true` says so. A record without it is worked out as before.
+- Rows still win when they hold as much. Else the first unit has the tag `close`, `rowsText` says "Close together, found by trying", and `summarizeRun` and `attemptTable` have `close: true`.
+- Measured: at most 0.4% above the best known radius for up to 31 circles, 1.2% to 40, 2.7% to 61. It proves nothing; the yardsticks (section 23) say how far it is from the proven limit.
+
+## 64. Saved
+
+Added in 0.8.13.0. `fdip_saved.py` (`SavedFolder`), `core/fdip_saved.js` (`PLAYCED_SAVED`, in every page of the host) and `faces/saved.html`. **The rule: there is one way to save, and one folder.**
+
+- The folder is `saved` in the data folder of the platform (`default_data_dir()`, or `FDIP_DATA_DIR`). A page never sees a path; it gives a name of up to three parts, `Shelf/Folder/file.ext`. A name that leads out of the folder, starts with a dot, or is reserved by a system is refused, and a link is never followed.
+- `GET /api/saved` lists the files, the bin and the folder. `GET /api/saved/file?name=` gives the bytes, always as an attachment and never as a page. `GET /api/saved/zip?folder=` packs all or one shelf. `POST /api/saved/put?name=` takes bytes (`application/octet-stream`, at most 64 MB); a name that is taken gets a number, and with `again=1` the old file goes to the bin. `POST /api/saved/do` moves, drops, brings back, empties the bin, or adds a line to a log.
+- Texts from 64 KB on are packed with gzip and unpacked when they are read. When less than 100 MB would stay free on the disk, nothing is written and the person is told.
+- **A log** is `Shelf/YYYY-MM.ndjson`, one line of JSON for each entry. After 1 MB the part gets a number and is packed, so only the newest part is ever written to. `readLog(shelf)` gives the parts one by one, the newest first.
+- **`give(name, data, type)`** is what every "Save" button calls. `way()` is the person's choice: `both`, `here` or `download`. When the folder takes no copy, the file is downloaded all the same, and one line says why.
+- A backup is `{ kind: "playced.backup", keep }` with what the browser holds under names that begin with `playced_` or `fdip_`. Bringing one back makes a backup of what is there first.
+
+## 65. The audit
+
+Added in 0.8.13.0. `core/fdip_audit.js` (`PLAYCED_AUDIT`, on the main screen `FDIP.audit`) and `plugins/audit.js`. **The rule: a result is not right because it came out. When two ways disagree, the result and the ways are in question alike.**
+
+- **A way** is `{ id, apiVersion: 1, name, says, shares, fits?(layout, record), cost?(layout, choice, record), *look(layout, choice, record) }`. `says` tells how it works and `shares` what it has in common with the engine; both are shown. `fits` gives `""` or the reason why it cannot judge. `look` yields now and then and returns `{ ok: true, false or null, found: [text], numbers: [[name, value]] }`; `null` means that it cannot tell. `FDIP.registerAudit(way)` adds one.
+- **The layout** is plain numbers: `{ dim, units: [{ c, r, small, corners?, round? }], border, zones, pair, filler, margin, share }`. `pair` and `filler` are the gaps that have to be there, below 0 when an overlap is allowed.
+- **The choice** is `{ on, mine, ways, hair, points }`. `hair` is how far two edges may cross and still count as touching (0.00002, the engine forgives 0.00001 for rounding). As long as a person has not chosen, a third way steps in where one of the first two cannot judge.
+- **The verdict:** `holds` when all that can judge found nothing, `fails` when all found something, `open` when they disagree, `none` when nobody can judge.
+- Nothing from the record is run as code. The way `again` lets the engine work, and stops where a formula would run as code.
+- `line(record)` is what a page shows. One run is audited once, however many places show it. Above 60 million steps it asks first.
+- **The log** is the shelf "Audits" (section 64): `{ at, playced, what, run, recipe, state, says, ways, hair, points }`, and `taken` with the reason when a person accepted it as it is.
+- `sum(tree, known, value)` is the second way of the Calculator: with whole numbers and fractions, else with 40 digits. A typed 0.1 is one tenth there.
+- The audit of an engine of cards is its counter wheel (section 51). `PLAYCED_GAUGE.audit` says so and writes it down.
+- A part of the screen may have an `order` (section 19). The audit has 10, so it stands below the others.
 
 ## Integrated deltas
 

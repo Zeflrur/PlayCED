@@ -44,7 +44,7 @@
   </form>
   <section id="answer">
     <h2 id="headline" aria-live="polite">Say what goes in, then press "Pack the box"</h2>
-    <p id="asked"></p><p id="verdict"></p>
+    <p id="asked"></p><p id="verdict"></p><div id="audit"></div>
     <div id="result" hidden>
       <div class="views">
         <div>
@@ -81,6 +81,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_BOARD__*/
 /*__FDIP_THINGS__*/
 /*__FDIP_BOX__*/
+/*__FDIP_AUDIT__*/
 /*__FDIP_MENU__*/
 </script>
 <script>
@@ -181,7 +182,7 @@ async function start() {
 }
 function headline(s) { const lost = s.missing.reduce((a, b) => a + b, 0), all = s.counts.reduce((a, b) => a + b, 0); return s.q.goal === "smallest" ? "A box of " + size(s.size[0]) + " by " + size(s.size[1]) + " holds " + (all === 1 ? "it" : "all " + all) : lost ? all + " of " + (all + lost) + " fit" : all === 1 ? "It fits" : "All " + all + " fit"; }
 function show(t) {
-  shown = t; const { s, check } = t, ok = !!s && check.ok && (!s.grid || s.grid.ok); $("result").hidden = false; if (!s) return; $("headline").textContent = headline(s); $("asked").textContent = s.q.around === "none" ? "Seen from above. No foam." : s.q.around === "cut" ? "Seen from above. The holes are cut out of the foam." : "Seen from above. Pull out " + plural(s.grid.out, "square") + " of " + s.grid.all.toLocaleString("en-US") + "."; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink");
+  shown = t; const { s, check } = t, ok = !!s && check.ok && (!s.grid || s.grid.ok); $("result").hidden = false; if (!s) return; $("headline").textContent = headline(s); $("asked").textContent = s.q.around === "none" ? "Seen from above. No foam." : s.q.around === "cut" ? "Seen from above. The holes are cut out of the foam." : "Seen from above. Pull out " + plural(s.grid.out, "square") + " of " + s.grid.all.toLocaleString("en-US") + "."; $("verdict").textContent = ok ? "\u2713 No overlaps, all inside" : "This layout did not pass the check. Do not rely on it."; $("verdict").style.color = ok ? C("good-ink") : C("wrong-ink"); $("audit").replaceChildren(PLAYCED_AUDIT.line(t.bp));
   $("list").replaceChildren(...s.q.items.map((x, k) => { const l = make("li"); l.dataset.kind = k; l.append(make("b", S.letter(k)), make("span", s.counts[k] + " \u00d7 " + S.nameOf(x, k)), make("small", words(x) + (s.q.around !== "none" && x.high ? ", hole " + size(x.high) + " deep" : ""))); if (s.missing[k]) l.append(make("small", s.missing[k] + (s.missing[k] === 1 ? " does" : " do") + " not fit", "lack")); l.addEventListener("pointerenter", () => light(k)); l.addEventListener("pointerleave", () => light(null)); return l; }));
   const foam = s.q.around !== "none", facts = []; if (s.never) facts.push("No layout can hold them all. That is proven: they need more area than there is."); else if (s.missing.some(Boolean)) facts.push("They did not all fit in any layout that was tried. Another layout may exist; more attempts can find it."); if (s.least !== null) facts.push((foam ? "Foam between two holes: " : "Between two things: ") + "at least " + size(narrow(s)) + "."); facts.push((foam ? "Foam along the walls: " : "To the walls: ") + "at least " + size(s.grid ? edgeOf(s) : s.wall) + "."); facts.push("The things take " + percent(s.share) + " of the floor."); if (s.high) facts.push("The highest is " + size(s.high.most) + "." + (foam ? " With " + size(s.q.under) + " of foam below and above, the box has to be " + size(s.high.box) + " high inside." : "")); if (s.q.goal === "smallest") facts.push("This is the smallest that was found. A smaller one may exist.");
   $("facts").replaceChildren(...facts.map(f => make("li", f))); $("cutRow").hidden = s.q.around !== "cut"; $("kerfUnit").textContent = tag(); $("savePlaces").hidden = $("saveSheet").hidden = $("savePicture").hidden = $("saveRun").hidden = !ok; if (!ok) $("cutRow").hidden = true; tell(); draw();
@@ -210,7 +211,7 @@ const hit = e => { if (!place || !shown || !shown.s) return null; const b = pic.
 pic.addEventListener("pointermove", e => { const u = hit(e); light(u ? u.k : null); }); pic.addEventListener("pointerleave", () => light(null)); pic.addEventListener("pointerdown", e => tell(hit(e))); D.watchCanvas(pic, draw);
 
 // --- Taking it along.
-const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, safe = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const save = (blob, name) => PLAYCED_SAVED.give(name, blob), safe = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // The box at true size, to print and lay on the foam: the things with their letters, the holes, and the squares to pull out.
 function sheet(s) {
   const W = s.size[0], T = s.size[1], n = v => String(+v.toFixed(4)), X = v => n(v + W / 2), Y = v => n(T / 2 - v), path = o => { if (!o.corners) return '<circle cx="' + X(o.x) + '" cy="' + Y(o.y) + '" r="' + n(o.r) + '"/>'; const v = o.corners; return '<path d="M' + X(v[0][0]) + " " + Y(v[0][1]) + v.map((p, i) => { const z = v[(i + 1) % v.length], b = o.bulge[i]; if (!b) return "L" + X(z[0]) + " " + Y(z[1]); const r = Math.hypot(z[0] - p[0], z[1] - p[1]) * (1 + b * b) / (4 * Math.abs(b)); return "A" + n(r) + " " + n(r) + " 0 0 " + (b > 0 ? 0 : 1) + " " + X(z[0]) + " " + Y(z[1]); }).join("") + 'Z"/>'; }, line = Math.max(W, T) / 1200, group = (id, look, list) => '<g id="' + id + '" ' + look + ">" + list.join("") + "</g>", mm = real() ? "mm" : "";

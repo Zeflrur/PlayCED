@@ -548,11 +548,40 @@ def feature_and_issue_shots(browser, Image, host_url):
 
     if not ONLY or "engine.webp" in ONLY:
         pg = fresh("engine")
-        pg.set_viewport_size({"width": 1180, "height": 1165})
+        pg.set_viewport_size({"width": 1180, "height": 1340})
         pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.engine.motor.state().rests", timeout=60000)
         pg.click("#measure")
         pg.wait_for_function("() => !FDIP.engine.measuring()", timeout=120000)
+        pg.evaluate("scrollTo(0, 0)")
         shot(pg, "engine.webp")
+
+    if not ONLY or "audit.webp" in ONLY:
+        pg = browser.new_page(viewport={"width": 1100, "height": 720})
+        pg.goto(host_url + "/")
+        pg.wait_for_timeout(1500)
+        pg.evaluate("FDIP.setSettings({ solveMode: 'fill', r0: 16, R: 130, stepDown: false })")
+        pg.click("#toggleRunBtn")
+        pg.wait_for_selector(".audit [data-audit=holds]", timeout=60000)
+        pg.click(".audit [data-audit]")
+        shot(pg, "audit.webp")
+
+    if not ONLY or "saved.webp" in ONLY:
+        pg = browser.new_page(viewport={"width": 1100, "height": 620})
+        pg.goto(host_url + "/home#open=saved")
+        pg.wait_for_timeout(1200)
+        pg.evaluate("""async () => { const S = PLAYCED_SAVED; for (const [n, t] of [["Cut files/coaster.svg", "<svg/>"], ["Runs/coins on a tray.json", '{"kind":"fdip.blueprint"}'], ["Pictures/honeycomb.png", "x"], ["Texts/Notes.txt", "Ask for the 3 mm sheet"], ["Projects/shelf brackets.playced-project.json", '{"kind":"playced.project"}']]) await S.put(n, t); }""")
+        pg.reload()
+        pg.goto(host_url + "/home#open=saved")
+        pg.wait_for_timeout(1200)
+        shot(pg, "saved.webp")
+
+    if not ONLY or "what-is-what.webp" in ONLY:
+        pg = browser.new_page(viewport={"width": 1000, "height": 560})
+        pg.goto(host_url + "/fits")
+        pg.wait_for_timeout(1200)
+        pg.click("label:has-text('Unit radius')", button="right")
+        pg.click("[role=menuitem]:has-text('What is')")
+        shot(pg, "what-is-what.webp")
 
     if not ONLY or "asks-first.webp" in ONLY:
         pg = fresh("engine")
@@ -773,6 +802,14 @@ def main():
             pg.click("#testBtn")
             pg.wait_for_timeout(700)
             save_picture(Image, pg.screenshot(), "sandbox.webp")
+            pg.close()
+            pg = browser.new_page(viewport={"width": 1000, "height": 600})
+            pg.goto(sandbox_url)
+            pg.click("#riskSeen")
+            pg.click("#askAiBtn")
+            pg.fill("#aiWish", "A button that says how long all the cuts are together.")
+            pg.click("summary:has-text('See what is copied')")
+            save_picture(Image, pg.screenshot(), "ask-an-ai.webp")
             pg.close()
 
             # 6. Pictures for the feature and known-issue lists

@@ -48,6 +48,20 @@ class ExactTests(unittest.TestCase):
             self.assertAlmostEqual(sample["energy"], qubo_ref.energy(bits, p["linear"],
                 list(zip(p["quadratic"]["rows"], p["quadratic"]["cols"], p["quadratic"]["values"])), p["offset"]))
 
+    def test_numbers_that_are_too_large_are_refused(self):
+        for linear in ([10 ** 400], [1.7e308, 1.7e308], [float("inf")]):
+            with self.assertRaises(qubo_ref.QuboError) as caught:
+                qubo_ref.solve(problem(len(linear), linear))
+            self.assertEqual(caught.exception.code, "NON_FINITE")
+
+    def test_sa_still_looks_at_the_small_numbers_beside_a_huge_penalty(self):
+        """Four groups, one choice in each. The penalty for a wrong number of choices is a billion, the difference between two choices about 1."""
+        rng, n, big = random.Random(3), 12, 1e9
+        edges = [(i, j, 2 * big if i // 3 == j // 3 else rng.uniform(-1, 1)) for i in range(n) for j in range(i + 1, n)]
+        p = problem(n, [rng.uniform(0, 1) - big for _ in range(n)], edges, 4 * big)
+        best, found = qubo_ref.solve(p)["samples"][0]["bits"], qubo_ref.solve(p, "sa", shots=20, seed=1)["samples"]
+        self.assertGreater(sum(s["occurrences"] for s in found if s["bits"] == best), 5)
+
     def test_sa_reaches_optimum_on_twenty_seeded_16_variable_problems(self):
         for seed in range(20):
             rng = random.Random(seed)

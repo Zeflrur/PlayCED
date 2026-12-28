@@ -56,6 +56,7 @@ class CalcTest(unittest.TestCase):
         self.node(r"""
           for (const [v, want] of [[1 / 3, "1/3"], [-0.75, "-3/4"], [7 / 3, "7/3, which is 2 and 1/3"], [Math.PI / 4, "\u03c0/4"], [2 * Math.PI, "2\u03c0"], [-Math.PI, "\u2212\u03c0"], [Math.sqrt(2), "\u221a2"], [Math.sqrt(12), "2\u221a3"], [Math.sqrt(3) / 2, "\u221a3/2"], [5, null], [0, null], [Math.E, null], [0.1 + 0.2, null], [2.5, "5/2, which is 2 and 1/2"], [61.6, null], [0.35, "7/20"], [1.23456789, null], [NaN, null]]) assert.strictEqual(C.looksLike(v), want, String(v));
           for (let k = 0; k < 4000; k++) { const v = rnd() * 100; assert.strictEqual(C.looksLike(v), null, "chance numbers look like nothing: " + v); } for (let q = 2; q < 60; q++) for (let p = 1; p < 40; p++) { const s = C.looksLike(p / q); if (p % q && 10 * p % q) assert(s && Math.abs(eval(s.split(",")[0]) - p / q) < 1e-12, p + "/" + q + " " + s); }
+          const odd = C.steps(C.read("0.1 + 0.2 == 0.3").tree, {}).pop(); assert.strictEqual(odd.text, "0.30000000000000004 = 0.3"); assert(/rounded/.test(odd.why)); assert.strictEqual(C.steps(C.read("1 + 2 == 3").tree, {}).pop().text, "3 = 3");
           assert.strictEqual(C.show(0.1 + 0.2), "0.3"); assert.strictEqual(C.show(2 ** 60), "1.15292150461 \u00d7 10^18"); assert.strictEqual(C.show(1e-12), "1 \u00d7 10^-12"); assert.strictEqual(C.show(true), "yes");""")
 
 

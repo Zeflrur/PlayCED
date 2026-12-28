@@ -23,7 +23,7 @@ class RowsTooTest(unittest.TestCase):
           assert.deepStrictEqual(both.how, ["", "", "", "rows", "rows", "rows"], "the number of attempts stays what was asked for");
           assert.strictEqual(both.sum.rows, rows.sum.rows); assert.strictEqual(alone.sum.rows, null); assert.strictEqual(both.sum.equal, 3); assert.strictEqual(rows.sum.equal, 6);
           both.bp.attempts.slice(0, 3).forEach((a, i) => assert.strictEqual(a.unitsHash, alone.bp.attempts[i].unitsHash, "the attempts with the formula are the ones they were"));
-          const tight = await of({ solveMode: "fill", R: 58, rowsToo: true }); assert.strictEqual(tight.sum.units.placed, 8); assert.strictEqual(tight.sum.rows, null, "here the formula holds more, and wins");
+          const tight = await of({ solveMode: "fill", shape: "hexagon", R: 45, rowsToo: true }); assert.strictEqual(tight.sum.units.placed, 4); assert.strictEqual(tight.sum.rows, null, "here the formula holds more, and wins");
           assert.deepStrictEqual((await of(Object.assign({ rowsToo: true, attempts: 1 }, SHEET))).how, [""]); assert.deepStrictEqual((await of(Object.assign({ rowsToo: true, attempts: 3 }, SHEET))).how, ["", "", "rows"]);
           for (const r of [both, tight]) for (const mode of ["fold", "recompute"]) { const v = K.verifyBlueprint(r.bp, { mode }); assert.strictEqual(v.ok, true, JSON.stringify(v.firstMismatch)); assert.deepStrictEqual(v.warnings, []); }
           const odd = JSON.parse(JSON.stringify(both.bp)); odd.attempts[4].spec.overrides.placement = "elsewhere"; assert.notStrictEqual(K.verifyBlueprint(odd, { mode: "recompute" }).ok, true, "a changed record is noticed");
@@ -57,6 +57,7 @@ class FirstScreenTest(test_run_history.HistoryPageTest):
         page = self.page
         self.assertTrue(page.is_checked("#rowsTooCheck"))
         self.assertTrue(page.evaluate("() => byId('rowsTooRow').hidden"), "a set number of units follows its formula")
+        page.select_option("#shapeSelect", "square")
         self.sweep(solveModeSelect="fill", innerRNum="20")
         bp = page.evaluate("() => { const b = FDIP.kernel.getLastBlueprint(), s = FDIP.kernel.summarizeRun(b); return [b.attempts.map(a => a.spec.overrides.placement || ''), s.rows, s.units.placed, FDIP.kernel.verifyBlueprint(b, { mode: 'recompute' }).ok]; }")
         self.assertEqual(bp[0], ["", "", "", "rows", "rows", "rows"])

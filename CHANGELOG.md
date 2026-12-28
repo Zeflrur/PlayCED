@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+## 0.8.13.0 - 2026-12-27 - Audits, and a place for what you keep
+
+### Added
+- **Audits.** Every result is looked at by ways that share nothing with the engine: one measures with a ruler, one counts points, one works with whole numbers only. "How" shows who looked, how, and what they found; you choose the ways, and plugins can add some. When two disagree, nobody is right by default. Switched off, every result says "Not audited" ([picture](FEATURES.md#audit)).
+- **A second way in the Calculator:** each line again with fractions or with 40 digits. In Engine and Bodies "Audit it" switches the counter wheel on.
+- **Saved,** a circle on the home screen and a folder on your computer for everything you keep, with one search, a bin, a zip of all, and a backup of what the browser holds (U.29, [picture](FEATURES.md#saved)).
+- **A log of every audit** that grows for ever: older parts are packed and only read when you ask.
+- A plugin can say its license and whose work it uses (`license`, `credits`), and the sandbox reminds the author. `FDIP.registerAudit` adds a way to audit, and a part of the screen can have an `order`.
+- [PRINCIPLES.md](docs/PRINCIPLES.md): everything PlayCED believes in, in one list, and where two rules pull against each other.
+
+### Changed
+- **PlayCER is called Playcer.**
+- Every "Save" goes the same way now, in all tools: a download as before, and a copy in Saved. "What Save does" on that page changes it. Eleven pieces of code became one.
+- Decided by Zeflrur: licenses of plugins, an agreement for contributors, audits for opened runs, and what belongs into 1.0 ([roadmap](ROADMAP.md#waiting-for-zeflrur)).
+
+### Fixed
+- The Calculator wrote "0.3 = 0.3 = no" for `0.1 + 0.2 == 0.3`. Where two numbers look the same and are not, it shows the digits that differ.
+- A message at the bottom of the home screen caught clicks that were meant for the button under it.
+
+## 0.8.12.0 - 2026-12-27 - What is what, and closer circles
+
+### Added
+- **"What is ...?"** on every right-click, and "What is what?" at the top of every tool: a word in a sentence or two, and from there its whole chapter beside your tool ([picture](FEATURES.md#what-is-what)). The text stands once, in the Textbook. 18 new words, and two chapters on the engine (U.31).
+- **A few circles lie close together now.** For up to 61 circles in a round container, Fill and Fit push them together again and again and keep the best try. Five circles needed 11% more room than the best known way; up to 31 circles it is at most 0.4% now. A container that held 24 circles holds 27.
+- **"How it is worked out"** under every card of your own: the steps in plain words, each one once, and the instructions made from them. "The formulas behind it" shows the same for the wind.
+- **A guide for plugins** ([PLUGIN_AUTHORING.md](docs/PLUGIN_AUTHORING.md)), one line about every function, and "Write it with an AI" in the sandbox, which puts your wish, the rules and all of that into one text to copy (3.16).
+- **The plugin API has a number** (4.1): `FDIP.apiVersion` is 1, and a plugin says `api: 1`. A plugin for a newer PlayCED is refused in a clear sentence. A test makes sure that nothing on the list goes while the number stays.
+- **Test cards:** `python3 tools/test_cards.py` runs only the tests that a change can touch, says why, and takes the quick ones first.
+- `python3 tools/find_repeats.py` lists code that stands in more than one file.
+
+### Changed
+- No machine code stands in the source any more. The page makes it from formulas you can read, with the same result in every bit and the same speed. `tools/wat` is gone.
+- The app and the sandbox check a plugin's `requires` themselves. The built-in plugins no longer do it one by one, and a new one needs about half the lines. Older ones still run.
+- The list of functions for plugins is read from the page itself. 10 were missing from it, 7 of them recommended in the guide.
+
+### Fixed
+- Fixes KI-17: a run that used a geometry from outside knows its code, so a change of it is noticed.
+- Fixes KI-18: such a geometry is tried out while it is used. When its distances depend on the order, or its bounds are too small, the run ends and says so.
+- Fixes KI-20: several programs can save run records into one folder at the same time.
+- Fixes KI-21: the offline solver refuses numbers that are too large in plain words and finds good answers beside very large penalties, 65 times of 100 where it was never. A missing coordinate is no longer read as 0.
+- Fixes KI-5: the old Python sweep is gone, and with it the last place where a server worked out a formula as code. "Rank many starts" in the Control Center runs on the engine, as before.
+
 ## 0.8.11.1 - 2026-12-27 - Long work asks first
 
 ### Added

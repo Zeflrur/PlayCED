@@ -36,7 +36,7 @@ const PLAYCED_AIR = (() => {
   // E, F, G: how open the way is from a cell to the next one along x, y and z, D their sum; the next cells along y and z are X and L places away. A layer of
   // nothing lies around them all, so the inner loop needs no questions. b: what is out of balance, p: where to begin; n is a multiple of four.
   // The numbers have 32 bits and only the sums 64: that is exact enough for tol, and memory, not arithmetic, is what a computer waits for here. For the same
-  // reason a turn goes through the cells in stretches of one layer. Every fourth place has a sum of its own, because the machine code (tools/wat/air.wat)
+  // reason a turn goes through the cells in stretches of one layer. Every fourth place has a sum of its own, because the machine code (core/fdip_lanes.js)
   // does four at a time and has to come to the same bits.
   const f32 = Math.fround;
   function begin(q) { const { n, L, D, b, p } = q, M = n + 2 * L, I = new Float32Array(M), r = new Float32Array(M), s = new Float32Array(M), w = new Float32Array(M), sum = [0, 0, 0, 0]; let first = 0, left = 0; for (let c = L; c < L + n; c++) I[c] = D[c] > 1e-6 ? 1 / D[c] : 0; times(q, p, w, L, L + n, [0, 0, 0, 0]); for (let c = L; c < L + n; c++) { r[c] = I[c] ? b[c] - w[c] : 0; s[c] = r[c] * I[c]; sum[(c - L) % 4] += r[c] * s[c]; first = Math.max(first, Math.abs(b[c])); left = Math.max(left, Math.abs(r[c]), Math.abs(s[c])); } return { I, r, s, w, rz: sum[0] + sum[1] + (sum[2] + sum[3]), first, left }; }

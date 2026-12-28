@@ -318,6 +318,6 @@ const PLAYCED_CUT = (function () {
     if (wrong) throw new Error(wrong + " Nothing was saved.");
     return text;
   }
-  return { UNITS, plan, write, proof, readSvg, readDxf, movedBorder, movedOutline, roomInside, roomBeside, roomBetween, roomIn, openArea, gapsBetween };
+  return { UNITS, read: (bp, scale) => ({ units: unitsOf(bp, scale), border: borderOf(bp, scale), zones: zonesOf(bp, scale) }), plan, write, proof, readSvg, readDxf, movedBorder, movedOutline, roomInside, roomBeside, roomBetween, roomIn, openArea, gapsBetween };
 })();
 // ==== CUT END ====

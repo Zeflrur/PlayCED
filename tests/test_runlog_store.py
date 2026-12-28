@@ -1,11 +1,14 @@
 # Copyright (c) 2026 Zeflrur. Licensed under the GNU Affero General Public License v3.0 or later (see LICENSE).
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 import fdip_runlog as runlog
+from tests._kernel_test_util import ROOT
 
 
 class RunLogStoreTests(unittest.TestCase):
@@ -50,6 +53,20 @@ class RunLogStoreTests(unittest.TestCase):
             self.assertTrue(os.path.exists(b.path))
             self.assertTrue(os.path.exists(c.path))
             self.assertEqual(store.usage()["bytes"], 10)  # current file is never evicted
+
+    def test_several_programs_can_save_into_one_folder(self):
+        code = ("import sys, fdip_runlog as r\ns = r.RunLogStore(sys.argv[1], total_cap=400, env={})\n"
+                "for i in range(120):\n    s.save('%s-%d' % (sys.argv[2], i % 9), ['x' * 60])\n")
+        with tempfile.TemporaryDirectory() as folder:
+            work = [subprocess.Popen([sys.executable, "-c", code, folder, str(k)], cwd=ROOT, stderr=subprocess.PIPE, text=True) for k in range(4)]
+            for w in work:
+                self.assertEqual((w.communicate()[1], w.returncode), ("", 0))
+            store = runlog.RunLogStore(folder, total_cap=400)
+            self.assertLessEqual(store.usage()["bytes"], 400)
+            self.assertEqual([n for n in os.listdir(store.runlogs_dir) if not n.endswith(".ndjson")], [], "nothing half written is left")
+            for name in os.listdir(store.runlogs_dir):
+                with open(os.path.join(store.runlogs_dir, name), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), "x" * 60 + "\n")
 
     def test_rejects_traversal_and_symlink_targets(self):
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as outside:

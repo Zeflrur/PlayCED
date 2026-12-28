@@ -3,14 +3,10 @@
 // Copyright (c) 2026 Zeflrur. SPDX-License-Identifier: AGPL-3.0-or-later
 (function(FDIP) {
   const MODULE = {
-    meta: { name: "run_summary", version: "1.5.1",
+    meta: { name: "run_summary", version: "1.5.1", api: 1,
       title: "Run summary", summary: "Shows what a run achieved, in one line or in full, from one source.",
       features: ["Units, fillers, area and container", "Layout check for overlaps and units outside", "Real sizes in your own unit", "Can be hidden or replaced in Screen Parts"],
       requires: ["registerPart"] },
-    validate(api) {
-      const missing = this.meta.requires.filter(fn => typeof api[fn] !== "function");
-      return { ok: missing.length === 0, missing };
-    },
     dryRun() { return { ok: true, preview: "One summary of a run, for every screen that shows one." }; },
 
     mount(api) {
@@ -75,7 +71,7 @@
         if (c && c.zones) rows.push(["Kept free", count(c.zones, "area", "areas") + ". No unit is in them, and they do not count as container"]);
         rows.push(["Area used", in_.area(m.used) + (m.fillers ? ", of which fillers " + in_.area(m.fillers) : "") + (s.overlapAllowed ? " (overlapping parts count twice)" : "")]);
         if (m.left !== null) rows.push(["Area left over", in_.area(m.left) + " (" + pct(Math.max(0, m.left) / c.final.area) + ")"]);
-        if (s.rows) rows.push(["Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);
+        if (s.rows) rows.push([s.close ? "Placed" : "Placed in", s.rows.charAt(0).toLowerCase() + s.rows.slice(1)]);
         if (s.steps && s.steps.unusable) rows.push(["Formula", unusableText(s)]);
         rows.push(["Farthest unit edge from the center", in_.len(s.reach, 2)]);
         const seen = part.record.ext && part.record.ext.attemptView;      // another attempt than the winner is looked at
@@ -93,8 +89,5 @@
     }
   };
 
-  const api = FDIP || window.FDIP;
-  if (!api) return;
-  if (api.registerSkeleton) api.registerSkeleton(MODULE);
-  else if (MODULE.validate(api).ok) MODULE.mount(api);
-})(typeof FDIP !== "undefined" ? FDIP : window.FDIP);
+  FDIP.registerSkeleton(MODULE);
+})(FDIP);

@@ -153,7 +153,7 @@ const PLAYCED_REPORT = (function () {
     const was = button.textContent, done = () => { button.textContent = "Copied!"; setTimeout(() => { button.textContent = was; }, 1800); }, fallback = () => { const t = make("textarea", undefined, "position:fixed;opacity:0;"); button.parentElement.append(t); t.value = text; t.select(); try { document.execCommand("copy"); done(); } catch (e) { button.textContent = "Copy not available"; } t.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
   }
-  const save = (blob, name) => { const a = make("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
+  const save = (blob, name) => typeof PLAYCED_SAVED === "undefined" ? PLAYCED_LOOK.download(name, blob) : PLAYCED_SAVED.give(name, blob);
 
   // --- The window.
   function open() {

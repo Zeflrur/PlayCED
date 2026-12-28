@@ -189,11 +189,11 @@ Specified in the roadmap under Phase K5. Needs row 11.
 - Colour-blind-safe palette and large-text option; a text description of the layout for screen readers (K10.2 stage 1).
 - Plain-language tooltips for R_out, r0 and jitter; touch targets of at least 44 px on the Deck.
 
-Beside this row, asked for by Zeflrur on 2026-12-27: Bodies (U.28, 0.8.9.0) and what lies at hand in the basket (0.8.10.0); and the engine behind the "+" with help from the hardware (0.8.11.0); and what an outside review found (0.8.11.1). What is left of U.28 is listed in IDEAS 22.
+Beside this row, asked for by Zeflrur on 2026-12-27: Bodies (U.28, 0.8.9.0) and what lies at hand in the basket (0.8.10.0); and the engine behind the "+" with help from the hardware (0.8.11.0); and what an outside review found (0.8.11.1); and "What is what?", readable machine code and a few circles close together (0.8.12.0). What is left of U.28 is listed in IDEAS 22.
 
 ## 14. "What's new" window and plugin guide (U.9, 3.16, 4.1)
 
-U.9 is done in 0.7.35.0. Left: the guide with a prompt for AI helpers (3.16), and a version for the plugin interface (4.1).
+Done: U.9 in 0.7.35.0, the guide with a prompt for AI helpers (3.16) and a version for the plugin interface (4.1) in 0.8.12.0.
 
 Maintainer directive: when a plugin or update is applied, show what was added, where to get help or give
 feedback, the version number and pictures; give plugin authors a standard base for it.

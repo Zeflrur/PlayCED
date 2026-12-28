@@ -53,17 +53,21 @@ class SummaryTest(unittest.TestCase):
 class PartsPageTest(test_saved_runs.SavedRunPageTest):
     LINE = "[data-place=\"main.summary\"]"
 
+    def text(self, place):
+        """What stands there, without the audit's own line, which has a test file of its own."""
+        return self.page.evaluate("p => { const e = document.querySelector(p); [...e.querySelectorAll('.audit')].forEach(a => { a.hidden = true; }); const t = e.innerText; [...e.querySelectorAll('.audit')].forEach(a => { a.hidden = false; }); return t; }", place).strip()
+
     def test_every_screen_tells_the_same_story_and_leads_to_the_full_one(self):
         page = self.page
         self.sweep(innerRNum=20, targetNNum=18, maxAttemptsNum=2)
-        line = page.inner_text(self.LINE).replace("See the results", "").strip()
+        line = self.text(self.LINE).replace("See the results", "").strip()
         self.assertIn("18 of 18 units", line)
         self.assertIn("No overlaps, all inside", line)
-        self.assertFalse(page.locator(self.LINE + " button").is_visible(), "one button to the results at a time")
+        self.assertFalse(page.locator(self.LINE + " .to-results").is_visible(), "one button to the results at a time")
         page.click("#dismissPromptBtn")
-        self.assertTrue(page.locator(self.LINE + " button").is_visible())
+        self.assertTrue(page.locator(self.LINE + " .to-results").is_visible())
         page.click("#openLogBtn")
-        self.assertEqual(page.inner_text("[data-place=\"ledger.summary\"]").replace("See the results", "").strip(), line)
+        self.assertEqual(self.text("[data-place=\"ledger.summary\"]").replace("See the results", "").strip(), line)
         page.click("[data-place=\"ledger.summary\"] button")
         full = page.inner_text("[data-place=\"results.summary\"]")
         self.assertFalse(page.locator("#logModal").is_visible())
@@ -101,12 +105,12 @@ class PartsPageTest(test_saved_runs.SavedRunPageTest):
         page.click("#pluginModalBody div:has(> div > span:text-is('Screen Parts')) button")
         page.locator("#screenPartsList label:has-text('Run summary') input").first.uncheck()
         page.evaluate("FDIP.closePluginModal()")
-        self.assertEqual(page.inner_text(self.LINE), "other %d" % n)
+        self.assertEqual(self.text(self.LINE), "other %d" % n)
         page.click("#openLogBtn")
         self.assertIn("12 of 12 units", page.inner_text("[data-place=\"ledger.summary\"]"))     # only that place changed
         page.click("#closeLogBtn")
         page.evaluate("unloadPlugin('zz_other')")
-        self.assertEqual(page.inner_text(self.LINE), "")
+        self.assertEqual(self.text(self.LINE), "")
         self.assertGreaterEqual(page.evaluate("window.gone"), 1)
         page.reload()
         page.wait_for_function("window.FDIP && FDIP.getFace().some(p => p.parts.length)")

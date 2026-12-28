@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**; by submitting a contribution you confirm you have the right to submit it and agree that it is licensed under the same terms.
+Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**; by submitting a contribution you confirm you have the right to submit it and agree that it is licensed under the same terms. **Code from outside is not taken in yet:** contributors will sign an agreement that keeps the source open whatever happens to the license ([what it has to say](docs/CLA_PLAN.md)). Reports, ideas and plugins of your own are welcome now. What PlayCED believes in is one list: [PRINCIPLES.md](docs/PRINCIPLES.md).
 
 ## Project layout
 
@@ -24,8 +24,9 @@ Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**
 - Add the standard header to new source files: `# Copyright (c) <year> <you>` and `SPDX-License-Identifier: AGPL-3.0-or-later` (`//` in JavaScript). The tests check this.
 - **Zero dependencies.** Python standard library and plain browser JavaScript only.
 - **Colors have names.** They stand in `faces/face.css`, once. A screen or plugin writes `var(--sky)`, not the number (checked). Only drawing on a canvas needs numbers.
-- **One feature per plugin**, following the skeleton in [docs/PLUGINS.md](docs/PLUGINS.md). Test it in the Lite Sandbox first.
+- **One feature per plugin**, as the [guide](docs/PLUGIN_AUTHORING.md) shows. Test it in the Lite Sandbox first.
 - Run `python3 -m unittest discover -s tests -t "." -v` before opening a pull request. (Node.js is optional; checks that need it are skipped without it.)
+- **While you work, `python3 tools/test_cards.py` is quicker.** Every test is a card. The first run watches what each one reads and keeps it in `.fdip_tests.json`; from then on only the cards run whose files have changed, the quick ones first. `--plan` says what would run and why, `--why NAME` what a test depends on, `--all` runs everything. What it cannot watch counts as changed, and a few kept cards run each time to see whether the choice was right. Before a release, run all.
 - Keep filenames lowercase with underscores; never two files that differ only by case.
 - **Say what a file is for, and what it works with.** The header of each file starts with that sentence. `tools/make_repo_map.py` collects them in [docs/REPO_MAP.md](docs/REPO_MAP.md) and finds in the code which files use which; a test refuses a file without one. In the app, "Report a problem" shows the same for one button or box. A plugin may be written as short as you like, but it is shown there too.
 - Version-bump a plugin's `meta.version` when you change it, and add a line to `CHANGELOG.md`.
@@ -105,6 +106,8 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `docs/REPO_MAP.md`, `data/shipped_plugins.json` | Every function, one line each; the built-in plugins and their hashes (generated) | code changes: run `python3 tools/make_repo_map.py`. While you change a built-in plugin, start the app with `FDIP_DEV=1` |
 | `SOURCES.md` | Whose work PlayCED uses: numbers, proofs, methods, formats, and where | a number, table or method from someone else is added, also when it was only studied |
 | `data/citations.json` | The citation page: the same works as references, and who worked on which release | the same moment; `tools/check_docs.py` compares the two |
+| `docs/PRINCIPLES.md` | What PlayCED believes in, and where two rules pull against each other | the maintainer adds, changes or drops a principle |
+| `docs/CLA_PLAN.md` | What the agreement with contributors has to say | a decision about licenses falls |
 | `CITATION.cff` | How to cite PlayCED | never by hand: `bump_version.py` sets its version and date |
 | `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
