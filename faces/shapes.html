@@ -70,7 +70,22 @@ function draw(start) {
 }
 function useBorder(points, zones) { Object.assign(now.settings, B.asContainer(points, zones, now.settings.zones)); now.made.container = true; done("container"); }
 function useUnit(points) { const u = B.asUnit(points); Object.assign(now.settings, { unit: "custom", unitCorners: u.points }); now.made.unit = true; done("unit"); return u.moved; }
-function done(what) { shelf(); keep(); say(what === "unit" ? "Your unit waits below. Give it a height, and it is a solid thing for the packing box." : "Your container waits below."); }
+function publishShapeHash(what) {
+  try {
+    const s = now.settings;
+    const corners = what === "unit" ? s.unitCorners : K.shapeVertices(s.shape, s.R, s.polygon, s);
+    if (!Array.isArray(corners) || corners.length < 3) return "";
+    const hash = K.hashCanonical(copyOf(corners));
+    const name = now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container");
+    let map = {};
+    try { map = JSON.parse(localStorage.getItem("playced_shapes_hashes_v1") || "{}") || {}; } catch (e) { map = {}; }
+    map[name] = hash;
+    map["shapes:" + what] = hash;
+    localStorage.setItem("playced_shapes_hashes_v1", JSON.stringify(map));
+    return hash;
+  } catch (e) { return ""; }
+}
+function done(what) { publishShapeHash(what); shelf(); keep(); say(what === "unit" ? "Your unit waits below. Give it a height, and it is a solid thing for the packing box." : "Your container waits below."); }
 
 // --- What waits below. Each can be carried by its picture, or handed on by a button.
 const lengths = v => K.lengthText(v, now.settings.length, unit), per = () => unit ? K.LENGTH_UNITS[unit].per : 1, thing = what => T.pack(K, what, now.settings, now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container"));
@@ -96,6 +111,7 @@ async function art(what) {
   const name = now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container");
   const cleanCorners = copyOf(corners);
   const sourceHash = K.hashCanonical(cleanCorners);
+  publishShapeHash(what);
   const item = { kind: "playced.art.ref", name, source: "shapes", what, corners: cleanCorners, sourceHash };
   if (home) { const t = await home.give("art", item); say(t || "Sent outline to Art Studio."); return; }
   try { localStorage.setItem("playced_art_ref_next_v1", JSON.stringify(item)); } catch (e) {}

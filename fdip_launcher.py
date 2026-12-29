@@ -963,9 +963,10 @@ def _normalize_zip_path(raw_name):
 
 def _is_preserved_rel(rel_posix):
     parts = rel_posix.split("/")
-    if parts[0].lower() in _PRESERVED_NAMES:
+    first = parts[0].lower()
+    if first in _PRESERVED_NAMES:
         return True
-    if parts[0] in _PRESERVED_DIRS:
+    if first in _PRESERVED_DIRS:
         return True
     return False
 
@@ -973,6 +974,20 @@ def _is_preserved_rel(rel_posix):
 def _is_symlink_info(info):
     mode = (info.external_attr >> 16) & 0xFFFF
     return stat.S_ISLNK(mode)
+
+
+def _read_zip_member_bounded(zf, info_or_name, max_bytes):
+    """Read a zip member in chunks and abort immediately if it exceeds max_bytes."""
+    buf = bytearray()
+    with zf.open(info_or_name, "r") as src:
+        while True:
+            chunk = src.read(65536)
+            if not chunk:
+                break
+            buf.extend(chunk)
+            if len(buf) > max_bytes:
+                raise ValueError(f"Zip member exceeded {max_bytes} bytes during extraction: {info_or_name!r}")
+    return bytes(buf)
 
 
 def inspect_update_zip(zip_path):
@@ -1031,15 +1046,16 @@ def inspect_update_zip(zip_path):
                 preserved.append(rel)
                 continue
             low = rel.lower()
-            if low in seen_lower and seen_lower[low] != rel:
-                raise ValueError(f"Case-colliding paths in zip: {seen_lower[low]!r} and {rel!r}")
+            if low in seen_lower:
+                raise ValueError(f"Duplicate or case-colliding paths in zip: {seen_lower[low]!r} and {rel!r}")
             seen_lower[low] = rel
             to_apply.append((info, rel))
 
+        apply_entry_map = {rel: info.filename for info, rel in to_apply}
         new_version = None
         for info, rel in to_apply:
             if rel == "fdip_host.py":
-                data = zf.read(info).decode("utf-8", errors="replace")
+                data = _read_zip_member_bounded(zf, info, MAX_ZIP_SINGLE_BYTES).decode("utf-8", errors="replace")
                 m = re.search(r'^VERSION\s*=\s*["\']([\w.+-]+)["\']', data, re.M)
                 if m:
                     new_version = m.group(1)
@@ -1050,6 +1066,7 @@ def inspect_update_zip(zip_path):
         "zipRoot": prefix or ".",
         "newVersion": new_version,
         "applyFiles": [rel for _info, rel in to_apply],
+        "applyEntryMap": apply_entry_map,
         "preservedFiles": sorted(set(preserved)),
         "totalBytes": total_bytes,
     }
@@ -1088,20 +1105,24 @@ def update_from_zip(root, zip_path, dry_run=False, backup_root=None):
 
     # Compute exact archive entries matching the inspected prefix.
     prefix_slash = "" if plan["zipRoot"] == "." else plan["zipRoot"] + "/"
+    entry_map = plan.get("applyEntryMap", {})
+    real_root = os.path.realpath(abs_root)
+    extracted_total = 0
     backed_up = []
     created = []
     try:
         with zipfile.ZipFile(zip_path, "r") as zf:
             for rel in plan["applyFiles"]:
-                entry_name = prefix_slash + rel
+                entry_name = entry_map.get(rel, prefix_slash + rel)
                 target = os.path.join(abs_root, *rel.split("/"))
-                # Final safety check: target must remain inside abs_root and not traverse symlinks.
-                real_root = os.path.realpath(abs_root)
+                # Final safety check: target and its resolved parent must stay inside abs_root even before subdirs exist.
                 parent_dir = os.path.dirname(target)
-                if os.path.exists(parent_dir) and os.path.commonpath([real_root, os.path.realpath(parent_dir)]) != real_root:
+                if os.path.commonpath([real_root, os.path.realpath(parent_dir)]) != real_root:
                     raise ValueError(f"Refusing to write outside PlayCED folder: {rel}")
                 if os.path.islink(target):
                     raise ValueError(f"Refusing to overwrite symlink: {rel}")
+                if os.path.exists(target) and os.path.commonpath([real_root, os.path.realpath(target)]) != real_root:
+                    raise ValueError(f"Refusing to write outside PlayCED folder: {rel}")
 
                 existed = os.path.isfile(target)
                 if existed:
@@ -1113,7 +1134,12 @@ def update_from_zip(root, zip_path, dry_run=False, backup_root=None):
                     created.append(target)
 
                 os.makedirs(parent_dir, exist_ok=True)
-                data = zf.read(entry_name)
+                if os.path.commonpath([real_root, os.path.realpath(parent_dir)]) != real_root:
+                    raise ValueError(f"Refusing to write outside PlayCED folder: {rel}")
+                data = _read_zip_member_bounded(zf, entry_name, MAX_ZIP_SINGLE_BYTES)
+                extracted_total += len(data)
+                if extracted_total > MAX_ZIP_TOTAL_BYTES:
+                    raise ValueError(f"Zip unpacks to more than {MAX_ZIP_TOTAL_BYTES} bytes.")
                 fd, tmp_path = tempfile.mkstemp(dir=parent_dir, prefix=".playced_tmp_")
                 try:
                     with os.fdopen(fd, "wb") as out_f:

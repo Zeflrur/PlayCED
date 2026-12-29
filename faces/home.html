@@ -127,6 +127,10 @@
   .auditPill.blocked { background: var(--wrong-ground); border-color: var(--wrong-edge); color: var(--wrong-ink); }
   #barCue { display: none; }
   #bar-quick { display: none; }
+  #barHelpPin { font-weight: 700; min-width: 32px; padding: 3px 10px; }
+  #barHelpPin.inspecting { background: var(--mark); color: var(--bg); border-color: var(--ink); }
+  @media (min-width: 761px) { #flower > h1 { padding: 14px 230px 0; } }
+  #flower.inside #bloom { padding-bottom: 92px; }
   @media (max-width: 760px) {
     #edge #helpPin { margin: 0; }
     #topCorners { top: 44px; left: 10px; }
@@ -239,6 +243,7 @@ function buildRecentCard(rec) {
   PLAYCED_HOUSE.shape(b, kept.house);
   b.addEventListener("click", () => {
     if (rec.kind === "project" && rec.project) return project(rec.project);
+    if (rec.kind === "art" && rec.id) return project({ side: "art", artId: rec.id, name: rec.name });
     enter(rec.side || "art");
   });
   b.addEventListener("dragstart", ev => {
@@ -315,6 +320,9 @@ function openRoomPick(r) {
         closeRoomPick();
         if (rec.kind === "project" && rec.project) {
           project({ side: m.id, name: rec.name + " (copy)", question: rec.project.question, fresh: true });
+          say("Start a new work from this: " + rec.name);
+        } else if (rec.kind === "art" && rec.id && m.id === "art") {
+          project({ side: "art", artId: rec.id, name: rec.name + " (copy)", clone: true });
           say("Start a new work from this: " + rec.name);
         } else {
           enter(m.id);
@@ -438,7 +446,8 @@ fetch("/api/house").then(r => r.json()).then(h => {
   if (waits.length) waits.splice(0).forEach(id => { open(id); shut(); });
 }).catch(() => {});
 const waits = [], address = (r, m) => r.go ? control + r.go : (m || r).path;      // waits: asked for before the Control Center was known
-document.addEventListener("keydown", e => { if (e.key !== "Escape" || flower.hidden || document.querySelector("dialog[open]")) return; if (typeof stopInspect === "function" && stopInspect()) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch) doorsOpen(true); else if (panes.length) shut(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && typeof stopInspect === "function" && stopInspect()) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (flower.hidden || document.querySelector("dialog[open]")) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch) doorsOpen(true); else if (panes.length) shut(); });
 
 // --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
 const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
@@ -453,11 +462,13 @@ function open(id, at, stay) {      // stay: the id of a tool that keeps its plac
 function marks(p) { p.box.dataset.mode = p.mode.id; kept.modes[p.room.id] = p.mode.id; p.box.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === p.mode.id))); p.frames.forEach((f, id) => { f.classList.toggle("asleep", id !== p.mode.id); f.inert = id !== p.mode.id; }); if (!p.mode.start) kept.been[p.mode.id] = true; called(p); remind(); }
 // What this side is about, beside the word "Projects": its name and that of the project.
 function called(p) { const s = p.box.querySelector(".project"), b = p.box.querySelector(".keepIt"); if (!s) return; const n = kept.names[p.mode.id]; const starts = p.room.modes.some(m => m.start); s.textContent = p.mode.start ? "" : starts ? p.mode.name + (n && n.name ? ": " + n.name : "") : p.mode.keeps && n && n.name || ""; s.title = s.textContent; b.hidden = !!p.mode.start || !starts && !p.mode.keeps; b.textContent = n && n.id ? "Keep changes" : "Keep"; }
-// A project (contract 45): { side, name, question } or { side, example } or { side, fresh }. The side checks the question itself.
+// A project (contract 45): { side, name, question } or { side, example } or { side, fresh } or { side: "art", artId, clone? }. The side checks the question itself.
 async function project(x) {
   const r = room(x.side); if (!r || !stays(r)) return say("There is no tool for this project here."); const p = open(x.side, undefined, x.stay); shut(); const w = await ready(p, "openProject"), slot = p.mode ? p.mode.id : r.id; if (!w) return say((p.mode || r).name + " did not open.");
   const before = kept.been[slot] && w.FDIP.getProject && (p.mode || r).path !== "/" ? w.FDIP.getProject() : null, called_ = kept.names[slot];      // the main screen has its own way back
-  if (await w.FDIP.openProject({ question: x.question ? JSON.parse(JSON.stringify(x.question)) : null, example: x.example, name: x.name || "", unit: x.unit, fresh: !!x.fresh }) === false) return say("This project could not be opened."); kept.names[slot] = { id: x.id || "", name: x.name || "" }; if (p.mode) called(p); remember(); if (basketOpen) fillBasket();
+  kept.names[slot] = { id: x.id || "", name: x.name || "" }; if (p.mode) called(p);
+  if (await w.FDIP.openProject({ question: x.question ? JSON.parse(JSON.stringify(x.question)) : null, example: x.example, name: x.name || "", unit: x.unit, fresh: !!x.fresh, artId: x.artId, clone: !!x.clone }) === false) { if (called_) kept.names[slot] = called_; else delete kept.names[slot]; if (p.mode) called(p); return say("This project could not be opened."); }
+  remember(); if (basketOpen) fillBasket();
   if (before && !x.back && JSON.stringify(before) !== JSON.stringify(w.FDIP.getProject())) say((x.name || "A new project") + " is open.", "Back to what was here", () => project(Object.assign({ side: slot, question: before, back: true }, called_ || {})));
 }
 // Asks for a name in the line at the top, once; after that "Keep changes" writes to the same project.
@@ -528,7 +539,12 @@ async function give(side, item) { const p = open(side); shut(); const w = await 
 // until the next press. Gives a sentence when it cannot be seen.
 async function point(x, stay) {
   let d = document; if (x.side !== "home") { const p = open(x.side, undefined, stay); shut(); const w = await ready(p, "kernel"); if (!w) return "It did not open."; d = w.document; await new Promise(next => setTimeout(next, 250)); }
-  const sel = typeof x.at === "string" && x.at.startsWith("layer:") ? '[data-layer="' + x.at.slice(6) + '"]' : x.at;
+  let sel = x.at;
+  if (typeof x.at === "string" && x.at.startsWith("layer:")) {
+    const lid = x.at.slice(6);
+    if (!/^[a-z0-9_-]+$/i.test(lid)) return "Unknown layer.";
+    sel = '[data-layer="' + lid + '"]';
+  }
   const e = d.querySelector(sel); if (e) for (let u = e.closest("details:not([open])"); u; u = u.parentElement && u.parentElement.closest("details:not([open])")) u.open = true; if (!e || !e.getClientRects().length) return x.side === "home" ? "You see it once Playcer is open." : "It is not in sight yet. Do the steps before it first.";
   if (point.off) point.off(); const s = e.style, was = [s.outline, s.outlineOffset, s.borderRadius]; e.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); s.outline = "4px solid " + PLAYCED_LOOK.color("mark"); s.outlineOffset = "3px"; e.dataset.pointed = "yes"; const off = point.off = () => { [s.outline, s.outlineOffset, s.borderRadius] = was; delete e.dataset.pointed; clearTimeout(late); d.removeEventListener("pointerdown", off, true); if (point.off === off) point.off = null; }, late = setTimeout(off, 12000); d.addEventListener("pointerdown", off, true); return "";
 }
@@ -556,6 +572,30 @@ every().filter(r => !planned(r)).forEach(r => {
     return r.id;
   });
   if (reg && reg.ok) toolByCard.set(reg.fqid, r);
+});
+HOME.rooms.forEach(r => {
+  (r.modes || []).filter(m => !m.start).forEach(m => {
+    const cid = ("tool." + m.id.toLowerCase().replace(/[^a-z0-9_.-]+/g, "-")).slice(0, 64);
+    if (cardList.get("builtin/" + cid)) return;
+    const reg = cardList.register({
+      cardSchemaVersion: PLAYCED_CARD.SCHEMA_VERSION,
+      id: cid,
+      kind: "tool",
+      title: m.name,
+      origin: "builtin",
+      asks: "a click or shortcut",
+      does: m.says || m.name,
+      gives: m.says || m.name,
+      touches: [],
+      shows: r.id,
+      check: { input: null, expected: m.id }
+    }, inp => {
+      if (inp === null) return m.id;
+      enter(m.id);
+      return m.id;
+    });
+    if (reg && reg.ok) toolByCard.set(reg.fqid, m);
+  });
 });
 function cardText(value) {
   if (value === null || value === undefined || value === "") return "none";
@@ -698,12 +738,17 @@ $("bag").addEventListener("click", () => showBasket(!basketOpen)); window.addEve
 
 // --- Help sheet, #topCorners, and movable #helpPin inspector (Q8).
 let inspecting = false;
+function helpPins() {
+  return [$("helpPin"), $("barHelpPin")].filter(Boolean);
+}
 function stopInspect() {
   if (!inspecting) return false;
   inspecting = false;
   document.body.classList.remove("inspecting");
-  $("helpPin").classList.remove("inspecting");
-  $("helpPin").setAttribute("aria-pressed", "false");
+  helpPins().forEach(p => {
+    p.classList.remove("inspecting");
+    p.setAttribute("aria-pressed", "false");
+  });
   return true;
 }
 function openHelpSheet() {
@@ -740,25 +785,45 @@ function inspectTarget(target) {
   dlg.append(make("p", meta ? ("Wide screen: " + meta.wide + ". Slim screen: " + meta.slim + ".") : (lid ? ("Layer: " + lid) : "Use Help, Textbook, or Edit to explore this control.")));
   return dlg;
 }
+function inspectAtPoint(clientX, clientY) {
+  stopInspect();
+  const under = document.elementFromPoint(clientX, clientY);
+  const glass = under && under.closest ? under.closest(".glass") : null;
+  const frame = under && under.tagName === "IFRAME" ? under : (glass ? glass.querySelector("iframe:not(.asleep)") : null);
+  if (frame && frame.contentWindow && frame.contentDocument) {
+    try {
+      const rect = frame.getBoundingClientRect();
+      const scale = (typeof PLAYCED_LOOK !== "undefined" && PLAYCED_LOOK.choice && PLAYCED_LOOK.choice.text) || 1;
+      const inner = frame.contentDocument.elementFromPoint((clientX - rect.left) / scale, (clientY - rect.top) / scale);
+      if (inner && frame.contentWindow.PLAYCED_HELP && typeof frame.contentWindow.PLAYCED_HELP.inspectAt === "function") {
+        return frame.contentWindow.PLAYCED_HELP.inspectAt(inner);
+      }
+      if (inner) return inspectTarget(inner);
+    } catch (e) {}
+  }
+  return inspectTarget(under === $("helpPin") || under === $("barHelpPin") ? null : under);
+}
 function applyHelpSpot() {
   const pin = $("helpPin");
-  if (!pin) return;
   const spot = kept.house.helpAt || "edge-top";
-  pin.classList.remove("edge-top", "edge-bottom", "corner");
-  pin.hidden = spot === "bar";
-  if (spot === "corner") {
-    pin.classList.add("corner");
-    if (pin.parentElement !== document.body) document.body.append(pin);
-  } else if (spot === "edge-bottom") {
-    pin.classList.add("edge-bottom");
-    if (pin.parentElement !== $("edge")) $("edge").append(pin);
-  } else {
-    pin.classList.add("edge-top");
-    if (pin.parentElement !== $("edge")) $("edge").prepend(pin);
+  if (pin) {
+    pin.classList.remove("edge-top", "edge-bottom", "corner");
+    pin.hidden = spot === "bar";
+    if (spot === "corner") {
+      pin.classList.add("corner");
+      if (pin.parentElement !== document.body) document.body.append(pin);
+    } else if (spot === "edge-bottom") {
+      pin.classList.add("edge-bottom");
+      if (pin.parentElement !== $("edge")) $("edge").append(pin);
+    } else {
+      pin.classList.add("edge-top");
+      if (pin.parentElement !== $("edge")) $("edge").prepend(pin);
+    }
   }
+  const barPin = $("barHelpPin");
+  if (barPin) barPin.hidden = spot !== "bar";
 }
-{
-  const pin = $("helpPin");
+function wireHelpPin(pin) {
   let pinDrag = null;
   pin.addEventListener("pointerdown", ev => {
     if (ev.button) return;
@@ -770,7 +835,7 @@ function applyHelpSpot() {
     if (!pinDrag.moved && Math.hypot(ev.clientX - pinDrag.x, ev.clientY - pinDrag.y) >= 8) {
       pinDrag.moved = true;
       document.body.classList.add("inspecting");
-      pin.classList.add("inspecting");
+      helpPins().forEach(p => p.classList.add("inspecting"));
     }
   });
   window.addEventListener("pointerup", ev => {
@@ -780,27 +845,31 @@ function applyHelpSpot() {
     try { if (d.id !== undefined && pin.hasPointerCapture(d.id)) pin.releasePointerCapture(d.id); } catch (e) {}
     if (d.moved) {
       document.body.classList.remove("inspecting");
-      pin.classList.remove("inspecting");
-      const under = document.elementFromPoint(ev.clientX, ev.clientY);
+      helpPins().forEach(p => p.classList.remove("inspecting"));
       const stop = e => { e.stopPropagation(); e.preventDefault(); };
       pin.addEventListener("click", stop, { capture: true, once: true });
       setTimeout(() => pin.removeEventListener("click", stop, true), 60);
-      inspectTarget(under === pin ? null : under);
+      inspectAtPoint(ev.clientX, ev.clientY);
     }
   });
   pin.addEventListener("click", () => {
     if (inspecting) return openHelpSheet();
     inspecting = true;
     document.body.classList.add("inspecting");
-    pin.classList.add("inspecting");
-    pin.setAttribute("aria-pressed", "true");
+    helpPins().forEach(p => {
+      p.classList.add("inspecting");
+      p.setAttribute("aria-pressed", "true");
+    });
     say("Inspect mode: click any element to explain it, or press ? again for Help.");
   });
+}
+{
+  wireHelpPin($("helpPin"));
   document.addEventListener("pointerdown", ev => {
-    if (!inspecting || ev.target.closest("#helpPin, #homeHelpSheet, #playcedHelp")) return;
+    if (!inspecting || ev.target.closest("#helpPin, #barHelpPin, #homeHelpSheet, #playcedHelp")) return;
     ev.preventDefault();
     ev.stopPropagation();
-    inspectTarget(ev.target);
+    inspectAtPoint(ev.clientX, ev.clientY);
   }, true);
   $("topAboutGo").addEventListener("click", () => { const a = $("fdipAboutLink"); if (a) a.click(); else openHelpSheet(); });
   $("topCiteGo").addEventListener("click", () => enter("citations"));
@@ -821,6 +890,18 @@ PLAYCED_BAR.add({ id: "quick", name: "Quick navigation", says: "Home, Basket, He
 } });
 PLAYCED_BAR.add({ id: "opens", name: "Opening screen", says: "What you see when PlayCED starts", layer: "adjust", make: box => { const l = make("label", "Opens with"), s = make("select"); s.id = "startWith"; l.htmlFor = s.id; box.append(l, s); [["last", "what I had open"], ["tools", "the home screen"]].concat(HOME.rooms.concat(HOME.own).map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; s.append(o); }); s.value = kept.start; s.addEventListener("change", () => startWith(s.value)); } });
 PLAYCED_BAR.parts.forEach(PLAYCED_BAR.add); PLAYCED_BAR.start($("bar"), { kept: kept.bar, remember: now => { Object.assign(kept.bar, now); remember(); } });
+{
+  const barPin = make("button", "?");
+  barPin.id = "barHelpPin";
+  barPin.dataset.layer = "help";
+  barPin.setAttribute("aria-label", "Help inspector");
+  barPin.setAttribute("aria-pressed", "false");
+  barPin.title = "Press to inspect something, press again for Help. Drag to inspect under pointer.";
+  barPin.hidden = (kept.house.helpAt || "edge-top") !== "bar";
+  const barRow = $("barRow"), barWhat = $("barWhat");
+  if (barRow) barRow.insertBefore(barPin, barWhat || null);
+  wireHelpPin(barPin);
+}
 window.addEventListener("load", () => {
   const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard");
   if (!news.entry) { noNews = true; grow(); return; }

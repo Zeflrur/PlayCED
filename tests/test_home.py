@@ -593,6 +593,62 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertLessEqual(page.evaluate("() => document.documentElement.scrollWidth"), 390)
         self.assertEqual(self.errors, [])
 
+    def test_audit_hardening_home_regressions(self):
+        page = self.page
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.goto(self.root + "/home")
+        page.wait_for_selector("#flower.open")
+        # point() rejects invalid layer ids without throwing
+        bad_point = page.evaluate("""() => PLAYCED_HOME.point({ side: 'home', at: 'layer:bad"sel' })""")
+        self.assertEqual(bad_point, "Unknown layer.")
+        # Ctrl+K finds Art / atmosphere (builtin/tool.art)
+        page.keyboard.press("Control+k")
+        page.wait_for_selector("#tools[open]")
+        page.fill("#cardFind", "atmosphere")
+        page.wait_for_selector("#cardFindResults:not([hidden])")
+        self.assertIn("Art", page.inner_text("#cardFindResults"))
+        page.click("#toolsShut")
+        # Open calculator pane, enter inspect mode, Escape exits inspect mode
+        enter(page, "calculator")
+        page.wait_for_selector("#edge:not([hidden])")
+        page.click("#helpPin")
+        self.assertTrue(page.evaluate("() => document.body.classList.contains('inspecting')"))
+        page.keyboard.press("Escape")
+        self.assertFalse(page.evaluate("() => document.body.classList.contains('inspecting')"))
+        # Drag ? onto active pane iframe drills into iframe help
+        pane_box = page.locator('[data-pane="calculator"] .glass iframe:not(.asleep)').bounding_box()
+        hb = page.locator("#helpPin").bounding_box()
+        page.mouse.move(hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(pane_box["x"] + pane_box["width"] * 0.5, pane_box["y"] + pane_box["height"] * 0.3, steps=6)
+        page.mouse.up()
+        page.wait_for_function("() => !!document.querySelector('#homeHelpSheet[open], #playcedHelp[open]') || !!document.querySelector('[data-pane=\"calculator\"] iframe:not(.asleep)').contentDocument.querySelector('#playcedHelp[open]')")
+        # Close any open help dialog inside home or iframe
+        for sel in ("#homeHelpSheet button:text-is('Close')", "#playcedHelp button:text-is('Close')"):
+            if page.locator(sel).count():
+                page.click(sel)
+        page.evaluate("""() => {
+            const f = document.querySelector('[data-pane="calculator"] iframe:not(.asleep)');
+            const d = f && f.contentDocument && f.contentDocument.querySelector('#playcedHelp[open]');
+            if (d) d.close();
+        }""")
+        # helpAt='bar' on desktop hides #helpPin, shows #barHelpPin inside #barRow (< 52px), click enters inspect mode
+        page.click("#dock")
+        page.click("#houseGo")
+        page.select_option("#houseHelpAt", "bar")
+        page.click("#houseShut")
+        self.assertTrue(page.is_hidden("#helpPin"))
+        raise_bar(page)
+        page.wait_for_selector("#barHelpPin:not([hidden])")
+        self.assertTrue(page.is_visible("#barHelpPin"))
+        self.assertLess(page.locator("#barRow").bounding_box()["height"], 52)
+        page.click("#barHelpPin")
+        self.assertTrue(page.evaluate("() => document.body.classList.contains('inspecting')"))
+        self.assertTrue(page.evaluate("() => document.getElementById('barHelpPin').classList.contains('inspecting')"))
+        page.keyboard.press("Escape")
+        self.assertFalse(page.evaluate("() => document.body.classList.contains('inspecting')"))
+        self.assertEqual(self.errors, [])
+
 
 for _name in [n for n in dir(test_run_history.HistoryPageTest) if n.startswith("test_") and n not in HomeTest.__dict__]:
     setattr(HomeTest, _name, None)

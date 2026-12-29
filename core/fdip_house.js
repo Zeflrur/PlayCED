@@ -81,6 +81,7 @@ const PLAYCED_HOUSE = (() => {
     async function take(file) {
       let p; try { p = await PLAYCED_PICTURE.load(file); } catch (e) { return host.say(e.message); }
       PLAYCED_PICTURE.open({ picture: p, edit: null, want: () => innerWidth / innerHeight, place: "The window", title: "Picture behind the circles", choose: chooseFile, use: async edit => {
+        if (typeof PLAYCED_SAVED.noTrace === "function" && PLAYCED_SAVED.noTrace()) { host.say("Leave no trace is on; home picture was not written to Saved."); return; }
         try { const b = await PLAYCED_PICTURE.shrink(p), name = await PLAYCED_SAVED.put("Pictures/Home picture" + PLAYCED_PICTURE.ending(b), b); kept.house.back = { name, edit, strong: kept.house.back ? kept.house.back.strong : 60 }; await host.backdrop(); host.change(); refresh("houseCrop"); host.say("Kept in Saved as " + name + "."); } catch (e) { host.say("It was not kept: " + e.message); } } });
     }
     const chooseFile = () => { const i = make("input"); i.type = "file"; i.accept = "image/*"; i.id = "housePicture"; i.hidden = true; const old = document.getElementById("housePicture"); if (old) old.remove(); box.append(i); i.addEventListener("change", () => { const f = i.files[0]; i.remove(); if (f) take(f); }); i.click(); };

@@ -315,6 +315,79 @@ class CardSchemaTest(unittest.TestCase):
         self.assertFalse(res["badHash"]["ok"])
         self.assertFalse(res["badKind"]["ok"])
 
+    def test_audit_hardening_regressions(self):
+        res = run_card_js(
+            "const crypto = require('crypto');\n"
+            "const sha = s => crypto.createHash('sha256').update(s).digest('hex');\n"
+            "const reg = PLAYCED_CARD.registry({ hashFn: o => sha(JSON.stringify(o)) });\n"
+            "const b1 = { cardSchemaVersion: 1, id: 'core_one', kind: 'check', title: 'Core', origin: 'builtin', gives: 'core', touches: [], check: { input: 1, expected: 1 } };\n"
+            "reg.register(b1, x => x);\n"
+            "const overwriteBlocked = reg.register(Object.assign({}, b1, { title: 'Hijack' }), x => x);\n"
+            "const overwriteAllowed = reg.register(Object.assign({}, b1, { title: 'Replaced' }), x => x, { allowBuiltinReplace: true });\n"
+            "const parentSpoof = { cardSchemaVersion: 1, id: 'parent_spoof', kind: 'check', title: 'PS', origin: 'local', overrides: { origin: 'builtin', touches: ['files'] }, gives: 'ps', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const childSpoof = { cardSchemaVersion: 1, id: 'child_spoof', kind: 'check', title: 'CS', origin: 'local', extends: 'local/parent_spoof', gives: 'cs', touches: [], check: { input: 1, expected: 1 } };\n"
+            "reg.register(parentSpoof, x => x);\n"
+            "reg.register(childSpoof, x => x);\n"
+            "const transAudit = reg.auditCard('local/child_spoof', { overrideReason: 'try bypass' });\n"
+            "const badAud = reg.attachAuditor({ id: 'bad_ret', source: 'plugin:x', run: () => ({}) });\n"
+            "const badRetAudit = reg.auditCard('core_one');\n"
+            "badAud.detach();\n"
+            "const audCard = { cardSchemaVersion: 1, id: 'policy_card', kind: 'audit', role: 'card_auditor', title: 'Policy Card', origin: 'plugin:team', credits: 'Team', gives: 'checks titles', touches: [], check: { input: null, expected: true } };\n"
+            "const audReg = reg.register(audCard, () => ({ ok: false, message: 'Flagged by card_auditor', principle: 18 }));\n"
+            "if (!audReg.ok) throw new Error('audCard failed: ' + audReg.message);\n"
+            "const cardAudRes = reg.auditCard('core_one');\n"
+            "const dotA = PLAYCED_CARD.namespaceId('local', 'foo.bar');\n"
+            "const dotB = PLAYCED_CARD.namespaceId('local', 'foo-bar');\n"
+            "const selfDot = PLAYCED_CARD.problem({ cardSchemaVersion: 1, id: 'a.b', kind: 'check', title: 'SelfDot', origin: 'local', extends: 'a.b', gives: 'x', touches: [], check: { input: 1, expected: 1 } });\n"
+            "const p1 = { kind: 'playced.handoff', schemaVersion: 1, sessionId: 's2', part: 1, total: 2, body: 'hi ', sha256: sha('hi ') };\n"
+            "const p2 = { kind: 'playced.handoff', schemaVersion: 1, sessionId: 's2', part: 2, total: 2, body: 'there', sha256: sha('there') };\n"
+            "const p2NoHash = { kind: 'playced.handoff', schemaVersion: 1, sessionId: 's2', part: 2, total: 2, body: 'there' };\n"
+            "const hNoFn = PLAYCED_CARD.combineHandoffChunks([p1, p2]);\n"
+            "const hReqNoFn = PLAYCED_CARD.combineHandoffChunks([p1, p2], { requireSha256: true });\n"
+            "const hReqPartial = PLAYCED_CARD.combineHandoffChunks([p1, p2NoHash], { requireSha256: true, sha256Fn: sha });\n"
+            "const hVerified = PLAYCED_CARD.combineHandoffChunks([p1, p2], { requireSha256: true, sha256Fn: sha });\n"
+            "const regCanon = PLAYCED_CARD.registry();\n"
+            "regCanon.register({ cardSchemaVersion: 1, id: 'cb', kind: 'setting', title: 'Base', origin: 'builtin', gives: 'base', touches: [], check: { input: 1, expected: 1 } }, x => x);\n"
+            "regCanon.register({ cardSchemaVersion: 1, id: 'v1', kind: 'setting', title: 'V1', origin: 'local', extends: 'builtin/cb', overrides: { defaults: { a: undefined, b: 1 }, list: [undefined, 1] }, gives: 'v1', touches: [], check: { input: 1, expected: 1 } }, x => x);\n"
+            "regCanon.register({ cardSchemaVersion: 1, id: 'v2', kind: 'setting', title: 'V2', origin: 'local', extends: 'builtin/cb', overrides: { defaults: { b: 1 }, list: [null, 1] }, gives: 'v2', touches: [], check: { input: 1, expected: 1 } }, x => x);\n"
+            "const canonDups = regCanon.auditGraph().duplicateVariants;\n"
+            "const promptText = reg.buildPrompt(['39: One card'], '');\n"
+            "console.log(JSON.stringify({\n"
+            "  overwriteBlocked, overwriteAllowed, transAudit, badRetAudit, cardAudRes,\n"
+            "  dotA, dotB, selfDot, hNoFn, hReqNoFn, hReqPartial, hVerified,\n"
+            "  hasBlankLine: promptText.includes('\\n\\n'), canonDups,\n"
+            "}));\n"
+        )
+        self.assertFalse(res["overwriteBlocked"]["ok"])
+        self.assertEqual(res["overwriteBlocked"]["principle"], 29)
+        self.assertTrue(res["overwriteAllowed"]["ok"])
+        self.assertFalse(res["transAudit"]["ok"])
+        self.assertTrue(res["transAudit"]["tier1Blocked"])
+        self.assertEqual(res["transAudit"]["state"], "blocked")
+        t1_ids = [f["auditorId"] for f in res["transAudit"]["tier1"]["findings"]]
+        self.assertIn("core.origin", t1_ids)
+        self.assertIn("core.touches", t1_ids)
+        bad_find = [f for f in res["badRetAudit"]["tier2"]["findings"] if f["auditorId"] == "bad_ret"][0]
+        self.assertFalse(bad_find["ok"])
+        self.assertEqual(bad_find["principle"], 7)
+        aud_find = [f for f in res["cardAudRes"]["tier2"]["findings"] if f["auditorId"] == "policy_card"]
+        self.assertEqual(len(aud_find), 1)
+        self.assertFalse(aud_find[0]["ok"])
+        self.assertEqual(aud_find[0]["message"], "Flagged by card_auditor")
+        self.assertNotEqual(res["dotA"], res["dotB"])
+        self.assertFalse(res["selfDot"]["ok"])
+        self.assertTrue(res["hNoFn"]["ok"])
+        self.assertFalse(res["hNoFn"]["digestsVerified"])
+        self.assertTrue(res["hNoFn"]["unverifiedDigests"])
+        self.assertFalse(res["hReqNoFn"]["ok"])
+        self.assertFalse(res["hReqPartial"]["ok"])
+        self.assertTrue(res["hVerified"]["ok"])
+        self.assertTrue(res["hVerified"]["digestsVerified"])
+        self.assertFalse(res["hVerified"]["unverifiedDigests"])
+        self.assertTrue(res["hasBlankLine"])
+        self.assertEqual(len(res["canonDups"]), 1)
+        self.assertEqual(res["canonDups"][0]["overridesKey"], '{"defaults":{"b":1},"list":[null,1]}')
+
 
 if __name__ == "__main__":
     unittest.main()

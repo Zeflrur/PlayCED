@@ -33,8 +33,12 @@ const PLAYCED_CARD = (() => {
     return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "unknown";
   }
 
+  function idSlug(raw) {
+    return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_.-]+/g, "-").replace(/^[.-]+|[.-]+$/g, "") || "unknown";
+  }
+
   function namespaceId(origin, id) {
-    const cleanId = slug(id);
+    const cleanId = idSlug(id);
     if (!origin || origin === "builtin") return "builtin/" + cleanId;
     if (origin === "local") return "local/" + cleanId;
     return "plugin/" + slug(origin) + "/" + cleanId;
@@ -56,8 +60,8 @@ const PLAYCED_CARD = (() => {
   // Deterministic canonical JSON fallback when kernel.hashCanonical (SHA-256) is not loaded.
   function canonicalText(value) {
     if (value === null || typeof value !== "object") return JSON.stringify(value);
-    if (Array.isArray(value)) return "[" + value.map(canonicalText).join(",") + "]";
-    const keys = Object.keys(value).sort();
+    if (Array.isArray(value)) return "[" + value.map(v => v === undefined ? "null" : canonicalText(v)).join(",") + "]";
+    const keys = Object.keys(value).filter(k => value[k] !== undefined).sort();
     return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalText(value[k])).join(",") + "}";
   }
 
@@ -218,7 +222,7 @@ const PLAYCED_CARD = (() => {
     function resolve(idOrFqid) {
       if (!idOrFqid) return null;
       if (entries.has(idOrFqid)) return entries.get(idOrFqid);
-      const builtinKey = "builtin/" + slug(idOrFqid);
+      const builtinKey = "builtin/" + idSlug(idOrFqid);
       if (entries.has(builtinKey)) return entries.get(builtinKey);
       const matches = [...entries.values()].filter(e => e.card.id === idOrFqid);
       return matches.length === 1 ? matches[0] : null;
@@ -278,14 +282,11 @@ const PLAYCED_CARD = (() => {
       const baseEntry = chainEntries[0];
       const base = cloneData(baseEntry.card);
       const overrides = {};
-      for (let i = 1; i < chainEntries.length; i++) {
+      for (let i = 0; i < chainEntries.length; i++) {
         const ov = chainEntries[i].card.overrides;
         if (ov && typeof ov === "object" && !Array.isArray(ov)) {
           Object.assign(overrides, cloneData(ov));
         }
-      }
-      if (chainEntries.length === 1 && e.card.overrides && typeof e.card.overrides === "object" && !Array.isArray(e.card.overrides)) {
-        Object.assign(overrides, cloneData(e.card.overrides));
       }
       const merged = Object.assign({}, cloneData(base), cloneData(overrides), {
         id: e.card.id,
@@ -335,6 +336,9 @@ const PLAYCED_CARD = (() => {
       }
       const prev = entries.get(fqid);
       if (prev) {
+        if (prev.card.origin === "builtin" && !(regOpts && regOpts.allowBuiltinReplace)) {
+          return _fail("Built-in card \"" + fqid + "\" cannot be overwritten.", 29);
+        }
         const diff = touchesDiff(prev.card, card);
         if (diff.added.length > 0 && !(regOpts && regOpts.allowNewTouches)) {
           return _fail(
@@ -598,28 +602,69 @@ const PLAYCED_CARD = (() => {
       if (e.card.origin === "builtin" && computeHash(e.card) !== e.builtInHash) {
         tier1Findings.push({ auditorId: "core.integrity", source: "builtin", tier: "core", ok: false, message: "Built-in card digest changed after registration.", principle: 29 });
       }
-      if (e.card.origin !== "builtin" && e.card.overrides && e.card.overrides.origin === "builtin") {
+      if (e.card.origin !== "builtin" && ((e.card.overrides && e.card.overrides.origin === "builtin") || (eff && eff.overrides && eff.overrides.origin === "builtin"))) {
         tier1Findings.push({ auditorId: "core.origin", source: "builtin", tier: "core", ok: false, message: "Non-built-in card cannot override origin to builtin.", principle: 33 });
       }
+      const effTouchSet = new Set(Array.isArray(e.card.touches) ? e.card.touches : []);
+      if (eff && eff.overrides && Object.prototype.hasOwnProperty.call(eff.overrides, "touches")) {
+        const ovTouches = eff.overrides.touches;
+        if (!Array.isArray(ovTouches) || !ovTouches.every(t => typeof t === "string" && ALLOWED_TOUCHES.includes(t))) {
+          tier1Findings.push({ auditorId: "core.touches", source: "builtin", tier: "core", ok: false, message: "Overrides contain invalid touches entries.", principle: 29 });
+        } else {
+          const addedByOverride = ovTouches.filter(t => !effTouchSet.has(t)).sort();
+          ovTouches.forEach(t => effTouchSet.add(t));
+          if (addedByOverride.length > 0) {
+            tier1Findings.push({ auditorId: "core.touches", source: "builtin", tier: "core", ok: false, message: "Overrides cannot add undeclared rights (" + addedByOverride.join(", ") + ").", principle: 29 });
+          }
+        }
+      }
+      const effTouches = [...effTouchSet].sort();
       if (Array.isArray(context.prevTouches)) {
-        const diff = touchesDiff({ touches: context.prevTouches }, e.card);
+        const diff = touchesDiff({ touches: context.prevTouches }, { touches: effTouches });
         if (diff.added.length > 0 && !context.allowNewTouches) {
           tier1Findings.push({ auditorId: "core.touches", source: "builtin", tier: "core", ok: false, message: "Touch escalation requires explicit approval (" + diff.added.join(", ") + ").", principle: 29 });
         }
       }
       const tier1Ok = tier1Findings.length === 0;
 
+      const tier2List = [...policyAuditors.values()];
+      const seenAudIds = new Set(tier2List.map(a => a.id));
+      for (const cand of entries.values()) {
+        if (cand.card.kind === "audit" && cand.card.role === "card_auditor" && typeof cand.impl === "function") {
+          const aid = idSlug(cand.card.id);
+          if (seenAudIds.has(aid)) continue;
+          seenAudIds.add(aid);
+          const src = cand.card.origin === "builtin" ? "builtin" : "plugin:" + slug(cand.card.origin || aid);
+          tier2List.push({
+            id: aid,
+            name: cand.card.title || aid,
+            tier: "policy",
+            source: src,
+            run: (cardObj, effObj, ctxObj) => cand.impl({ card: cardObj, eff: effObj, ctx: ctxObj }, cand.card),
+          });
+        }
+      }
+
       const tier2Findings = [];
       let passCount = 0;
       let failCount = 0;
-      for (const aud of policyAuditors.values()) {
+      for (const aud of tier2List) {
         let res;
+        let invalidReturn = false;
         try {
           res = aud.run(cloneData(e.card), cloneData(eff), context);
         } catch (err) {
           res = { ok: false, message: "Auditor error: " + String(err && err.message ? err.message : err), principle: 7 };
         }
-        const ok = typeof res === "boolean" ? res : Boolean(res && res.ok !== false);
+        let ok;
+        if (typeof res === "boolean") {
+          ok = res;
+        } else if (res && typeof res === "object" && typeof res.ok === "boolean") {
+          ok = res.ok;
+        } else {
+          ok = false;
+          invalidReturn = true;
+        }
         if (ok) passCount += 1;
         else failCount += 1;
         tier2Findings.push({
@@ -628,8 +673,10 @@ const PLAYCED_CARD = (() => {
           source: aud.source,
           tier: "policy",
           ok,
-          message: (res && typeof res.message === "string") ? res.message : (ok ? "Passed" : "Failed policy check"),
-          principle: (res && typeof res.principle === "number") ? res.principle : null,
+          message: invalidReturn
+            ? "Auditor returned an invalid result (expected boolean or { ok: boolean })."
+            : (res && typeof res.message === "string") ? res.message : (ok ? "Passed" : "Failed policy check"),
+          principle: (res && typeof res.principle === "number") ? res.principle : (invalidReturn ? 7 : null),
         });
       }
       const disagreed = passCount > 0 && failCount > 0;
@@ -698,7 +745,7 @@ const PLAYCED_CARD = (() => {
         "Prompt version: " + PROMPT_VERSION,
         "Prompt audited: " + PROMPT_AUDITED_AT,
         "Registry hash: " + regDigest,
-        wish ? "Wish: " + wish : "",
+        ...(wish ? ["Wish: " + wish] : []),
         "",
         "Values & multi-session handoff:",
         "- Keep changes modular, readable, zero-dependency, and strictly honest about limits.",
@@ -715,7 +762,7 @@ const PLAYCED_CARD = (() => {
         "",
         "Live examples from this registry:",
         JSON.stringify(exampleCards, null, 2),
-      ].filter(line => line !== "").join("\n");
+      ].join("\n");
     }
 
     function auditPromptFreshness(promptText, opts) {
@@ -795,6 +842,7 @@ const PLAYCED_CARD = (() => {
       return _fail("Provide a non-empty list of playced.handoff@1 chunks.", 7, { needsZeroTrustScan: true });
     }
     const parsed = [];
+    let hasDigests = false;
     for (let i = 0; i < chunks.length; i++) {
       let c = chunks[i];
       if (typeof c === "string") {
@@ -819,6 +867,7 @@ const PLAYCED_CARD = (() => {
         return _fail("Chunk " + c.part + " is missing a string body.", 7, { needsZeroTrustScan: true });
       }
       if (c.sha256 !== undefined && c.sha256 !== null && c.sha256 !== "") {
+        hasDigests = true;
         if (typeof c.sha256 !== "string" || !SHA256_RE.test(c.sha256)) {
           return _fail("Chunk " + c.part + " has an invalid sha256 digest format.", 29, { needsZeroTrustScan: true });
         }
@@ -830,6 +879,11 @@ const PLAYCED_CARD = (() => {
         }
       }
       parsed.push({ sessionId: c.sessionId.trim(), part: c.part, total: c.total, body, sha256: c.sha256 || null });
+    }
+    const verifierPresent = typeof o.sha256Fn === "function";
+    const allHaveDigests = parsed.every(p => Boolean(p.sha256));
+    if (o.requireSha256 === true && (!allHaveDigests || !verifierPresent)) {
+      return _fail("SHA-256 verification was required but could not be completed.", 29, { needsZeroTrustScan: true });
     }
     const sessionId = parsed[0].sessionId;
     const total = parsed[0].total;
@@ -853,12 +907,15 @@ const PLAYCED_CARD = (() => {
       }
       ordered.push(byPart.get(p));
     }
+    const unverifiedDigests = hasDigests && !verifierPresent;
     return {
       ok: true,
       sessionId,
       total,
       combined: ordered.map(c => c.body).join(""),
       parts: ordered.map(c => ({ part: c.part, total: c.total, sha256: c.sha256 })),
+      digestsVerified: allHaveDigests && verifierPresent,
+      unverifiedDigests,
       needsZeroTrustScan: true,
     };
   }

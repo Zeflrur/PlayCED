@@ -85,6 +85,20 @@ const PLAYCED_ART = (() => {
       shows: "art",
       check: Object.freeze({ input: Object.freeze({ tool: "photo" }), expected: Object.freeze({ tool: "photo", ok: true }) }),
     }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.text",
+      kind: "art_tool",
+      title: "Text",
+      origin: "builtin",
+      asks: "words, position, size, bold or thin weight, and color",
+      does: "stamps an editable vector text label onto the active shapes layer",
+      gives: "crisp bold or thin typography in Canvas and SVG exports",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "text" }), expected: Object.freeze({ tool: "text", ok: true }) }),
+    }),
   ]);
 
   const plain = o => !!o && typeof o === "object" && !Array.isArray(o);
@@ -377,8 +391,10 @@ const PLAYCED_ART = (() => {
     if (!doc || doc.layers.length >= LIMITS.layers) return doc;
     const o = plain(opts) ? opts : {};
     const kind = LAYER_KINDS.includes(o.kind) ? o.kind : "paint";
+    const wantedId = typeof o.id === "string" && ID_RE.test(o.id) ? o.id : "";
+    const layerId = wantedId && !doc.layers.some(l => l.id === wantedId) ? wantedId : nextLayerId(doc, kind);
     const layer = cleanLayer({
-      id: o.id || nextLayerId(doc, kind),
+      id: layerId,
       name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : "Paint"),
       kind,
       visible: true,
@@ -473,11 +489,13 @@ const PLAYCED_ART = (() => {
     if (!doc || !plain(opts)) return doc;
     const cleaned = cleanItem(Object.assign({ kind: "ref" }, opts), "ref");
     if (!cleaned) return doc;
-    const targetId = ID_RE.test(String(opts.id || "")) ? String(opts.id) : "ref-shapes";
-    const exists = doc.layers.some(l => l.id === targetId && l.kind === "ref");
+    let targetId = ID_RE.test(String(opts.id || "")) ? String(opts.id) : "ref-shapes";
+    const existsRef = doc.layers.some(l => l.id === targetId && l.kind === "ref");
+    const collidesNonRef = doc.layers.some(l => l.id === targetId && l.kind !== "ref");
+    if (collidesNonRef) targetId = nextLayerId(doc, "ref");
     const layerName = cleanLine(opts.layerName || opts.name, 80) || "Reference outline";
     const note = cleanText(opts.note || ("Read-only vector reference from " + cleaned.source + (cleaned.sourceHash ? " (hash " + cleaned.sourceHash.slice(0, 12) + ")" : "") + "."), 2000);
-    if (exists) {
+    if (existsRef) {
       const next = doc.layers.map(l => l.id === targetId ? Object.assign({}, l, { name: layerName, note, items: [cleaned] }) : l);
       return withStep(doc, next, "Update reference: " + cleaned.name, record);
     }
@@ -568,8 +586,8 @@ const PLAYCED_ART = (() => {
 
   function canonicalText(value) {
     if (value === null || typeof value !== "object") return JSON.stringify(value);
-    if (Array.isArray(value)) return "[" + value.map(canonicalText).join(",") + "]";
-    const keys = Object.keys(value).sort();
+    if (Array.isArray(value)) return "[" + value.map(v => v === undefined ? "null" : canonicalText(v)).join(",") + "]";
+    const keys = Object.keys(value).filter(k => value[k] !== undefined).sort();
     return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalText(value[k])).join(",") + "}";
   }
 
@@ -831,6 +849,164 @@ const PLAYCED_ART = (() => {
     return corners.map(p => [round2(w / 2 + (p[0] - mx) * scale), round2(h / 2 - (p[1] - my) * scale)]);
   }
 
+  function drawStrokeOnCtx(targetCtx, it, colorFn) {
+    if (!it || !it.points || !it.points.length) return;
+    targetCtx.save();
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    targetCtx.lineWidth = it.style === "wash" ? it.width * 1.8 : it.width;
+    if (it.tool === "eraser") {
+      targetCtx.globalCompositeOperation = "destination-out";
+      targetCtx.strokeStyle = resolveColor("token:ink", colorFn);
+    } else {
+      targetCtx.globalCompositeOperation = "source-over";
+      const col = resolveColor(it.color, colorFn);
+      targetCtx.strokeStyle = col;
+      if (it.style === "wash") {
+        targetCtx.globalAlpha *= 0.32;
+      } else if (it.style === "soft") {
+        targetCtx.globalAlpha *= 0.62;
+        targetCtx.shadowBlur = Math.max(4, it.width * 0.45);
+        targetCtx.shadowColor = col;
+      }
+    }
+    targetCtx.beginPath();
+    if (it.points.length === 1) {
+      targetCtx.moveTo(it.points[0][0], it.points[0][1]);
+      targetCtx.lineTo(it.points[0][0] + 0.1, it.points[0][1]);
+    } else {
+      it.points.forEach((p, i) => (i ? targetCtx.lineTo(p[0], p[1]) : targetCtx.moveTo(p[0], p[1])));
+    }
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  // Shared Canvas renderer for Art Studio and Project Showcase (Principle 17).
+  // Pure with respect to globals: accepts makeCanvas, ImageCtor, photoCache, and onPhotoLoad via opts.
+  function renderCanvas(targetCanvas, targetDoc, opts) {
+    if (!targetCanvas || !targetDoc) return;
+    const o = plain(opts) ? opts : {};
+    const colorFn = typeof o.colorFn === "function" ? o.colorFn : null;
+    const makeCanvas = typeof o.makeCanvas === "function"
+      ? o.makeCanvas
+      : () => (targetCanvas.ownerDocument ? targetCanvas.ownerDocument.createElement("canvas") : null);
+    const ImageCtor = o.ImageCtor || (typeof Image !== "undefined" ? Image : null);
+    const photoCache = o.photoCache instanceof Map ? o.photoCache : null;
+    const onPhotoLoad = typeof o.onPhotoLoad === "function" ? o.onPhotoLoad : null;
+    const drawing = o.drawing || null;
+
+    if (targetCanvas.width !== targetDoc.width) targetCanvas.width = targetDoc.width;
+    if (targetCanvas.height !== targetDoc.height) targetCanvas.height = targetDoc.height;
+    const g = targetCanvas.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, targetDoc.width, targetDoc.height);
+    if (targetDoc.background !== "transparent") {
+      g.fillStyle = resolveColor(targetDoc.background, colorFn);
+      g.fillRect(0, 0, targetDoc.width, targetDoc.height);
+    }
+    targetDoc.layers.forEach(layer => {
+      if (!layer.visible) return;
+      g.save();
+      g.globalAlpha = layer.opacity;
+      if (layer.kind === "paint") {
+        // Composite paint layer through an offscreen canvas so eraser stays inside this layer only.
+        const off = makeCanvas();
+        if (off) {
+          off.width = targetDoc.width;
+          off.height = targetDoc.height;
+          const og = off.getContext("2d");
+          layer.items.forEach(it => drawStrokeOnCtx(og, it, colorFn));
+          if (drawing && drawing.layerId === layer.id) drawStrokeOnCtx(og, drawing, colorFn);
+          g.drawImage(off, 0, 0);
+        } else {
+          layer.items.forEach(it => drawStrokeOnCtx(g, it, colorFn));
+          if (drawing && drawing.layerId === layer.id) drawStrokeOnCtx(g, drawing, colorFn);
+        }
+      } else if (layer.kind === "ref") {
+        layer.items.forEach(it => {
+          if (it.kind !== "ref" || !it.corners || it.corners.length < 3) return;
+          const pts = refDisplayPoints(it.corners, targetDoc.width, targetDoc.height);
+          g.save();
+          if (typeof g.setLineDash === "function") g.setLineDash([8, 6]);
+          g.strokeStyle = resolveColor(it.stroke, colorFn);
+          g.lineWidth = it.strokeWidth || 2;
+          g.beginPath();
+          pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+          g.closePath();
+          g.stroke();
+          g.restore();
+        });
+      } else if (layer.kind === "photo") {
+        layer.items.forEach(it => {
+          if (!ImageCtor) return;
+          const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
+          let img = photoCache ? photoCache.get(it.src) : null;
+          if (!img) {
+            img = new ImageCtor();
+            if (onPhotoLoad) img.onload = onPhotoLoad;
+            img.src = it.src;
+            if (photoCache) photoCache.set(it.src, img);
+          }
+          if (img.complete && img.naturalWidth > 0) {
+            g.save();
+            g.globalAlpha *= e.opacity;
+            const dw = targetDoc.width * e.scale;
+            const dh = targetDoc.height * e.scale;
+            const ratio = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
+            const rw = img.naturalWidth * ratio;
+            const rh = img.naturalHeight * ratio;
+            g.drawImage(img, e.x + (dw - rw) / 2, e.y + (dh - rh) / 2, rw, rh);
+            g.restore();
+          }
+        });
+      } else {
+        layer.items.forEach(it => {
+          if (it.kind === "text") {
+            g.save();
+            g.fillStyle = resolveColor(it.color, colorFn);
+            g.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
+            g.textBaseline = "middle";
+            g.fillText(it.text, it.x, it.y);
+            g.restore();
+            return;
+          }
+          g.beginPath();
+          if (it.shape === "circle") {
+            g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
+          } else if (it.shape === "rect" || it.shape === "band") {
+            g.rect(it.x, it.y, it.w, it.h);
+          } else if (it.shape === "arc") {
+            g.arc(it.cx, it.cy, it.r, (it.startDeg * Math.PI) / 180, (it.endDeg * Math.PI) / 180, it.endDeg < it.startDeg);
+          } else {
+            const pts = shapePathPoints(it);
+            pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+            g.closePath();
+          }
+          if (it.shape !== "arc" && it.fill !== "transparent") {
+            g.fillStyle = resolveColor(it.fill, colorFn);
+            g.fill();
+          }
+          if (it.stroke !== "transparent" && it.strokeWidth > 0) {
+            g.lineWidth = it.strokeWidth;
+            g.strokeStyle = resolveColor(it.stroke, colorFn);
+            g.lineCap = "round";
+            g.lineJoin = "round";
+            g.stroke();
+          }
+        });
+      }
+      g.restore();
+    });
+  }
+
+  function svgStrokePath(points) {
+    if (!points || !points.length) return "";
+    if (points.length === 1) {
+      return "M" + points[0][0] + " " + points[0][1] + " L" + (points[0][0] + 0.1) + " " + points[0][1];
+    }
+    return points.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+  }
+
   function toSvg(doc, colorFn) {
     const defs = [];
     const body = [];
@@ -842,26 +1018,34 @@ const PLAYCED_ART = (() => {
       const gAttrs = 'data-layer="' + escXml(layer.id) + '" opacity="' + num(layer.opacity, 0, 1, 1).toFixed(3) + '"';
       const inner = [];
       if (layer.kind === "paint") {
-        const hasEraser = layer.items.some(it => it.tool === "eraser");
-        if (hasEraser) {
-          const mid = "artMask" + li;
-          const mItems = ['<rect width="' + doc.width + '" height="' + doc.height + '" fill="white"/>'];
-          layer.items.forEach(it => {
-            if (it.tool !== "eraser") return;
-            const d = it.points.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
-            mItems.push('<path d="' + d + '" fill="none" stroke="black" stroke-width="' + it.width + '" stroke-linecap="round" stroke-linejoin="round"/>');
-          });
-          defs.push('<mask id="' + mid + '">' + mItems.join("") + "</mask>");
-          inner.push('<g mask="url(#' + mid + ')">');
-        }
+        // Chronological eraser masking: each run of eraser strokes masks only prior strokes on this layer.
+        let priorHtml = "";
+        let maskIdx = 0;
+        let pendingErasers = [];
+        const flushErasers = () => {
+          if (!pendingErasers.length) return;
+          if (priorHtml) {
+            const mid = "artMask_" + li + "_" + (maskIdx++);
+            const mItems = ['<rect width="' + doc.width + '" height="' + doc.height + '" fill="white"/>'].concat(pendingErasers);
+            defs.push('<mask id="' + mid + '">' + mItems.join("") + "</mask>");
+            priorHtml = '<g mask="url(#' + mid + ')">' + priorHtml + "</g>";
+          }
+          pendingErasers = [];
+        };
         layer.items.forEach(it => {
-          if (it.tool === "eraser") return;
-          const d = it.points.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+          const d = svgStrokePath(it.points);
+          if (!d) return;
+          if (it.tool === "eraser") {
+            pendingErasers.push('<path d="' + d + '" fill="none" stroke="black" stroke-width="' + it.width + '" stroke-linecap="round" stroke-linejoin="round"/>');
+            return;
+          }
+          flushErasers();
           const op = it.style === "wash" ? ' stroke-opacity="0.32"' : it.style === "soft" ? ' stroke-opacity="0.62"' : "";
           const sw = it.style === "wash" ? round2(it.width * 1.8) : it.width;
-          inner.push('<path d="' + d + '" fill="none" stroke="' + escXml(resolveColor(it.color, colorFn)) + '" stroke-width="' + sw + '"' + op + ' stroke-linecap="round" stroke-linejoin="round"/>');
+          priorHtml += '<path d="' + d + '" fill="none" stroke="' + escXml(resolveColor(it.color, colorFn)) + '" stroke-width="' + sw + '"' + op + ' stroke-linecap="round" stroke-linejoin="round"/>';
         });
-        if (hasEraser) inner.push("</g>");
+        flushErasers();
+        if (priorHtml) inner.push(priorHtml);
       } else if (layer.kind === "ref") {
         layer.items.forEach(it => {
           if (it.kind !== "ref") return;
@@ -883,7 +1067,7 @@ const PLAYCED_ART = (() => {
           if (it.kind === "text") {
             const fill = escXml(resolveColor(it.color, colorFn));
             const fw = it.weight === "thin" ? "300" : "700";
-            inner.push('<text x="' + it.x + '" y="' + it.y + '" fill="' + fill + '" font-family="system-ui, sans-serif" font-size="' + it.size + '" font-weight="' + fw + '">' + escXml(it.text) + "</text>");
+            inner.push('<text x="' + it.x + '" y="' + it.y + '" fill="' + fill + '" dominant-baseline="central" font-family="system-ui, sans-serif" font-size="' + it.size + '" font-weight="' + fw + '">' + escXml(it.text) + "</text>");
             return;
           }
           const fill = escXml(resolveColor(it.fill, colorFn));
@@ -894,13 +1078,18 @@ const PLAYCED_ART = (() => {
           } else if (it.shape === "rect" || it.shape === "band") {
             inner.push('<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>');
           } else if (it.shape === "arc") {
-            const a0 = (it.startDeg * Math.PI) / 180;
-            const a1 = (it.endDeg * Math.PI) / 180;
-            const x0 = round2(it.cx + it.r * Math.cos(a0)), y0 = round2(it.cy + it.r * Math.sin(a0));
-            const x1 = round2(it.cx + it.r * Math.cos(a1)), y1 = round2(it.cy + it.r * Math.sin(a1));
-            const large = Math.abs(it.endDeg - it.startDeg) > 180 ? 1 : 0;
-            const sweep = it.endDeg >= it.startDeg ? 1 : 0;
-            inner.push('<path d="M ' + x0 + " " + y0 + " A " + it.r + " " + it.r + " 0 " + large + " " + sweep + " " + x1 + " " + y1 + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round"/>');
+            const span = Math.abs(it.endDeg - it.startDeg);
+            if (span >= 359.99) {
+              inner.push('<circle cx="' + it.cx + '" cy="' + it.cy + '" r="' + it.r + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '"/>');
+            } else {
+              const a0 = (it.startDeg * Math.PI) / 180;
+              const a1 = (it.endDeg * Math.PI) / 180;
+              const x0 = round2(it.cx + it.r * Math.cos(a0)), y0 = round2(it.cy + it.r * Math.sin(a0));
+              const x1 = round2(it.cx + it.r * Math.cos(a1)), y1 = round2(it.cy + it.r * Math.sin(a1));
+              const large = span > 180 ? 1 : 0;
+              const sweep = it.endDeg >= it.startDeg ? 1 : 0;
+              inner.push('<path d="M ' + x0 + " " + y0 + " A " + it.r + " " + it.r + " 0 " + large + " " + sweep + " " + x1 + " " + y1 + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round"/>');
+            }
           } else {
             const pts = shapePathPoints(it).map(p => p[0] + "," + p[1]).join(" ");
             inner.push('<polygon points="' + pts + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>');
@@ -1263,7 +1452,7 @@ const PLAYCED_ART = (() => {
     isColorRef, resolveColor, read, blank,
     addLayer, updateLayer, moveLayer, removeLayer,
     addStroke, addShape, addText, setReference, referenceStale, refDisplayPoints, setPhoto, recolorLayer, setMeta,
-    hashArt, visualKey, placeholderPiece, storySteps, toSvg,
+    hashArt, visualKey, placeholderPiece, storySteps, renderCanvas, toSvg,
     auditPalette, auditProvenance, auditClaims,
     describeMakeup, makeupNoteText, toProcessWork,
     installArtToolCards,

@@ -34,6 +34,7 @@
   #customColor { width: 38px; height: 30px; padding: 1px; border-radius: 6px; border: 1px solid var(--edge); background: var(--bg); }
   .canvasWrap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); position: relative; }
   .canvasWrap.checker { background: repeating-conic-gradient(var(--deep) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px; }
+  .canvasWrap.drop { outline: 3px dashed var(--leaf); outline-offset: 2px; }
   #artCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
   #artCanvas:focus-visible { outline: 3px solid var(--sky); outline-offset: -3px; }
   .scrub { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: calc(13px * var(--text, 1)); }
@@ -234,6 +235,8 @@ window.FDIP = window.FDIP || {};
   const CARD = PLAYCED_CARD;
   const STORE_DOC = "playced_art_v1";
   const STORE_LIVE = "playced_art_live_v1";
+  const STORE_DOCS = "playced_art_docs_v1";
+  const STORE_SHAPES_HASHES = "playced_shapes_hashes_v1";
   const $ = id => document.getElementById(id);
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
@@ -308,57 +311,6 @@ window.FDIP = window.FDIP || {};
     return A.resolveColor(ref, LOOK.color);
   }
 
-  function shapeVerts(it) {
-    const pts = [];
-    if (it.shape === "hexagon") {
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3 - Math.PI / 6;
-        pts.push([it.cx + it.r * Math.cos(a), it.cy + it.r * Math.sin(a)]);
-      }
-    } else if (it.shape === "star") {
-      for (let i = 0; i < 10; i++) {
-        const rr = i % 2 === 0 ? it.r : it.r * 0.44;
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        pts.push([it.cx + rr * Math.cos(a), it.cy + rr * Math.sin(a)]);
-      }
-    } else if (it.points) {
-      return it.points;
-    }
-    return pts;
-  }
-
-  function drawStroke(targetCtx, it) {
-    if (!it.points || !it.points.length) return;
-    targetCtx.save();
-    targetCtx.lineCap = "round";
-    targetCtx.lineJoin = "round";
-    targetCtx.lineWidth = it.style === "wash" ? it.width * 1.8 : it.width;
-    if (it.tool === "eraser") {
-      targetCtx.globalCompositeOperation = "destination-out";
-      targetCtx.strokeStyle = resolve("token:ink");
-    } else {
-      targetCtx.globalCompositeOperation = "source-over";
-      const col = resolve(it.color);
-      targetCtx.strokeStyle = col;
-      if (it.style === "wash") {
-        targetCtx.globalAlpha *= 0.32;
-      } else if (it.style === "soft") {
-        targetCtx.globalAlpha *= 0.62;
-        targetCtx.shadowBlur = Math.max(4, it.width * 0.45);
-        targetCtx.shadowColor = col;
-      }
-    }
-    targetCtx.beginPath();
-    if (it.points.length === 1) {
-      targetCtx.moveTo(it.points[0][0], it.points[0][1]);
-      targetCtx.lineTo(it.points[0][0] + 0.1, it.points[0][1]);
-    } else {
-      it.points.forEach((p, i) => (i ? targetCtx.lineTo(p[0], p[1]) : targetCtx.moveTo(p[0], p[1])));
-    }
-    targetCtx.stroke();
-    targetCtx.restore();
-  }
-
   function drawGuide(targetCtx, targetDoc) {
     const kind = $("guideKind") ? $("guideKind").value : "none";
     if (!kind || kind === "none") return;
@@ -385,102 +337,11 @@ window.FDIP = window.FDIP || {};
   }
 
   function renderDocTo(targetCanvas, targetDoc) {
-    if (targetCanvas.width !== targetDoc.width) targetCanvas.width = targetDoc.width;
-    if (targetCanvas.height !== targetDoc.height) targetCanvas.height = targetDoc.height;
-    const g = targetCanvas.getContext("2d");
-    g.clearRect(0, 0, targetDoc.width, targetDoc.height);
-    if (targetDoc.background !== "transparent") {
-      g.fillStyle = resolve(targetDoc.background);
-      g.fillRect(0, 0, targetDoc.width, targetDoc.height);
-    }
-    targetDoc.layers.forEach(layer => {
-      if (!layer.visible) return;
-      g.save();
-      g.globalAlpha = layer.opacity;
-      if (layer.kind === "paint") {
-        // Composite paint layer through an offscreen canvas so eraser stays inside this layer only.
-        const off = document.createElement("canvas");
-        off.width = targetDoc.width;
-        off.height = targetDoc.height;
-        const og = off.getContext("2d");
-        layer.items.forEach(it => drawStroke(og, it));
-        if (drawing && drawing.layerId === layer.id && previewStepIdx === null) {
-          drawStroke(og, drawing);
-        }
-        g.drawImage(off, 0, 0);
-      } else if (layer.kind === "ref") {
-        layer.items.forEach(it => {
-          if (it.kind !== "ref" || !it.corners || it.corners.length < 3) return;
-          const pts = A.refDisplayPoints(it.corners, targetDoc.width, targetDoc.height);
-          g.save();
-          g.setLineDash([8, 6]);
-          g.strokeStyle = resolve(it.stroke);
-          g.lineWidth = it.strokeWidth || 2;
-          g.beginPath();
-          pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-          g.closePath();
-          g.stroke();
-          g.restore();
-        });
-      } else if (layer.kind === "photo") {
-        layer.items.forEach(it => {
-          const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
-          let img = photoCache.get(it.src);
-          if (!img) {
-            img = new Image();
-            img.onload = () => { thumbCache.key = ""; render(); };
-            img.src = it.src;
-            photoCache.set(it.src, img);
-          }
-          if (img.complete && img.naturalWidth > 0) {
-            g.save();
-            g.globalAlpha *= e.opacity;
-            const dw = targetDoc.width * e.scale;
-            const dh = targetDoc.height * e.scale;
-            const ratio = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
-            const rw = img.naturalWidth * ratio;
-            const rh = img.naturalHeight * ratio;
-            g.drawImage(img, e.x + (dw - rw) / 2, e.y + (dh - rh) / 2, rw, rh);
-            g.restore();
-          }
-        });
-      } else {
-        layer.items.forEach(it => {
-          if (it.kind === "text") {
-            g.save();
-            g.fillStyle = resolve(it.color);
-            g.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
-            g.textBaseline = "middle";
-            g.fillText(it.text, it.x, it.y);
-            g.restore();
-            return;
-          }
-          g.beginPath();
-          if (it.shape === "circle") {
-            g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
-          } else if (it.shape === "rect" || it.shape === "band") {
-            g.rect(it.x, it.y, it.w, it.h);
-          } else if (it.shape === "arc") {
-            g.arc(it.cx, it.cy, it.r, (it.startDeg * Math.PI) / 180, (it.endDeg * Math.PI) / 180);
-          } else {
-            const pts = shapeVerts(it);
-            pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-            g.closePath();
-          }
-          if (it.shape !== "arc" && it.fill !== "transparent") {
-            g.fillStyle = resolve(it.fill);
-            g.fill();
-          }
-          if (it.stroke !== "transparent" && it.strokeWidth > 0) {
-            g.lineWidth = it.strokeWidth;
-            g.strokeStyle = resolve(it.stroke);
-            g.lineCap = "round";
-            g.lineJoin = "round";
-            g.stroke();
-          }
-        });
-      }
-      g.restore();
+    A.renderCanvas(targetCanvas, targetDoc, {
+      colorFn: LOOK.color,
+      drawing: previewStepIdx === null && targetCanvas === canvas ? drawing : null,
+      photoCache,
+      onPhotoLoad: () => { thumbCache.key = ""; render(); },
     });
   }
 
@@ -527,8 +388,25 @@ window.FDIP = window.FDIP || {};
   }
 
   function persist() {
+    const serialized = JSON.stringify(doc);
+    let docSaved = true;
     try {
-      localStorage.setItem(STORE_DOC, JSON.stringify(doc));
+      localStorage.setItem(STORE_DOC, serialized);
+    } catch (e) {
+      docSaved = false;
+      say("Artwork is too large for browser auto-save; use Save JSON.");
+    }
+    try {
+      if (serialized.length < 150000) {
+        let docsMap = {};
+        try { docsMap = JSON.parse(localStorage.getItem(STORE_DOCS) || "{}") || {}; } catch (e) { docsMap = {}; }
+        docsMap[doc.id] = { updatedAt: Date.now(), doc };
+        const keys = Object.keys(docsMap).sort((a, b) => (docsMap[b] && docsMap[b].updatedAt || 0) - (docsMap[a] && docsMap[a].updatedAt || 0));
+        keys.slice(6).forEach(k => delete docsMap[k]);
+        localStorage.setItem(STORE_DOCS, JSON.stringify(docsMap));
+      }
+    } catch (e) { /* optional compact cache skipped */ }
+    try {
       let live = {};
       try { live = JSON.parse(localStorage.getItem(STORE_LIVE) || "{}") || {}; } catch (e) { live = {}; }
       const { hash } = A.hashArt(doc);
@@ -549,7 +427,20 @@ window.FDIP = window.FDIP || {};
         updatedAt: Date.now(),
       };
       localStorage.setItem(STORE_LIVE, JSON.stringify(live));
-    } catch (e) { /* storage unavailable or full */ }
+    } catch (e) {
+      if (docSaved) { /* live index skipped when storage is full */ }
+    }
+  }
+
+  function checkRefStale() {
+    try {
+      const liveMap = JSON.parse(localStorage.getItem(STORE_SHAPES_HASHES) || "{}") || {};
+      const stale = A.referenceStale(doc, liveMap);
+      if (stale.length && !$("say").textContent) {
+        say("Reference outline \"" + stale[0].name + "\" changed in Shapes; send it again to refresh.");
+      }
+      return stale;
+    } catch (e) { return []; }
   }
 
   function commit(nextDoc, recordUndo) {
@@ -803,10 +694,12 @@ window.FDIP = window.FDIP || {};
       evt.preventDefault();
       if (tool === "shape") stampShapeAt(reticle);
       else if (tool === "text") stampTextAt(reticle);
+      else if (tool === "photo") $("photoFile").click();
       else {
         const lid = findOrMakeLayer("paint", "Paint");
         const style = tool === "eraser" ? "solid" : ($("brushStyle") ? $("brushStyle").value : "solid");
-        commit(A.addStroke(doc, lid, { tool: tool === "eraser" ? "eraser" : "brush", style, color: colorRef, width: brushWidth, points: [reticle.slice(), [reticle[0] + 1, reticle[1]]] }, true));
+        const soft = style === "soft" ? 0.6 : style === "wash" ? 0.8 : 0;
+        commit(A.addStroke(doc, lid, { tool: tool === "eraser" ? "eraser" : "brush", style, soft, color: colorRef, width: brushWidth, points: [reticle.slice(), [reticle[0] + 1, reticle[1]]] }, true));
         say("Stamped mark at keyboard reticle.");
       }
     }
@@ -1080,7 +973,9 @@ window.FDIP = window.FDIP || {};
       }, true);
       if (next === doc) return false;
       commit(next);
-      activeLayerId = doc.layers[doc.layers.length - 1].id;
+      const refLayer = doc.layers.find(l => l.kind === "ref" && l.items.some(it => it.name === (raw.name || "Reference outline")))
+        || doc.layers.slice().reverse().find(l => l.kind === "ref");
+      if (refLayer) activeLayerId = refLayer.id;
       syncLayers();
       say("Added read-only reference outline \"" + (raw.name || "Reference outline") + "\".");
       return true;
@@ -1136,6 +1031,38 @@ window.FDIP = window.FDIP || {};
   window.FDIP.addItem = item => takeRefOrThing(item);
   window.FDIP.getProject = () => JSON.parse(JSON.stringify(doc));
   window.FDIP.openProject = p => {
+    if (p && p.fresh) {
+      const freshDoc = A.blank({ title: p.name || "New artwork", id: "art-" + Date.now().toString(36) });
+      commit(freshDoc);
+      activeLayerId = freshDoc.layers[0].id;
+      syncUI();
+      return true;
+    }
+    if (p && typeof p.artId === "string" && p.artId) {
+      let chosen = doc.id === p.artId ? doc : null;
+      if (!chosen) {
+        try {
+          const docsMap = JSON.parse(localStorage.getItem(STORE_DOCS) || "{}") || {};
+          if (docsMap[p.artId] && docsMap[p.artId].doc) chosen = A.read(docsMap[p.artId].doc);
+        } catch (e) {}
+      }
+      if (!chosen) {
+        try {
+          const curSaved = A.read(localStorage.getItem(STORE_DOC));
+          if (curSaved && curSaved.id === p.artId) chosen = curSaved;
+        } catch (e) {}
+      }
+      if (!chosen) return false;
+      if (p.clone) {
+        chosen = A.read(Object.assign({}, chosen, {
+          id: "art-" + Date.now().toString(36),
+          title: (chosen.title || "Artwork") + " (copy)",
+        }));
+        if (!chosen) return false;
+      }
+      commit(chosen);
+      return true;
+    }
     const raw = p && p.question ? p.question : p;
     const clean = A.read(raw);
     if (!clean) return false;
@@ -1152,6 +1079,10 @@ window.FDIP = window.FDIP || {};
       takeRefOrThing(JSON.parse(refNext));
     }
   } catch (e) { /* invalid handoff ignored */ }
+  checkRefStale();
+  window.addEventListener("storage", e => {
+    if (e.key === STORE_SHAPES_HASHES) checkRefStale();
+  });
   persist();
 })();
 </script>

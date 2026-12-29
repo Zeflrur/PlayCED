@@ -27,7 +27,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What's next**
 
-- One card for everything and one way to run it (U.39), then the middle, the question mark and a calm phone that rest on it (U.40 to U.42, [IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)).
+- One card for everything and one way to run it (U.39), then the middle, the question mark and a calm phone that rest on it (U.40 to U.42, [IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)); sections `25`–`25.4` approved 2026-12-28 (Q6, Q8–Q11), Core UI Unity and Audit Hardening done.
 - The home screen as a space with n dimensions (U.43) with a weight you can see (U.46), a prompt that carries the values (U.44), and sounds (U.37).
 - Art tools to make it with (U.48), and one real piece of art through Studio, Notes, Report and a project page, as the test of the framework (U.47, [IDEAS 25.1](IDEAS.md#251-open-cards-a-weight-you-can-see-and-one-job-through-all-tools-2026-12-28-later-that-night)).
 - A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
@@ -36,7 +36,6 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **Not yet approved** (waiting for the maintainer)
 
-- One system of cards: sections `25`–`25.4` (including all six principle-review resolutions and all 13 ✦ brainstorm items) approved on 2026-12-28 (Q6, Q8–Q11); Core UI Unity pass in progress ([IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28)).
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?

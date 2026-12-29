@@ -289,104 +289,11 @@ window.FDIP = window.FDIP || {};
     return A.resolveColor(ref, LOOK.color);
   }
 
-  function shapeVerts(it) {
-    const pts = [];
-    if (it.shape === "hexagon") {
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3 - Math.PI / 6;
-        pts.push([it.cx + it.r * Math.cos(a), it.cy + it.r * Math.sin(a)]);
-      }
-    } else if (it.shape === "star") {
-      for (let i = 0; i < 10; i++) {
-        const rr = i % 2 === 0 ? it.r : it.r * 0.44;
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        pts.push([it.cx + rr * Math.cos(a), it.cy + rr * Math.sin(a)]);
-      }
-    } else if (it.points) {
-      return it.points;
-    }
-    return pts;
-  }
-
   function drawDoc(targetCanvas, doc) {
-    if (targetCanvas.width !== doc.width) targetCanvas.width = doc.width;
-    if (targetCanvas.height !== doc.height) targetCanvas.height = doc.height;
-    const g = targetCanvas.getContext("2d");
-    g.clearRect(0, 0, doc.width, doc.height);
-    if (doc.background !== "transparent") {
-      g.fillStyle = resolve(doc.background);
-      g.fillRect(0, 0, doc.width, doc.height);
-    }
-    doc.layers.forEach(layer => {
-      if (!layer.visible) return;
-      g.save();
-      g.globalAlpha = layer.opacity;
-      if (layer.kind === "paint") {
-        const off = document.createElement("canvas");
-        off.width = doc.width;
-        off.height = doc.height;
-        const og = off.getContext("2d");
-        layer.items.forEach(it => {
-          if (!it.points || !it.points.length) return;
-          og.save();
-          og.lineCap = "round";
-          og.lineJoin = "round";
-          og.lineWidth = it.width;
-          if (it.tool === "eraser") {
-            og.globalCompositeOperation = "destination-out";
-            og.strokeStyle = resolve("token:ink");
-          } else {
-            og.strokeStyle = resolve(it.color);
-          }
-          og.beginPath();
-          it.points.forEach((p, i) => (i ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1])));
-          og.stroke();
-          og.restore();
-        });
-        g.drawImage(off, 0, 0);
-      } else if (layer.kind === "photo") {
-        layer.items.forEach(it => {
-          const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
-          let img = photoCache.get(it.src);
-          if (!img) {
-            img = new Image();
-            img.onload = () => { invalidateRenderCaches(); renderAll(); };
-            img.src = it.src;
-            photoCache.set(it.src, img);
-          }
-          if (img.complete && img.naturalWidth > 0) {
-            g.save();
-            g.globalAlpha *= e.opacity;
-            const dw = doc.width * e.scale;
-            const dh = doc.height * e.scale;
-            const ratio = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
-            g.drawImage(img, e.x + (dw - img.naturalWidth * ratio) / 2, e.y + (dh - img.naturalHeight * ratio) / 2, img.naturalWidth * ratio, img.naturalHeight * ratio);
-            g.restore();
-          }
-        });
-      } else {
-        layer.items.forEach(it => {
-          g.beginPath();
-          if (it.shape === "circle") g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
-          else if (it.shape === "rect") g.rect(it.x, it.y, it.w, it.h);
-          else {
-            const pts = shapeVerts(it);
-            pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-            g.closePath();
-          }
-          if (it.fill !== "transparent") {
-            g.fillStyle = resolve(it.fill);
-            g.fill();
-          }
-          if (it.stroke !== "transparent" && it.strokeWidth > 0) {
-            g.lineWidth = it.strokeWidth;
-            g.strokeStyle = resolve(it.stroke);
-            g.lineJoin = "round";
-            g.stroke();
-          }
-        });
-      }
-      g.restore();
+    A.renderCanvas(targetCanvas, doc, {
+      colorFn: LOOK.color,
+      photoCache,
+      onPhotoLoad: () => { invalidateRenderCaches(); renderAll(); },
     });
   }
 

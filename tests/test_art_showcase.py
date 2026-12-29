@@ -118,8 +118,8 @@ assert.deepStrictEqual(caWork.counts, caArt.counts);
 // Tool cards register & pass swapTest("art_tool", ...)
 const reg = C.registry();
 const installed = A.installArtToolCards(reg);
-assert.strictEqual(installed.length, 4);
-assert(installed.every(r => r.ok), "all 4 art_tool cards register");
+assert.strictEqual(installed.length, 5);
+assert(installed.every(r => r.ok), "all 5 art_tool cards register");
 const swap = reg.swapTest("art_tool", { tool: "brush" }, out => out && out.ok === true);
 assert(swap && swap.ok, "art_tool passes swapTest");
 
@@ -215,6 +215,62 @@ console.log(JSON.stringify({
         self.assertTrue(res["hasThinWeight"])
         self.assertEqual(res["staleLen"], 1)
         self.assertEqual(res["cleanLen"], 0)
+
+    def test_art_id_dedup_and_svg_fixes(self):
+        script = r"""
+const fs = require("fs"), vm = require("vm"), assert = require("assert");
+global.window = global;
+global.FDIP = {};
+vm.runInThisContext(fs.readFileSync("core/fdip_kernel.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
+const A = PLAYCED_ART;
+let d = A.blank({ id: "dedup-svg", title: "Dedup & SVG" });
+d = A.addLayer(d, { kind: "paint", name: "Layer A" }, true);
+d = A.addLayer(d, { kind: "paint", name: "Layer B" }, true);
+const firstId = d.layers[1].id;
+d = A.removeLayer(d, firstId, true);
+d = A.addLayer(d, { kind: "paint", name: "Layer C" }, true);
+const ids = d.layers.map(l => l.id);
+assert.strictEqual(new Set(ids).size, ids.length, "addLayer produces unique IDs after deletion");
+
+// setReference collision against a non-ref layer with id "ref-shapes" allocates a unique id
+const sq = [[-20, -20], [20, -20], [20, 20], [-20, 20]];
+d = A.addLayer(d, { id: "ref-shapes", kind: "paint", name: "Colliding Paint" }, true);
+d = A.setReference(d, { name: "Ref1", source: "shapes", corners: sq, sourceHash: "h1" }, true);
+d = A.setReference(d, { id: "ref-2", name: "Ref2", source: "shapes", corners: sq, sourceHash: "h2" }, true);
+const r1 = d.layers.find(l => l.kind === "ref" && l.name === "Ref1");
+assert(r1 && r1.id !== "ref-shapes", "setReference avoids colliding with non-ref layer");
+d = A.removeLayer(d, r1.id, true);
+d = A.setReference(d, { name: "Ref3", source: "shapes", corners: sq, sourceHash: "h3" }, true);
+const idsAfterRef = d.layers.map(l => l.id);
+assert.strictEqual(new Set(idsAfterRef).size, idsAfterRef.length, "setReference produces unique IDs after deletion");
+
+// SVG: dominant-baseline="central", <circle> for 0..360 arc, single-point stroke dot L segment, chronological eraser mask
+let s = A.blank({ id: "svg-check", title: "SVG Check" });
+s = A.addStroke(s, "paint-1", { tool: "brush", color: "token:ink", width: 6, points: [[100, 100]] }, true);
+s = A.addStroke(s, "paint-1", { tool: "eraser", width: 20, points: [[80, 100], [120, 100]] }, true);
+s = A.addStroke(s, "paint-1", { tool: "brush", color: "token:mark", width: 6, points: [[90, 100], [110, 100]] }, true);
+s = A.addLayer(s, { id: "shapes-svg", kind: "shapes", name: "Shapes" }, true);
+s = A.addShape(s, "shapes-svg", { shape: "arc", cx: 300, cy: 200, r: 50, startDeg: 0, endDeg: 360, stroke: "token:sky", strokeWidth: 4 }, true);
+s = A.addText(s, "shapes-svg", { text: "Center", x: 300, y: 200, size: 20, weight: "bold", color: "token:ink" }, true);
+const svg = A.toSvg(s, n => ({ ink: "#f1f5f9", mark: "#fbbf24", sky: "#38bdf8" }[n] || "#000000"));
+const maskMatches = svg.match(/id="artMask_[^"]+"/g) || [];
+const maskedStrokeIdx = svg.indexOf('mask="url(#artMask_');
+const afterEraserIdx = svg.indexOf('#fbbf24');
+console.log(JSON.stringify({
+  hasCentral: svg.includes('dominant-baseline="central"'),
+  hasCircleArc: /<circle[^>]*cx="300"[^>]*cy="200"[^>]*r="50"/.test(svg),
+  hasDotL: /M100 100 L100\.1 100/.test(svg),
+  maskCount: maskMatches.length,
+  afterNotWrapped: maskedStrokeIdx !== -1 && afterEraserIdx > maskedStrokeIdx && svg.indexOf('mask="url(#artMask_', afterEraserIdx - 80) === -1,
+}));
+"""
+        res = run_node(script)
+        self.assertTrue(res["hasCentral"])
+        self.assertTrue(res["hasCircleArc"])
+        self.assertTrue(res["hasDotL"])
+        self.assertGreaterEqual(res["maskCount"], 1)
+        self.assertTrue(res["afterNotWrapped"])
 
 
 class ArtShowcasePagesTest(unittest.TestCase):
@@ -383,6 +439,60 @@ class ArtShowcasePagesTest(unittest.TestCase):
         page.click("#toolsShut")
 
         self.assertTrue(all(u.startswith((self.root, "data:")) for u in asked), asked)
+        self.assertEqual(self.errors, [])
+
+    def test_q10_pixel_parity_and_open_fresh(self):
+        page = self.page
+        page.goto(self.root + "/art")
+        page.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
+        # Reset to a fresh canvas via FDIP.openProject({ fresh: true })
+        fresh_ok = page.evaluate("() => FDIP.openProject({ fresh: true })")
+        self.assertTrue(fresh_ok)
+        # Seed a Q10 doc with band, arc, text, and ref (no honeycomb shapes)
+        q10_seed = run_node(r"""
+const fs = require("fs"), vm = require("vm");
+global.window = global; global.FDIP = {};
+vm.runInThisContext(fs.readFileSync("core/fdip_kernel.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
+const A = PLAYCED_ART;
+let d = A.blank({ id: "q10-pixel", title: "Q10 Pixel Parity" });
+d = A.addLayer(d, { id: "layout-q10", kind: "shapes", name: "Layout" }, true);
+d = A.addShape(d, "layout-q10", { shape: "band", x: 0, y: 0, w: 640, h: 140, fill: "token:sky", stroke: "transparent", strokeWidth: 0 }, true);
+d = A.addShape(d, "layout-q10", { shape: "arc", cx: 320, cy: 260, r: 100, startDeg: 0, endDeg: 360, stroke: "token:mark", strokeWidth: 10 }, true);
+d = A.addText(d, "layout-q10", { text: "PlayCED Q10", x: 320, y: 260, size: 32, weight: "bold", color: "token:ink" }, true);
+d = A.setReference(d, { name: "RefBox", source: "shapes", corners: [[-80, -60], [80, -60], [80, 60], [-80, 60]], sourceHash: "pxhash1" }, true);
+d.meta = Object.assign({}, d.meta || {}, { placeholder: false });
+console.log(JSON.stringify({ doc: d, hash: A.hashArt(d).hash }));
+""")
+        page.evaluate("""seed => {
+            localStorage.setItem('playced_art_v1', JSON.stringify(seed.doc));
+            localStorage.setItem('playced_art_live_v1', JSON.stringify({ [seed.doc.id]: { id: seed.doc.id, title: seed.doc.title, hash: seed.hash, updatedAt: Date.now() } }));
+        }""", q10_seed)
+        # Reload /art so it reads our Q10 doc and verify non-background pixels > 0
+        page.goto(self.root + "/art")
+        page.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
+        count_var = """id => {
+            const c = document.getElementById(id);
+            const ctx = c.getContext('2d');
+            const data = ctx.getImageData(0, 0, c.width, c.height).data;
+            const samples = new Set();
+            for (let i = 0; i < data.length; i += 64) {
+                samples.add((data[i] >> 3) + ',' + (data[i+1] >> 3) + ',' + (data[i+2] >> 3));
+            }
+            return samples.size;
+        }"""
+        art_colors = page.evaluate(count_var, "artCanvas")
+        self.assertGreater(art_colors, 2, f"/art canvas rendered flat color only: {art_colors}")
+
+        # Open /showcase and verify both #adThumb and #compareCanvas render Q10 layers (not blank)
+        page.goto(self.root + "/showcase")
+        page.wait_for_function("() => window.FDIP && FDIP.ready")
+        page.click("#toggle-art-yours")
+        page.wait_for_timeout(150)
+        thumb_colors = page.evaluate(count_var, "adThumb")
+        cmp_colors = page.evaluate(count_var, "compareCanvas")
+        self.assertGreater(thumb_colors, 2, f"/showcase #adThumb rendered flat color only: {thumb_colors}")
+        self.assertGreater(cmp_colors, 2, f"/showcase #compareCanvas rendered flat color only: {cmp_colors}")
         self.assertEqual(self.errors, [])
 
 

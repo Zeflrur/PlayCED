@@ -52,7 +52,7 @@ What a plugin can count on.
 - js licenseSays(meta)
 - js start(module, api)
 
-## core/fdip_art.js (1273 lines)
+## core/fdip_art.js (1462 lines)
 Pure layered artwork, provenance, palette audit, honest claim checking, and process-slide generation for Art Studio and Project Showcase (U.48, U.47, Contracts 74-75).
 
 - **Used by:** faces/art.html, faces/showcase.html, fdip_host.py
@@ -87,6 +87,9 @@ Pure layered artwork, provenance, palette audit, honest claim checking, and proc
 - js storySteps(doc, maxCount)
 - js shapePathPoints(it)
 - js refDisplayPoints(corners, w, h)
+- js drawStrokeOnCtx(targetCtx, it, colorFn)
+- js renderCanvas(targetCanvas, targetDoc, opts)
+- js svgStrokePath(points)
 - js toSvg(doc, colorFn)
 - js collectHexColors(doc, colorFn)
 - js auditPalette(doc, colorFn, paletteMod)
@@ -246,11 +249,12 @@ A calculator that says why: reads a line as people type it on a calculator, work
 - js looksLike(v)
 - js toSheet(lines, known)
 
-## core/fdip_card.js (997 lines)
+## core/fdip_card.js (1054 lines)
 The card shape, gate, shared registry and single execution door (U.39, U.44, Contract 72).
 
 - **Used by:** core/fdip_audit.js, core/fdip_bar.js, core/fdip_floats.js, core/fdip_menu.js, core/fdip_work.js, faces/art.html, faces/home.html, fdip_host.py
 - js slug(raw)
+- js idSlug(raw)
 - js namespaceId(origin, id)
 - js looksLikeBuiltin(title, builtinNames)
 - js _fail(message, principle, extra)
@@ -478,7 +482,7 @@ What you want at hand while you work: notes that belong to a tool or a project, 
 - js layerOf(el)
 - js inspectAt(target)
 
-## core/fdip_house.js (131 lines)
+## core/fdip_house.js (132 lines)
 How the home screen is set: the page "Edit" beside the circles, with their order, their rings, their shape, a picture behind them, the cards that float, and their movement.
 
 - **Uses:** core/fdip_floats.js, core/fdip_picture.js, core/fdip_rings.js, core/fdip_saved.js
@@ -812,7 +816,7 @@ A small tool for pictures: cut, turn, zoom, mirror, light and color.
 - js paint()
 - js slider(id, name, low, high, step, get, set, tell)
 
-## core/fdip_projects.js (26 lines)
+## core/fdip_projects.js (28 lines)
 A project: a question with a name, and the tool that answers it.
 
 - **Used by:** faces/home.html, faces/projects.html, faces/saved.html, faces/sheet.html, faces/textbook.html, fdip_host.py, tools/make_screenshots.py
@@ -1149,7 +1153,7 @@ A work: everything somebody wants to show, as parts that exist once.
 - js pearsonPairs(xs, ys)
 - js analyze(w, ctx)
 
-## faces/art.html (1160 lines)
+## faces/art.html (1091 lines)
 Art Studio: layered brush, shape, eraser, and photo artwork with theme-token palettes, process-step scrubbing, palette accessibility audit, provenance, and Report slide handoff (U.48, Contract 74).
 
 - **Uses:** core/fdip_art.js, core/fdip_card.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_palette.js, core/fdip_saved.js, core/fdip_things.js
@@ -1159,14 +1163,13 @@ Art Studio: layered brush, shape, eraser, and photo artwork with theme-token pal
 - js ensureActiveLayer()
 - js findOrMakeLayer(kind, defaultName)
 - js resolve(ref)
-- js shapeVerts(it)
-- js drawStroke(targetCtx, it)
 - js drawGuide(targetCtx, targetDoc)
 - js renderDocTo(targetCanvas, targetDoc)
 - js shownDoc()
 - js render()
 - js makeThumbDataUrl(targetDoc)
 - js persist()
+- js checkRefStale()
 - js commit(nextDoc, recordUndo)
 - js syncScrubber()
 - js syncMeta()
@@ -1333,7 +1336,7 @@ The calculator: a second, small face.
 - js show(t)
 - js save(t)
 
-## faces/home.html (850 lines)
+## faces/home.html (931 lines)
 The home screen: one point that opens into the tools.
 
 - **Uses:** core/fdip_bar.js, core/fdip_card.js, core/fdip_draw.js, core/fdip_floats.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_house.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_projects.js, core/fdip_report.js, core/fdip_rings.js, core/fdip_saved.js, core/fdip_things.js, fdip_launcher.py
@@ -1386,10 +1389,13 @@ The home screen: one point that opens into the tools.
 - js fillBasket()
 - js openSaved(name)
 - js showBasket(on)
+- js helpPins()
 - js stopInspect()
 - js openHelpSheet()
 - js inspectTarget(target)
+- js inspectAtPoint(clientX, clientY)
 - js applyHelpSpot()
+- js wireHelpPin(pin)
 - js startWith(v)
 - js arrive(first)
 - js openHouse()
@@ -1456,7 +1462,7 @@ Saved: everything a person kept, in one place with one search.
 - js look(f, b)
 - js bringBack(f, b)
 
-## faces/shapes.html (132 lines)
+## faces/shapes.html (148 lines)
 Shapes: the drawing side of the Studio.
 
 - **Uses:** core/fdip_api.js, core/fdip_bench.js, core/fdip_board.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_things.js, plugins/drawing_board.js
@@ -1465,6 +1471,7 @@ Shapes: the drawing side of the Studio.
 - js draw(start)
 - js useBorder(points, zones)
 - js useUnit(points)
+- js publishShapeHash(what)
 - js done(what)
 - js shelf()
 - js hand(what)
@@ -1494,7 +1501,7 @@ The playground: a formula, a rule and an example go in, a report comes out.
 - js reportText(r)
 - js saveFile()
 
-## faces/showcase.html (670 lines)
+## faces/showcase.html (577 lines)
 Project Showcase: one job walked through Art Studio, Report 5-step process slides, honest claim auditing, Shapes, and honest dashed frames for planned Studio rooms (U.47, Contract 75).
 
 - **Uses:** core/fdip_art.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_look.js, core/fdip_saved.js, core/fdip_work.js
@@ -1507,7 +1514,6 @@ Project Showcase: one job walked through Art Studio, Report 5-step process slide
 - js activeDoc()
 - js tiedDoc()
 - js resolve(ref)
-- js shapeVerts(it)
 - js drawDoc(targetCanvas, doc)
 - js renderCompare()
 - js renderSlides(doc)
@@ -1790,7 +1796,7 @@ The app: a server on this computer alone, the main screen (its page is HTML_APP 
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 
-## fdip_launcher.py (1221 lines)
+## fdip_launcher.py (1247 lines)
 Starts PlayCED and opens its home screen.
 
 - **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_report.js, fdip_host.py, fdip_sandbox.py
@@ -1824,6 +1830,7 @@ Starts PlayCED and opens its home screen.
 - _normalize_zip_path(raw_name)
 - _is_preserved_rel(rel_posix)
 - _is_symlink_info(info)
+- _read_zip_member_bounded(zf, info_or_name, max_bytes)
 - inspect_update_zip(zip_path)
 - update_from_zip(root, zip_path, dry_run=False, backup_root=None)
 - main(argv=None)

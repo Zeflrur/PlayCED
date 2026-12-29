@@ -181,6 +181,101 @@ class InstallCheckTest(unittest.TestCase):
         for key in ("ok", "version", "newerCopies"):
             self.assertIn(key, ic)
 
+    def test_update_rejects_symlink_parent_with_nonexistent_subdir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = make_install(Path(tmp) / "app", "0.9.1.6", {"a.txt": "original"})
+            outside = Path(tmp) / "outside_dir"
+            outside.mkdir()
+            (app / "linkdir").symlink_to(outside)
+            zpath = Path(tmp) / "parent_escape.zip"
+            write_zip(
+                zpath,
+                {
+                    "fdip_host.py": 'VERSION = "0.9.2.0"\n',
+                    "fdip_launcher.py": 'VERSION = "0.9.2.0"\n',
+                    "linkdir/newsub/escaped.txt": "escaped",
+                },
+            )
+            with self.assertRaises(ValueError):
+                fdip_launcher.update_from_zip(app, zpath)
+            self.assertFalse((outside / "newsub").exists())
+            self.assertEqual(fdip_launcher.check_install(app)["version"], "0.9.1.6")
+
+    def test_inspect_rejects_exact_duplicate_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zpath = Path(tmp) / "dup.zip"
+            with zipfile.ZipFile(zpath, "w") as zf:
+                zf.writestr("fdip_host.py", 'VERSION = "0.9.2.0"\n')
+                zf.writestr("fdip_host.py", 'VERSION = "9.9.9.9"\n')
+            with self.assertRaises(ValueError):
+                fdip_launcher.inspect_update_zip(zpath)
+
+    def test_bounded_zip_reader_stops_oversized_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = make_install(Path(tmp) / "app", "0.9.1.6")
+            zpath = Path(tmp) / "big.zip"
+            write_zip(
+                zpath,
+                {
+                    "fdip_host.py": 'VERSION = "0.9.2.0"\n',
+                    "fdip_launcher.py": 'VERSION = "0.9.2.0"\n',
+                    "payload.bin": b"A" * 1024,
+                },
+            )
+            old_limit = fdip_launcher.MAX_ZIP_SINGLE_BYTES
+            fdip_launcher.MAX_ZIP_SINGLE_BYTES = 256
+            try:
+                with zipfile.ZipFile(zpath, "r") as zf:
+                    with self.assertRaises(ValueError):
+                        fdip_launcher._read_zip_member_bounded(zf, "payload.bin", 256)
+                with self.assertRaises(ValueError):
+                    fdip_launcher.update_from_zip(app, zpath)
+            finally:
+                fdip_launcher.MAX_ZIP_SINGLE_BYTES = old_limit
+            self.assertFalse((app / "payload.bin").exists())
+
+    def test_dot_slash_prefix_zip_inspects_and_updates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = make_install(Path(tmp) / "app", "0.9.1.6")
+            zpath = Path(tmp) / "dotslash.zip"
+            write_zip(
+                zpath,
+                {
+                    "./fdip_host.py": 'VERSION = "0.9.2.0"\n',
+                    "./fdip_launcher.py": 'VERSION = "0.9.2.0"\n',
+                    "./fdip_sandbox.py": 'VERSION = "0.9.2.0"\n',
+                    "./CITATION.cff": "version: 0.9.2.0\n",
+                },
+            )
+            plan = fdip_launcher.inspect_update_zip(zpath)
+            self.assertEqual(plan["newVersion"], "0.9.2.0")
+            self.assertIn("fdip_host.py", plan["applyEntryMap"])
+            self.assertEqual(plan["applyEntryMap"]["fdip_host.py"], "./fdip_host.py")
+            fdip_launcher.update_from_zip(app, zpath)
+            self.assertEqual(fdip_launcher.check_install(app)["version"], "0.9.2.0")
+
+    def test_case_variant_preserved_dir_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = make_install(Path(tmp) / "app", "0.9.1.6", {"Saved/keep.txt": "mine"})
+            zpath = Path(tmp) / "case_saved.zip"
+            write_zip(
+                zpath,
+                {
+                    "fdip_host.py": 'VERSION = "0.9.2.0"\n',
+                    "fdip_launcher.py": 'VERSION = "0.9.2.0"\n',
+                    "fdip_sandbox.py": 'VERSION = "0.9.2.0"\n',
+                    "CITATION.cff": "version: 0.9.2.0\n",
+                    "SAVED/keep.txt": "theirs",
+                    "Saved/keep.txt": "theirs-2",
+                },
+            )
+            plan = fdip_launcher.inspect_update_zip(zpath)
+            self.assertIn("SAVED/keep.txt", plan["preservedFiles"])
+            self.assertIn("Saved/keep.txt", plan["preservedFiles"])
+            self.assertNotIn("SAVED/keep.txt", plan["applyFiles"])
+            fdip_launcher.update_from_zip(app, zpath)
+            self.assertEqual((app / "Saved/keep.txt").read_text(encoding="utf-8"), "mine")
+
     def test_cli_check_and_update_flags(self):
         import io
         from contextlib import redirect_stderr, redirect_stdout
