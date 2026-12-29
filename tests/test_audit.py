@@ -65,6 +65,27 @@ class WaysTest(unittest.TestCase):
           let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, num = () => String(Math.round(rnd() * 400 - 100) / 10).replace(/^-(.*)$/, "(0 - $1)"), term = d => d ? ["(" + term(d - 1) + " " + ["+", "-", "*"][Math.floor(rnd() * 3)] + " " + term(d - 1) + ")", "sqrt(abs(" + term(d - 1) + "))", "sin(" + term(d - 1) + ")", "exp(sin(" + term(d - 1) + "))", "log(1 + abs(" + term(d - 1) + "))"][Math.floor(rnd() * 5)] : num(); let same = 0;
           for (let i = 0; i < 400; i++) { const t = term(3), p = K.parseExpr(t), v = K.compileExpr(p.tree)({}), r = A.sum(p.tree, {}, v); if (r.ok) same++; else assert(Math.abs(Number(r.exact) - v) < 1e-6, t + " " + v + " " + r.text); } assert(same > 390, "both come to the same for nearly all: " + same);''')
 
+    def test_origins_and_reuse_cache(self):
+        run_node_script(HEAD + r'''go(async () => {
+          const bp = await run({ solveMode: "fill", R: 110, r0: 14 });
+          const base = await A.run(bp, { ids: ["measured", "points"] });
+          assert(base.results.every(r => r.from === "builtin"), JSON.stringify(base.results));
+          assert(!/plugin/i.test(base.says), base.says);
+          assert.strictEqual(base.plugins, undefined);
+          const undo = A.add({ id: "ext1", apiVersion: 1, name: "Ext", says: "Checks.", shares: "Nothing.", *look() { yield; return { ok: true, found: [], numbers: [] }; } }, "grumpy");
+          assert.strictEqual(A.originOf("ext1"), "plugin:grumpy");
+          const withExt = await A.run(bp, { ids: ["measured", "ext1"] });
+          assert.strictEqual(withExt.results[1].from, "plugin:grumpy");
+          assert.deepStrictEqual(withExt.plugins, ["grumpy"]);
+          assert(withExt.says.includes("Includes a way from a plugin (grumpy)."), withExt.says);
+          undo();
+          const r1 = await A.run(bp, { reuse: true }), r2 = await A.run(bp, { reuse: true });
+          assert.strictEqual(r1, r2, "reuse: true returns cached answer for identical result hash");
+          const noHash = JSON.parse(JSON.stringify(bp)); noHash.hashes.result = "";
+          const n1 = await A.run(noHash, { reuse: true }), n2 = await A.run(noHash, { reuse: true });
+          assert.notStrictEqual(n1, n2, "blueprints without hashes.result are never cached together");
+        });''')
+
 
 class AuditPageTest(test_saved.SavedPageTest):
     def lines(self):
@@ -103,7 +124,9 @@ class AuditPageTest(test_saved.SavedPageTest):
         page.wait_for_selector("#auditMore")
         text = page.inner_text("#auditWindow")
         self.assertIn("The layout is in question, and so are the ways", text)
+        self.assertIn("Includes a way from a plugin (grumpy).", text)
         self.assertIn("<b>Grumpy</b>", text)
+        self.assertIn("(from plugin: grumpy)", text)
         self.assertEqual(page.evaluate("window.ran || 0"), 0)
         page.click("#auditTake")
         self.assertEqual(page.evaluate("document.activeElement.id"), "auditWhy", "not without a reason")
@@ -114,7 +137,9 @@ class AuditPageTest(test_saved.SavedPageTest):
         page.keyboard.press("Escape")
         page.keyboard.press("Escape")
         self.assertIn("Accepted by you: I know why", page.inner_text("[data-place='main.summary'] .audit"))
-        self.assertEqual([x["state"] for x in self.lines()], ["holds", "open", "open"])
+        logged = self.lines()
+        self.assertEqual([x["state"] for x in logged], ["holds", "open", "open"])
+        self.assertEqual({w["id"]: w["from"] for w in logged[-1]["ways"]}, {"measured": "builtin", "grumpy": "plugin:grumpy"})
         page.evaluate("unloadPlugin('grumpy')")
         self.assertNotIn("grumpy", page.evaluate("FDIP.audit.ways().map(w => w.id)"))
         self.assertEqual(self.errors, [])

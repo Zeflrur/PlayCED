@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json-schema.org",
-  "title": "FDIP Kernel PackBuffer",
-  "type": "object",
-  "required": [
-    "schemaVersion",
-    "header"
-  ]
-}

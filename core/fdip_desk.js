@@ -68,7 +68,71 @@
   $("undo").addEventListener("click", () => back(past, next)); $("redo").addEventListener("click", () => back(next, past)); $("keep").addEventListener("click", keep); $("give").addEventListener("click", give); $("checkGo").addEventListener("click", check); $("allWorks").addEventListener("click", () => { hold(); $("work").hidden = true; $("start").hidden = false; $("say").textContent = ""; beginPage(); });
   document.addEventListener("keydown", e => { const k = e.key.toLowerCase(); if ($("work").hidden || document.querySelector("dialog[open]") || !(e.ctrlKey || e.metaKey)) return; if (k === "p" && !e.shiftKey) { e.preventDefault(); print(); return; } if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return; if (k === "z" && !e.shiftKey) { e.preventDefault(); back(past, next); } else if (k === "y" || k === "z") { e.preventDefault(); back(next, past); } else if (k === "s") { e.preventDefault(); keep(); } });
   function check() {
-    const d = PLAYCED_LOOK.sheet("checkSheet", "Before anybody else sees it", 620), l = W.checks(work, ctx()), box = el("ul", "picks"), h = W.hands(work); d.append(el("p", "soft", l.length ? "These deserve a look. None of them stands in your way." : "Nothing that PlayCED can see. It cannot see whether it is true.")); l.forEach((c, i) => { const li = el("li"), b = button("check" + i, "", () => { d.close(); goTo(c.part, c.id); }); b.append(el("span", "", c.says), el("small", "", c.part ? "Show it" : "")); li.append(b); box.append(li); }); d.append(box); if (h.you + h.rule) d.append(el("p", "soft", h.you + " words in the report are yours, " + h.rule + " were written by rules."));
+    const d = PLAYCED_LOOK.sheet("checkSheet", "Before anybody else sees it", 640), analysis = W.analyze(work, ctx()), allItems = analysis.checksAll, h = W.hands(work), noteWrap = el("div");
+    let activeLayer = "all";
+    d.append(el("p", "soft", allItems.length ? "These deserve a look. None of them stands in your way." : "Nothing that PlayCED can see. It cannot see whether it is true."));
+    const pills = el("div", "layerPills");
+    const listWrap = el("div");
+    const makeRow = (c, idStr) => { const li = el("li"), b = button(idStr, "", () => { d.close(); goTo(c.part, c.id); }); b.append(el("span", "", c.says), el("small", "", c.part ? "Show it" : "")); li.append(b); return li; };
+    const renderFindings = () => {
+      const counts = Object.fromEntries(analysis.layers.map(x => [x.id, x.count]));
+      const defs = [["all", "All (" + allItems.length + ")"]].concat(analysis.layers.map(x => [x.id, x.name + " (" + counts[x.id] + ")"]));
+      pills.replaceChildren(...defs.map(([id, label]) => {
+        const b = button("layerPill-" + id, label, () => { activeLayer = id; renderFindings(); });
+        b.setAttribute("aria-pressed", String(activeLayer === id));
+        return b;
+      }));
+      const shownItems = activeLayer === "all" ? allItems : allItems.filter(c => c.layer === activeLayer);
+      const out = [];
+      let nextIdx = 0;
+      if (shownItems.length >= 5) {
+        const grouped = new Map();
+        shownItems.forEach(c => { const k = c.layer + ":" + c.id; if (!grouped.has(k)) grouped.set(k, []); grouped.get(k).push(c); });
+        const flat = el("ul", "picks");
+        for (const [k, items] of grouped) {
+          if (items.length >= 3) {
+            const cl = analysis.clusters.find(x => x.key === k), det = el("details", "cluster"), ul = el("ul", "picks");
+            det.dataset.cluster = k;
+            det.append(el("summary", "", items.length + "\u00d7 " + (cl ? cl.title : items[0].id)));
+            items.forEach(c => ul.append(makeRow(c, "check" + (nextIdx++))));
+            det.append(ul);
+            out.push(det);
+          } else {
+            items.forEach(c => flat.append(makeRow(c, "check" + (nextIdx++))));
+          }
+        }
+        if (flat.children.length) out.unshift(flat);
+      } else {
+        const box = el("ul", "picks");
+        shownItems.forEach(c => box.append(makeRow(c, "check" + (nextIdx++))));
+        out.push(box);
+      }
+      if (!shownItems.length) out.splice(0, out.length, el("p", "soft", "Nothing in this layer."));
+      listWrap.replaceChildren(...out);
+    };
+    renderFindings();
+    d.append(pills, listWrap);
+    const pat = el("details"), pg = analysis.patterns.graph, pc = analysis.patterns.claims, corrs = analysis.patterns.sheets.flatMap(sp => sp.correlations);
+    pat.id = "checkPatterns";
+    pat.append(el("summary", "", "Patterns & multi-dimensional summary"));
+    pat.append(el("p", "soft", "Graph: " + pg.partCount + " parts, " + pg.stringCount + " strings, max depth " + pg.maxDepth + ", loops " + pg.cycleCount + ", hubs " + pg.hubs.length + ", unsupported texts " + pg.unsupportedTexts.length + "."));
+    if (pg.hubs.length) pat.append(el("p", "soft", "Hubs: " + pg.hubs.slice(0, 5).map(x => x.name + " (" + x.degree + " strings)").join(", ") + "."));
+    if (pg.unsupportedTexts.length) {
+      const uRow = el("div", "row");
+      uRow.append(el("span", "soft", "Unsupported text: "));
+      pg.unsupportedTexts.slice(0, 5).forEach(u => uRow.append(button("", u.name, () => { d.close(); goTo(u.id, "unsupported"); })));
+      pat.append(uRow);
+    }
+    if (corrs.length) pat.append(el("p", "soft", "Sheet correlations: " + corrs.slice(0, 6).map(c => c.partName + " \u2014 " + c.a + " & " + c.b + " " + c.direction + " (r = " + c.r + ", n = " + c.pairs + ")").join("; ") + "."));
+    else pat.append(el("p", "soft", "Sheet correlations: none with |r| >= 0.75 across 3+ rows."));
+    pat.append(el("p", "soft", "Claims across texts: " + pc.number + " number, " + pc.source + " source, " + pc.opinion + " opinion, " + pc.unbacked + " unbacked."));
+    d.append(pat);
+    if (h.you + h.rule) d.append(el("p", "soft", h.you + " words in the report are yours, " + h.rule + " were written by rules."));
+    const saveBtn = button("saveAnalysisNote", "Save analysis to Notes", () => {
+      const ok = home && home.note ? home.note({ text: analysis.summary, side: "reports" }) : (typeof PLAYCED_HANDY !== "undefined" && PLAYCED_HANDY.save({ text: analysis.summary, side: "reports" }));
+      saveBtn.textContent = ok ? "Saved to Notes" : (typeof PLAYCED_HANDY !== "undefined" && PLAYCED_HANDY.refusal ? PLAYCED_HANDY.refusal() : "Could not save");
+    });
+    noteWrap.className = "row"; noteWrap.style.marginTop = "10px"; noteWrap.append(saveBtn); d.append(noteWrap);
   }
   function goTo(id, why) { const p = W.part(work, id); if (p && p.what === "sheet" && why !== "loose" && why !== "string") { sheetId = id; if (work.as === "sheet") return paint(); return turn("sheet"); } if (work.as === "report" && p && work.order.includes(id) && !["loose", "string"].includes(why)) { const e = document.querySelector('.block[data-part="' + id + '"]'); light(id); if (e) e.scrollIntoView({ block: "center" }); return; } picked = id || GOAL; if (work.as === "web") { paint(); lookAt([picked]); } else turn("web"); }
   function light(id) { document.querySelectorAll('[data-part="' + id + '"]').forEach(e => { e.classList.add("found"); setTimeout(() => e.classList.remove("found"), 2600); }); }
@@ -93,7 +157,7 @@
   async function addRun(text, name, at, o) {
     const r = K.importBlueprint(text); if (!r.ok) return put({ what: "file", name, file: at, says: "A saved run that this version cannot read." }, o); const bp = r.blueprint, s = K.summarizeRun(bp), pic = PLAYCED_DRAW.fromRun(bp), flat = s && s.container && bp.finalUnits.length && bp.finalUnits[0].coords.length === 2, legacy = bp.config.legacy || {}, terms = (bp.seedExpression && bp.seedExpression.terms || []).map(t => t.name + " = " + t.source).join(", ");
     const facts = { units: s ? s.units.placed : bp.finalUnits.length, fillers: s ? s.units.fillers : null, covered: s && s.material.share !== null ? s.material.share * 100 : null, container: flat ? K.describeContainer(K.containerWords(s), s.container.final.size) : "", way: K.rowsText(bp) || (terms ? "By the formula " + terms : ""), print: bp.hashes.result, at: bp.stamp.createdAt };
-    const id = put({ what: "run", name, file: at, made: pic && !legacy.space && !legacy.body ? drawn(pic, {}) : "", facts }, o); if (!id) return ""; const a = await PLAYCED_AUDIT.run(bp); if (a && W.part(work, id)) change(W.set(work, id, { facts: Object.assign({}, W.part(work, id).facts, { audit: a.says }) }), tag); return id;
+    const id = put({ what: "run", name, file: at, made: pic && !legacy.space && !legacy.body ? drawn(pic, {}) : "", facts }, o); if (!id) return ""; const a = await PLAYCED_AUDIT.run(bp, { reuse: true }); if (a && W.part(work, id)) change(W.set(work, id, { facts: Object.assign({}, W.part(work, id).facts, { audit: a.says }) }), tag); return id;
   }
   const fromSaved = tried(async () => {
     const all = (await S.list()).files.filter(f => !/^(Audits|Backups)\//.test(f.name) && f.name !== file).sort((a, b) => b.at - a.at), d = PLAYCED_LOOK.sheet("savedPick", "From Saved", 560), find = el("input", "", null, { type: "search", id: "savedFind", placeholder: "Find", "aria-label": "Find in Saved" }), l = el("ul", "picks"), own = button("pickFile", "From this computer instead", () => { d.close(); ask(""); });
@@ -111,9 +175,34 @@
     const p = W.part(work, id), main = id === GOAL, pic = p && (p.made || p.image) || "", b = el("button", "bubble" + (main ? " core" : "") + (pic ? " pic" : ""), null, { "data-id": id }); if (pic) { const i = el("img", "", null, { alt: "", draggable: "false" }); i.src = pic; b.append(i); } if (!main) b.append(icon(p.what)); b.append(el("b", "", main ? work.goal || "What is it about?" : p.name)); if (p) { const t = W.brief(work, p); if (t) b.append(el("small", "", t)); }
     b.setAttribute("aria-label", main ? "Main idea: " + (work.goal || "no words yet") : W.KINDS[p.what] + ": " + p.name); return b;
   }
+  let layerLens = { open: false, mode: "all", kinds: new Set() };
+  function applyWebLayers() {
+    if (!work || !bubbles.size) return;
+    const activeLens = layerLens.mode !== "all" || layerLens.kinds.size > 0;
+    if (!activeLens) {
+      bubbles.forEach(b => { b.classList.remove("dimmed", "flagged"); });
+      return;
+    }
+    const analysis = W.analyze(work, ctx()), nodeById = new Map(analysis.nodes.map(n => [n.id, n]));
+    const showKind = n => n.kind === "goal" || !layerLens.kinds.size || layerLens.kinds.has(n.kind);
+    bubbles.forEach((b, id) => {
+      const n = nodeById.get(id); if (!n) return;
+      let match = showKind(n), flag = false;
+      if (layerLens.mode === "attention") { match = match && (n.kind === "goal" || n.checks > 0); flag = n.checks > 0; }
+      else if (layerLens.mode === "report") { match = match && n.inReport; }
+      else if (layerLens.mode === "depth") { match = match && n.depth !== null; b.title = n.depth === null ? "Unreachable from main idea" : "Depth " + n.depth + " from main idea"; }
+      else if (layerLens.mode === "evidence") {
+        const isEv = ["sheet", "run", "picture", "shape", "file"].includes(n.kind);
+        match = match && (n.kind === "goal" || isEv || n.unsupported);
+        flag = n.unsupported;
+      }
+      b.classList.toggle("dimmed", !match);
+      b.classList.toggle("flagged", flag);
+    });
+  }
   function paintWeb() {
     at = W.arrange(work); const ids = [GOAL].concat(work.parts.map(p => p.id)), focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : ""; bubbles.clear(); layer.querySelectorAll(".bubble, .word, #tieHand").forEach(e => e.remove());
-    ids.forEach(id => { const b = bubble(id); b.classList.toggle("on", id === picked); bubbles.set(id, b); layer.append(b); place(id); b.addEventListener("pointerdown", e => grab(e, id)); b.addEventListener("click", () => { if (dragging) return; choose(id); }); b.addEventListener("keydown", e => nudge(e, id)); }); drawStrings(); hand(); if (focus && bubbles.has(focus)) bubbles.get(focus).focus({ preventScroll: true });
+    ids.forEach(id => { const b = bubble(id); b.classList.toggle("on", id === picked); bubbles.set(id, b); layer.append(b); place(id); b.addEventListener("pointerdown", e => grab(e, id)); b.addEventListener("click", () => { if (dragging) return; choose(id); }); b.addEventListener("keydown", e => nudge(e, id)); }); drawStrings(); hand(); applyWebLayers(); if (layerLens.open && $("webLayerBar")) drawWebLayerBar(); if (focus && bubbles.has(focus)) bubbles.get(focus).focus({ preventScroll: true });
     if (!view.set) { layer.classList.remove("glides"); lookAt(); view.set = true; } $("hint").textContent = work.parts.length ? work.parts.length < 3 ? "Choose a bubble, and what you add is tied to it. Pull the green hand to another bubble to tie the two." : "" : "Add something above. It is tied to the main idea."; paintSide();
   }
   function place(id) { const b = bubbles.get(id), [x, y] = px(at[id]), w = W.wide(id) * U; b.style.left = x + "px"; b.style.top = y + "px"; b.style.width = b.style.height = w + "px"; }
@@ -144,7 +233,43 @@
   field.addEventListener("pointerdown", e => { if (e.target.closest("button, input")) return; field.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); field.style.cursor = "grabbing"; field.dataset.pushed = ""; });
   field.addEventListener("pointermove", e => { const was = fingers.get(e.pointerId); if (!was) return; const other = [...fingers.entries()].find(([id]) => id !== e.pointerId), b = field.getBoundingClientRect(); if (other) { const q = other[1], a = Math.hypot(was[0] - q[0], was[1] - q[1]), c = Math.hypot(e.clientX - q[0], e.clientY - q[1]); if (a > 1) zoom(c / a, (e.clientX + q[0]) / 2 - b.left, (e.clientY + q[1]) / 2 - b.top); } else { view.x += e.clientX - was[0]; view.y += e.clientY - was[1]; if (Math.hypot(e.clientX - was[0], e.clientY - was[1]) > 1) field.dataset.pushed = "yes"; settle(); } fingers.set(e.pointerId, [e.clientX, e.clientY]); });
   ["pointerup", "pointercancel"].forEach(n => field.addEventListener(n, e => { if (!fingers.delete(e.pointerId)) return; field.style.cursor = ""; if (n === "pointerup" && !field.dataset.pushed && picked) choose(""); }));
-  $("webAdd").append(...ADDS.map(([id, name, says, fn]) => button("add-" + id, "+ " + name, fn, says))); $("webView").append(button("webFar", "\u2212", () => zoom(1 / 1.25, undefined, undefined, true), "Further away"), button("webNear", "+", () => zoom(1.25, undefined, undefined, true), "Closer"), button("webAll", "See all", () => lookAt()), button("webOrder", "Put in order", () => { const was = work; change(Object.assign({}, work, { places: {} })); lookAt(); say("In order again.", "Back to how it was", () => change(was)); }, "Finds a place for every bubble anew"));
+  const webLayersBtn = button("webLayers", "Layers", () => { layerLens.open = !layerLens.open; webLayersBtn.setAttribute("aria-pressed", String(layerLens.open)); webLayerBar.hidden = !layerLens.open; if (layerLens.open) drawWebLayerBar(); }, "Filter the web by layer, evidence, depth, or kind");
+  webLayersBtn.setAttribute("aria-pressed", "false");
+  webLayersBtn.setAttribute("data-about", "Pattern lens");
+  const webLayerBar = el("div", "", null, { id: "webLayerBar", role: "region", "aria-label": "Web pattern layers", hidden: true });
+  function drawWebLayerBar() {
+    if (!work) return;
+    const modes = [["all", "All"], ["attention", "Attention"], ["report", "In report"], ["depth", "Depth"], ["evidence", "Evidence"]];
+    const modeRow = el("div", "row");
+    modeRow.append(...modes.map(([id, label]) => {
+      const b = button("layerMode-" + id, label, () => {
+        layerLens.mode = id;
+        if (id !== "depth") bubbles.forEach(x => x.removeAttribute("title"));
+        applyWebLayers();
+        drawWebLayerBar();
+      });
+      b.setAttribute("aria-pressed", String(layerLens.mode === id));
+      return b;
+    }));
+    const presentKinds = [...new Set(work.parts.map(p => p.what))];
+    const kindRow = el("div", "row");
+    kindRow.append(...presentKinds.map(k => {
+      const b = button("layerKind-" + k, W.KINDS[k] || k, () => {
+        if (layerLens.kinds.has(k)) layerLens.kinds.delete(k);
+        else layerLens.kinds.add(k);
+        applyWebLayers();
+        drawWebLayerBar();
+      });
+      b.setAttribute("aria-pressed", String(layerLens.kinds.has(k)));
+      return b;
+    }));
+    const headRow = el("div", "row");
+    headRow.append(el("strong", "", "Pattern lens"));
+    if (layerLens.mode !== "all" || layerLens.kinds.size) headRow.append(button("layerReset", "Clear", () => { layerLens.mode = "all"; layerLens.kinds.clear(); bubbles.forEach(x => x.removeAttribute("title")); applyWebLayers(); drawWebLayerBar(); }));
+    webLayerBar.replaceChildren(headRow, modeRow, ...(presentKinds.length ? [kindRow] : []));
+  }
+  field.append(webLayerBar);
+  $("webAdd").append(...ADDS.map(([id, name, says, fn]) => button("add-" + id, "+ " + name, fn, says))); $("webView").append(webLayersBtn, button("webFar", "\u2212", () => zoom(1 / 1.25, undefined, undefined, true), "Further away"), button("webNear", "+", () => zoom(1.25, undefined, undefined, true), "Closer"), button("webAll", "See all", () => lookAt()), button("webOrder", "Put in order", () => { const was = work; change(Object.assign({}, work, { places: {} })); lookAt(); say("In order again.", "Back to how it was", () => change(was)); }, "Finds a place for every bubble anew"));
   PLAYCED_THINGS.accept(field, raw => addThing(raw), l => takeFiles(Array.from(l)), on => field.classList.toggle("drop", on)); new ResizeObserver(() => { if (work && work.as === "web" && !$("work").hidden && !view.held) lookAt(); }).observe(field);
 
   // The part you chose, with everything that can be set. The strings are here too, so the web can be built without a mouse.
@@ -225,7 +350,15 @@
     if (odd.length) box("sheetOdd", "Does this fit in?", ...odd.slice(0, 5).map((x, k) => { const d = el("div", k ? "ask" : ""), c = t.columns[x.column]; d.append(line(c.name + ", row " + (x.row + 1) + ": " + x.message), button("sure" + k, "Yes, it is right", () => { const n = copy(t); n.sure.push(c.id + ":" + x.value); setTable(p, n); }), " ", button("seeOdd" + k, "Show it", () => { cellAt = [x.row, x.column]; most = Math.max(most, x.row + 1); paintSheet(); focusCell(); })); return d; }));
     const a = audits[p.id], au = box("sheetAudit", "Second way", line(a && a.table === t ? (a.wrong.length ? "! " : "\u2713 ") + a.says : "Working...")); au.dataset.state = a && a.table === t ? a.wrong.length ? "wrong" : "same" : "works"; if (a && a.table === t) a.wrong.slice(0, 3).forEach(x => au.append(line(t.columns[x.column].name + (x.row >= 0 ? ", row " + (x.row + 1) : ", total") + ": " + x.text)));
     const chart = t.chart, setChart = c => { const n = copy(t); Object.assign(n.chart, c); setTable(p, n); }, kinds = el("select", "", null, { id: "chartKind", "aria-label": "Chart" }); Object.entries(T.CHARTS).forEach(([k, v]) => { const q = el("option", "", v); q.value = k; kinds.append(q); }); kinds.value = chart.kind; kinds.addEventListener("change", () => setChart({ kind: kinds.value })); const cb = box("sheetChart", "Chart", kinds); if (chart.kind !== "none") { const pickOf = T.pick(t, w), x = el("select", "", null, { id: "chartX", "aria-label": "Along" }); t.columns.forEach(c => { const q = el("option", "", c.name); q.value = c.id; x.append(q); }); x.value = pickOf.x; x.addEventListener("change", () => setChart({ x: x.value })); const lx = el("label", "row", "Along "); lx.style.marginTop = "8px"; lx.append(x); cb.append(lx, ...pickOf.nums.filter(id => id !== pickOf.x || chart.kind === "bars").map(id => { const l = el("label", "row"), k = el("input", "", null, { type: "checkbox", id: "chartY-" + id }); k.checked = pickOf.y.includes(id); k.addEventListener("change", () => { const y = k.checked ? pickOf.y.concat(id) : pickOf.y.filter(v => v !== id); if (y.length > T.MOST.series) { k.checked = false; return say("A chart shows at most " + T.MOST.series + " columns, so that they can be told apart."); } setChart({ y }); }); l.style.margin = "4px 0"; l.append(k, t.columns.find(c => c.id === id).name); return l; })); }
-    const others = w.keys.filter((k, i) => w.totals[i] && w.totals[i].count); box("sheetNames", "Names for a formula", line("Same row: " + (w.keys.join(", ") || "none yet")), line("Whole column: sum_, mean_, min_, max_ or count_ before a name" + (others.length ? ", such as sum_" + others[others.length - 1] : "") + ".", "soft"), line("The row above: before_, such as before_" + (others[others.length - 1] || "cost") + ". Also row and rows.", "soft")); return out;
+    const others = w.keys.filter((k, i) => w.totals[i] && w.totals[i].count); box("sheetNames", "Names for a formula", line("Same row: " + (w.keys.join(", ") || "none yet")), line("Whole column: sum_, mean_, min_, max_ or count_ before a name" + (others.length ? ", such as sum_" + others[others.length - 1] : "") + ".", "soft"), line("The row above: before_, such as before_" + (others[others.length - 1] || "cost") + ". Also row and rows.", "soft"));
+    const sp = W.analyze(work, ctx()).patterns.sheets.find(x => x.partId === p.id);
+    if (sp && (sp.correlations.length || sp.columns.some(c => c.count >= 3))) {
+      const det = el("details", "box"); det.id = "sheetPatterns"; det.append(el("summary", "", "Patterns in this sheet"));
+      sp.correlations.slice(0, 6).forEach(c => det.append(line(c.a + " & " + c.b + " " + c.direction + " (r = " + c.r + ", n = " + c.pairs + ").")));
+      sp.columns.filter(c => c.count >= 3).forEach(c => det.append(line(c.columnName + ": min " + T.show(c.min) + ", median " + T.show(c.median) + ", max " + T.show(c.max) + " (" + Math.round(c.fillRate * 100) + "% filled" + (c.outliers ? ", " + c.outliers + " odd" : "") + ").", "soft")));
+      out.push(det);
+    }
+    return out;
   }
   // The second way works beside the page, in small pieces, and only for the sheet as it stands.
   function again(p, t, w) { if (audits[p.id] && audits[p.id].table === t) return; const no = ++auditing, it = T.audit(t, w, PLAYCED_AUDIT.sum), go = () => { if (no !== auditing) return; const until = performance.now() + 12; let s; do s = it.next(); while (!s.done && performance.now() < until); if (!s.done) return void setTimeout(go, 0); audits[p.id] = Object.assign({ table: t }, s.value); head(); const b = $("sheetAudit"); if (b && work.as === "sheet" && sheetId === p.id) { const n = sideOfSheet(p, t, w).find(x => x.id === "sheetAudit"); if (n) b.replaceWith(n); } }; setTimeout(go, 30); }

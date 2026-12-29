@@ -50,12 +50,13 @@ const PLAYCED_WORK = (function (K, T) {
   function move(w, key, id, by) { const l = w[key].slice(), i = l.indexOf(id), j = i + by; if (i < 0 || j < 0 || j >= l.length) return w; l.splice(j, 0, l.splice(i, 1)[0]); return Object.assign({}, w, { [key]: l }); }
 
   // --- Numbers that a text may point at: from the sheets and the layouts. id stays the same when something gets another name.
-  const worked = new WeakMap(), sheetOf = p => { if (!worked.has(p.table)) worked.set(p.table, T.work(p.table)); return worked.get(p.table); };
+  const worked = new WeakMap(), numCache = new WeakMap(), sheetOf = p => { if (!worked.has(p.table)) worked.set(p.table, T.work(p.table)); return worked.get(p.table); };
   function numbers(w) {
+    if (w && typeof w === "object" && numCache.has(w)) return numCache.get(w);
     const out = [], ways = Object.keys(T.TOTALS); w.parts.forEach(p => {
       if (p.what === "sheet") { const s = sheetOf(p); p.table.columns.forEach((c, i) => { if (s.totals[i] && s.totals[i].count) { const five = T.numbers(p.name, { columns: [c] }, { totals: [s.totals[i]] }); five.forEach((n, k) => out.push(Object.assign({ id: p.id + ":" + c.id + ":" + ways[k], part: p.id }, n))); } }); }
       if (p.what === "run") [["units", "units", "", 0], ["covered", "covered", "%", 2], ["fillers", "small fillers", "", 0]].forEach(([k, word, unit, places]) => { if (p.facts[k] !== null) out.push({ id: p.id + "::" + k, part: p.id, key: (p.name + " " + word).replace(/[{}]/g, ""), value: p.facts[k], unit, places }); });
-    }); return out;
+    }); if (w && typeof w === "object") numCache.set(w, out); return out;
   }
   const TOKEN = /\{([^{}\n]{1,300})\}/g, used = w => { const out = new Set(); w.parts.forEach(p => { if (p.what === "text") for (const m of p.text.matchAll(TOKEN)) out.add(m[1].trim()); }); return out; };
   // After a change: a number that is new in a text is taken as it is now, and one that no text uses is forgotten.
@@ -179,7 +180,133 @@ const PLAYCED_WORK = (function (K, T) {
     });
     return { ok: counts.unbacked === 0, items, counts };
   }
+  // Multi-dimensional organization, layering, and pattern analysis (zero truncation; keeps checks() unchanged).
+  const LAYER_META = Object.freeze([
+    Object.freeze({ id: "trust", name: "Trust & accuracy" }),
+    Object.freeze({ id: "structure", name: "Structure & ties" }),
+    Object.freeze({ id: "craft", name: "Craft & clarity" }),
+  ]);
+  const CHECK_LAYER = Object.freeze({ stale: "trust", problem: "trust", audit: "trust", own: "trust", art_stale: "trust", odd: "trust", loose: "structure", string: "structure", unsupported: "structure", cycle: "structure", goal: "craft", empty: "craft", rule: "craft", words: "craft", credit: "craft" });
+  const CHECK_TITLE = Object.freeze({ stale: "Stale numbers", problem: "Sheet problems", audit: "Audit flags", own: "Overrides without a reason", art_stale: "Outdated linked artwork", odd: "Outliers to check", loose: "Untied parts", string: "Unlabeled strings", unsupported: "Unsupported text bubbles", cycle: "Graph loops", goal: "Missing main idea", empty: "Empty text parts", rule: "Rule-written text to review", words: "Missing descriptions", credit: "Missing artwork credit" });
+  const EVIDENCE_KINDS = new Set(["sheet", "run", "picture", "shape", "file"]);
+  const medianOf = sorted => { const n = sorted.length; if (!n) return null; return n % 2 ? sorted[(n - 1) >> 1] : (sorted[(n >> 1) - 1] + sorted[n >> 1]) / 2; };
+  function pearsonPairs(xs, ys) {
+    const n = xs.length; if (n < 3) return null;
+    let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+    const mx = sx / n, my = sy / n; let vx = 0, vy = 0, cov = 0;
+    for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; vx += dx * dx; vy += dy * dy; cov += dx * dy; }
+    if (vx < 1e-18 || vy < 1e-18) return null;
+    return cov / Math.sqrt(vx * vy);
+  }
+  function analyze(w, ctx) {
+    const near = neighbours(w), allChecks = [], pushCheck = (id, says, partId) => allChecks.push({ id, says, part: partId || "", layer: CHECK_LAYER[id] || "craft" });
+    const tiedSet = new Set(w.strings.flatMap(s => [s.a, s.b]));
+    if (!w.goal) pushCheck("goal", "The main idea in the middle has no words yet.", GOAL);
+    stale(w).forEach(s => { const p = w.parts.find(x => x.what === "text" && x.text.includes("{" + s.key + "}")); pushCheck("stale", (p ? quote(p.name) + " still says " : "A text still says ") + shown(s.was, s) + " for " + s.key + (s.now === null ? ", and that number is gone." : ". It is " + shown(s.now, s) + " now."), p && p.id); });
+    const sheetPatterns = [], claimTotals = { total: 0, number: 0, source: 0, opinion: 0, unbacked: 0, byPart: [] };
+    let auditedRuns = 0, pluginAuditedRuns = 0;
+    w.parts.forEach(p => {
+      if (p.what === "sheet") {
+        const s = sheetOf(p), odds = T.odd(p.table, s);
+        s.problems.forEach(x => pushCheck("problem", quote(p.name) + ", " + p.table.columns[x.column].name + (x.row >= 0 ? ", row " + (x.row + 1) : "") + ": " + x.message, p.id));
+        odds.forEach(x => pushCheck("odd", quote(p.name) + ", " + p.table.columns[x.column].name + ", row " + (x.row + 1) + ": " + x.message, p.id));
+        s.own.forEach(([r, i]) => { const c = p.table.rows[r][p.table.columns[i].id]; if (!c.why) pushCheck("own", quote(p.name) + ", " + p.table.columns[i].name + ", row " + (r + 1) + " has a number of its own, without a reason.", p.id); });
+        const a = ctx && ctx.audits && ctx.audits[p.id]; if (a && a.wrong.length) pushCheck("audit", quote(p.name) + ": " + a.says, p.id);
+        const colStats = [], numCols = [];
+        p.table.columns.forEach((c, i) => {
+          const vals = s.values.map(row => row[i]).filter(isNum);
+          if (!vals.length) return;
+          const sorted = vals.slice().sort((x, y) => x - y), outCount = odds.filter(x => x.column === i).length;
+          colStats.push({ partId: p.id, partName: p.name, columnId: c.id, columnName: c.name, count: vals.length, rows: s.rows, fillRate: s.rows ? +(vals.length / s.rows).toFixed(3) : 0, min: sorted[0], median: medianOf(sorted), max: sorted[sorted.length - 1], outliers: outCount });
+          if (vals.length >= 3) numCols.push({ id: c.id, name: c.name, idx: i });
+        });
+        const correlations = [];
+        for (let i = 0; i < numCols.length; i++) {
+          for (let j = i + 1; j < numCols.length; j++) {
+            const xs = [], ys = [];
+            for (let r = 0; r < s.rows; r++) {
+              const xv = s.values[r][numCols[i].idx], yv = s.values[r][numCols[j].idx];
+              if (isNum(xv) && isNum(yv)) { xs.push(xv); ys.push(yv); }
+            }
+            const rVal = pearsonPairs(xs, ys);
+            if (rVal !== null && Math.abs(rVal) >= 0.75) {
+              correlations.push({ partId: p.id, partName: p.name, a: numCols[i].name, b: numCols[j].name, r: +rVal.toFixed(3), direction: rVal > 0 ? "rise together" : "move opposite", pairs: xs.length });
+            }
+          }
+        }
+        correlations.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+        sheetPatterns.push({ partId: p.id, partName: p.name, columns: colStats, correlations });
+      }
+      if (p.what === "text") {
+        if (!p.text.trim()) pushCheck("empty", quote(p.name) + " is empty.", p.id);
+        else {
+          const ca = claimAudit(p.text, w);
+          claimTotals.total += ca.items.length; claimTotals.number += ca.counts.number; claimTotals.source += ca.counts.source; claimTotals.opinion += ca.counts.opinion; claimTotals.unbacked += ca.counts.unbacked;
+          claimTotals.byPart.push({ id: p.id, name: p.name, counts: ca.counts });
+          const hasEvidence = (near.get(p.id) || []).some(nb => { const np = part(w, nb); return np && EVIDENCE_KINDS.has(np.what); });
+          if (!hasEvidence) pushCheck("unsupported", quote(p.name) + " has prose but is not tied to a sheet, run, picture, shape, or file.", p.id);
+        }
+        if (p.by === "rule" && p.text.trim() && w.order.includes(p.id)) pushCheck("rule", quote(p.name) + " was written by a rule. Read it once.", p.id);
+      }
+      if ((p.what === "picture" || p.what === "shape") && !p.says) pushCheck("words", quote(p.name) + " has no words for people who do not see it.", p.id);
+      if (p.what === "picture" && p.artId && ctx && ctx.artHashes && own(ctx.artHashes, p.artId) && ctx.artHashes[p.artId] && ctx.artHashes[p.artId] !== p.artHash) pushCheck("art_stale", quote(p.name) + " has a newer version in Art Studio.", p.id);
+      if (p.what === "picture" && p.artId && (!p.by || !p.license)) pushCheck("credit", quote(p.name) + " has no author or license yet.", p.id);
+      if (p.what === "run") { if (p.facts.audit) { auditedRuns += 1; if (/from a plugin/i.test(p.facts.audit)) pluginAuditedRuns += 1; } if (/disagree|wrong/i.test(p.facts.audit)) pushCheck("audit", quote(p.name) + ": " + p.facts.audit, p.id); }
+      if (!tiedSet.has(p.id)) pushCheck("loose", quote(p.name) + " is tied to nothing.", p.id);
+    });
+    const unlabeledStrings = w.strings.filter(s => !s.says);
+    unlabeledStrings.forEach(s => pushCheck("string", "The string between " + quote(nameOf(w, s.a)) + " and " + quote(nameOf(w, s.b)) + " has no words. How do they belong together?", s.b));
+    // BFS depths and cycle count on reachable component from GOAL.
+    const depths = new Map([[GOAL, 0]]), queue = [GOAL];
+    while (queue.length) { const cur = queue.shift(), d = depths.get(cur); (near.get(cur) || []).forEach(nb => { if (!depths.has(nb)) { depths.set(nb, d + 1); queue.push(nb); } }); }
+    const reachableEdges = w.strings.filter(s => depths.has(s.a) && depths.has(s.b)).length;
+    const cycleCount = Math.max(0, reachableEdges - Math.max(0, depths.size - 1));
+    const maxDepth = Math.max(0, ...depths.values());
+    const checksByNode = new Map(); allChecks.forEach(c => { const k = c.part || GOAL; if (!checksByNode.has(k)) checksByNode.set(k, []); checksByNode.get(k).push(c); });
+    const nodes = [GOAL].concat(w.parts.map(p => p.id)).map(id => {
+      const p = id === GOAL ? null : part(w, id), deg = (near.get(id) || []).length, hits = checksByNode.get(id) || [], inRep = id === GOAL || w.order.includes(id);
+      return { id, name: nameOf(w, id), kind: id === GOAL ? "goal" : p.what, depth: depths.has(id) ? depths.get(id) : null, degree: deg, inReport: inRep, checks: hits.length, layers: [...new Set(hits.map(h => h.layer))], unsupported: hits.some(h => h.id === "unsupported"), weight: deg + hits.length + (inRep ? 1 : 0) };
+    });
+    const hubs = nodes.filter(n => n.id !== GOAL && n.degree >= 3).sort((a, b) => b.degree - a.degree).map(n => ({ id: n.id, name: n.name, degree: n.degree }));
+    const unsupportedTexts = nodes.filter(n => n.unsupported).map(n => ({ id: n.id, name: n.name }));
+    const clusterMap = new Map();
+    allChecks.forEach(c => {
+      const key = c.layer + ":" + c.id;
+      if (!clusterMap.has(key)) clusterMap.set(key, { key, layer: c.layer, id: c.id, title: CHECK_TITLE[c.id] || c.id, count: 0, items: [] });
+      const g = clusterMap.get(key); g.count += 1; g.items.push(c);
+    });
+    const clusters = [...clusterMap.values()].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+    const layers = LAYER_META.map(m => ({ id: m.id, name: m.name, count: allChecks.filter(c => c.layer === m.id).length }));
+    const allCorrs = sheetPatterns.flatMap(sp => sp.correlations);
+    const totalOutliers = sheetPatterns.reduce((acc, sp) => acc + sp.columns.reduce((s2, c) => s2 + c.outliers, 0), 0);
+    const links = { totalNumbers: numbers(w).length, staleCount: stale(w).length, auditedRuns, pluginAuditedRuns, hands: hands(w) };
+    const patterns = { graph: { partCount: w.parts.length, stringCount: w.strings.length, maxDepth, reachableCount: Math.max(0, depths.size - 1), looseCount: w.parts.filter(p => !tiedSet.has(p.id)).length, unlabeledStrings: unlabeledStrings.length, cycleCount, hubs, unsupportedTexts }, sheets: sheetPatterns, claims: claimTotals, links };
+    const summaryLines = [
+      w.name + " — Pattern & Layer Analysis",
+      "Parts: " + w.parts.length + ", strings: " + w.strings.length + ", max depth: " + maxDepth + ", loops: " + cycleCount + ", hubs: " + hubs.length,
+      "Layers: " + layers.map(l => l.name + " (" + l.count + ")").join(" · "),
+      allCorrs.length ? "Sheet links: " + allCorrs.slice(0, 4).map(c => c.partName + " " + c.a + " & " + c.b + " " + c.direction + " (r=" + c.r + ")").join("; ") : "Sheet links: none >= 0.75",
+      "Claims: " + claimTotals.number + " number, " + claimTotals.source + " source, " + claimTotals.opinion + " opinion, " + claimTotals.unbacked + " unbacked · Outliers: " + totalOutliers,
+    ];
+    return { layers, checksAll: allChecks, clusters, nodes, patterns, summary: summaryLines.join("\n") };
+  }
+  if (typeof PLAYCED_CARD !== "undefined" && PLAYCED_CARD.shared) {
+    PLAYCED_CARD.shared().register({
+      cardSchemaVersion: 1,
+      id: "work.analyze",
+      kind: "check",
+      title: "Analyze work patterns",
+      origin: "builtin",
+      asks: "a PlayCED work object",
+      does: "organizes checks into trust, structure, and craft layers and finds graph, sheet, and claim patterns",
+      gives: "layered findings, clusters, node depths/hubs, sheet correlations, and a Notes summary",
+      needs: [],
+      touches: [],
+      shows: "reports",
+      check: { input: { kind: "playced.work", schemaVersion: 1, name: "Check", as: "web" }, expected: 0 },
+    }, inp => analyze(read(inp) || blank("Check", "web")).patterns.graph.partCount);
+  }
   const save = w => JSON.stringify(Object.assign({}, w, { at: Date.now() }));
-  return { KINDS, FACES, GOAL, MOST, WRITERS, read, blank, part, nameOf, add, set, drop, tie, untie, tied, move, numbers, stale, accept, settle, shown, write, rewrite, hands, checks, claimAudit, sentence, prose, content, brief, sheetOf, arrange, string, boxOf, wide, neighbours, propose, html, reportTree, reportPage, webPage, slide, slidesPage, mapTree, save };
+  return { KINDS, FACES, GOAL, MOST, WRITERS, LAYER_META, read, blank, part, nameOf, add, set, drop, tie, untie, tied, move, numbers, stale, accept, settle, shown, write, rewrite, hands, checks, analyze, claimAudit, sentence, prose, content, brief, sheetOf, arrange, string, boxOf, wide, neighbours, propose, html, reportTree, reportPage, webPage, slide, slidesPage, mapTree, save };
 })(window.FDIP.kernel, PLAYCED_TABLE);
 // ==== WORK END ====

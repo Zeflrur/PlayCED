@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**; by submitting a contribution you confirm you have the right to submit it and agree that it is licensed under the same terms. **Code from outside is not taken in yet:** contributors will sign an agreement that keeps the source open whatever happens to the license ([what it has to say](docs/CLA_PLAN.md)). Reports, ideas and plugins of your own are welcome now. What PlayCED believes in is one list: [PRINCIPLES.md](docs/PRINCIPLES.md).
+Thanks for helping. The project is licensed under the **GNU AGPL v3.0 or later**; by submitting a contribution you confirm you have the right to submit it and agree that it is licensed under the same terms. **Code from outside is not taken in yet:** contributors will sign an agreement that keeps the source open whatever happens to the license ([what it has to say](docs/CLA_PLAN.md)). Reports, ideas and plugins of your own are welcome now. What PlayCED believes in is one list: [PRINCIPLES.md](docs/PRINCIPLES.md). Community expectations and how to report problems are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Project layout
 
@@ -110,11 +110,12 @@ Before finishing any change or session, go down the **whole** list, not only the
 | `docs/PRINCIPLES.md` | What PlayCED believes in, and where two rules pull against each other | the maintainer adds, changes or drops a principle |
 | `docs/CLA_PLAN.md` | What the agreement with contributors has to say | a decision about licenses falls |
 | `CITATION.cff` | How to cite PlayCED | never by hand: `bump_version.py` sets its version and date |
-| `SECURITY.md`, `TRADEMARK.md` | Policy | only when the policy changes |
+| `SECURITY.md`, `CODE_OF_CONDUCT.md`, `TRADEMARK.md` | Policy | only when the policy changes |
 
 ### Every patch
 
 - **Something added:** a section in `FEATURES.md` with what it is for, the steps and a picture. If a picture makes no sense, write `**No picture:**` and why; if it has to wait, add a row to `docs/SCREENSHOTS.md`. Then a changelog entry, and the item leaves the roadmap.
+- **Promoting an idea to the roadmap (Rules 1 & 34, decided 2026-12-28):** an idea moves from `IDEAS.md` into `ROADMAP.md` only with one plain sentence saying who needs it and for what.
 - **A bug found:** `KNOWN_ISSUES.md` with steps and a picture (or the reason there is none), even when the fix comes later. If a fix is planned, name the roadmap item.
 - **The status block** in `ROADMAP.md` has four lists: recently added, what's next, not yet approved, and bugs you may notice. Update it there, then run `python3 tools/check_docs.py --write` to copy it to `README.md` and `IDEAS.md`.
 - **A decision by the maintainer** goes into the roadmap item it settles, with its date, and leaves "not yet approved".

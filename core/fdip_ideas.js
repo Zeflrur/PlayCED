@@ -11,9 +11,21 @@ const PLAYCED_IDEAS = (() => {
   const HONEYCOMB = Math.PI / Math.sqrt(12); // 0.9068996821...
   const FCC_SPACE = Math.PI / Math.sqrt(18); // 0.7404804897...
 
+  let primeCap = 0;
+  let primeCache = [];
+
   function primesUpTo(limit) {
     const n = Math.max(0, Math.floor(Number(limit) || 0));
     if (n < 2) return [];
+    if (n <= primeCap) {
+      let lo = 0, hi = primeCache.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (primeCache[mid] <= n) lo = mid + 1;
+        else hi = mid;
+      }
+      return primeCache.slice(0, lo);
+    }
     const sieve = new Uint8Array(n + 1);
     const out = [];
     for (let p = 2; p <= n; p++) {
@@ -22,12 +34,15 @@ const PLAYCED_IDEAS = (() => {
         for (let m = p * p; m <= n; m += p) sieve[m] = 1;
       }
     }
-    return out;
+    primeCap = n;
+    primeCache = out;
+    return out.slice();
   }
 
   function firstPrimes(count) {
     const want = Math.max(0, Math.floor(Number(count) || 0));
     if (want === 0) return [];
+    if (primeCache.length >= want) return primeCache.slice(0, want);
     let bound = Math.max(32, Math.ceil(want * (Math.log(want + 2) + Math.log(Math.log(want + 3)) + 2)));
     let list = primesUpTo(bound);
     while (list.length < want) {

@@ -149,6 +149,7 @@ In order (details in the [roadmap](ROADMAP.md)):
 | [CHANGELOG.md](CHANGELOG.md) | What changed |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Project layout, tests, commit rules |
 | [SECURITY.md](SECURITY.md) | Reporting problems |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community expectations and reporting (`PlayCED-Engine@gmail.com`) |
 
 ## Known issues
 
@@ -176,8 +177,13 @@ Versions released before 0.2.2 (0.1.0 - 0.2.1) were published under the MIT Lice
 
 ## Acknowledgments & authorship
 
-Not every AI model that helped is written down yet, above all those from before 0.6.4.0 and from chats outside this repository. The citation page says what is missing.
+Core geometric framework (FDIP / τ = 2π), system architecture, and feature specifications designed by **Zeflrur**.
 
-The December 2026 sessions that moved sweeps onto one engine, added the feature and issue lists and fixed plugin controls were done with **Claude (Anthropic)**; ideas it brainstormed are marked ✦ in the [roadmap](ROADMAP.md). In [IDEAS.md](IDEAS.md), Section 16 was brainstormed with **Gemini (Google)**, Section 17.9 comes from a **Grok (xAI)** brainstorm, and Section 18 is a merged synthesis from Gemini and the strong-solver brainstorm, building on rescued Grok twists.
+AI models recorded so far (full list and citation details live on the in-app Citations page and `data/citations.json`, waiting only for Zeflrur's final `--complete` confirmation before the first GitHub Release):
 
-Core geometric framework (FDIP / τ = 2π), system architecture, and feature specifications designed by **Zeflrur**. Code scaffolding and iterative modular implementation assisted by **Gemini (Google AI)** (Session Ref. FDIP-SANDBOX-PIPELINE-TAU) and **Claude (Anthropic)** and **ChatGPT (OpenAI)**. Roadmap and feature brainstorming ([IDEAS.md](IDEAS.md), marked with a star in the roadmap) by **Claude (Anthropic)**. These AI systems were used as development tools; they are credited here for transparency and are not authors, owners or licensors of this project.
+- **Claude (Anthropic):** **Claude Sonnet 5.5** for most Claude implementation and marked (✦) brainstorming prior to 2026-12-24; **Claude Opus 5.6** from 2026-12-24 onward (`0.6.4.0` to `0.9.1.5`); **Claude Sonnet 5.6** for runtime reviews of `0.7.0.0` and `0.7.21.0`; **Claude Opus 5.5** for `0.9.1.6`.
+- **Gemini (Google):** **Gemini (browser and "auto" mode)** for pre-Claude milestones (`V1.06` to `V1.08`) and initial scaffolding (Session Ref. FDIP-SANDBOX-PIPELINE-TAU), plus later brainstorming (`IDEAS.md` section 16 and part of section 18), patch analysis, review questions, and post-`0.9.1.6` review sessions.
+- **ChatGPT (OpenAI):** assisted ten releases (`0.6.1.1` to `0.6.1.9` and `0.6.4.0`) and reviewed `0.7.0.0` by reading.
+- **Grok (xAI):** brainstormed `IDEAS.md` section 17.9 (which section 18 also builds on).
+
+These AI systems were used as development tools; they are credited here for transparency and are not authors, owners or licensors of this project.

@@ -36,6 +36,11 @@
   .picks { list-style: none; margin: 10px 0; padding: 0; } .picks li { border-top: 1px solid var(--line); } .picks button { display: grid; width: 100%; text-align: start; border: 0; border-radius: 0; background: none; padding: 9px 6px; } .picks button:hover { background: var(--chosen); } .picks small { color: var(--soft); } .shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; } .shapes button { display: grid; justify-items: center; gap: 5px; font-size: 13px; } .shapes canvas { width: 64px; height: 64px; }
   @media (max-width: 900px) { #web { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } #side { max-height: 44vh; border: 0; border-top: 1px solid var(--line); } #side.nothing { display: none; } .cols, #show { grid-template-columns: minmax(0, 1fr); } #show { overflow: auto; } #stepList { display: flex; gap: 6px; overflow-x: auto; border: 0; border-bottom: 1px solid var(--line); } #stepList button.step { width: 170px; margin: 0; } #paper { margin: 0 auto; padding: 22px 26px; } .tabs { margin-inline: 0; order: 5; } .block .acts { position: static; opacity: 1; margin: 4px 0; flex-wrap: wrap; } }
   @media (prefers-reduced-motion: reduce) { #layer.glides, .walk .far, .walk .bubble { transition: none; } }
+  .bubble.dimmed { opacity: 0.22; } .bubble.flagged { border-color: var(--mark); }
+  #webLayerBar { position: absolute; z-index: 8; right: 10px; bottom: 50px; width: min(320px, calc(100% - 20px)); padding: 10px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); display: grid; gap: 8px; font-size: 13px; }
+  #webLayerBar .row { gap: 5px; } #webLayerBar button { padding: 3px 9px; font-size: 12.5px; } #webLayerBar button[aria-pressed=true] { background: var(--chosen); border-color: var(--sky); }
+  .layerPills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; } .layerPills button { padding: 3px 10px; font-size: 12.5px; border-radius: 99px; } .layerPills button[aria-pressed=true] { background: var(--chosen); border-color: var(--sky); }
+  details.cluster { border-top: 1px solid var(--line); padding: 6px 0; } details.cluster summary { color: var(--sky); cursor: pointer; font-weight: 600; font-size: 13.5px; } details.cluster .picks { margin: 4px 0 0; }
 </style>
 </head>
 <body>
@@ -72,6 +77,7 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 /*__FDIP_CUT__*/
 /*__FDIP_AUDIT__*/
 /*__FDIP_THINGS__*/
+/*__FDIP_HANDY__*/
 /*__FDIP_MENU__*/
 /*__FDIP_PICTURE__*/
 /*__FDIP_TABLE__*/

@@ -1,0 +1,680 @@
+{
+ "kind": "playced.textbook",
+ "schemaVersion": 1,
+ "what": "The Textbook, chapter by chapter. A body is a list: a text, { figure }, { steps: [{ do, show }] }, { open, label }, { ask, answer, within, how, why } or { next }. show names a control in a tool; how is a formula that must give the answer. tests/test_textbook.py tries every one of them (contract 48).",
+ "parts": [
+  {"id": "steps", "name": "First steps", "says": "Walk through a tool with the tool beside you"},
+  {"id": "ideas", "name": "The ideas", "says": "Why things fit the way they do"},
+  {"id": "problems", "name": "Set up a problem", "says": "From a question in your head to an answer you can trust"},
+  {"id": "words", "name": "Words", "says": "What the words mean here"}
+ ],
+ "chapters": [
+  {
+   "id": "sheet",
+   "part": "steps",
+   "name": "How many fit on a sheet?",
+   "says": "Your first answer in Playcer, in five steps",
+   "body": [
+    "You have a sheet of 300 by 200 mm and want discs of 25 mm. How many are there in it?",
+    {
+     "open": {
+      "side": "flat",
+      "name": "Discs from a sheet",
+      "question": {"length": "mm", "shape": "rectangle", "width": 300, "height": 200, "r0": 12.5, "mode": "rows", "solveMode": "manual", "targetN": 55, "attempts": 6, "stepDown": false, "forces": []}
+     },
+     "label": "Open it in Playcer"
+    },
+    "Press \"Show me\" at any step, and the place lights up in Playcer.",
+    {
+     "steps": [
+      {"do": "Set the goal to \"Fill the container\". You do not know the number yet; you want to find it out.", "show": {"side": "flat", "at": "#solveModeSelect"}},
+      {"do": "Look at the container: a rectangle, 300 mm wide and 200 mm high.", "show": {"side": "flat", "at": "#shapeSelect"}},
+      {"do": "Look at the unit radius. It is half as wide as the disc: 12.5 mm for a disc of 25 mm.", "show": {"side": "flat", "at": "#innerRNum"}},
+      {"do": "Press \"Start Sweep\". Playcer tries several starts and keeps the best one.", "show": {"side": "flat", "at": "#toggleRunBtn"}},
+      {
+       "do": "The line at the top says how many fit and how much of the sheet is covered. \"No overlaps, all inside\" means that every disc was checked.",
+       "show": {"side": "flat", "at": "#metricsBanner"}
+      }
+     ]
+    },
+    {"ask": "How many discs did it find?", "answer": 104, "how": "5 * 12 + 4 * 11", "why": "Nine rows, one shifted against the next: five rows of 12 and four of 11."},
+    {"next": ["jump", "guess"]}
+   ]
+  },
+  {
+   "id": "case",
+   "part": "steps",
+   "name": "Pack a case with foam",
+   "says": "Different things in one box, with room between them",
+   "body": [
+    "A camera, two lenses and some batteries go into a case. Each needs its own hole, with foam between the holes.",
+    {"open": {"side": "box", "example": "foam-case"}, "label": "Open it in Playcer"},
+    {
+     "steps": [
+      {"do": "The list says what goes in. Press a line to change its size or how many there are.", "show": {"side": "box", "at": "#things"}},
+      {"do": "\"Around the things\" is what fills the rest: nothing, foam with squares to pull out, or foam to cut.", "show": {"side": "box", "at": "#s-around"}},
+      {"do": "Say how much foam must stay between two holes. A thin wall tears.", "show": {"side": "box", "at": "#s-gap"}},
+      {"do": "Press \"Pack the box\".", "show": {"side": "box", "at": "#go"}},
+      {"do": "\"Save a drawing at true size\" gives a page to lay on the foam.", "show": {"side": "box", "at": "#saveSheet"}}
+     ]
+    },
+    "If it does not all fit, it says so. Then choose \"Find the smallest box\", and you know which case to buy.",
+    {"next": ["ask", "keep"]}
+   ]
+  },
+  {
+   "id": "blocks",
+   "part": "steps",
+   "name": "A formula out of blocks",
+   "says": "Build the rule that places units, without code",
+   "body": [
+    "Every unit has a number: 0, 1, 2 and so on. A formula turns that number into a place: how far from the middle, and in which direction.",
+    {"open": {"side": "blocks"}, "label": "Open the Studio"},
+    {
+     "steps": [
+      {"do": "Choose something to start with.", "show": {"side": "blocks", "at": "#starter"}},
+      {"do": "Move \"Unit\". The picture shows where that unit stands, and every block shows the number it gives.", "show": {"side": "blocks", "at": "#unitNo"}},
+      {"do": "Press a block in the formula, then one on the shelf. The new one goes around it or into it.", "show": {"side": "blocks", "at": "#take-sqrt"}},
+      {"do": "\"Undo\" goes back as often as you like, so nothing can break.", "show": {"side": "blocks", "at": "#back"}},
+      {"do": "\"Place it in Playcer\" hands the formula on. The engine then makes sure that nothing overlaps.", "show": {"side": "blocks", "at": "#place"}}
+     ]
+    },
+    {"next": ["turn"]}
+   ]
+  },
+  {
+   "id": "gear",
+   "part": "steps",
+   "name": "Draw a shape",
+   "says": "By hand or from a formula, and on to the tools",
+   "body": [
+    "The Studio draws containers and units. Every tool there is also in the mini studio of Playcer.",
+    {"open": {"side": "shapes"}, "label": "Open Shapes"},
+    {
+     "steps": [
+      {"do": "Say what you design: a container, areas to keep free, or a unit. Press \"Unit\".", "show": {"side": "shapes", "at": "#boardKind-unit"}},
+      {"do": "\"Formula\" draws an outline from a rule. Press it, then \"Gear\".", "show": {"side": "shapes", "at": "#boardTool-formula"}},
+      {"do": "In the rule, *a* is the direction. Write 9 where the 12 stands, and the gear has nine teeth."},
+      {"do": "\"Use this shape\" puts it on the shelf below. It says how well such units fit together, too.", "show": {"side": "shapes", "at": "#boardUse"}},
+      {"do": "On the shelf, give it a height and it is solid. Then send it to the packing box, or place it in Playcer.", "show": {"side": "shapes", "at": "#made"}}
+     ]
+    },
+    {"next": ["case", "turn"]}
+   ]
+  },
+  {
+   "id": "sum",
+   "part": "steps",
+   "name": "A calculation and its limits",
+   "says": "What the calculator can tell besides the answer",
+   "body": [
+    {
+     "open": {"side": "calculate", "name": "A calculation", "question": {"tape": [{"line": "300 / 25", "degrees": true}], "names": {}, "line": "300 / (12.5 * 2 + 0.2)", "degrees": true}},
+     "label": "Open the calculator"
+    },
+    {
+     "steps": [
+      {"do": "The line says how many discs of 25 mm lie on 300 mm when each cut takes 0.2 mm.", "show": {"side": "calculate", "at": "#line"}},
+      {"do": "Read the steps. Brackets go first, and times goes before plus.", "show": {"side": "calculate", "at": "#steps"}},
+      {"do": "Press the number 0.2 and move it. The answer follows, and so does the curve.", "show": {"side": "calculate", "at": "#chips"}},
+      {"do": "Below the curve stands from where to where there is an answer at all.", "show": {"side": "calculate", "at": "#limits"}},
+      {"do": "\"Make a sheet of it\" turns the tape into formulas. From then on, one changed number changes everything.", "show": {"side": "calculate", "at": "#toSheet"}}
+     ]
+    },
+    {"ask": "How many whole discs is that?", "answer": 11, "how": "floor(300 / (12.5 * 2 + 0.2))", "why": "11.9 of them would have room, but only whole ones count."},
+    {"next": ["cut", "price"]}
+   ]
+  },
+  {
+   "id": "keep",
+   "part": "steps",
+   "name": "Keep your work",
+   "says": "Projects, runs and the basket",
+   "body": [
+    "A **project** keeps your question. A **run** keeps the answer too, with every step, so that anyone can check it later.",
+    {"open": {"side": "box", "example": "gift-box"}, "label": "Open something to keep"},
+    {
+     "steps": [
+      {"do": "\"Keep\" at the top of Playcer gives your question a name. It is then under \"Projects\".", "show": {"side": "home", "at": ".keepIt"}},
+      {"do": "\"Save run\" makes a file of the answer.", "show": {"side": "box", "at": "#saveRun"}},
+      {"do": "Drop that file on the home screen, or press \"Open run\". Everything is worked out again and compared.", "show": {"side": "box", "at": "#openRun"}},
+      {"do": "The basket holds units and containers you want to use again. Drag them into Playcer.", "show": {"side": "home", "at": "#bag"}}
+     ]
+    },
+    "All of it stays on this computer. Nothing is sent anywhere."
+   ]
+  },
+  {
+   "id": "show",
+   "part": "steps",
+   "name": "Show what you found",
+   "says": "One work, looked at in four ways",
+   "body": [
+    "What you found out is worth little if nobody understands it. In **Report** every text, sheet and picture exists once, and you choose how others see it.",
+    {
+     "open": {"side": "reports", "question": {"example": "bees"}},
+     "label": "Open the web of the bees"
+    },
+    {
+     "steps": [
+      {
+       "do": "The question stands in the middle. What belongs to it hangs on strings.",
+       "show": {"side": "reports", "at": ".bubble.core"}
+      },
+      {
+       "do": "Read a string aloud with what is at its ends: \"Three shapes without gaps leave room for one cell\". If it makes no sense, a word is missing.",
+       "show": {"side": "reports", "at": ".bubble[data-id=\"p2\"]"}
+      },
+      {
+       "do": "\"Sheet\" has one formula for each column. Press a number and it says how it came about.",
+       "show": {"side": "reports", "at": "#tab-sheet"}
+      },
+      {
+       "do": "\"Report\" is the page to read. Its numbers are tied to the sheet: change one there, and the text shows both.",
+       "show": {"side": "reports", "at": "#tab-report"}
+      },
+      {
+       "do": "\"Presentation\" goes through the web step by step.",
+       "show": {"side": "reports", "at": "#tab-show"}
+      },
+      {
+       "do": "\"Save as\" makes one file that opens on any computer.",
+       "show": {"side": "reports", "at": "#give"}
+      }
+     ]
+    },
+    {
+     "ask": "A square of one square centimeter has 4 cm of wall. How much has a hexagon of the same size?",
+     "unit": "cm",
+     "answer": 3.722,
+     "within": 0.01,
+     "how": "2 * sqrt(6 * tan(pi / 6))",
+     "why": "A cell with n equal walls needs 2 times the root of n tan(pi / n). The more walls, the shorter, but only up to six walls leave no gaps."
+    },
+    "A string without a word is allowed. It often shows the place where you do not know yet.",
+    {
+     "next": ["gaps", "keep"]
+    }
+   ]
+  },
+  {
+   "id": "engine",
+   "part": "steps",
+   "name": "Let the engine count",
+   "says": "A rule over many numbers, and what comes of it",
+   "body": [
+    "Some questions need no formula for the answer, only patience: try every number and keep what matters. The engine has that patience.",
+    {
+     "open": {"side": "engine", "name": "Threes", "question": {"cards": [{"name": "threes", "rule": "k % 3 = 0", "from": "1", "to": "1000", "take": "count"}, {"name": "share", "rule": "threes / 1000", "from": "1", "to": "1", "take": "once"}]}},
+     "label": "Open it in the Engine"
+    },
+    {
+     "steps": [
+      {"do": "The rule asks of every number k: is nothing left when you divide it by 3?", "show": {"side": "engine", "at": "#c-0-rule"}},
+      {"do": "\"How often true\" counts the yeses. Other choices add up, or keep the least or the most.", "show": {"side": "engine", "at": "#c-0-take"}},
+      {"do": "Write 1000000 instead of 1000. You hardly wait longer.", "show": {"side": "engine", "at": "#c-0-to"}},
+      {"do": "The second card uses the first one by its name. Only what your change touches is worked out again.", "show": {"side": "engine", "at": "#c-1-rule"}},
+      {"do": "Open \"How it is worked out\". Every step stands there once, and below it the machine code that is made of them.", "show": {"side": "engine", "at": "#c-0-how"}}
+     ]
+    },
+    {
+     "ask": "How many numbers from 1 to 1000 can be divided by 3?",
+     "answer": 333,
+     "how": "floor(1000 / 3)",
+     "why": "Every third one. The last is 999."
+    },
+    {"next": ["wheels", "sum"]}
+   ]
+  },
+  {
+   "id": "gaps",
+   "part": "ideas",
+   "name": "Why circles leave gaps",
+   "says": "From a square grid to a honeycomb",
+   "body": [
+    "Lay coins in straight lines, and between every four there is a hole. Shift every second row by half a coin, and the rows sink into each other. The holes become smaller, but never vanish.",
+    {"figure": "rows"},
+    "The honeycomb covers 90.69 percent. Nobody will ever cover more of an endless floor with equal circles; that is proven.",
+    "It also holds for any rectangle. If one could be filled better, you could tile the floor with copies of it and beat the honeycomb.",
+    {
+     "ask": "How many percent stay empty in the square grid?",
+     "answer": 21.46,
+     "within": 0.5,
+     "how": "100 - 100 * pi / 4",
+     "why": "A circle fills pi / 4 of the square around it, which is 78.54 percent."
+    },
+    {"next": ["jump", "edge"]}
+   ],
+   "sources": [{"text": "A. Thue (1910) and L. Fejes Tóth (1942), as given by H.-C. Chang and L.-C. Wang (2010)", "url": "https://arxiv.org/abs/1009.4322"}]
+  },
+  {
+   "id": "jump",
+   "part": "ideas",
+   "name": "One hair too large",
+   "says": "Why the number jumps instead of falling slowly",
+   "body": [
+    "Make the discs a little larger, and for a while nothing happens. Then a whole row no longer fits, and many are gone at once.",
+    {"figure": "jump"},
+    "So the exact size matters most just before a jump. If your count stands on such an edge, make the parts a hair smaller, or measure the sheet twice.",
+    {
+     "ask": "How many discs do you lose when they are 25.3 mm wide instead of 25?",
+     "answer": 13,
+     "how": "104 - (7 * 7 + 7 * 6)",
+     "why": "Only eleven stand in a row now, and only eight rows fit. Rows the other way round do a little better: seven of 7 and seven of 6, which is 91."
+    },
+    {
+     "open": {
+      "side": "flat",
+      "name": "Discs from a sheet",
+      "question": {"length": "mm", "shape": "rectangle", "width": 300, "height": 200, "r0": 12.65, "mode": "rows", "solveMode": "fill", "targetN": 55, "attempts": 6, "stepDown": false, "forces": []}
+     },
+     "label": "Try 25.3 mm in Playcer"
+    },
+    {"next": ["cut", "edge"]}
+   ]
+  },
+  {
+   "id": "edge",
+   "part": "ideas",
+   "name": "What the edge costs",
+   "says": "Small containers are never as full as large ones",
+   "body": [
+    "Along a wall there is always a half gap. In a small box nearly every circle stands at a wall. In a large one hardly any does.",
+    {"figure": "edge"},
+    "That is why a percentage alone says little. 78 percent is very good for a square four circles wide, and poor for one that is thirty wide.",
+    "In PlayCED, \"How good is it?\" compares your layout with what is possible in *your* container, not on an endless floor.",
+    {"next": ["proof", "ring"]}
+   ],
+   "sources": [{"text": "N. Oler, \"An inequality in the geometry of numbers\" (1961)", "url": "https://doi.org/10.1007/BF02559533"}]
+  },
+  {
+   "id": "cut",
+   "part": "ideas",
+   "name": "The cut takes its share",
+   "says": "Why parts and paper sizes do not add up",
+   "body": [
+    "A saw or a laser turns a thin line of material into dust. Between ten parts there are nine cuts, and each one takes some room.",
+    {"figure": "gap"},
+    "Ten parts of 30 mm fit on 300 mm exactly. With a cut of only 0.1 mm there are nine. Never plan without the cut.",
+    {
+     "ask": "A strip is 300 mm long and the cut takes 0.5 mm. How wide may each of ten parts be?",
+     "answer": 29.55,
+     "within": 0.006,
+     "unit": "mm",
+     "how": "(300 - 9 * 0.5) / 10",
+     "why": "Nine cuts take 4.5 mm. What is left is shared by ten."
+    },
+    "In Playcer, write the cut as a gap: set \"Overlap or gap\" to \"Fixed length\", and give the length a minus sign.",
+    {"next": ["ask"]}
+   ]
+  },
+  {
+   "id": "ring",
+   "part": "ideas",
+   "name": "Coins in a ring",
+   "says": "When it pays to use the middle",
+   "body": [
+    "Put coins around the inside of a ring. With more coins the ring grows, and at six there is room for one more in the middle.",
+    {"figure": "ring"},
+    "The middles of neighbouring coins are two radii apart. With n coins around, that makes a ring of 1 + 1 / sin(180° / n) coin widths.",
+    {
+     "ask": "How many times as wide as a coin is a ring with four coins around?",
+     "answer": 2.4142,
+     "within": 0.01,
+     "how": "1 + 1 / sin(pi / 4)",
+     "why": "The same as 1 + √2, because four coins stand in a square."
+    },
+    "For ten coins, neither way is the best: two in the middle and eight around do better. Find it in the game.",
+    {
+     "open": {
+      "side": "playground",
+      "question": {"game": "room", "coins": 10, "at": [[0, 0], [2.6, 0.4], [5.1, 0], [0.3, 2.7], [2.9, 3.1], [5.6, 2.6], [0, 5.4], [2.6, 5.9], [5.2, 5.3], [8, 2.9]], "strokes": 0, "seed": 1}
+     },
+     "label": "Play it with ten coins"
+    },
+    {"next": ["proof"]}
+   ],
+   "sources": [{"text": "E. Specht, Packomania", "url": "https://www.packomania.com/cci/cci.html"}]
+  },
+  {
+   "id": "turn",
+   "part": "ideas",
+   "name": "One rule places them all",
+   "says": "The sunflower and the golden angle",
+   "body": [
+    "Start in the middle. For each new unit, turn by the same angle and go a little farther out. The distance grows with the square root of the number, so that every unit gets the same room.",
+    {"figure": "turn"},
+    "At 120 degrees the units stand in three rays. At 137.5 degrees no two stand in line. A sunflower does it this way.",
+    {
+     "ask": "The golden angle is a full turn divided by phi squared, where phi is 1.618034. How many degrees?",
+     "answer": 137.508,
+     "within": 0.06,
+     "unit": "degrees",
+     "how": "360 / phi ^ 2",
+     "why": "phi is (1 + √5) / 2, the golden ratio."
+    },
+    {"open": {"side": "blocks"}, "label": "Build it out of blocks"},
+    {"open": {"side": "flat", "example": "sunflower"}, "label": "See it in Playcer"},
+    {"next": ["blocks"]}
+   ],
+   "sources": [{"text": "H. Vogel, \"A better way to construct the sunflower head\" (1979)", "url": "https://doi.org/10.1016/0025-5564%2879%2990080-4"}]
+  },
+  {
+   "id": "layers",
+   "part": "ideas",
+   "name": "Balls sink into hollows",
+   "says": "The third dimension",
+   "body": [
+    "Put a second layer of balls straight on top of the first, and each ball balances on one point. Put it into the hollows, and it sinks in. A layer then takes only 0.8165 of a ball in height.",
+    {"figure": "layers"},
+    "Layers like these fill 74.05 percent. It is proven that nothing fills more. Balls that are poured in and shaken reach about 64 percent.",
+    {
+     "ask": "How high are ten layers in the hollows, measured in balls?",
+     "answer": 8.348,
+     "within": 0.01,
+     "how": "1 + 9 * sqrt(2 / 3)",
+     "why": "The first layer is one ball high. Each of the nine others adds √(2/3)."
+    },
+    {"open": {"side": "space", "example": "oranges"}, "label": "Pour oranges into a crate"}
+   ],
+   "sources": [
+    {"text": "T. Hales and others, \"A formal proof of the Kepler conjecture\" (2017)", "url": "https://doi.org/10.1017/fmp.2017.1"},
+    {"text": "G. D. Scott and D. M. Kilgour, \"The density of random close packing of spheres\" (1969)", "url": "https://doi.org/10.1088/0022-3727/2/6/311"}
+   ]
+  },
+  {
+   "id": "wheels",
+   "part": "ideas",
+   "name": "An engine with cylinders",
+   "says": "Why the order may change, and the answer may not",
+   "body": [
+    "Bodies and the Engine cut their work into **cards**. Each card does one thing: the surface, the wind, a rule of yours. Cards stand on the **cylinders** of a **wheel**, and the cylinders have their turns one after another, like those of a car engine.",
+    "The **firing order** decides what is ready first. It must never decide what comes out. That is why a card gets only what it needs, and never asks for the time.",
+    "A **degree** says how finely a card works. A higher one takes longer and is closer to the truth. You choose it, because an answer that depends on how fast your computer is would be no answer.",
+    "**Hardware** may help: other cores, machine code, the graphics chip. The first two give the same result in every bit. The graphics chip rounds differently, so the processor checks what it says and finishes it.",
+    "How do you know that all of this is true? The **counter wheel** does everything once more, the other way round and without any help. Both have to agree.",
+    {
+     "steps": [
+      {"do": "Choose another order here. The picture shows whose turn it is.", "show": {"side": "engine", "at": "#settings"}},
+      {"do": "See what helps on your own computer, and by how much.", "show": {"side": "engine", "at": "#measure"}}
+     ]
+    },
+    {
+     "ask": "A wheel has 4 cylinders. In how many orders could they fire, if each has one turn and it does not matter who begins?",
+     "answer": 6,
+     "how": "3 * 2 * 1",
+     "why": "One of them can stand still. The other three can follow in six ways."
+    },
+    {"next": ["engine"]}
+   ]
+  },
+  {
+   "id": "proof",
+   "part": "ideas",
+   "name": "Proven, best known, found",
+   "says": "Three very different words",
+   "body": [
+    "**Found** is what a program or a person came up with. It holds, but there may be something better.",
+    "**Best known** means that nobody has published anything better. Such records are broken now and then.",
+    "**Proven** means that someone has shown why there can be nothing better. That is much harder. For coins in a ring it is done for up to 14 coins and for 19.",
+    "PlayCED always says which of the three it means. A layout that is checked is *valid*: no overlaps, all inside. That does not make it the best.",
+    {"open": {"side": "playground"}, "label": "Try to reach a record"},
+    {"next": ["guess"]}
+   ],
+   "sources": [{"text": "E. Specht, Packomania", "url": "https://www.packomania.com/cci/cci.html"}]
+  },
+  {
+   "id": "ask",
+   "part": "problems",
+   "name": "From a question to an answer",
+   "says": "Five things to write down before you press anything",
+   "body": [
+    "Most wrong answers come from a question that was not quite clear. Write these down first.",
+    {
+     "steps": [
+      {"do": "**What do I know?** The sheet is 297 by 210 mm. A label is 60 by 30 mm."},
+      {"do": "**What do I want?** A number, a size, or a price? Here: how many labels."},
+      {"do": "**What must hold?** The printer cannot print the outer 5 mm. Labels may be turned."},
+      {"do": "**What do I expect?** Make a guess first. By area it can never be more than 34."},
+      {"do": "**How do I check it?** Count one row by hand, or change one number and see whether the answer moves the right way."}
+     ]
+    },
+    "What you know becomes the container and the unit. What you want becomes the goal. What must hold becomes the edge margin, the gap, and whether units may turn.",
+    {
+     "open": {
+      "side": "flat",
+      "name": "Labels on A4",
+      "question": {
+       "length": "mm",
+       "unit": "rectangle",
+       "unitWidth": 60,
+       "unitHeight": 30,
+       "shape": "rectangle",
+       "width": 297,
+       "height": 210,
+       "margin": 5,
+       "mode": "rows",
+       "solveMode": "fill",
+       "attempts": 6,
+       "stepDown": false,
+       "forces": []
+      }
+     },
+     "label": "Open the labels in Playcer"
+    },
+    {
+     "ask": "How many labels are in one row of 287 mm, when they lie flat?",
+     "answer": 4,
+     "how": "floor(287 / 60)",
+     "why": "297 minus twice 5 is 287. Four labels take 240 mm; a fifth has no room."
+    },
+    {"next": ["guess", "practice"]}
+   ]
+  },
+  {
+   "id": "guess",
+   "part": "problems",
+   "name": "Guess first",
+   "says": "Two lines of arithmetic that find most mistakes",
+   "body": [
+    "Divide the area of the sheet by the area of one part. More than that is impossible, whatever anyone tells you.",
+    {"figure": "guess"},
+    "For circles you can say more, because they always leave gaps: multiply by 0.907.",
+    {
+     "ask": "A sheet has 300 by 200 mm and a disc is 25 mm wide. How many can there never be more than?",
+     "answer": 110,
+     "how": "floor(300 * 200 * pi / sqrt(12) / (pi * 12.5 ^ 2))",
+     "why": "By area alone it is 122. With the gaps it is 110. Playcer finds 104, so the guess is good and the answer is believable."
+    },
+    "If the answer is far below your guess, look at the edge, the cut and the shape. If it is above, something is wrong.",
+    {"next": ["practice", "gaps"]}
+   ],
+   "sources": [{"text": "A. Thue (1910) and L. Fejes Tóth (1942), as given by H.-C. Chang and L.-C. Wang (2010)", "url": "https://arxiv.org/abs/1009.4322"}]
+  },
+  {
+   "id": "practice",
+   "part": "problems",
+   "name": "Practice",
+   "says": "Seven short questions. You may type a calculation as an answer",
+   "body": [
+    {"ask": "A shelf is 900 mm wide. Jars are 72 mm across. How many stand in one row?", "answer": 12, "how": "floor(900 / 72)", "why": "12.5, and only whole jars count."},
+    {"ask": "The shelf is 270 mm deep. How many jars stand on it in a square grid?", "answer": 36, "how": "floor(900 / 72) * floor(270 / 72)", "why": "Three rows of twelve."},
+    {
+     "ask": "And when every second row is shifted into the gaps?",
+     "answer": 48,
+     "how": "12 * (1 + floor((270 - 72) / (72 * sqrt(3) / 2)))",
+     "why": "Each row takes only 62.4 mm more, so there are four of them. All four hold twelve, because half a jar was left over at the side."
+    },
+    {
+     "ask": "A case is 400 by 300 mm inside. Foam of 25 mm stays along the walls. How many square millimetres are left for things?",
+     "answer": 87500,
+     "how": "(400 - 2 * 25) * (300 - 2 * 25)",
+     "why": "The foam stands on both sides, so take it off twice."
+    },
+    {
+     "ask": "You need 120 brackets, and one sheet gives 49. How many sheets do you buy?",
+     "answer": 3,
+     "how": "ceil(120 / 49)",
+     "why": "2.45 sheets. Here you round up, because nobody sells a part of a sheet."
+    },
+    {
+     "ask": "A price of 200 goes up by 10 percent and then down by 10 percent. What is it now?",
+     "answer": 198,
+     "how": "200 * 1.1 * 0.9",
+     "why": "The second 10 percent are taken from 220, not from 200."
+    },
+    {"ask": "How many balls of 40 mm stand in a box of 200 by 200 by 200 mm, straight above each other?", "answer": 125, "how": "floor(200 / 40) ^ 3", "why": "Five in each direction."},
+    {"open": {"side": "calculate"}, "label": "Take the calculator beside it"}
+   ]
+  },
+  {
+   "id": "price",
+   "part": "problems",
+   "name": "When money decides",
+   "says": "From how many to how much",
+   "body": [
+    "The layout tells you how many parts a sheet gives. The price of one part needs more: whole sheets, the time to cut, and what a mistake costs.",
+    {"open": {"side": "sheet", "example": "cost"}, "label": "Open it as a formula sheet"},
+    {
+     "steps": [
+      {"do": "Each line is one step, with a name in front.", "show": {"side": "sheet", "at": "#formula"}},
+      {"do": "The rule says what must be true.", "show": {"side": "sheet", "at": "#rule"}},
+      {"do": "\"What matters most\" changes each number a little. The longest bar is where it pays to look closer.", "show": {"side": "sheet", "at": "#impact"}}
+     ]
+    },
+    "Often one more part on the sheet is worth less than one minute less of cutting. You only see that when both stand in the same formula.",
+    {"next": ["ask"]}
+   ]
+  },
+  {
+   "id": "art-emblem",
+   "part": "steps",
+   "name": "Build the Honeycomb Emblem",
+   "says": "See how the in-house placeholder artwork is layered, audited, and turned into slides",
+   "body": [
+    "Every example picture in PlayCED can be opened and taken apart. The **Honeycomb Emblem** placeholder is built solely from Art Studio primitives across four layers and five build stages.",
+    {"figure": "emblem"},
+    {"open": {"side": "art"}, "label": "Open Art Studio"},
+    {
+     "steps": [
+      {"do": "Start on the canvas. Drag to paint, switch to Shape to stamp hexagons or circles, or use Arrow keys plus Enter or Space.", "show": {"side": "art", "at": "#artCanvas"}},
+      {"do": "Open the layer list to toggle visibility, adjust opacity, add notes, reorder layers, or keep an eraser inside one paint layer.", "show": {"side": "art", "at": "#layerList"}},
+      {"do": "Slide the step scrubber from start to finish to replay every recorded edit as a build tutorial.", "show": {"side": "art", "at": "#stepScrub"}},
+      {"do": "Press \"See makeup\" to inspect exact layer counts, color tokens, and tool cards, or save the recipe to your Notes.", "show": {"side": "art", "at": "#seeMakeupBtn"}},
+      {"do": "Press \"Check palette & credit\" to verify contrast, color-blind separation, author, license, and layer notes.", "show": {"side": "art", "at": "#checkPaletteBtn"}},
+      {"do": "Press \"To Report slides\" to turn the five build stages and full makeup into a Report presentation.", "show": {"side": "art", "at": "#toSlides"}}
+     ]
+    },
+    {"ask": "How many circles make up the 19-circle honeycomb core plus its 18 hollow fillers?", "answer": 37, "how": "1 + 6 + 12 + 18", "why": "One center circle, six in the first ring, twelve in the second ring, and eighteen small fillers seated in the triangular gaps."},
+    {"next": ["showcase-path", "show"]}
+   ],
+   "sources": [{"text": "T. C. Hales (2001), The Honeycomb Conjecture", "url": "https://arxiv.org/abs/math/9906042"}]
+  },
+  {
+   "id": "showcase-path",
+   "part": "steps",
+   "name": "One job through every tool",
+   "says": "Follow one artwork from comparison to process slides to an honest claim audit",
+   "body": [
+    "The **Project showcase** walks one example job across built tools without hiding placeholder status, stale links, or planned rooms that are not built yet.",
+    {"open": {"side": "showcase"}, "label": "Open Project Showcase"},
+    {
+     "steps": [
+      {"do": "Compare the built-in placeholder against your own saved Art Studio piece inside the dual canvas.", "show": {"side": "showcase", "at": "#compareCanvas"}},
+      {"do": "Drag the split wipe slider to inspect the same artwork side by side at any position.", "show": {"side": "showcase", "at": "#splitSlider"}},
+      {"do": "Press \"See makeup\" to inspect every layer, color token, and build stage, or send the recipe to Notes.", "show": {"side": "showcase", "at": "#seeMakeupBtn"}},
+      {"do": "Read the five-step process strip showing how the piece grows stage by stage.", "show": {"side": "showcase", "at": "#slidesStrip"}},
+      {"do": "Edit the claim box to see non-blocking badges separate numbers, sources, opinions, and unbacked lines.", "show": {"side": "showcase", "at": "#claimInput"}},
+      {"do": "Unbuilt Studio rooms stay visibly marked with dashed frames instead of fake buttons.", "show": {"side": "showcase", "at": "#frame-planned-builder"}}
+     ]
+    },
+    {"ask": "How many total drawn items sit in the finished Honeycomb Emblem placeholder (3 guide shapes, 19 core circles, 18 fillers, 3 brush arcs)?", "answer": 43, "how": "3 + 19 + 18 + 3", "why": "Container guide has 3 shapes, 19-circle core has 19, Hollow fillers has 18, and Paint highlights has 3 brush arcs."},
+    {"next": ["art-emblem", "show"]}
+   ]
+  },
+  {
+   "id": "ideas-lab",
+   "part": "ideas",
+   "name": "Experiments in the Playground",
+   "says": "How to check correlations, cover lines, prime sieves, and stacking claims honestly",
+   "body": [
+    "The **Ideas** side of the Playground keeps open experiments apart from games, makes zero server calls, and lets you inspect every formula and source.",
+    {"open": {"side": "ideas"}, "label": "Open Playground Ideas"},
+    {
+     "steps": [
+      {"do": "Switch how packing numbers are scaled: circle 1 across, radius 1, or container 1 across.", "show": {"side": "ideas", "at": "#unitSwitch"}},
+      {"do": "Remove the growth trend (Smooth 3, Smooth 6, or trend fit) before trusting any correlation.", "show": {"side": "ideas", "at": "#detrendSwitch"}},
+      {"do": "Press the fake-primes test button to compare the real match against random prime-like draws.", "show": {"side": "ideas", "at": "#runFakePrimes"}},
+      {"do": "Press \"See makeup\" to inspect the formulas, thresholds, and sources behind the active tab.", "show": {"side": "ideas", "at": "#seeIdeasMakeupBtn"}},
+      {"do": "Open the Prime sieve tab to compare which primes appear in 2D, 3D, and 4D grids.", "show": {"side": "ideas", "at": "#tab-sieve"}}
+     ]
+    },
+    {"ask": "Out of the 46 primes up to 200, how many does the 2D square grid miss if it reaches 22?", "answer": 24, "how": "46 - 22", "why": "The 2D square grid misses 24 of the 46 primes up to 200, while 3D FCC and the 4D square grid reach all 46."},
+    {"next": ["gaps", "art-emblem"]}
+   ],
+   "sources": [{"text": "J.-L. Lagrange (1770) and the three-square theorem (Mathematical Gazette, 2020)", "url": "https://www.cambridge.org/core/journals/mathematical-gazette/article/threesquare-theorem-of-gauss-and-legendre/F5E4C8F7CD8BEC11CCB4F89488414648"}]
+  }
+ ],
+ "words": [
+  {"word": "Art layer", "says": "One separate sheet inside an Art Studio piece (paint, shapes, or photo) with its own opacity, visibility, and note.", "see": "art-emblem"},
+  {"word": "Art Studio", "says": "PlayCED's layered drawing tool for brush strokes, shapes, isolated erasing, reference photos, and process slides.", "see": "art-emblem"},
+  {"word": "Attempt", "says": "One try at a layout. Each attempt begins a little further along, and the best is kept.", "also": ["Attempts", "Attempts per run", "Every attempt"]},
+  {"word": "Audit", "says": "Another look at a result, by a way that works differently from the engine. When the two disagree, both are in question.", "also": ["Earlier audits"], "see": "proof"},
+  {"word": "Basket", "says": "What you carry from one tool to the next, and your notes.", "see": "keep"},
+  {"word": "Best known", "says": "Nobody has published anything better. It may still be beaten.", "see": "proof", "also": ["How good is it"]},
+  {"word": "Block", "says": "A piece of a formula you can press and move in the Studio.", "see": "blocks"},
+  {"word": "Body", "says": "A thing in three dimensions. Its parts are added, cut away, or melted together.", "also": ["Bodies"], "see": "wheels"},
+  {"word": "Card", "says": "One piece of work for the engine, with one result. A card that needs another one waits for it.", "also": ["Cards of your own", "Your cards", "Layers"], "see": "engine"},
+  {"word": "Claim audit", "says": "A gentle check that labels each sentence as tied to a number, backed by a source, marked opinion, or unbacked.", "also": ["Honest Advertisement & Claim Audit", "Says who?"], "see": "showcase-path"},
+  {"word": "Container", "says": "What things go into: a circle, a sheet, a box, or a shape you draw.", "also": ["Container radius", "Container width", "Container height", "Container size"]},
+  {"word": "Counter wheel", "says": "It does everything once more in the opposite order, without help from hardware. Both results have to agree.", "also": ["Check with a counter wheel"], "see": "wheels"},
+  {"word": "Covered", "says": "How much of the container lies under units, in percent.", "see": "edge", "also": ["Efficiency", "How full each height is"]},
+  {"word": "Cut, or kerf", "says": "The width of material that a saw or laser takes away.", "see": "cut", "also": ["Width of the cut", "Kerf"]},
+  {"word": "Cylinder", "says": "A place on a wheel where cards stand. When its turn comes, it does one stroke of work.", "also": ["Cylinders", "Cylinders, order, helpers"], "see": "wheels"},
+  {"word": "Degree", "says": "How finely something is worked out, from quick to finest. You choose it; the computer never does.", "see": "wheels"},
+  {"word": "Edge margin", "says": "Room to keep free along the wall of the container."},
+  {"word": "Fill", "says": "The goal for \"how many fit\". The container is given, the number is not.", "see": "sheet", "also": ["Fill the container"]},
+  {"word": "Find the smallest container", "says": "The goal for \"how large must it be\". The number is given, the size is not.", "also": ["Find the smallest box"]},
+  {"word": "Firing order", "says": "Which cylinder has its turn next. It decides what is ready first, never what comes out.", "also": ["They fire"], "see": "wheels"},
+  {"word": "Foam", "says": "What fills the rest of a packing box, so that things do not touch.", "see": "case", "also": ["Around the things", "Foam between two holes", "Foam along the walls"]},
+  {"word": "Formula", "says": "A rule that turns the number of a unit into its place.", "also": ["Distance from the middle, r(n)", "Angle, theta(n)"], "see": "blocks"},
+  {"word": "Gap", "says": "Room between two units. In PlayCED it is written with a minus sign, an overlap with a plus.", "see": "cut", "also": ["Overlap or gap", "Gap between balls", "Overlap"]},
+  {"word": "Golden angle", "says": "137.5 degrees. Units that turn by it never stand in line.", "see": "turn"},
+  {"word": "Graphics chip", "says": "The part of a computer that draws. It counts very many things at once but rounds differently, so its answer is checked.", "see": "wheels"},
+  {"word": "Helper", "says": "Another core of the processor. It does pieces of a card while the others go on.", "also": ["Helpers", "This computer", "What helps which card"], "see": "wheels"},
+  {"word": "Honeycomb", "says": "Rows that are shifted by half a unit. The densest way to lay equal circles.", "see": "gaps", "also": ["In neat layers"]},
+  {"word": "Ideal air", "says": "Air without friction and swirls. It is right in front of a body and beside it, and wrong behind it.", "also": ["Wind", "Lines in the wind"]},
+  {"word": "Layout", "says": "Where every unit lies."},
+  {"word": "Machine code", "says": "What a processor does directly. PlayCED makes it from the steps of a formula when it is needed, and shows both.", "also": ["The formulas behind it"], "see": "engine"},
+  {"word": "Makeup", "says": "The full breakdown of an example: its layers, formulas, color tokens, tools, and build stages, ready to inspect or save.", "also": ["See makeup", "Example makeup"], "see": "art-emblem"},
+  {"word": "Offset step", "says": "How much further along each attempt begins than the one before.", "also": ["First offset"]},
+  {"word": "Palette check", "says": "Measures each artwork color against the ground for contrast and checks pairs across three color-vision views.", "also": ["Check palette & credit", "Theme color swatches"], "see": "art-emblem"},
+  {"word": "Placeholder", "says": "Built-in stand-in art made inside PlayCED so releases are never held up while waiting for personal artwork.", "also": ["In-house placeholder"], "see": "showcase-path"},
+  {"word": "Plugin", "says": "A small file that adds something to PlayCED. It can do everything the page can, so read it or trust who made it.", "also": ["Plugins"]},
+  {"word": "Process slides", "says": "Up to five snapshots taken from an artwork's edit history and exported as a Report presentation.", "also": ["To Report slides", "Report — 5-step process slides"], "see": "showcase-path"},
+  {"word": "Project", "says": "Your question, with a name. The answer is worked out again when you open it.", "see": "keep", "also": ["Projects", "Your projects", "Make a new project"]},
+  {"word": "Proven", "says": "Someone has shown that there can be nothing better.", "see": "proof"},
+  {"word": "Provenance", "says": "Who made a piece, under which license, whether it is a placeholder, and notes explaining every layer.", "see": "art-emblem"},
+  {"word": "Rows", "says": "A way to place units: in lines, straight or shifted.", "also": ["In rows, without a formula", "Try rows as well"]},
+  {"word": "Run", "says": "A question, its answer and every step between them. It can be saved and checked again.", "see": "keep", "also": ["Run history", "Save this run", "Compare runs"]},
+  {"word": "Saved", "says": "The folder on this computer where PlayCED keeps your files and logs.", "also": ["In this browser", "What \"Save\" does"], "see": "keep"},
+  {"word": "Seed", "says": "A number that starts the chance. The same seed gives the same result again.", "also": ["Start number for chance"]},
+  {"word": "Sheet", "says": "In Report: rows and columns that calculate, with one formula for a whole column.", "also": ["+ Sheet"], "see": "show"},
+  {"word": "Small units", "says": "Smaller circles that fill the gaps between the full-size ones. They are counted on their own.", "also": ["Small fillers", "Fill the gaps with small units"]},
+  {"word": "Snap to touch", "says": "Each unit is moved until it touches what is already there.", "also": ["Placement"]},
+  {"word": "Split wipe", "says": "A slider that reveals PlayCED's built-in example on one side and your saved artwork on the other.", "also": ["Example vs Yours", "Art Studio — Example vs Yours"], "see": "showcase-path"},
+  {"word": "Step", "says": "One small piece of a calculation, such as k times phi. A step that is needed twice is worked out once.", "also": ["How it is worked out"], "see": "engine"},
+  {"word": "String", "says": "It ties two bubbles of a web together. With words on it, it says how they belong together.", "also": ["Strings"], "see": "show"},
+  {"word": "Stroke", "says": "How much a cylinder does before the next one has its turn.", "also": ["Work in one firing"], "see": "wheels"},
+  {"word": "Sweep", "says": "Several attempts, one after another.", "also": ["Sweep set"]},
+  {"word": "Swirl", "says": "The formula of the sunflower.", "see": "turn"},
+  {"word": "Tape", "says": "What you have calculated so far, line by line. Every line can be taken up again.", "see": "sum"},
+  {"word": "Trend", "says": "The steady rise shared by two growing lists. Removing it checks whether a match is real or just shared growth.", "also": ["Alike, or related?"], "see": "ideas-lab"},
+  {"word": "Unit", "says": "The thing you place many of: a disc, a label, a ball.", "also": ["Units", "Full-size units"]},
+  {"word": "Unit radius", "says": "Half as wide as a round unit. A disc of 25 mm has a radius of 12.5 mm.", "see": "sheet", "also": ["Ball radius"]},
+  {"word": "Wall", "says": "It makes a body hollow, so that something fits into it. 0 is solid.", "also": ["Walls, how thick"]},
+  {"word": "Web", "says": "Your main idea in the middle, and everything that belongs to it tied on with strings.", "see": "show"},
+  {"word": "Wheel", "says": "A round of cylinders with a thread of its own. Several wheels work at the same time.", "also": ["Wheels", "The wheel", "They run"], "see": "wheels"},
+  {"word": "Work", "says": "Everything you want to show, in parts that exist once. Web, report, sheet and presentation are four ways to look at it.", "also": ["All works"], "see": "show"}
+ ]
+}

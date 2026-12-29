@@ -209,6 +209,29 @@ class SavedPageTest(unittest.TestCase):
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
         self.assertEqual(self.errors, [])
 
+    def test_leave_no_trace_pauses_logs_and_saved_copies(self):
+        page = self.page
+        page.goto(self.root + "/saved")
+        page.click("#ways summary")
+        page.check("#noTrace")
+        self.assertFalse(page.is_hidden("#noTraceNote"))
+        self.assertTrue(page.evaluate("PLAYCED_SAVED.noTrace()"))
+        self.assertFalse(page.evaluate("PLAYCED_SAVED.log('Audits', '{}')"))
+        self.assertEqual(self.folder.list()["files"], [])
+        with page.expect_download() as got:
+            page.evaluate("PLAYCED_SAVED.give('quiet.txt', 'hi')")
+        self.assertEqual(got.value.suggested_filename, "quiet.txt")
+        page.wait_for_selector("#savedSays:has-text('Leave no trace')")
+        self.assertEqual(self.folder.list()["files"], [])
+        page.uncheck("#noTrace")
+        self.assertTrue(page.is_hidden("#noTraceNote"))
+        self.assertFalse(page.evaluate("PLAYCED_SAVED.noTrace()"))
+        with page.expect_download():
+            page.evaluate("PLAYCED_SAVED.give('kept.txt', 'ok')")
+        page.wait_for_selector("#savedSays:has-text('Texts/kept.txt')")
+        self.assertEqual([f["name"] for f in self.folder.list()["files"]], ["Texts/kept.txt"])
+        self.assertEqual(self.errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

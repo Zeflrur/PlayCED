@@ -34,6 +34,8 @@
     <label><input type="radio" name="way" value="both" id="wayBoth" /> Download it, and keep a copy here</label>
     <label><input type="radio" name="way" value="here" id="wayHere" /> Only keep it here</label>
     <label><input type="radio" name="way" value="download" id="wayDownload" /> Only download it</label>
+    <label data-about="Leave no trace"><input type="checkbox" id="noTrace" /> Leave no trace this time (pause logs and Saved copies until this browser closes)</label>
+    <p class="quiet" id="noTraceNote" hidden>Leave no trace is on for this session: new audits are not logged and Save downloads only.</p>
   </details>
   <details id="backups"><summary>Backup of this browser</summary>
     <p class="quiet">Projects, notes, looks and settings live in this browser until you clear it. A backup writes all of it into one file here. To bring one back, open it from the shelf "Backups".</p>
@@ -90,6 +92,7 @@ const take = tried(async list => { const got = []; for (const f of list) got.pus
 document.addEventListener("dragover", e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault(); }); document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); take(Array.from(e.dataTransfer.files)); } });
 $("empty").addEventListener("click", () => { const w = PLAYCED_LOOK.sheet("binSheet", "Empty the bin?", 420), go = make("button", "Empty it"); go.id = "emptyGo"; w.append(make("p", all.bin.length + (all.bin.length === 1 ? " file is" : " files are") + " gone for good then."), go); go.addEventListener("click", tried(async () => { w.close(); await S.act({ act: "empty" }); await load(); say("The bin is empty."); })); });
 document.querySelectorAll("[name=way]").forEach(e => { e.checked = e.value === S.way(); e.addEventListener("change", () => S.setWay(e.value)); });
+const syncNoTrace = () => { const on = S.noTrace(); $("noTrace").checked = on; $("noTraceNote").hidden = !on; }; syncNoTrace(); $("noTrace").addEventListener("change", () => { S.setNoTrace($("noTrace").checked); syncNoTrace(); });
 PLAYCED_MENU.add({ id: "saved", where: "#files li, #mine li, #gone li", items: ({ at }) => Array.from(at.querySelectorAll(".acts button")).map(b => PLAYCED_MENU.press(b, b.textContent)) });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load().catch(() => {}); });
 load().catch(e => say(e.message)).then(() => { window.FDIP.ready = true; }); window.FDIP.reload = () => load();

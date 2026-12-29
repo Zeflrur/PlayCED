@@ -133,6 +133,20 @@ console.log(JSON.stringify({
   provOk: prov.ok,
   provBlankOk: provBlank.ok,
   hashKind: A.hashArt(ph).hashKind,
+  hashCached: A.hashArt(ph) === A.hashArt(ph),
+  visualSame: (() => {
+    const metaOnly = JSON.parse(JSON.stringify(ph));
+    metaOnly.title = "Renamed Honeycomb";
+    metaOnly.meta.author = "Another Author";
+    metaOnly.meta.license = "MIT";
+    metaOnly.layers[0].note = "Different note";
+    return A.visualKey(metaOnly).hash === A.visualKey(ph).hash;
+  })(),
+  visualChanged: (() => {
+    const changed = JSON.parse(JSON.stringify(ph));
+    changed.layers[0].opacity = 0.4;
+    return A.visualKey(changed).hash !== A.visualKey(ph).hash;
+  })(),
   workParts: wFixed.parts.length,
   workSteps: wFixed.steps.length,
 }));
@@ -147,6 +161,9 @@ console.log(JSON.stringify({
         self.assertTrue(d["provOk"])
         self.assertFalse(d["provBlankOk"])
         self.assertEqual(d["hashKind"], "sha256")
+        self.assertTrue(d["hashCached"])
+        self.assertTrue(d["visualSame"])
+        self.assertTrue(d["visualChanged"])
         self.assertGreaterEqual(d["workParts"], 7)
         self.assertEqual(d["workSteps"], 5)
 

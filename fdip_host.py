@@ -2302,7 +2302,7 @@ window.FDIP = {
   get board() { return PLAYCED_BOARD; },              // drawn borders without a screen: checking, snapping, rounding, shapes in pictures. Contract 24
   get audit() { return PLAYCED_AUDIT; },              // line(record): what the audit says, as an element; run(record) and ways(). Contract 65
   // Another way to look at a result: { id, apiVersion: 1, name, says, shares, fits?, cost?, *look(layout, choice, record) -> { ok, found, numbers } }. Contract 65
-  registerAudit: (way) => { own("way to audit", way && way.id); onPluginUnload(PLAYCED_AUDIT.add(way)); },
+  registerAudit: (way) => { own("way to audit", way && way.id); onPluginUnload(PLAYCED_AUDIT.add(way, pluginRunning ? pluginRunning.name : "plugin")); },
   get limits() { return LIMITS; },                    // yardsticks(record): plain rows, the best known layout and the proven limit. Contract 23
   get cut() { return PLAYCED_CUT; },                                 // cut files: plan(record, options) and write(plan, "svg" | "dxf", "mm" | "in"). Contract 22
   // Hands something to Report (contract 70): a part such as { what: "text", name, text }, or without one the run you look at. Gives "" or the reason why not.
@@ -2660,11 +2660,17 @@ function snapToTangent(units, targetX, targetY, r0, overlapUnits) {
   return null;
 }
 
+const legacyFormulaCache = new Map();
 function evalCustomFormula(expr, n, rStep, r0, R, offset) {
-  const fn = new Function(
-    "n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil", "PI", "TAU", "PHI",
-    "return (" + expr + ");"
-  );
+  let fn = legacyFormulaCache.get(expr);
+  if (!fn) {
+    fn = new Function(
+      "n", "k", "r_step", "r0", "R", "offset", "tau", "pi", "phi", "sin", "cos", "tan", "sqrt", "log", "exp", "abs", "floor", "ceil", "PI", "TAU", "PHI",
+      "return (" + expr + ");"
+    );
+    if (legacyFormulaCache.size >= 64) legacyFormulaCache.delete(legacyFormulaCache.keys().next().value);
+    legacyFormulaCache.set(expr, fn);
+  }
   return fn(n, n, rStep, r0, R, offset, TAU, Math.PI, PHI, Math.sin, Math.cos, Math.tan, Math.sqrt, Math.log, Math.exp, Math.abs, Math.floor, Math.ceil, Math.PI, TAU, PHI);
 }
 

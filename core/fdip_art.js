@@ -472,12 +472,19 @@ const PLAYCED_ART = (() => {
     return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalText(value[k])).join(",") + "}";
   }
 
+  const hashCache = new WeakMap();
+  const visualCache = new WeakMap();
+
   function hashArt(doc, hashFn) {
     const fn = typeof hashFn === "function"
       ? hashFn
       : (typeof window !== "undefined" && window.FDIP && window.FDIP.kernel && typeof window.FDIP.kernel.hashCanonical === "function")
         ? window.FDIP.kernel.hashCanonical
         : null;
+    if (doc && typeof doc === "object" && hashCache.has(doc)) {
+      const hit = hashCache.get(doc);
+      if (hit.fn === fn) return hit.out;
+    }
     const payload = {
       id: doc.id,
       title: doc.title,
@@ -487,10 +494,42 @@ const PLAYCED_ART = (() => {
       meta: doc.meta,
       layers: doc.layers,
     };
-    return {
+    const out = {
       hash: fn ? fn(payload) : canonicalText(payload),
       hashKind: fn ? "sha256" : "canonical",
     };
+    if (doc && typeof doc === "object") hashCache.set(doc, { fn, out });
+    return out;
+  }
+
+  function visualKey(doc, hashFn) {
+    const fn = typeof hashFn === "function"
+      ? hashFn
+      : (typeof window !== "undefined" && window.FDIP && window.FDIP.kernel && typeof window.FDIP.kernel.hashCanonical === "function")
+        ? window.FDIP.kernel.hashCanonical
+        : null;
+    if (doc && typeof doc === "object" && visualCache.has(doc)) {
+      const hit = visualCache.get(doc);
+      if (hit.fn === fn) return hit.out;
+    }
+    const payload = {
+      width: doc.width,
+      height: doc.height,
+      background: doc.background,
+      layers: (doc.layers || []).map(l => ({
+        id: l.id,
+        kind: l.kind,
+        visible: l.visible,
+        opacity: l.opacity,
+        items: l.items,
+      })),
+    };
+    const out = {
+      hash: fn ? fn(payload) : canonicalText(payload),
+      hashKind: fn ? "sha256" : "canonical",
+    };
+    if (doc && typeof doc === "object") visualCache.set(doc, { fn, out });
+    return out;
   }
 
   // In-house placeholder built solely from PlayCED Art Studio primitives across 5 process stages.
@@ -1070,7 +1109,7 @@ const PLAYCED_ART = (() => {
     isColorRef, resolveColor, read, blank,
     addLayer, updateLayer, moveLayer, removeLayer,
     addStroke, addShape, setPhoto, recolorLayer, setMeta,
-    hashArt, placeholderPiece, storySteps, toSvg,
+    hashArt, visualKey, placeholderPiece, storySteps, toSvg,
     auditPalette, auditProvenance, auditClaims,
     describeMakeup, makeupNoteText, toProcessWork,
     installArtToolCards,

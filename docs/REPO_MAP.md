@@ -52,7 +52,7 @@ What a plugin can count on.
 - js licenseSays(meta)
 - js start(module, api)
 
-## core/fdip_art.js (1080 lines)
+## core/fdip_art.js (1119 lines)
 Pure layered artwork, provenance, palette audit, honest claim checking, and process-slide generation for Art Studio and Project Showcase (U.48, U.47, Contracts 74-75).
 
 - **Used by:** faces/art.html, faces/showcase.html, fdip_host.py
@@ -79,6 +79,7 @@ Pure layered artwork, provenance, palette audit, honest claim checking, and proc
 - js setMeta(doc, patch)
 - js canonicalText(value)
 - js hashArt(doc, hashFn)
+- js visualKey(doc, hashFn)
 - js placeholderPiece()
 - js storySteps(doc, maxCount)
 - js shapePathPoints(it)
@@ -93,14 +94,14 @@ Pure layered artwork, provenance, palette audit, honest claim checking, and proc
 - js toProcessWork(doc, opts)
 - js installArtToolCards(cardReg)
 
-## core/fdip_audit.js (172 lines)
+## core/fdip_audit.js (191 lines)
 The audit: nothing is taken to be right only because it came out.
 
 - **Uses:** core/fdip_card.js, core/fdip_cut.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_saved.js
 - **Used by:** core/fdip_desk.js, faces/box.html, faces/calculator.html, faces/fits.html, faces/space.html, fdip_host.py
 - js read(bp)
 - js near(l, more)
-- js add(w)
+- js addWay(w, from)
 - js wholes(list)
 - js sum(tree, known, value)
 - js verdict(list)
@@ -244,7 +245,7 @@ A calculator that says why: reads a line as people type it on a calculator, work
 ## core/fdip_card.js (560 lines)
 The card shape, gate, shared registry and single execution door (U.39, U.44, Contract 72).
 
-- **Used by:** core/fdip_audit.js, core/fdip_bar.js, core/fdip_floats.js, core/fdip_menu.js, faces/art.html, faces/home.html, fdip_host.py
+- **Used by:** core/fdip_audit.js, core/fdip_bar.js, core/fdip_floats.js, core/fdip_menu.js, core/fdip_work.js, faces/art.html, faces/home.html, fdip_host.py
 - js slug(raw)
 - js namespaceId(origin, id)
 - js looksLikeBuiltin(title, builtinNames)
@@ -316,10 +317,10 @@ Cut files: the units and the border of a finished run as SVG or DXF, for laser c
 - js proof(text, p, unit)
 - js write(p, kind, unit, words)
 
-## core/fdip_desk.js (282 lines)
+## core/fdip_desk.js (415 lines)
 The desk of Report: opens, changes, keeps and shows a work.
 
-- **Uses:** core/fdip_audit.js, core/fdip_draw.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_picture.js, core/fdip_saved.js, core/fdip_table.js, core/fdip_things.js, core/fdip_work.js
+- **Uses:** core/fdip_audit.js, core/fdip_draw.js, core/fdip_handy.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_picture.js, core/fdip_saved.js, core/fdip_table.js, core/fdip_things.js, core/fdip_work.js
 - **Used by:** fdip_host.py
 - js dom(tree)
 - js change(to, how, draw = true)
@@ -343,6 +344,7 @@ The desk of Report: opens, changes, keeps and shows a work.
 - js addRun(text, name, at, o)
 - js shapes()
 - js bubble(id)
+- js applyWebLayers()
 - js paintWeb()
 - js place(id)
 - js drawStrings()
@@ -356,6 +358,7 @@ The desk of Report: opens, changes, keeps and shows a work.
 - js lookAt(ids)
 - js inSight(id)
 - js zoom(by, x = field.clientWidth / 2, y = field.clientHeight / 2, glide = false)
+- js drawWebLayerBar()
 - js paintSide()
 - js editor(p, wide)
 - js shown(p)
@@ -444,7 +447,7 @@ What a page shows of the engine of wheels: its settings, the picture of its whee
 What you want at hand while you work: notes that belong to a tool or a project, your projects, and the plugins and pages you made.
 
 - **Uses:** core/fdip_saved.js
-- **Used by:** core/fdip_floats.js, faces/art.html, faces/bodies.html, faces/engine.html, faces/home.html, faces/ideas.html, faces/saved.html, faces/showcase.html, faces/textbook.html, fdip_host.py, tools/make_screenshots.py
+- **Used by:** core/fdip_desk.js, core/fdip_floats.js, faces/art.html, faces/bodies.html, faces/engine.html, faces/home.html, faces/ideas.html, faces/saved.html, faces/showcase.html, faces/textbook.html, fdip_host.py, tools/make_screenshots.py
 - js read(raw)
 - js save(note)
 - js panel(host)
@@ -484,7 +487,7 @@ How the home screen is set: the page "Edit" beside the circles, with their order
 - js reset()
 - js fill()
 
-## core/fdip_ideas.js (554 lines)
+## core/fdip_ideas.js (569 lines)
 Pure math behind the Ideas side of the Playground (U.49, Contract 73): circles vs primes, the 1/sqrt(n) cover line, honeycomb fillers, lattice prime sieves, and 1D-4D stacking.
 
 - **Used by:** faces/ideas.html, fdip_host.py
@@ -852,7 +855,7 @@ Where the circles of the home screen stand: a small packing around the middle.
 - js places(o)
 - js moved(ids, outside, id, p, o)
 
-## core/fdip_saved.js (37 lines)
+## core/fdip_saved.js (40 lines)
 Saving, the same in every tool: what a "Save" button hands over goes to the person's downloads, and a copy into the folder "Saved" of this computer.
 
 - **Uses:** core/fdip_look.js
@@ -1094,10 +1097,10 @@ A wheel of cylinders that works through cards.
 - js compare(odd, other)
 - js state()
 
-## core/fdip_work.js (186 lines)
+## core/fdip_work.js (313 lines)
 A work: everything somebody wants to show, as parts that exist once.
 
-- **Uses:** core/fdip_table.js
+- **Uses:** core/fdip_card.js, core/fdip_table.js
 - **Used by:** core/fdip_desk.js, faces/reports.html, faces/showcase.html, fdip_host.py
 - js factsOf(f)
 - js readPart(raw)
@@ -1126,8 +1129,10 @@ A work: everything somebody wants to show, as parts that exist once.
 - js mapTree(w, at = arrange(w)
 - js slide(w, s)
 - js claimAudit(text, w)
+- js pearsonPairs(xs, ys)
+- js analyze(w, ctx)
 
-## faces/art.html (974 lines)
+## faces/art.html (981 lines)
 Art Studio: layered brush, shape, eraser, and photo artwork with theme-token palettes, process-step scrubbing, palette accessibility audit, provenance, and Report slide handoff (U.48, Contract 74).
 
 - **Uses:** core/fdip_art.js, core/fdip_card.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_look.js, core/fdip_palette.js, core/fdip_saved.js
@@ -1402,14 +1407,14 @@ Projects: where Playcer begins.
 - js mine()
 - js open()
 
-## faces/reports.html (85 lines)
+## faces/reports.html (91 lines)
 Report: one work with four faces.
 
 - **Uses:** core/fdip_look.js, core/fdip_table.js, core/fdip_work.js
 - **Used by:** fdip_host.py
 - (no functions)
 
-## faces/saved.html (100 lines)
+## faces/saved.html (103 lines)
 Saved: everything a person kept, in one place with one search.
 
 - **Uses:** core/fdip_handy.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_projects.js, core/fdip_saved.js, fdip_saved.py
@@ -1459,11 +1464,12 @@ The playground: a formula, a rule and an example go in, a report comes out.
 - js reportText(r)
 - js saveFile()
 
-## faces/showcase.html (641 lines)
+## faces/showcase.html (670 lines)
 Project Showcase: one job walked through Art Studio, Report 5-step process slides, honest claim auditing, Shapes, and honest dashed frames for planned Studio rooms (U.47, Contract 75).
 
 - **Uses:** core/fdip_art.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_look.js, core/fdip_saved.js, core/fdip_work.js
 - **Used by:** fdip_host.py
+- js invalidateRenderCaches()
 - js loadPin()
 - js savePin(info)
 - js loadSavedArt()
@@ -1549,7 +1555,7 @@ What this computer is doing right now, for the card "This computer" on the home 
 - _windows()
 - class Computer: __init__, _raw, _busy, now
 
-## fdip_host.py (3834 lines)
+## fdip_host.py (3840 lines)
 The app: a server on this computer alone, the main screen (its page is HTML_APP below), and the smaller screens from faces/.
 
 - **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_air.js, core/fdip_api.js, core/fdip_art.js, core/fdip_audit.js, core/fdip_bar.js, core/fdip_bench.js, core/fdip_blocks.js, core/fdip_board.js, core/fdip_box.js, core/fdip_calc.js, core/fdip_card.js, core/fdip_coins.js, core/fdip_cut.js, core/fdip_desk.js, core/fdip_draw.js, core/fdip_figures.js, core/fdip_floats.js, core/fdip_gauge.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_house.js, core/fdip_ideas.js, core/fdip_kernel.js, core/fdip_lanes.js, core/fdip_limits.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_palette.js, core/fdip_picture.js, core/fdip_projects.js, core/fdip_report.js, core/fdip_rings.js, core/fdip_saved.js, core/fdip_scene.js, core/fdip_shapes.js, core/fdip_sheet.js, core/fdip_solid.js, core/fdip_space.js, core/fdip_stage.js, core/fdip_steps.js, core/fdip_sums.js, core/fdip_table.js, core/fdip_things.js, core/fdip_wheel.js, core/fdip_work.js, faces/art.html, faces/blocks.html, faces/bodies.html, faces/box.html, faces/calculator.html, faces/citations.html, faces/engine.html, faces/fits.html, faces/home.html, faces/ideas.html, faces/playground.html, faces/projects.html, faces/reports.html, faces/saved.html, faces/shapes.html, faces/sheet.html, faces/showcase.html, faces/space.html, faces/textbook.html, fdip_computer.py, fdip_saved.py, plugins/audit.js, plugins/drawing_board.js, plugins/run_summary.js, plugins/studio_tools.js, plugins/yardsticks.js
@@ -1754,7 +1760,7 @@ The app: a server on this computer alone, the main screen (its page is HTML_APP 
 - js fetchAndLoadPlugins()
 - js updateEngineBadge()
 
-## fdip_launcher.py (1217 lines)
+## fdip_launcher.py (1221 lines)
 Starts PlayCED and opens its home screen.
 
 - **Uses:** bundle_fdip.py, core/fdip_about.js, core/fdip_kernel.js, core/fdip_look.js, core/fdip_report.js, fdip_host.py, fdip_sandbox.py

@@ -42,9 +42,17 @@ const p100 = I.firstPrimes(100);
 const rMa3 = I.pearson(I.detrend(s1.values, "ma3"), I.detrend(p100, "ma3"));
 const rMa6 = I.pearson(I.detrend(s1.values, "ma6"), I.detrend(p100, "ma6"));
 const rFit = I.pearson(I.detrend(s1.values, "fit"), I.detrend(p100, "fit"));
+const p50a = I.primesUpTo(50);
+p50a.push(999);
+const p50b = I.primesUpTo(50);
+const f25a = I.firstPrimes(25);
+f25a[0] = -1;
+const f25b = I.firstPrimes(25);
 console.log(JSON.stringify({
   p200Len: p200.length,
   p100Len: p100.length,
+  p50Clean: p50b.length === 15 && p50b[14] === 47,
+  f25Clean: f25b.length === 25 && f25b[0] === 2 && f25b[24] === 97,
   zeroSteps: s1.zeroSteps,
   radiusEq: s1.values[99] === s2.values[99],
   invOk: Math.abs(s3.values[99] - 1 / s1.values[99]) < 1e-12,
@@ -67,6 +75,8 @@ console.log(JSON.stringify({
         d = run_node(script)
         self.assertEqual(d["p200Len"], 46)
         self.assertEqual(d["p100Len"], 100)
+        self.assertTrue(d["p50Clean"])
+        self.assertTrue(d["f25Clean"])
         self.assertEqual(d["zeroSteps"], [7, 19])
         self.assertTrue(d["radiusEq"])
         self.assertTrue(d["invOk"])

@@ -72,22 +72,22 @@ Whoever makes a plugin, a page or a part of PlayCED starts here. A new rule gets
 
 ## Where they pull against each other
 
-Two good rules can want opposite things. This is where, what PlayCED does today, and what Claude would suggest.
+Two good rules can want opposite things. This is where, and how PlayCED resolves each pull (current defaults accepted by Zeflrur on 2026-12-28, with efficiency upgrades applied where implementations lagged behind them).
 
-| Rules | The pull | Today, and a suggestion |
+| Rules | The pull | How PlayCED resolves it (defaults accepted 2026-12-28) |
 |---|---|---|
-| 1 and 34 | Only what is needed, but no idea is ever dropped. So the plan only grows | An idea may stay in IDEAS for ever. Suggestion: it enters the roadmap only with one sentence that says who needs it for what |
-| 1 and the report maker | "Everything people may want to present" is very much | Suggestion: one maker with one kind of block, and kinds of projects as small descriptions. Begin with three kinds, add the others one by one |
+| 1 and 34 | Only what is needed, but no idea is ever dropped. So the plan only grows | An idea may stay in IDEAS for ever. It enters the roadmap only with one sentence that says who needs it for what |
+| 1 and the report maker | "Everything people may want to present" is very much | One maker with one kind of block, and kinds of projects as small descriptions. Begin with three kinds, add the others one by one |
 | 2 and 18 | A new solution is honest, a familiar one is learned faster | Keep the words people know, such as "sheet" and "cell", and solve the problem in a new way |
 | 37 and 3 | Showing everything can be loud, and help should stay out of the way until it is needed | Movement is short, sound is off until you want it, and neither makes you wait |
-| 37 and 30 | A picture that moves, or a sound, does not reach everybody, and movement makes some people ill | Every sign has a twin: seen, heard or read. "Less movement" in the system is obeyed |
-| 7 and 24 | Checking everything costs time, and nothing should be done twice | Quick ways run by themselves, costly ones ask. One audit serves every place that shows the result |
-| 9 and 26 | A log for ever, on a computer that others may use too | It never leaves the computer and can be switched off. Suggestion: a switch "Leave no trace this time" |
-| 7 and 16 | Every part can be swapped, so somebody could swap in an audit that always says yes | The log names every way that looked, and a changed built-in part is reported. Suggestion: a report says when a way came from a plugin |
+| 37 and 30 | A picture that moves, or a sound, does not reach everybody, and movement makes some people ill | Every sign has a twin: seen, heard or read. "Less movement" in the system is obeyed across all screens (`faces/face.css`) |
+| 7 and 24 | Checking everything costs time, and nothing should be done twice | Quick ways run by themselves, costly ones ask. One audit serves every place that shows the result (`reuse: true`, cached job layout and offscreens) |
+| 9 and 26 | A log for ever, on a computer that others may use too | It never leaves the computer and can be switched off. A session-only switch "Leave no trace this time" pauses logs and Saved copies (`sessionStorage`) |
+| 7 and 16 | Every part can be swapped, so somebody could swap in an audit that always says yes | The log names every way that looked, and a changed built-in part is reported. Reports, verdicts and audit logs say when a way came from a plugin |
 | 17 and 25 | A thing should stand once, but three servers can each run alone | Shared code goes into its own file and is put into a single-file build by the bundler. `fdip_saved.py` is the first |
-| 19 and 17 | What was promised stays, so an old way and a new way stand side by side for a while | "Leaving" in the list of functions, with an end after the next number |
+| 19 and 17 | What was promised stays, so an old way and a new way stand side by side for a while | "Leaving" in the list of functions, with an end one year after the API number becomes 2 (decided 2026-12-28) |
 | 39 and 15 | One card system covers tools, settings, sounds and sweeps, but the core may never touch a page | UI, sound and layout fields stay in face cards. Core cards stay pure data and math and never pull DOM or audio into `core/` |
-| 39 and 16 | One make for all cards, but every part can be swapped | Few fields for all, the rest belongs to the kind. Suggestion: a kind needs two examples that can take each other's place |
+| 39 and 16 | One make for all cards, but every part can be swapped | Few fields for all, the rest belongs to the kind. A kind needs two examples that can take each other's place |
 | 39 and 19 | One way for everything, but no plugin may break | The old functions stay as thin doors into the one list, until the next plugin API |
 | 39 and 7 | One way to run work, but a result is looked at by ways that work differently | One way to run a card, several cards that audit. An audit never shares code with what it looks at |
 | 21 and 22 | The result may never depend on the machine, but graphics chips round and quantum machines guess | Rule 23: they propose, the core decides |

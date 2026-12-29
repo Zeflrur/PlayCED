@@ -66,6 +66,15 @@ class InstallCheckTest(unittest.TestCase):
             self.assertTrue((nested / "fdip_host.py").is_file())
             self.assertTrue((sibling / "fdip_host.py").is_file())
 
+            # Older nested copy triggers a non-destructive cleanup tip.
+            new_app = make_install(Path(tmp) / "PlayCED-new", "0.9.1.6")
+            old_nested = make_install(new_app / "PlayCED-main", "0.9.1.0")
+            older_rep = fdip_launcher.check_install(new_app)
+            formatted = fdip_launcher.format_install_check(older_rep)
+            self.assertIn("Tip:", formatted)
+            self.assertIn("PlayCED-main", formatted)
+            self.assertTrue((old_nested / "fdip_host.py").is_file())
+
     def test_checksums_verification(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = make_install(Path(tmp) / "PlayCED", "0.9.1.6", {"README.md": "hello\n"})

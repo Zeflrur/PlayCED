@@ -926,6 +926,10 @@ def format_install_check(report):
     if report["nestedCopies"]:
         desc = ", ".join(f"{c['path']} (v{c['version'] or 'unknown'})" for c in report["nestedCopies"])
         lines.append("Second PlayCED inside this folder: " + desc)
+        cur_v = tuple(int(p) for p in re.findall(r"\d+", report["version"] or ""))
+        older = [c["path"] for c in report["nestedCopies"] if c.get("version") and tuple(int(p) for p in re.findall(r"\d+", c["version"])) < cur_v]
+        if older:
+            lines.append("Tip: check if you kept personal files inside " + ", ".join(older) + ", then remove the older folder to clear this notice.")
     if report["siblingCopies"]:
         desc = ", ".join(f"{os.path.basename(c['path'])} (v{c['version'] or 'unknown'})" for c in report["siblingCopies"])
         lines.append("Other PlayCED beside this folder: " + desc)

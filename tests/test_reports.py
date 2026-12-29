@@ -131,6 +131,30 @@ class WorkTest(unittest.TestCase):
           const bees = W.sheetOf(read(D.examples.find(e => e.id === "bees").work).parts[0]); assert(Math.abs(bees.values[2][2] - 2 * 12 ** 0.25) < 1e-12, "the wall of a hexagon of area 1 is 2 times the fourth root of 12 (Hales)"); assert.strictEqual(bees.values[1][2].toFixed(9), "4.000000000"); const shed = W.sheetOf(read(D.examples.find(e => e.id === "shed").work).parts[0]); assert.strictEqual(shed.totals[3].sum.toFixed(2), "703.30"); assert(shed.totals[3].sum < 800, "so the answer is yes");''', works())
 
 
+    def test_analyze_layers_clusters_graph_and_correlations(self):
+        work(r'''
+          const corrSheet = { columns: [{ id: "c1", name: "Item" }, { id: "c2", name: "Hours" }, { id: "c3", name: "Cost" }], rows: [{ c1: "A", c2: 1, c3: 10 }, { c1: "B", c2: 2, c3: 20 }, { c1: "C", c2: 3, c3: 30 }, { c1: "D", c2: 4, c3: 41 }] };
+          const hub = put({ what: "sheet", name: "Metrics", table: corrSheet }, { to: "goal" });
+          const note1 = put({ what: "text", name: "Essay", text: "This bold claim has no proof.\n[Opinion] Looks clean." }, { to: hub });
+          const extra = [];
+          for (let i = 0; i < 8; i++) extra.push(put({ what: "text", name: "Note " + i, text: "Loose words " + i }, { to: i < 2 ? hub : note1 }));
+          w = W.tie(w, "goal", extra[0], "");
+          const res = W.analyze(w);
+          const unlabeled = res.checksAll.filter(c => c.id === "string");
+          assert.strictEqual(unlabeled.length, 11, "all unlabeled strings kept without truncation");
+          assert(res.clusters.some(cl => cl.id === "string" && cl.count === 11), "unlabeled strings clustered");
+          assert.deepStrictEqual(res.layers.map(l => l.id), ["trust", "structure", "craft"]);
+          assert(res.patterns.graph.hubs.some(h => h.id === hub && h.degree >= 3), "hub detected");
+          assert(res.patterns.graph.cycleCount >= 1, "loop detected");
+          assert(res.patterns.graph.unsupportedTexts.some(u => u.id === extra[2]), "unsupported text detected");
+          const corr = res.patterns.sheets[0].correlations;
+          assert(corr.length >= 1 && Math.abs(corr[0].r) >= 0.99, JSON.stringify(corr));
+          assert.strictEqual(res.patterns.claims.opinion, 1);
+          assert(res.patterns.claims.unbacked >= 1);
+          assert(res.summary.includes("Pattern & Layer Analysis"));
+        ''')
+
+
 class ReportPageTest(test_run_history.HistoryPageTest):
     def setUp(self):
         super().setUp()
@@ -509,6 +533,55 @@ class ReportPageTest(test_run_history.HistoryPageTest):
         inside.wait_for_function("() => /It is in your report/.test(document.body.innerText)")
         self.assertEqual(inside.evaluate("FDIP.toReport({ what: 'text', name: 'From a plugin', text: 'Hello.' })"), "")
         self.assertEqual(desk.evaluate("FDIP.desk.work.parts.map(p => p.name)")[1], "From a plugin")
+        self.assertEqual(self.errors, [])
+
+    def test_check_layers_patterns_notes_and_web_lens(self):
+        page = self.page
+        page.evaluate("""() => {
+          const table = {
+            columns: [{ id: "c1", name: "Item" }, { id: "c2", name: "Hours" }, { id: "c3", name: "Cost" }],
+            rows: [{ c1: "A", c2: 1, c3: 10 }, { c1: "B", c2: 2, c3: 20 }, { c1: "C", c2: 3, c3: 30 }, { c1: "D", c2: 4, c3: 41 }]
+          };
+          const parts = [
+            { id: "p1", what: "sheet", name: "Metrics", table },
+            { id: "p2", what: "text", name: "Draft", text: "Bold unbacked claim." },
+            { id: "p3", what: "text", name: "Note A", text: "Extra prose A." },
+            { id: "p4", what: "text", name: "Note B", text: "Extra prose B." },
+            { id: "p5", what: "text", name: "Note C", text: "Extra prose C." }
+          ];
+          const strings = [
+            { a: "goal", b: "p1", says: "" },
+            { a: "p1", b: "p2", says: "" },
+            { a: "p2", b: "p3", says: "" },
+            { a: "p2", b: "p4", says: "" },
+            { a: "p2", b: "p5", says: "" }
+          ];
+          FDIP.desk.open(JSON.stringify({ kind: "playced.work", schemaVersion: 1, as: "web", name: "Layer Check", goal: "Organize dense checks", parts, strings, order: ["p2", "p3"] }));
+        }""")
+        page.wait_for_selector("#work:not([hidden])")
+        page.click("#checkGo")
+        page.wait_for_selector("#checkSheet[open]")
+        for pill in ("trust", "structure", "craft", "all"):
+            page.click(f"#layerPill-{pill}")
+            self.assertEqual(page.get_attribute(f"#layerPill-{pill}", "aria-pressed"), "true")
+        page.wait_for_selector("details.cluster")
+        page.click("#checkPatterns summary")
+        pat_text = page.inner_text("#checkPatterns")
+        self.assertIn("Graph:", pat_text)
+        self.assertIn("Sheet correlations:", pat_text)
+        page.click("#saveAnalysisNote")
+        self.assertIn("Saved to Notes", page.inner_text("#saveAnalysisNote"))
+        notes = page.evaluate("() => JSON.parse(localStorage.getItem('playced_notes_v1') || '[]')")
+        self.assertTrue(any(n.get("side") == "reports" and "Pattern & Layer Analysis" in n.get("text", "") for n in notes), notes)
+        page.keyboard.press("Escape")
+        page.click("#webLayers")
+        self.assertEqual(page.get_attribute("#webLayers", "aria-pressed"), "true")
+        page.click("#layerMode-evidence")
+        self.assertGreater(page.locator(".bubble.flagged").count(), 0)
+        page.click("#layerMode-depth")
+        self.assertIn("Depth ", page.get_attribute('.bubble[data-id="p1"]', "title") or "")
+        page.click("#layerReset")
+        self.assertEqual(page.locator(".bubble.dimmed").count(), 0)
         self.assertEqual(self.errors, [])
 
 

@@ -33,7 +33,7 @@ The plugin API has one number, `FDIP.apiVersion`. Today it is 1. Your plugin say
   holds PlayCED to it.
 - **What will go is named first.** It stands under "Leaving" in that list, with what to use instead. It still works, and a quiet note under the run
   history says which plugin uses it.
-- **When the number goes up, plugins for the number before still run for at least one year.** After that the app says in one sentence that the plugin needs a newer version.
+- **When the number goes up, plugins for the number before still run for at least one year** (decided by Zeflrur on 2026-12-28; counted from the day the number becomes 2). After that the app says in one sentence that the plugin needs a newer version.
 
 What PlayCED's own pages use among themselves is not part of this. Those names stand at the end of the list.
 

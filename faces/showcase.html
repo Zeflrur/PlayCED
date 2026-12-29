@@ -228,8 +228,18 @@ window.FDIP = window.FDIP || {};
   }));
 
   const photoCache = new Map();
+  let savedCache = { raw: null, doc: null };
+  let compareCache = { leftKey: "", leftOff: null, rightKey: "", rightOff: null };
+  let slidesKey = "";
+  let adKey = "";
   let viewMode = "example";
   let pinned = loadPin();
+  const lookKey = () => [LOOK.look, LOOK.choice.safe ? "1" : "0", LOOK.choice.mine ? LOOK.choice.mine.name : ""].join("|");
+  function invalidateRenderCaches() {
+    compareCache = { leftKey: "", leftOff: null, rightKey: "", rightOff: null };
+    slidesKey = "";
+    adKey = "";
+  }
 
   function loadPin() {
     try {
@@ -247,10 +257,10 @@ window.FDIP = window.FDIP || {};
   function loadSavedArt() {
     try {
       const raw = localStorage.getItem(STORE_DOC);
-      if (raw) {
-        const parsed = A.read(raw);
-        if (parsed) return parsed;
-      }
+      if (raw === savedCache.raw) return savedCache.doc;
+      const parsed = raw ? A.read(raw) : null;
+      savedCache = { raw, doc: parsed || null };
+      return savedCache.doc;
     } catch (e) {}
     return null;
   }
@@ -340,7 +350,7 @@ window.FDIP = window.FDIP || {};
           let img = photoCache.get(it.src);
           if (!img) {
             img = new Image();
-            img.onload = () => renderAll();
+            img.onload = () => { invalidateRenderCaches(); renderAll(); };
             img.src = it.src;
             photoCache.set(it.src, img);
           }
@@ -386,14 +396,27 @@ window.FDIP = window.FDIP || {};
     const pct = Number($("splitSlider").value);
     const saved = loadSavedArt();
     const rightDoc = saved || exampleDoc;
-    const leftOff = document.createElement("canvas");
-    const rightOff = document.createElement("canvas");
-    drawDoc(leftOff, exampleDoc);
-    drawDoc(rightOff, rightDoc);
+    const lk = lookKey();
+    const leftKey = A.visualKey(exampleDoc).hash + "|" + lk;
+    const rightKey = A.visualKey(rightDoc).hash + "|" + lk;
+    if (compareCache.leftKey !== leftKey || !compareCache.leftOff) {
+      const off = compareCache.leftOff || document.createElement("canvas");
+      drawDoc(off, exampleDoc);
+      compareCache.leftKey = leftKey;
+      compareCache.leftOff = off;
+    }
+    if (compareCache.rightKey !== rightKey || !compareCache.rightOff) {
+      const off = compareCache.rightOff || document.createElement("canvas");
+      drawDoc(off, rightDoc);
+      compareCache.rightKey = rightKey;
+      compareCache.rightOff = off;
+    }
+    const leftOff = compareCache.leftOff;
+    const rightOff = compareCache.rightOff;
     const w = exampleDoc.width;
     const h = exampleDoc.height;
-    cvs.width = w;
-    cvs.height = h;
+    if (cvs.width !== w) cvs.width = w;
+    if (cvs.height !== h) cvs.height = h;
     g.clearRect(0, 0, w, h);
     const splitX = Math.round((pct / 100) * w);
     if (splitX > 0) {
@@ -438,6 +461,9 @@ window.FDIP = window.FDIP || {};
   }
 
   function renderSlides(doc) {
+    const key = A.hashArt(doc).hash + "|" + doc.steps.length + "|" + lookKey();
+    if (key === slidesKey && $("slidesStrip").children.length) return;
+    slidesKey = key;
     const stages = A.storySteps(doc, 5);
     const cards = stages.map((st, i) => {
       const box = el("article", undefined, "stepCard");
@@ -455,6 +481,9 @@ window.FDIP = window.FDIP || {};
   }
 
   function renderAd(doc) {
+    const key = A.hashArt(doc).hash + "|" + doc.steps.length + "|" + lookKey();
+    if (key === adKey) return;
+    adKey = key;
     drawDoc($("adThumb"), doc);
     $("adTitle").textContent = doc.title;
     const itemCount = doc.layers.reduce((sum, l) => sum + l.items.length, 0);

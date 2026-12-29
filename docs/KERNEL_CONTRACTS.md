@@ -1712,6 +1712,7 @@ Added in 0.8.13.0. `fdip_saved.py` (`SavedFolder`), `core/fdip_saved.js` (`PLAYC
 - **A log** is `Shelf/YYYY-MM.ndjson`, one line of JSON for each entry. After 1 MB the part gets a number and is packed, so only the newest part is ever written to. `readLog(shelf)` gives the parts one by one, the newest first.
 - **`give(name, data, type)`** is what every "Save" button calls. `way()` is the person's choice: `both`, `here` or `download`. When the folder takes no copy, the file is downloaded all the same, and one line says why.
 - A backup is `{ kind: "playced.backup", keep }` with what the browser holds under names that begin with `playced_` or `fdip_`. Bringing one back makes a backup of what is there first.
+- **Session switch (decided 2026-12-28):** `noTrace()` / `setNoTrace(on)` stores `"1"` in `sessionStorage` (`playced_notrace_v1`). While on, `log()` returns `Promise.resolve(false)` without touching the server, and `give()` downloads only.
 
 ## 65. The audit
 
@@ -1727,6 +1728,7 @@ Added in 0.8.13.0. `core/fdip_audit.js` (`PLAYCED_AUDIT`, on the main screen `FD
 - `sum(tree, known, value)` is the second way of the Calculator: with whole numbers and fractions, else with 40 digits. A typed 0.1 is one tenth there.
 - The audit of an engine of cards is its counter wheel (section 51). `PLAYCED_GAUGE.audit` says so and writes it down.
 - A part of the screen may have an `order` (section 19). The audit has 10, so it stands below the others.
+- **Additive (2026-12-28):** Each audit way records its origin (`"builtin"` vs `"plugin:<name>"` or `"plugin"`) via `originOf(id)`. Plugin ways register cards under their plugin namespace, carry `from` in `results` and NDJSON log entries, display `(from plugin: <name>)` in `open()`, and append `"Includes a way from a plugin (<names>)."` to `verdict().says`. `run(bp, { reuse: true, layout })` reuses completed job answers and parsed layouts instead of recomputing.
 
 ## 66. Where the circles stand
 
@@ -1768,9 +1770,9 @@ Added in 0.9.0.0. `core/fdip_work.js` (`PLAYCED_WORK`, no screen) and `core/fdip
 - **A part** is `{ id, what, name }` and what its kind needs: `text { text, by, rule }`, `sheet { table, shows, says }` (contract 71), `picture { image, edit, made, says }` (contract 67), `shape { thing, made, says }` (contract 30), `run { file, made, says, facts }`, `file { file, says }`, `show`. A run is not copied into the work: its file stays in Saved, and `facts` has the counts, the container, the audit and the fingerprint.
 - **A string** is `{ a, b, says }`, one between two parts at most. **A step** is `{ at, title, says }`; `at` names the parts it shows, none means the whole web, and `says` are the notes.
 - **Every change gives a new work** and leaves the old one as it was: `add`, `set`, `drop`, `tie`, `untie`, `move`. So going back a step means showing the one before.
-- **Numbers:** `numbers(w)` lists what a text may point at, as `{Costs Cost total}`. `seen` holds the value each had when it was put in or accepted. `stale(w)` lists those that are different now, `accept(w, key)` takes the new one. A new name of a sheet or a column goes along into every text.
+- **Numbers:** `numbers(w)` lists what a text may point at, as `{Costs Cost total}` (cached per immutable `w` via `WeakMap`). `seen` holds the value each had when it was put in or accepted. `stale(w)` lists those that are different now, `accept(w, key)` takes the new one. A new name of a sheet or a column goes along into every text.
 - **Rules that write:** `WRITERS` has `summary`, `how`, `ties`, `open`, `left` and `sources`. A text with `by: "rule"` is written anew when its parts change, until a person changes a word. No network of neurons, and nothing leaves the computer.
-- `checks(w, ctx)` lists what deserves a look, `arrange(w)` places the bubbles, `propose(w)` the steps. Both give the same for the same work.
+- `checks(w, ctx)` lists what deserves a look (unchanged cap/order for badge counts). `analyze(w, ctx)` (additive, 2026-12-28) organizes all findings without truncation into `trust`, `structure`, and `craft` layers (`LAYER_META`), clusters noisy groups, computes BFS node depths/hubs/cycles/unsupported texts, detects numeric sheet Pearson correlations (`|r| >= 0.75`, `n >= 3`), aggregates `claimAudit` counts across texts, registers unified card `work.analyze`, and emits a plain-text `summary` for Notes. `arrange(w)` places the bubbles, `propose(w)` the steps. Both give the same for the same work.
 - **Text stays text.** `html(tree)` is the only place where a tree becomes a page, and it escapes everything. `reportPage`, `webPage` and `slidesPage` give one file with nothing to load.
 - **Handing something over:** `FDIP.toReport(part)` in a plugin, or `PLAYCED_HOME.give("reports", { part })`. `{ thing }` and `{ run, name, file }` work too.
 - **Kinds and examples** are data: `data/works.json`.

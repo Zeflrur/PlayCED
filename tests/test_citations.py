@@ -66,6 +66,8 @@ class CitationPageTest(unittest.TestCase):
             self.assertIn(t, text, "what is missing is said")
         for w in (w for h in data["helpers"] for w in h["worked"]):
             self.assertIn(w["model"], text)
+        self.assertIn("Claude Sonnet 5.5", text)
+        self.assertIn("Gemini", text)
         self.assertIn("(Version %s) [Computer software]" % fdip_host.VERSION, page.inner_text("[data-way=APA]"))
         self.assertIn("version = {%s}" % fdip_host.VERSION, page.inner_text("[data-way=BibTeX]"))
         gap = page.evaluate("""() => { const c = [...document.querySelectorAll('#swirl circle')].map(e => ['cx', 'cy', 'r'].map(k => +e.getAttribute(k))); let m = 99;

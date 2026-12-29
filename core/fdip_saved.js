@@ -8,8 +8,9 @@
 // ==== SAVED BEGIN ====
 const PLAYCED_SAVED = (() => {
   "use strict";
-  const KEEP = "playced_saving_v1", WAYS = ["both", "here", "download"], { make } = PLAYCED_LOOK;
+  const KEEP = "playced_saving_v1", QUIET = "playced_notrace_v1", WAYS = ["both", "here", "download"], { make } = PLAYCED_LOOK;
   const way = () => { try { const w = localStorage.getItem(KEEP); return WAYS.includes(w) ? w : "both"; } catch (e) { return "both"; } }, setWay = w => { if (WAYS.includes(w)) try { localStorage.setItem(KEEP, w); } catch (e) { /* until the page is left */ } };
+  const noTrace = () => { try { return sessionStorage.getItem(QUIET) === "1"; } catch (e) { return false; } }, setNoTrace = on => { try { if (on) sessionStorage.setItem(QUIET, "1"); else sessionStorage.removeItem(QUIET); } catch (e) { /* until the page is left */ } };
   // Which shelf a file belongs on: by what it says it is, else by its ending. A name with a folder in it stays as it is.
   const KINDS = { "fdip.blueprint": "Runs", "playced.project": "Projects", "playced.sheet": "Sheets", "playced.engine": "Cards", "playced.look": "Looks", "playced.body": "Bodies", "playced.work": "Works", "playced.art": "Art", "fdip.thing": "Things", "playced.sweepset": "Runs", "playced.report": "Problem reports", "playced.backup": "Backups" }, ENDS = [[/\.(svg|dxf)$/i, "Cut files"], [/\.stl$/i, "Bodies"], [/\.(png|jpe?g|webp|webm|mp4|gif)$/i, "Pictures"], [/\.(csv|txt|md)$/i, "Texts"], [/\.zip$/i, "Packed"], [/\.html$/i, "Pages"], [/\.json$/i, "Runs"]];
   const plain = name => String(name).replace(/[\u0000-\u001f\u007f\\:*?"<>|]+/g, "-").split("/").map(p => p.replace(/^[. ]+|[. ]+$/g, "").slice(0, 110)).filter(Boolean).slice(-3).join("/") || "file";
@@ -24,13 +25,15 @@ const PLAYCED_SAVED = (() => {
   const home = () => { try { return window.PLAYCED_HOME || window.parent.PLAYCED_HOME || null; } catch (e) { return null; } }, show = () => { const h = home(); if (h && h.open) h.open("saved"); else window.open("/saved", "_blank", "noopener"); };
   // What every "Save" button calls. It never fails in silence: when the folder takes no copy, the file is downloaded all the same.
   function give(name, data, type) {
-    const w = way(), b = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" }); if (w !== "here") download(name, b); if (w === "download") return Promise.resolve(null);
+    const b = data instanceof Blob ? data : new Blob([data], { type: type || "text/plain;charset=utf-8" });
+    if (noTrace()) { download(name, b); tell("Downloaded only. Leave no trace this time is on."); return Promise.resolve(null); }
+    const w = way(); if (w !== "here") download(name, b); if (w === "download") return Promise.resolve(null);
     return put(name, b).then(at => { tell((w === "both" ? "Downloaded, and a copy is in Saved: " : "Kept in Saved: ") + at, "Show", show); return at; }, e => { if (w === "here") download(name, b); tell("Downloaded. Saved took no copy: " + e.message); return null; });
   }
-  const month = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), log = (name, line) => act({ act: "log", name: name + "/" + month() + ".ndjson", line }).then(() => true, () => false);      // one line of plain data
+  const month = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), log = (name, line) => noTrace() ? Promise.resolve(false) : act({ act: "log", name: name + "/" + month() + ".ndjson", line }).then(() => true, () => false);      // one line of plain data
   // The lines of a log, the newest first. Older parts are packed and only read when somebody asks for them: more() brings the next one, or null.
   async function readLog(name) { const parts = (await list()).files.map(f => f.name).filter(n => n.startsWith(name + "/") && n.endsWith(".ndjson")).sort((a, b) => key(b) < key(a) ? -1 : 1); let i = 0; return { parts: parts.length, async more() { if (i >= parts.length) return null; const t = await text(parts[i++]); return t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean).reverse(); } }; }
   const key = n => { const m = /(\d{4}-\d\d)(?:-(\d+))?\.ndjson$/.exec(n); return m ? m[1] + (m[2] || "999999") : n; };      // the part without a number is the one still being written
-  return { way, setWay, WAYS, list, blob, text, put, act, download, give, tell, show, log, readLog, plain };
+  return { way, setWay, WAYS, noTrace, setNoTrace, list, blob, text, put, act, download, give, tell, show, log, readLog, plain };
 })();
 // ==== SAVED END ====

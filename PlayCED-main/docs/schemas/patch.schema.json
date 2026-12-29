@@ -1,9 +1,0 @@
-{
-  "$schema": "https://json-schema.org",
-  "title": "FDIP Kernel Patch",
-  "type": "object",
-  "required": [
-    "schemaVersion",
-    "ops"
-  ]
-}

@@ -208,6 +208,7 @@ Planned by Zeflrur on 2026-12-28: one system of cards (U.39 to U.48, [IDEAS 25](
 | One job (U.47) | **First version built in Unreleased (Contract 75):** `faces/showcase.html` (`/showcase`), `core/fdip_work.js` picture provenance/`claimAudit`, and `data/works.json` showcase examples using `"Honeycomb Emblem"` until personal art is added |
 | The space (U.43) and the prompt (U.44) | **Prompt built in Unreleased:** `buildPrompt()` in `core/fdip_card.js` reads the live registry. **Left:** U.43 n-D Home space and final prompt pass after user-art review |
 | Playground Ideas (U.49) | **First version built in Unreleased (Contract 73):** `core/fdip_ideas.js`, `faces/ideas.html` (`/ideas`, second mode of Playground), 5 theorems cited in `SOURCES.md`/`data/citations.json`, `tests/test_ideas.py` |
+| Q1–Q5 decisions, efficiency, Report layers | **Built in Unreleased:** `CODE_OF_CONDUCT.md` (`PlayCED-Engine@gmail.com`), 1-year API v2 window (`docs/PLUGIN_AUTHORING.md`), accepted `docs/PRINCIPLES.md` defaults, `data/citations.json` AI helper record, session `"Leave no trace"` (`core/fdip_saved.js`), plugin audit origin tagging + `reuse: true` (`core/fdip_audit.js`), render/hash/prime/formula caches, global reduced motion (`faces/face.css`), `PLAYCED_WORK.analyze()` + layered `#checkSheet` + `#webLayers` lens + `#sheetPatterns` (`core/fdip_work.js`, `core/fdip_desk.js`, `faces/reports.html`), and U.45 older-nested-copy tip |
 
 ## 14. "What's new" window and plugin guide (U.9, 3.16, 4.1)
 

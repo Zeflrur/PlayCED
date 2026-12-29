@@ -356,7 +356,7 @@ window.FDIP = window.FDIP || {};
           let img = photoCache.get(it.src);
           if (!img) {
             img = new Image();
-            img.onload = () => render();
+            img.onload = () => { thumbCache.key = ""; render(); };
             img.src = it.src;
             photoCache.set(it.src, img);
           }
@@ -425,6 +425,9 @@ window.FDIP = window.FDIP || {};
     syncScrubber();
   }
 
+  let thumbCache = { key: "", url: "" };
+  const lookKey = () => [LOOK.look, LOOK.choice.safe ? "1" : "0", LOOK.choice.mine ? LOOK.choice.mine.name : ""].join("|");
+
   function makeThumbDataUrl(targetDoc) {
     const off = document.createElement("canvas");
     off.width = targetDoc.width;
@@ -444,13 +447,17 @@ window.FDIP = window.FDIP || {};
       let live = {};
       try { live = JSON.parse(localStorage.getItem(STORE_LIVE) || "{}") || {}; } catch (e) { live = {}; }
       const { hash } = A.hashArt(doc);
+      const vKey = A.visualKey(doc).hash + "|" + lookKey();
+      if (vKey !== thumbCache.key) {
+        thumbCache = { key: vKey, url: makeThumbDataUrl(doc) };
+      }
       live[doc.id] = {
         hash,
         title: doc.title,
         author: doc.meta.author,
         license: doc.meta.license,
         placeholder: doc.meta.placeholder,
-        preview: makeThumbDataUrl(doc),
+        preview: thumbCache.url,
         layerCount: doc.layers.length,
         itemCount: doc.layers.reduce((sum, l) => sum + l.items.length, 0),
         stepCount: doc.steps.length,
