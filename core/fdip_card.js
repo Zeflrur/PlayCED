@@ -8,6 +8,10 @@
 const PLAYCED_CARD = (() => {
   "use strict";
   const SCHEMA_VERSION = 1;
+  const PROMPT_VERSION = 2;
+  const PROMPT_AUDITED_AT = "2026-12-28";
+  const HANDOFF_KIND = "playced.handoff";
+  const HANDOFF_SCHEMA_VERSION = 1;
   const KINDS = Object.freeze([
     "tool", "setting", "look", "sign", "floating_card", "audit",
     "container", "unit", "growth", "weight_view", "screen_type",
@@ -17,6 +21,8 @@ const PLAYCED_CARD = (() => {
   const ALLOWED_TOUCHES = Object.freeze([
     "files", "computer", "internet", "cards", "saved", "clipboard", "audio",
   ]);
+  const REF_RE = /^[a-z][a-z0-9_./-]{1,127}$/;
+  const SHA256_RE = /^[0-9a-f]{64}$/i;
 
   // Basic ASCII/digit confusable folding for the secondary impersonation warning.
   // Primary defense is always namespaceId() (builtin/ vs local/ vs plugin/<origin>/).
@@ -99,6 +105,19 @@ const PLAYCED_CARD = (() => {
         return _fail("External cards must name who made them in credits.", 33);
       }
     }
+    if (card.extends !== undefined && card.extends !== null) {
+      if (typeof card.extends !== "string" || !REF_RE.test(card.extends)) {
+        return _fail("extends must name a base card id or namespaced id.", 39);
+      }
+      if (card.extends === card.id || card.extends === namespaceId(card.origin || "local", card.id)) {
+        return _fail("A card cannot extend itself.", 39);
+      }
+    }
+    if (card.overrides !== undefined && card.overrides !== null) {
+      if (typeof card.overrides !== "object" || Array.isArray(card.overrides)) {
+        return _fail("overrides must be a plain JSON object of explicit changes over the base card.", 39);
+      }
+    }
     return { ok: true, message: "", principle: null };
   }
 
@@ -132,13 +151,25 @@ const PLAYCED_CARD = (() => {
     return { ok: true, message: "", principle: null };
   }
 
-  // Read-only descriptor for the four sides of an open card (IDEAS 25.1).
+  // Read-only descriptor for the four sides of an open card (IDEAS 25.1 / 25.4).
   // Never wraps hot-loop steps; UI faces render these descriptors directly.
   function openSides(card, meta) {
     const m = meta || {};
+    const overrides = (m.overrides && typeof m.overrides === "object" && !Array.isArray(m.overrides))
+      ? cloneData(m.overrides)
+      : (card.overrides && typeof card.overrides === "object" && !Array.isArray(card.overrides) ? cloneData(card.overrides) : {});
     return Object.freeze({
-      Read: { asks: card.asks || "", does: card.does || "", gives: card.gives || "" },
-      Adjust: { values: card.defaults || {} },
+      Read: {
+        asks: card.asks || "",
+        does: card.does || "",
+        gives: card.gives || "",
+        extends: card.extends || null,
+        lineage: Array.isArray(m.lineage) ? m.lineage.slice() : [],
+      },
+      Adjust: {
+        values: card.defaults || {},
+        overrides,
+      },
       Audit: {
         check: card.check || null,
         origin: card.origin || "local",
@@ -182,13 +213,90 @@ const PLAYCED_CARD = (() => {
     const computeHash = obj => kernelHash ? kernelHash(obj) : canonicalText(obj);
     const builtinNames = Array.isArray(options.builtinNames) ? options.builtinNames.slice() : [];
     const entries = new Map();
+    const policyAuditors = new Map();
 
     function resolve(idOrFqid) {
+      if (!idOrFqid) return null;
       if (entries.has(idOrFqid)) return entries.get(idOrFqid);
       const builtinKey = "builtin/" + slug(idOrFqid);
       if (entries.has(builtinKey)) return entries.get(builtinKey);
       const matches = [...entries.values()].filter(e => e.card.id === idOrFqid);
       return matches.length === 1 ? matches[0] : null;
+    }
+
+    function extendsCycle(startFqid, startExtends, startId) {
+      const seen = new Set([startFqid]);
+      if (startId) seen.add(startId);
+      const path = [startFqid];
+      let nextRef = startExtends;
+      while (nextRef) {
+        const target = resolve(nextRef);
+        const key = target ? target.fqid : nextRef;
+        if (seen.has(key) || (target && seen.has(target.card.id))) {
+          return path.concat([key]);
+        }
+        seen.add(key);
+        if (target) seen.add(target.card.id);
+        path.push(key);
+        nextRef = target && target.card.extends ? target.card.extends : null;
+      }
+      return null;
+    }
+
+    function lineage(idOrFqid) {
+      const start = resolve(idOrFqid);
+      if (!start) return [];
+      const chain = [];
+      const seen = new Set();
+      let cur = start;
+      while (cur && !seen.has(cur.fqid)) {
+        seen.add(cur.fqid);
+        chain.push({
+          id: cur.fqid,
+          cardId: cur.card.id,
+          title: cur.card.title,
+          kind: cur.card.kind,
+          origin: cur.card.origin,
+        });
+        cur = cur.card.extends ? resolve(cur.card.extends) : null;
+      }
+      return chain.reverse();
+    }
+
+    function effectiveCard(idOrFqid) {
+      const e = resolve(idOrFqid);
+      if (!e) return null;
+      const chainEntries = [];
+      const seen = new Set();
+      let cur = e;
+      while (cur && !seen.has(cur.fqid)) {
+        seen.add(cur.fqid);
+        chainEntries.push(cur);
+        cur = cur.card.extends ? resolve(cur.card.extends) : null;
+      }
+      chainEntries.reverse();
+      const baseEntry = chainEntries[0];
+      const base = cloneData(baseEntry.card);
+      const overrides = {};
+      for (let i = 1; i < chainEntries.length; i++) {
+        const ov = chainEntries[i].card.overrides;
+        if (ov && typeof ov === "object" && !Array.isArray(ov)) {
+          Object.assign(overrides, cloneData(ov));
+        }
+      }
+      if (chainEntries.length === 1 && e.card.overrides && typeof e.card.overrides === "object" && !Array.isArray(e.card.overrides)) {
+        Object.assign(overrides, cloneData(e.card.overrides));
+      }
+      const merged = Object.assign({}, cloneData(base), cloneData(overrides), {
+        id: e.card.id,
+        origin: e.card.origin,
+        extends: e.card.extends || null,
+      });
+      if (base.defaults && typeof base.defaults === "object" && !Array.isArray(base.defaults)
+        && overrides.defaults && typeof overrides.defaults === "object" && !Array.isArray(overrides.defaults)) {
+        merged.defaults = Object.assign({}, cloneData(base.defaults), cloneData(overrides.defaults));
+      }
+      return { base, overrides, merged };
     }
 
     function recomputeWeights() {
@@ -219,6 +327,12 @@ const PLAYCED_CARD = (() => {
       if (!check.ok) return check;
       const origin = card.origin || "local";
       const fqid = namespaceId(origin, card.id);
+      if (card.extends) {
+        const cycle = extendsCycle(fqid, card.extends, card.id);
+        if (cycle) {
+          return _fail("Circular extends chain detected: " + cycle.join(" -> ") + ".", 39, { cycle });
+        }
+      }
       const prev = entries.get(fqid);
       if (prev) {
         const diff = touchesDiff(prev.card, card);
@@ -362,11 +476,14 @@ const PLAYCED_CARD = (() => {
     function open(idOrFqid) {
       const e = resolve(idOrFqid);
       if (!e) return null;
+      const eff = effectiveCard(e.fqid);
       return openSides(e.card, {
         hash: e.hash,
         hashKind,
         lastChange: e.lastChange,
         values: e.values,
+        lineage: lineage(e.fqid),
+        overrides: eff ? eff.overrides : (e.card.overrides || {}),
       });
     }
 
@@ -377,6 +494,188 @@ const PLAYCED_CARD = (() => {
         if (computeHash(e.card) !== e.builtInHash) changed.push(e.fqid);
       }
       return { ok: changed.length === 0, changed, hashKind };
+    }
+
+    function auditGraph() {
+      const cycles = [];
+      const seenCycles = new Set();
+      const orphanRefs = [];
+      const variantBuckets = new Map();
+      for (const e of entries.values()) {
+        if (e.card.extends) {
+          const cycle = extendsCycle(e.fqid, e.card.extends);
+          if (cycle) {
+            const key = cycle.slice().sort().join("|");
+            if (!seenCycles.has(key)) {
+              seenCycles.add(key);
+              cycles.push(cycle);
+            }
+          }
+          const base = resolve(e.card.extends);
+          if (!base) {
+            orphanRefs.push({ id: e.fqid, kind: "extends", missing: e.card.extends });
+          } else {
+            const bucketKey = base.fqid + "::" + canonicalText(e.card.overrides || {});
+            if (!variantBuckets.has(bucketKey)) variantBuckets.set(bucketKey, { base: base.fqid, overridesKey: canonicalText(e.card.overrides || {}), ids: [] });
+            variantBuckets.get(bucketKey).ids.push(e.fqid);
+          }
+        }
+        const needs = Array.isArray(e.card.needs) ? e.card.needs : [];
+        for (const req of needs) {
+          if (!resolve(req)) orphanRefs.push({ id: e.fqid, kind: "needs", missing: req });
+        }
+      }
+      const duplicateVariants = [...variantBuckets.values()].filter(b => b.ids.length > 1);
+      return {
+        ok: cycles.length === 0 && orphanRefs.length === 0 && duplicateVariants.length === 0,
+        cycles,
+        orphanRefs,
+        duplicateVariants,
+      };
+    }
+
+    // Two-Tier Card Audit Stack (IDEAS 25.4 / Q8): Tier 1 core safety floor is built-in and non-bypassable;
+    // Tier 2 policy auditors are pluggable and tagged "builtin" or "plugin:<name>".
+    function attachAuditor(auditor) {
+      if (!auditor || typeof auditor !== "object") {
+        return _fail("An auditor must be an object with id and run(card, eff, ctx).", 39);
+      }
+      if (auditor.tier === "core") {
+        return _fail("Tier 1 core safety floor checks are built-in and cannot be replaced or overridden.", 29);
+      }
+      const id = slug(auditor.id || auditor.name || "");
+      if (!id || id === "unknown" || typeof auditor.run !== "function") {
+        return _fail("An auditor needs an id and a run(card, eff, ctx) function.", 39);
+      }
+      const rawSource = typeof auditor.source === "string" ? auditor.source.trim() : "";
+      const source = rawSource === "builtin"
+        ? "builtin"
+        : rawSource.startsWith("plugin:")
+          ? "plugin:" + slug(rawSource.slice(7))
+          : "plugin:" + slug(rawSource || id);
+      const entry = {
+        id,
+        name: typeof auditor.name === "string" && auditor.name.trim() ? auditor.name.trim() : id,
+        tier: "policy",
+        source,
+        run: auditor.run,
+      };
+      policyAuditors.set(id, entry);
+      const detach = () => {
+        if (policyAuditors.get(id) === entry) policyAuditors.delete(id);
+      };
+      return { ok: true, id, tier: "policy", source, detach, unregister: detach };
+    }
+
+    function auditCard(idOrFqid, ctx) {
+      const e = resolve(idOrFqid);
+      if (!e) {
+        return {
+          ok: false,
+          state: "blocked",
+          id: String(idOrFqid || ""),
+          tier1Blocked: true,
+          overridden: false,
+          overrideReason: "",
+          tier1: { ok: false, findings: [{ source: "builtin", ok: false, message: "No card found for \"" + String(idOrFqid || "") + "\".", principle: 39 }] },
+          tier2: { ok: true, disagreed: false, findings: [] },
+          findings: [{ source: "builtin", tier: "core", ok: false, message: "No card found for \"" + String(idOrFqid || "") + "\".", principle: 39 }],
+        };
+      }
+      const context = ctx && typeof ctx === "object" ? ctx : {};
+      const eff = effectiveCard(e.fqid);
+      const tier1Findings = [];
+      const schemaCheck = problem(e.card, { builtinNames });
+      if (!schemaCheck.ok) {
+        tier1Findings.push({ auditorId: "core.schema", source: "builtin", tier: "core", ok: false, message: schemaCheck.message, principle: schemaCheck.principle });
+      }
+      if (e.card.extends) {
+        const cycle = extendsCycle(e.fqid, e.card.extends);
+        if (cycle) {
+          tier1Findings.push({ auditorId: "core.lineage", source: "builtin", tier: "core", ok: false, message: "Circular extends chain: " + cycle.join(" -> ") + ".", principle: 39 });
+        }
+      }
+      if (e.card.origin === "builtin" && computeHash(e.card) !== e.builtInHash) {
+        tier1Findings.push({ auditorId: "core.integrity", source: "builtin", tier: "core", ok: false, message: "Built-in card digest changed after registration.", principle: 29 });
+      }
+      if (e.card.origin !== "builtin" && e.card.overrides && e.card.overrides.origin === "builtin") {
+        tier1Findings.push({ auditorId: "core.origin", source: "builtin", tier: "core", ok: false, message: "Non-built-in card cannot override origin to builtin.", principle: 33 });
+      }
+      if (Array.isArray(context.prevTouches)) {
+        const diff = touchesDiff({ touches: context.prevTouches }, e.card);
+        if (diff.added.length > 0 && !context.allowNewTouches) {
+          tier1Findings.push({ auditorId: "core.touches", source: "builtin", tier: "core", ok: false, message: "Touch escalation requires explicit approval (" + diff.added.join(", ") + ").", principle: 29 });
+        }
+      }
+      const tier1Ok = tier1Findings.length === 0;
+
+      const tier2Findings = [];
+      let passCount = 0;
+      let failCount = 0;
+      for (const aud of policyAuditors.values()) {
+        let res;
+        try {
+          res = aud.run(cloneData(e.card), cloneData(eff), context);
+        } catch (err) {
+          res = { ok: false, message: "Auditor error: " + String(err && err.message ? err.message : err), principle: 7 };
+        }
+        const ok = typeof res === "boolean" ? res : Boolean(res && res.ok !== false);
+        if (ok) passCount += 1;
+        else failCount += 1;
+        tier2Findings.push({
+          auditorId: aud.id,
+          name: aud.name,
+          source: aud.source,
+          tier: "policy",
+          ok,
+          message: (res && typeof res.message === "string") ? res.message : (ok ? "Passed" : "Failed policy check"),
+          principle: (res && typeof res.principle === "number") ? res.principle : null,
+        });
+      }
+      const disagreed = passCount > 0 && failCount > 0;
+      const tier2Ok = failCount === 0;
+      const reason = typeof context.overrideReason === "string" ? context.overrideReason.trim() : "";
+
+      let ok = tier1Ok && tier2Ok;
+      let state = ok ? "ok" : "blocked";
+      let overridden = false;
+      let overrideReason = "";
+      if (!tier1Ok) {
+        ok = false;
+        state = "blocked";
+      } else if (disagreed) {
+        state = "open";
+        if (reason) {
+          overridden = true;
+          overrideReason = reason;
+          ok = true;
+          state = "overridden";
+        }
+      } else if (!tier2Ok && reason) {
+        overridden = true;
+        overrideReason = reason;
+        ok = true;
+        state = "overridden";
+      }
+
+      return {
+        ok,
+        state,
+        id: e.fqid,
+        tier1Blocked: !tier1Ok,
+        overridden,
+        overrideReason,
+        tier1: { ok: tier1Ok, findings: tier1Findings },
+        tier2: { ok: tier2Ok, disagreed, findings: tier2Findings },
+        findings: tier1Findings.concat(tier2Findings),
+      };
+    }
+
+    function registryHash() {
+      const snap = [...entries.values()]
+        .sort((a, b) => a.fqid.localeCompare(b.fqid))
+        .map(e => ({ fqid: e.fqid, hash: e.hash }));
+      return computeHash(snap);
     }
 
     function buildPrompt(principlesList, wish) {
@@ -393,9 +692,17 @@ const PLAYCED_CARD = (() => {
         check: e.card.check,
       }));
       const catalog = all.map(e => e.fqid + " (" + e.card.kind + "): " + e.card.gives).join("\n");
+      const regDigest = registryHash();
       return [
         "Write one PlayCED card JSON object (cardSchemaVersion: " + SCHEMA_VERSION + ").",
+        "Prompt version: " + PROMPT_VERSION,
+        "Prompt audited: " + PROMPT_AUDITED_AT,
+        "Registry hash: " + regDigest,
         wish ? "Wish: " + wish : "",
+        "",
+        "Values & multi-session handoff:",
+        "- Keep changes modular, readable, zero-dependency, and strictly honest about limits.",
+        "- If a complete answer would exceed one safe pass, pause and output numbered chunks using " + HANDOFF_KIND + "@" + HANDOFF_SCHEMA_VERSION + " JSON ({ kind: \"" + HANDOFF_KIND + "\", schemaVersion: " + HANDOFF_SCHEMA_VERSION + ", sessionId, part, total, body, sha256? }) so the user can say \"continue\" and verify combined output in the sandbox.",
         "",
         "Principles:",
         rules,
@@ -411,20 +718,149 @@ const PLAYCED_CARD = (() => {
       ].filter(line => line !== "").join("\n");
     }
 
+    function auditPromptFreshness(promptText, opts) {
+      const o = opts && typeof opts === "object" ? opts : {};
+      const text = String(promptText || "");
+      const maxAgeDays = Number.isFinite(o.maxAgeDays) && o.maxAgeDays > 0 ? o.maxAgeDays : 90;
+      const nowMs = Number.isFinite(o.nowMs) ? o.nowMs : Date.now();
+      const reasons = [];
+      const mVer = text.match(/^Prompt version:\s*(\d+)\s*$/m);
+      const mDate = text.match(/^Prompt audited:\s*(\d{4}-\d{2}-\d{2})\s*$/m);
+      const mHash = text.match(/^Registry hash:\s*(.+)\s*$/m);
+      const promptVersion = mVer ? Number(mVer[1]) : null;
+      const promptAuditedAt = mDate ? mDate[1] : null;
+      const recordedHash = mHash ? mHash[1].trim() : null;
+      const liveHash = registryHash();
+      const registryHashMatch = Boolean(recordedHash && recordedHash === liveHash);
+      if (promptVersion !== PROMPT_VERSION) {
+        reasons.push("Prompt version " + String(promptVersion) + " does not match current version " + PROMPT_VERSION + ".");
+      }
+      if (!promptAuditedAt) {
+        reasons.push("Missing Prompt audited date.");
+      } else {
+        const auditedMs = Date.parse(promptAuditedAt + "T00:00:00Z");
+        if (!Number.isFinite(auditedMs)) {
+          reasons.push("Invalid Prompt audited date.");
+        } else if ((nowMs - auditedMs) / 86400000 > maxAgeDays) {
+          reasons.push("Prompt audit date " + promptAuditedAt + " is older than " + maxAgeDays + " days.");
+        }
+      }
+      if (!registryHashMatch) {
+        reasons.push("Registry hash does not match the live card registry.");
+      }
+      return {
+        ok: reasons.length === 0,
+        stale: reasons.length > 0,
+        reasons,
+        promptVersion,
+        currentVersion: PROMPT_VERSION,
+        promptAuditedAt,
+        currentAuditedAt: PROMPT_AUDITED_AT,
+        recordedHash,
+        liveHash,
+        registryHashMatch,
+      };
+    }
+
     return Object.freeze({
       hashKind,
+      promptVersion: PROMPT_VERSION,
+      promptAuditedAt: PROMPT_AUDITED_AT,
       register,
       get,
       list,
       run,
       rehearse,
+      lineage,
+      effectiveCard,
       whatDependsOn,
       findSimilar,
       swapTest,
       open,
       verifyBuiltins,
+      auditGraph,
+      attachAuditor,
+      auditCard,
+      registryHash,
       buildPrompt,
+      auditPromptFreshness,
     });
+  }
+
+  // Zero-trust combiner for multi-session playced.handoff@1 chunks (IDEAS 25.4 / Q8).
+  // Never executes content; verifies contiguous 1..total parts and optional SHA-256 digests.
+  function combineHandoffChunks(chunks, opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    if (!Array.isArray(chunks) || !chunks.length) {
+      return _fail("Provide a non-empty list of playced.handoff@1 chunks.", 7, { needsZeroTrustScan: true });
+    }
+    const parsed = [];
+    for (let i = 0; i < chunks.length; i++) {
+      let c = chunks[i];
+      if (typeof c === "string") {
+        try { c = JSON.parse(c); } catch (e) {
+          return _fail("Chunk " + (i + 1) + " is not valid JSON.", 7, { needsZeroTrustScan: true });
+        }
+      }
+      if (!c || typeof c !== "object" || Array.isArray(c)) {
+        return _fail("Chunk " + (i + 1) + " must be a JSON object.", 7, { needsZeroTrustScan: true });
+      }
+      if (c.kind !== HANDOFF_KIND || c.schemaVersion !== HANDOFF_SCHEMA_VERSION) {
+        return _fail("Chunk " + (i + 1) + " must declare kind \"" + HANDOFF_KIND + "\" and schemaVersion " + HANDOFF_SCHEMA_VERSION + ".", 7, { needsZeroTrustScan: true });
+      }
+      if (typeof c.sessionId !== "string" || !c.sessionId.trim()) {
+        return _fail("Chunk " + (i + 1) + " is missing a sessionId.", 7, { needsZeroTrustScan: true });
+      }
+      if (!Number.isInteger(c.total) || c.total < 1 || !Number.isInteger(c.part) || c.part < 1 || c.part > c.total) {
+        return _fail("Chunk " + (i + 1) + " has an invalid part/total range.", 7, { needsZeroTrustScan: true });
+      }
+      const body = typeof c.body === "string" ? c.body : (typeof c.payload === "string" ? c.payload : null);
+      if (body === null) {
+        return _fail("Chunk " + c.part + " is missing a string body.", 7, { needsZeroTrustScan: true });
+      }
+      if (c.sha256 !== undefined && c.sha256 !== null && c.sha256 !== "") {
+        if (typeof c.sha256 !== "string" || !SHA256_RE.test(c.sha256)) {
+          return _fail("Chunk " + c.part + " has an invalid sha256 digest format.", 29, { needsZeroTrustScan: true });
+        }
+        if (typeof o.sha256Fn === "function") {
+          const got = String(o.sha256Fn(body) || "").toLowerCase();
+          if (got !== c.sha256.toLowerCase()) {
+            return _fail("Chunk " + c.part + " sha256 digest did not match its body.", 29, { needsZeroTrustScan: true });
+          }
+        }
+      }
+      parsed.push({ sessionId: c.sessionId.trim(), part: c.part, total: c.total, body, sha256: c.sha256 || null });
+    }
+    const sessionId = parsed[0].sessionId;
+    const total = parsed[0].total;
+    const byPart = new Map();
+    for (const c of parsed) {
+      if (c.sessionId !== sessionId) {
+        return _fail("Chunks come from different sessionId values.", 7, { needsZeroTrustScan: true });
+      }
+      if (c.total !== total) {
+        return _fail("Chunks disagree on total part count.", 7, { needsZeroTrustScan: true });
+      }
+      if (byPart.has(c.part)) {
+        return _fail("Duplicate chunk for part " + c.part + ".", 7, { needsZeroTrustScan: true });
+      }
+      byPart.set(c.part, c);
+    }
+    const ordered = [];
+    for (let p = 1; p <= total; p++) {
+      if (!byPart.has(p)) {
+        return _fail("Missing chunk " + p + " of " + total + ".", 7, { needsZeroTrustScan: true });
+      }
+      ordered.push(byPart.get(p));
+    }
+    return {
+      ok: true,
+      sessionId,
+      total,
+      combined: ordered.map(c => c.body).join(""),
+      parts: ordered.map(c => ({ part: c.part, total: c.total, sha256: c.sha256 })),
+      needsZeroTrustScan: true,
+    };
   }
 
   let _shared = null;
@@ -552,8 +988,9 @@ const PLAYCED_CARD = (() => {
   ]);
 
   return Object.freeze({
-    SCHEMA_VERSION, KINDS, SIDES, ALLOWED_TOUCHES, EXAMPLES,
-    namespaceId, looksLikeBuiltin, touchesDiff, problem, verifyCheck, openSides, registry, shared,
+    SCHEMA_VERSION, PROMPT_VERSION, PROMPT_AUDITED_AT, HANDOFF_KIND, HANDOFF_SCHEMA_VERSION,
+    KINDS, SIDES, ALLOWED_TOUCHES, EXAMPLES,
+    namespaceId, looksLikeBuiltin, touchesDiff, problem, verifyCheck, openSides, combineHandoffChunks, registry, shared,
   });
 })();
 // ==== CARD END ====

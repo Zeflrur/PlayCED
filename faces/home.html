@@ -78,18 +78,84 @@
   }
   @media (max-width: 760px) { #floats { inset: auto 0 0; display: flex; gap: 8px; align-items: flex-end; overflow-x: auto; padding: 8px 10px; max-height: 38%; pointer-events: auto; } #floats:not(.some) { display: none; } .float { position: relative; flex: none; max-width: 86vw; } .float .dial { max-width: 110px; } #flower:has(#floats.some) #bloom { align-self: start; height: 56vh; } #flower.editing #floats { display: none; }
     #house { top: 46%; width: auto; left: 0; border: 0; border-top: 1px solid var(--edge); } #flower.editing { --high: 5.4 !important; } #flower.editing #bloom { align-self: start; height: 40vh; } }
+  #topCorners { position: absolute; top: 10px; left: 14px; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #topCorners button { padding: 3px 9px; min-height: 0; font-size: calc(12.5px * var(--text, 1)); background: var(--deep); border: 1px solid var(--line); color: var(--soft); border-radius: 8px; }
+  #topCorners button:hover, #topCorners button:focus-visible { color: var(--ink); border-color: var(--sky); }
+  #flower.inside #topCorners, #flower.picking #topCorners { top: 10px; left: 14px; }
+  #helpPin { width: calc(40px * var(--text, 1)); height: calc(40px * var(--text, 1)); min-height: 0; border-radius: 50%; padding: 0; font-weight: 700; font-size: calc(16px * var(--text, 1)); background: var(--card); border: 2px solid var(--sky); color: var(--ink); z-index: 25; touch-action: none; }
+  #helpPin.corner { position: fixed; top: 10px; right: 78px; z-index: 35; }
+  #helpPin.inspecting, body.inspecting #helpPin { background: var(--mark); color: var(--bg); border-color: var(--ink); }
+  body.inspecting, body.inspecting * { cursor: help !important; }
+  body.inspecting iframe { pointer-events: none; }
+  #edge #helpPin { width: calc(44px * var(--text, 1)); height: calc(44px * var(--text, 1)); margin-top: 8px; }
+  #edge #helpPin.edge-top { order: -2; margin-bottom: 4px; }
+  #edge #helpPin.edge-bottom { order: 3; margin-top: 0; margin-bottom: 10px; }
+  #edge::before { content: ""; margin-bottom: auto; order: -1; }
+  #roomPick { position: absolute; inset: 54px calc(var(--aside, 0px) + 18px) 18px 18px; z-index: 4; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; max-width: 920px; margin: 0 auto; padding: 14px 16px 18px; overflow: auto; background: var(--deep); border: 1px solid var(--edge); border-radius: 14px; }
+  #roomPick[hidden], #branchMeta[hidden] { display: none; }
+  #flower.picking #bloom, #flower.picking #newsCard { display: none; }
+  .pickHead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+  .pickHead h2 { margin: 0; font-size: calc(18px * var(--text, 1)); }
+  .pickSeg { display: inline-flex; }
+  .pickSeg button { border-radius: 0; border-inline-end-width: 0; font-size: calc(13px * var(--text, 1)); padding: 5px 11px; }
+  .pickSeg button:first-child { border-radius: 8px 0 0 8px; }
+  .pickSeg button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; }
+  .pickSeg [aria-pressed="true"] { background: var(--chosen); border-color: var(--sky); color: var(--ink); }
+  .pickGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 10px; }
+  .pickCard { display: grid; gap: 4px; align-content: start; padding: 12px 13px; text-align: start; background: var(--info); border: 2px solid var(--sky); border-radius: 12px; color: var(--ink); font-size: calc(14px * var(--text, 1)); }
+  .pickCard:hover, .pickCard:focus-visible { background: var(--chosen); }
+  .pickCard.drop { outline: 3px dashed var(--leaf); outline-offset: 2px; }
+  .pickCard.planned { background: none; border-style: dashed; border-color: var(--edge); color: var(--soft); cursor: default; }
+  .pickCard small { color: var(--pale); font-size: calc(12.5px * var(--text, 1)); line-height: 1.35; }
+  .pickCard.planned small { color: var(--soft); }
+  .pickRecentWrap { display: grid; gap: 8px; align-content: start; }
+  .pickRecentWrap h3 { margin: 4px 0 0; font-size: calc(13px * var(--text, 1)); color: var(--soft); font-weight: 600; }
+  .pickRecentGrid { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .recentCard { position: relative; display: grid; place-content: center; justify-items: center; gap: 3px; width: 128px; min-height: 108px; padding: 10px; text-align: center; background: var(--card); border: 2px solid var(--edge); border-radius: 14px; color: var(--ink); font-size: calc(12.5px * var(--text, 1)); overflow-wrap: anywhere; cursor: pointer; }
+  .recentCard:hover, .recentCard:focus-visible { border-color: var(--sky); background: var(--chosen); }
+  .recentCard small { color: var(--soft); font-size: calc(11.5px * var(--text, 1)); }
+  .recentCard.form { background: none !important; border-color: transparent !important; }
+  .recentCard.form svg { position: absolute; inset: -2%; width: 104%; height: 104%; z-index: -1; pointer-events: none; }
+  .recentCard.form polygon { fill: var(--card); stroke: var(--edge); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .recentCard.form:hover polygon, .recentCard.form:focus-visible polygon { fill: var(--chosen); stroke: var(--sky); }
+  .recentEmpty { margin: 0; color: var(--soft); font-size: calc(13px * var(--text, 1)); }
+  #branchMeta { position: absolute; left: 16px; right: calc(var(--aside, 0px) + 16px); bottom: 10px; z-index: 4; display: grid; gap: 6px; padding: 8px 12px; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; max-height: 30vh; overflow: auto; }
+  #branchMeta .branchTop { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .auditPill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: calc(12px * var(--text, 1)); border: 1px solid var(--edge); background: var(--card); color: var(--ink); }
+  .auditPill.ok { background: var(--good-ground); border-color: var(--good-edge); color: var(--good-ink); }
+  .auditPill.open, .auditPill.overridden { background: var(--warn-ground); border-color: var(--warn-edge); color: var(--warn-ink); }
+  .auditPill.blocked { background: var(--wrong-ground); border-color: var(--wrong-edge); color: var(--wrong-ink); }
+  #barCue { display: none; }
+  #bar-quick { display: none; }
+  @media (max-width: 760px) {
+    #edge #helpPin { margin: 0; }
+    #topCorners { top: 44px; left: 10px; }
+    #flower > h1 { padding-top: 10px; }
+    #roomPick { inset: 80px 10px 10px 10px; padding: 10px 12px 14px; }
+    .recentCard { width: 112px; min-height: 92px; }
+    .bar .grip { height: 28px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .bar .grip i { position: static; margin: 0; }
+    #barCue { display: inline; font-size: calc(12.5px * var(--text, 1)); color: var(--ink); font-weight: 600; }
+    .bar.kept .grip { height: 24px; }
+    .bar .row { inset-block-end: 27px; }
+    .bar.kept .row { inset-block-end: 23px; }
+    #bar-quick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; border-inline-end: 0; border-bottom: 1px solid var(--line); padding: 4px 6px 8px; }
+    #bar-quick button { min-width: 44px; min-height: 44px; padding: 4px 10px; font-size: calc(13px * var(--text, 1)); }
+    #helpPin.corner { top: 44px; right: 10px; }
+  }
   @media (prefers-reduced-motion: reduce) { .petal, .petal.held { transition: none; } }
 </style>
 </head>
 <body>
-<nav id="edge" aria-label="Home and basket" hidden>
+<nav id="edge" data-layer="nav" aria-label="Home and basket" hidden>
+  <button type="button" id="helpPin" data-layer="help" class="edge-top" aria-label="Help inspector" aria-pressed="false" title="Press to inspect something, press again for Help. Drag to inspect under pointer.">?</button>
   <button type="button" id="dock" title="All tools. What is open stays open">Home</button>
   <button type="button" id="bag" title="Things you carry between tools. Drop one here to keep it"><b>0</b>Basket</button>
   <button type="button" id="flip" title="Move this to the other side" aria-label="Move this to the other side">&#8646;</button>
 </nav>
-<aside id="basket" aria-label="Basket" hidden></aside>
-<main id="stage"></main>
-<div id="flower"><canvas id="ground" aria-hidden="true" hidden></canvas><h1>@@PRODUCT_NAME@@ Home</h1><button type="button" id="houseGo" title="Where the circles stand, how many on a ring, their shape">Edit</button><div id="bloom"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal small" aria-label="What's new">News</button><button type="button" id="savedGo" class="petal small" title="Everything you kept: runs, projects, notes, pictures, logs">Saved</button><button type="button" id="moreGo" class="petal small" aria-label="Add" title="Open a file, add a plugin or a page, report a problem, choose your circles">+</button><button type="button" id="allGo" class="petal small" hidden>All tools</button></div><div id="floats"></div><aside id="newsCard" aria-label="What's new" hidden></aside><aside id="house" aria-label="Your home screen" hidden></aside>
+<aside id="basket" data-layer="adjust" aria-label="Basket" hidden></aside>
+<main id="stage" data-layer="tool"></main>
+<div id="flower"><canvas id="ground" aria-hidden="true" hidden></canvas><div id="topCorners" data-layer="identity" aria-label="About, Citations, and Help"><button type="button" id="topAboutGo" title="Version, license and source">About</button><button type="button" id="topCiteGo" title="How to cite PlayCED">Citations</button><button type="button" id="topHelpGo" title="Open Help and layers">Help</button></div><h1>@@PRODUCT_NAME@@ Home</h1><button type="button" id="houseGo" title="Where the circles stand, how many on a ring, their shape">Edit</button><div id="bloom" data-layer="nav"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal small" aria-label="What's new">News</button><button type="button" id="savedGo" class="petal small" title="Everything you kept: runs, projects, notes, pictures, logs">Saved</button><button type="button" id="moreGo" class="petal small" aria-label="Add" title="Open a file, add a plugin or a page, report a problem, choose your circles">+</button><button type="button" id="allGo" class="petal small" hidden>All tools</button></div><section id="roomPick" data-layer="nav" aria-label="Room picker" hidden></section><aside id="branchMeta" data-layer="nav" aria-label="Switch view and recent works" hidden></aside><div id="floats"></div><aside id="newsCard" aria-label="What's new" hidden></aside><aside id="house" data-layer="adjust" aria-label="Your home screen" hidden></aside>
 </div>
 <div id="bar"></div><input type="file" id="bring" accept=".json,.zip,.js,.html,image/*" hidden />
 <dialog id="tools" aria-labelledby="toolsTitle"><header><h2 id="toolsTitle">Add</h2><button type="button" id="toolsShut">Close</button></header>
@@ -142,13 +208,147 @@ let quiet = 0; const say = (text, label, act) => { $("say").textContent = text; 
 // --- The point, and the circles around it: whatever has a place in kept.doors. core/fdip_rings.js says where each one stands, in widths of one circle.
 const flower = $("flower"), bed = $("bloom"), seed = $("seed"), CAP = 148, still = () => kept.house.calm || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sits = (e, p) => { e.style.setProperty("--s", String(p.d)); e.style.translate = "calc(var(--d) * " + p.x.toFixed(4) + ") calc(var(--d) * " + p.y.toFixed(4) + ")"; };
-// branch: a room that opened into circles of its own. Its first side is the point then, the others and what is planned for it stand around.
-let branch = null, held = null, noNews = false; const kin = r => r.modes.slice(1).concat(HOME.planned.filter(p => p.in === r.id)), petals = new Map();      // petals: the circle of each id. It stays the same element, so it can glide
-function branchTo(r) { branch = r; bloom(false); grow(); requestAnimationFrame(() => requestAnimationFrame(() => { bloom(true); seed.focus({ preventScroll: true }); })); }
+// branch: a room opened as circles. picking: a room opened as the default Picker & recent works view (Q6).
+let branch = null, picking = null, held = null, noNews = false; const kin = r => r.modes.slice(1).concat(HOME.planned.filter(p => p.in === r.id)), petals = new Map();      // petals: the circle of each id. It stays the same element, so it can glide
+function recentWorksFor(r) {
+  const out = [], modeIds = new Set((r.modes || [r]).map(m => m.id));
+  try {
+    if (typeof PLAYCED_PROJECTS !== "undefined" && PLAYCED_PROJECTS.list) {
+      PLAYCED_PROJECTS.list().filter(p => p && modeIds.has(p.side)).slice(0, 8).forEach(p => {
+        const m = modeOf(r, p.side);
+        out.push({ kind: "project", name: p.name || "Untitled", side: p.side, sub: m ? m.name : r.name, project: p });
+      });
+    }
+  } catch (e) {}
+  if (modeIds.has("art")) {
+    try {
+      const live = JSON.parse(localStorage.getItem("playced_art_live_v1") || "{}") || {};
+      Object.entries(live).sort((a, b) => (b[1] && b[1].updatedAt || 0) - (a[1] && a[1].updatedAt || 0)).slice(0, 4).forEach(([id, v]) => {
+        if (!v) return;
+        out.push({ kind: "art", id, name: v.title || id, side: "art", sub: "Art (" + (v.layerCount || 0) + " layers)" });
+      });
+    } catch (e) {}
+  }
+  return out;
+}
+function buildRecentCard(rec) {
+  const b = make("button", undefined, "recentCard");
+  b.draggable = true;
+  b.title = rec.name + " — click to open, or drag onto a mode card to start a new work from this";
+  b.append(make("b", rec.name), make("small", rec.sub));
+  PLAYCED_HOUSE.shape(b, kept.house);
+  b.addEventListener("click", () => {
+    if (rec.kind === "project" && rec.project) return project(rec.project);
+    enter(rec.side || "art");
+  });
+  b.addEventListener("dragstart", ev => {
+    try { ev.dataTransfer.setData("application/x-playced-recent", JSON.stringify(rec)); ev.dataTransfer.effectAllowed = "copy"; } catch (e) {}
+  });
+  return b;
+}
+function renderBranchMeta() {
+  const box = $("branchMeta");
+  if (!branch) { box.hidden = true; box.replaceChildren(); return; }
+  const top = make("div", undefined, "branchTop");
+  const sw = make("div", undefined, "pickSeg");
+  const bp = make("button", "Picker & recent"); bp.id = "branchToPicker"; bp.setAttribute("aria-pressed", "false");
+  const bb = make("button", "Circles"); bb.id = "branchStayCircles"; bb.setAttribute("aria-pressed", "true");
+  bp.addEventListener("click", () => { const target = branch; kept.house.roomView = "picker"; remember(); openRoomPick(target); });
+  sw.append(bp, bb);
+  top.append(make("small", branch.name + " — optional Circles view"), sw);
+  const recents = recentWorksFor(branch);
+  const row = make("div", undefined, "pickRecentGrid");
+  row.id = "branchRecent";
+  if (recents.length) row.append(...recents.map(buildRecentCard));
+  else row.append(make("p", "No recent works in " + branch.name + " yet.", "recentEmpty"));
+  box.replaceChildren(top, row);
+  box.hidden = false;
+}
+function closeRoomPick() {
+  picking = null;
+  flower.classList.remove("picking");
+  $("roomPick").hidden = true;
+  $("roomPick").replaceChildren();
+}
+function openRoomPick(r) {
+  if (!r || !r.modes) return enter(r ? r.id : "");
+  branch = null;
+  picking = r;
+  flower.classList.add("picking");
+  flower.classList.remove("inside");
+  bed.classList.remove("inside");
+  $("branchMeta").hidden = true;
+  $("newsGo").hidden = $("moreGo").hidden = $("savedGo").hidden = $("allGo").hidden = true;
+  flower.querySelector("h1").textContent = "@@PRODUCT_NAME@@ " + r.name;
+  const head = make("div", undefined, "pickHead");
+  head.append(make("h2", r.name));
+  const controls = make("div", undefined, "rowed");
+  const seg = make("div", undefined, "pickSeg");
+  seg.setAttribute("role", "group");
+  seg.setAttribute("aria-label", "Room display view");
+  const vp = make("button", "Picker"); vp.id = "roomView-picker"; vp.setAttribute("aria-pressed", "true");
+  const vb = make("button", "Circles"); vb.id = "roomView-bubbles"; vb.setAttribute("aria-pressed", "false");
+  vp.addEventListener("click", () => { kept.house.roomView = "picker"; remember(); });
+  vb.addEventListener("click", () => { const target = picking; kept.house.roomView = "bubbles"; remember(); closeRoomPick(); branchTo(target); });
+  seg.append(vp, vb);
+  const back = make("button", "All tools"); back.id = "roomPickBack";
+  back.addEventListener("click", () => doorsOpen(true));
+  controls.append(seg, back);
+  head.append(controls);
+  const grid = make("div", undefined, "pickGrid");
+  r.modes.forEach(m => {
+    const c = make("button", undefined, "pickCard");
+    c.dataset.room = m.id;
+    c.append(make("b", m.name), make("small", m.says));
+    c.addEventListener("click", () => { closeRoomPick(); enter(m.id); });
+    c.addEventListener("dragover", ev => {
+      if (ev.dataTransfer && [...ev.dataTransfer.types].includes("application/x-playced-recent")) { ev.preventDefault(); c.classList.add("drop"); }
+    });
+    c.addEventListener("dragleave", () => c.classList.remove("drop"));
+    c.addEventListener("drop", ev => {
+      c.classList.remove("drop");
+      const raw = ev.dataTransfer && ev.dataTransfer.getData("application/x-playced-recent");
+      if (!raw) return;
+      ev.preventDefault();
+      try {
+        const rec = JSON.parse(raw);
+        closeRoomPick();
+        if (rec.kind === "project" && rec.project) {
+          project({ side: m.id, name: rec.name + " (copy)", question: rec.project.question, fresh: true });
+          say("Start a new work from this: " + rec.name);
+        } else {
+          enter(m.id);
+          say("Start a new work from this in " + m.name + ".");
+        }
+      } catch (e) {}
+    });
+    grid.append(c);
+  });
+  HOME.planned.filter(p => p.in === r.id).forEach(p => {
+    const c = make("div", undefined, "pickCard planned");
+    c.title = "Planned, not built yet";
+    c.append(make("b", p.name), make("small", p.says + " (planned)"));
+    grid.append(c);
+  });
+  const recWrap = make("div", undefined, "pickRecentWrap");
+  recWrap.id = "roomRecent";
+  recWrap.append(make("h3", "Recent works"));
+  const recGrid = make("div", undefined, "pickRecentGrid");
+  const recents = recentWorksFor(r);
+  if (recents.length) recGrid.append(...recents.map(buildRecentCard));
+  else recGrid.append(make("p", "No recent works saved in " + r.name + " yet. Open any tool above to start one.", "recentEmpty"));
+  recWrap.append(recGrid);
+  const box = $("roomPick");
+  box.replaceChildren(head, grid, recWrap);
+  box.hidden = false;
+  const first = box.querySelector(".pickCard[data-room]");
+  if (first) first.focus({ preventScroll: true });
+}
+function branchTo(r) { closeRoomPick(); branch = r; bloom(false); grow(); requestAnimationFrame(() => requestAnimationFrame(() => { bloom(true); seed.focus({ preventScroll: true }); })); }
 function petal(r) {
   const off = r.go && !control, later = planned(r), key = r.id + (off ? ":off" : ""); let e = petals.get(r.id); if (e && e.dataset.key === key) return e; if (e) e.remove();
   e = make(later ? "div" : "button", r.name, later ? "petal planned" : "petal"); if (later) e.title = "Planned, not built yet"; e.append(make("small", off ? "Starts with fdip_launcher.py" : r.short || r.says)); e.dataset.room = r.id; e.dataset.key = key; e.disabled = off;
-  if (!later) e.addEventListener("click", () => r.branches ? branchTo(r) : enter(r.id)); petals.set(r.id, e); return e;
+  if (!later) e.addEventListener("click", () => r.branches ? (kept.house.roomView === "bubbles" ? branchTo(r) : openRoomPick(r)) : enter(r.id)); petals.set(r.id, e); return e;
 }
 // How many full circles the window is wide and high, and the little ones: a finger needs 44 points, so on a small screen they are larger for their circle.
 const cap = () => (kept.doors.length < 3 && !branch ? 176 : CAP) * (PLAYCED_LOOK.choice.text || 1), roomFor = () => ({ w: (innerWidth - aside()) * 0.86 / cap(), h: innerHeight * 0.74 / cap() }), aside = () => parseFloat(flower.style.getPropertyValue("--aside")) || 0;
@@ -159,6 +359,8 @@ function standing(inner, outer, small) {
 const littles = () => branch ? [[$("allGo"), -Math.PI / 6]] : [!noNews && [$("newsGo"), -Math.PI / 2], [$("moreGo"), -Math.PI / 6], [$("savedGo"), Math.PI / 6]].filter(Boolean);
 // Puts everything in its place. fresh: the id of one that was just added.
 function grow(fresh) {
+  applyHelpSpot();
+  if (picking) { openRoomPick(picking); return; }
   const { inner, outer } = branch ? RINGS.share(kin(branch).map(r => r.id), [], 0) : RINGS.share(kept.doors, kept.outside, kept.house.per), ids = inner.concat(outer), all = branch ? ids.map(id => kin(branch).find(r => r.id === id)) : ids.map(room), small = littles(), at = standing(inner.length, outer.length, small);      // the sides of a room are no rooms of their own
   petals.forEach((e, id) => { if (!ids.includes(id)) { petals.delete(id); e.remove(); } });
   $("newsGo").hidden = noNews || !!branch; $("moreGo").hidden = $("savedGo").hidden = !!branch; $("allGo").hidden = !branch; flower.classList.toggle("inside", !!branch); bed.classList.toggle("inside", !!branch); document.documentElement.classList.toggle("calm", kept.house.calm);
@@ -167,7 +369,7 @@ function grow(fresh) {
     if (i && e.previousElementSibling !== petals.get(ids[i - 1])) petals.get(ids[i - 1]).after(e); PLAYCED_HOUSE.shape(e, kept.house); if (!held || held.e !== e) sits(e, at.doors[i]);      // in the page they follow each other in the same order, for the keyboard
     if (id === fresh) { e.classList.add("arrived"); setTimeout(() => e.classList.remove("arrived"), 2600); }
   });
-  small.forEach(([e], i) => sits(e, at.small[i])); if (held) return at;      // while one is held the picture keeps its size and its middle
+  small.forEach(([e], i) => sits(e, at.small[i])); renderBranchMeta(); if (held) return at;      // while one is held the picture keeps its size and its middle
   const { x, y } = at.box, set = (k, v) => flower.style.setProperty(k, v); set("--wide", (x[1] - x[0]).toFixed(4)); set("--high", (y[1] - y[0]).toFixed(4)); set("--cap", cap() / (PLAYCED_LOOK.choice.text || 1) + "px"); bed.style.translate = "calc(var(--d) * " + (-(x[0] + x[1]) / 2).toFixed(4) + ") calc(var(--d) * " + (-(y[0] + y[1]) / 2).toFixed(4) + ")"; return at;
 }
 // Taking a circle and putting it down: anywhere around the middle, on the outer ring, or on the "+" to put it away. The page "Edit" does the same with buttons.
@@ -220,10 +422,10 @@ async function bring(file) {
 $("bring").addEventListener("change", () => { const f = $("bring").files[0]; $("bring").value = ""; if (f) bring(f); }); T.accept(flower, raw => keep(raw), list => bring(list[0]), on => flower.classList.toggle("drop", on)); T.accept($("tools"), raw => keep(raw), list => { $("tools").close(); bring(list[0]); });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
 // says "Close": that word belongs to a tool and closes it.
-function bloom(on) { flower.classList.toggle("open", on); flower.querySelector("h1").textContent = branch ? "@@PRODUCT_NAME@@ " + branch.name : "@@PRODUCT_NAME@@ Home"; if (branch) { const m = branch.modes[0]; seed.dataset.room = m.id; seed.disabled = false; return seed.replaceChildren(m.name, make("small", m.says)); } delete seed.dataset.room; seed.disabled = !panes.length; seed.replaceChildren(panes.length ? "Back" : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where")); }
+function bloom(on) { flower.classList.toggle("open", on); flower.querySelector("h1").textContent = picking ? "@@PRODUCT_NAME@@ " + picking.name : branch ? "@@PRODUCT_NAME@@ " + branch.name : "@@PRODUCT_NAME@@ Home"; if (branch) { const m = branch.modes[0]; seed.dataset.room = m.id; seed.disabled = false; return seed.replaceChildren(m.name, make("small", m.says)); } delete seed.dataset.room; seed.disabled = !panes.length; seed.replaceChildren(panes.length ? "Back" : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where")); }
 let onGo = null;                            // whoever goes on to a tool has seen the news card
-function shut() { if (onGo && panes.length) { onGo(); onGo = null; } bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
-function doorsOpen(focus) { if (branch) { branch = null; bloom(false); grow(); } flower.hidden = false; flower.classList.toggle("over", panes.length > 0); requestAnimationFrame(() => { bloom(true); if (focus) (panes.length ? seed : flower.querySelector("[data-room]")).focus(); }); }
+function shut() { if (onGo && panes.length) { onGo(); onGo = null; } closeRoomPick(); bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
+function doorsOpen(focus) { const reset = picking || branch; if (reset) { closeRoomPick(); branch = null; $("branchMeta").hidden = true; bloom(false); } flower.hidden = false; flower.classList.toggle("over", panes.length > 0); grow(); requestAnimationFrame(() => { bloom(true); if (focus) (panes.length ? seed : flower.querySelector("[data-room]")).focus(); }); }
 seed.addEventListener("click", () => branch ? enter(branch.modes[0].id) : shut()); $("allGo").addEventListener("click", () => doorsOpen(true)); $("dock").addEventListener("click", () => doorsOpen(true));
 
 // The workshop: pages of the Control Center's own servers. They stand in panes like every other tool and close the same way. What keeps the
@@ -236,7 +438,7 @@ fetch("/api/house").then(r => r.json()).then(h => {
   if (waits.length) waits.splice(0).forEach(id => { open(id); shut(); });
 }).catch(() => {});
 const waits = [], address = (r, m) => r.go ? control + r.go : (m || r).path;      // waits: asked for before the Control Center was known
-document.addEventListener("keydown", e => { if (e.key !== "Escape" || flower.hidden || document.querySelector("dialog[open]")) return; if (!$("house").hidden) return closeHouse(true); if (branch) doorsOpen(true); else if (panes.length) shut(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || flower.hidden || document.querySelector("dialog[open]")) return; if (typeof stopInspect === "function" && stopInspect()) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch) doorsOpen(true); else if (panes.length) shut(); });
 
 // --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
 const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
@@ -326,7 +528,8 @@ async function give(side, item) { const p = open(side); shut(); const w = await 
 // until the next press. Gives a sentence when it cannot be seen.
 async function point(x, stay) {
   let d = document; if (x.side !== "home") { const p = open(x.side, undefined, stay); shut(); const w = await ready(p, "kernel"); if (!w) return "It did not open."; d = w.document; await new Promise(next => setTimeout(next, 250)); }
-  const e = d.querySelector(x.at); if (e) for (let u = e.closest("details:not([open])"); u; u = u.parentElement && u.parentElement.closest("details:not([open])")) u.open = true; if (!e || !e.getClientRects().length) return x.side === "home" ? "You see it once Playcer is open." : "It is not in sight yet. Do the steps before it first.";
+  const sel = typeof x.at === "string" && x.at.startsWith("layer:") ? '[data-layer="' + x.at.slice(6) + '"]' : x.at;
+  const e = d.querySelector(sel); if (e) for (let u = e.closest("details:not([open])"); u; u = u.parentElement && u.parentElement.closest("details:not([open])")) u.open = true; if (!e || !e.getClientRects().length) return x.side === "home" ? "You see it once Playcer is open." : "It is not in sight yet. Do the steps before it first.";
   if (point.off) point.off(); const s = e.style, was = [s.outline, s.outlineOffset, s.borderRadius]; e.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); s.outline = "4px solid " + PLAYCED_LOOK.color("mark"); s.outlineOffset = "3px"; e.dataset.pointed = "yes"; const off = point.off = () => { [s.outline, s.outlineOffset, s.borderRadius] = was; delete e.dataset.pointed; clearTimeout(late); d.removeEventListener("pointerdown", off, true); if (point.off === off) point.off = null; }, late = setTimeout(off, 12000); d.addEventListener("pointerdown", off, true); return "";
 }
 // A chapter of the Textbook, beside the tool that is open.
@@ -363,9 +566,21 @@ function cardText(value) {
 function openCardInspector(fqid) {
   const entry = cardList.get(fqid), sides = cardList.open(fqid);
   if (!entry || !sides) return null;
+  const audit = typeof cardList.auditCard === "function" ? cardList.auditCard(fqid) : null;
   const dlg = PLAYCED_LOOK.sheet("cardInspect", entry.card.title, 540);
   const meta = make("p", entry.fqid + " (" + entry.card.kind + ")");
   meta.style.cssText = "margin:0 0 12px;color:var(--soft);font-size:13px;overflow-wrap:anywhere;";
+  if (audit) {
+    const pill = make("span", "Audit: " + audit.state + (audit.overridden ? " (overridden)" : ""), "auditPill " + audit.state);
+    pill.style.marginInlineStart = "8px";
+    meta.append(pill);
+  }
+  const ovKeys = sides.Adjust && sides.Adjust.overrides ? Object.keys(sides.Adjust.overrides) : [];
+  if (ovKeys.length) {
+    const adj = make("span", "Adjusted: " + ovKeys.length + " override(s)", "auditPill open");
+    adj.style.marginInlineStart = "6px";
+    meta.append(adj);
+  }
   dlg.append(meta);
   const addRow = (dl, label, val) => {
     const dt = make("dt", label), dd = make("dd", cardText(val));
@@ -382,14 +597,24 @@ function openCardInspector(fqid) {
       addRow(dl, "Asks", data.asks);
       addRow(dl, "Does", data.does);
       addRow(dl, "Gives", data.gives);
+      const lin = Array.isArray(data.lineage) && data.lineage.length ? data.lineage.map(n => n.title || n.id).join(" -> ") : "base";
+      addRow(dl, "Lineage", lin);
     } else if (side === "Adjust") {
       addRow(dl, "Values", data.values && Object.keys(data.values).length ? data.values : "none");
+      addRow(dl, "Adjusted", ovKeys.length ? data.overrides : "none");
     } else if (side === "Audit") {
       addRow(dl, "Check", data.check);
       addRow(dl, "Origin", data.origin);
       addRow(dl, "Touches", data.touches);
       addRow(dl, "Credits", data.credits);
       addRow(dl, "Hash", data.hash ? String(data.hash) + (data.hashKind ? " (" + data.hashKind + ")" : "") : "none");
+      if (audit) {
+        addRow(dl, "Stack status", audit.state + (audit.tier1Blocked ? " (Tier 1 safety floor blocked)" : ""));
+        if (audit.overrideReason) addRow(dl, "Override reason", audit.overrideReason);
+        if (audit.findings && audit.findings.length) {
+          addRow(dl, "Findings", audit.findings.map(f => "[" + f.source + "] " + f.message).join("; "));
+        }
+      }
     } else if (side === "Feedback") {
       addRow(dl, "Last change", data.lastChange);
       addRow(dl, "Steps", data.steps);
@@ -463,7 +688,7 @@ $("bag").addEventListener("click", () => showBasket(!basketOpen)); window.addEve
 // --- Right-click (contract 33): the same things that have a button.
 {
   const { add, press } = PLAYCED_MENU;
-  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); if (branch) return planned(r) ? [] : [{ label: "Open", run: () => at.click() }, { label: "All tools", run: () => doorsOpen(true) }]; return [!planned(r) && { label: "Open", run: () => at.click() }, ...(r.modes || []).map(m => ({ label: "Open " + m.name, note: m.says, run: () => enter(m.id) })), !r.press && !r.do && !planned(r) && { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", stays(r) && { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }, { label: "Take its circle away", note: "It stays behind the \"+\"", run: () => putAway(r.id) }]; } });
+  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); if (branch) return planned(r) ? [] : [{ label: "Open", run: () => at.click() }, { label: "All tools", run: () => doorsOpen(true) }]; return [!planned(r) && { label: "Open", run: () => at.click() }, r.modes && { label: "Open picker & recent", note: "Distilled choices and recent works", run: () => openRoomPick(r) }, r.modes && { label: "Open as circles", note: "Optional radial cluster view", run: () => branchTo(r) }, ...(r.modes || []).map(m => ({ label: "Open " + m.name, note: m.says, run: () => enter(m.id) })), !r.press && !r.do && !planned(r) && { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", stays(r) && { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }, { label: "Take its circle away", note: "It stays behind the \"+\"", run: () => putAway(r.id) }]; } });
   add({ id: "home", where: "#flower", items: ({ target }) => target.closest("#house, #newsCard") ? [] : [press($("houseGo"), "Change the home screen"), { label: "Add a tool or a file", run: showTools }] });
   add({ id: "more", where: "#moreGo", items: () => [...HOME.adds.map(r => ({ label: r.name, note: r.says, run: () => enter(r.id) })), "-", { label: "All tools", run: showTools }, ...every().filter(r => !HOME.pages.includes(r) && !HOME.adds.includes(r) && !planned(r) && !kept.doors.includes(r.id) && !(r.go && !control)).map(r => ({ label: "Open " + r.name, note: r.says, run: () => enter(r.id) }))] });
   add({ id: "pane", where: ".pane header", items: ({ at }) => { const p = panes.find(q => q.box.contains(at)), other = panes.find(q => q !== p); return p ? [...(p.room.modes || []).filter(m => m !== p.mode).map(m => ({ label: m.start ? "All projects" : "Go to " + m.name, note: m.says, run: () => turn(p, m) })), p.room.modes && "-", { label: "Own window", run: () => popOut(p) }, other && !narrow() && { label: "Swap sides", run: () => { panes.reverse(); arrange(p); } }, other && { label: "Close the other one", run: () => close(other) }, { label: "Close", run: () => close(p) }] : []; } });
@@ -471,11 +696,130 @@ $("bag").addEventListener("click", () => showBasket(!basketOpen)); window.addEve
   add({ id: "edge", where: "#edge", items: () => [press($("dock"), "Home: all tools"), press($("bag"), basketOpen ? "Close the basket" : "Open the basket"), press($("flip"), "Move this to the other side")] });
 }
 
+// --- Help sheet, #topCorners, and movable #helpPin inspector (Q8).
+let inspecting = false;
+function stopInspect() {
+  if (!inspecting) return false;
+  inspecting = false;
+  document.body.classList.remove("inspecting");
+  $("helpPin").classList.remove("inspecting");
+  $("helpPin").setAttribute("aria-pressed", "false");
+  return true;
+}
+function openHelpSheet() {
+  stopInspect();
+  const dlg = PLAYCED_LOOK.sheet("homeHelpSheet", "Help & UI layers", 520);
+  const intro = make("p", "Wide and slim windows use the same named layers, so help steps stay consistent everywhere.");
+  intro.style.cssText = "margin:0 0 10px;color:var(--soft);font-size:13.5px;";
+  dlg.append(intro);
+  if (PLAYCED_BAR && Array.isArray(PLAYCED_BAR.LAYERS)) {
+    const ul = make("ul");
+    ul.style.cssText = "margin:0 0 12px;padding-left:18px;display:grid;gap:4px;font-size:13px;";
+    PLAYCED_BAR.LAYERS.forEach(l => ul.append(make("li", l.name + " (" + l.id + "): " + l.wide + " / Slim: " + l.slim)));
+    dlg.append(ul);
+  }
+  const row = make("div", undefined, "rowed");
+  const aboutBtn = make("button", "About"); aboutBtn.addEventListener("click", () => { dlg.close(); const a = $("fdipAboutLink"); if (a) a.click(); });
+  const citeBtn = make("button", "Citations"); citeBtn.addEventListener("click", () => { dlg.close(); enter("citations"); });
+  const bookBtn = make("button", "Textbook"); bookBtn.addEventListener("click", () => { dlg.close(); enter("textbook"); });
+  const editBtn = make("button", "Move ? in Edit"); editBtn.addEventListener("click", () => { dlg.close(); if (flower.hidden) doorsOpen(); openHouse(); });
+  row.append(aboutBtn, citeBtn, bookBtn, editBtn);
+  dlg.append(row);
+  return dlg;
+}
+function inspectTarget(target) {
+  stopInspect();
+  if (!target) return openHelpSheet();
+  if (typeof PLAYCED_HELP !== "undefined" && typeof PLAYCED_HELP.inspectAt === "function") {
+    return PLAYCED_HELP.inspectAt(target);
+  }
+  const layerEl = target.closest ? target.closest("[data-layer]") : null;
+  const lid = layerEl ? layerEl.dataset.layer : "";
+  const meta = PLAYCED_BAR && Array.isArray(PLAYCED_BAR.LAYERS) && lid ? PLAYCED_BAR.LAYERS.find(l => l.id === lid) : null;
+  const dlg = PLAYCED_LOOK.sheet("homeHelpSheet", meta ? (meta.name + " layer") : "Inspect", 480);
+  dlg.append(make("p", meta ? ("Wide screen: " + meta.wide + ". Slim screen: " + meta.slim + ".") : (lid ? ("Layer: " + lid) : "Use Help, Textbook, or Edit to explore this control.")));
+  return dlg;
+}
+function applyHelpSpot() {
+  const pin = $("helpPin");
+  if (!pin) return;
+  const spot = kept.house.helpAt || "edge-top";
+  pin.classList.remove("edge-top", "edge-bottom", "corner");
+  pin.hidden = spot === "bar";
+  if (spot === "corner") {
+    pin.classList.add("corner");
+    if (pin.parentElement !== document.body) document.body.append(pin);
+  } else if (spot === "edge-bottom") {
+    pin.classList.add("edge-bottom");
+    if (pin.parentElement !== $("edge")) $("edge").append(pin);
+  } else {
+    pin.classList.add("edge-top");
+    if (pin.parentElement !== $("edge")) $("edge").prepend(pin);
+  }
+}
+{
+  const pin = $("helpPin");
+  let pinDrag = null;
+  pin.addEventListener("pointerdown", ev => {
+    if (ev.button) return;
+    pinDrag = { x: ev.clientX, y: ev.clientY, moved: false, id: ev.pointerId };
+    try { pin.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  window.addEventListener("pointermove", ev => {
+    if (!pinDrag) return;
+    if (!pinDrag.moved && Math.hypot(ev.clientX - pinDrag.x, ev.clientY - pinDrag.y) >= 8) {
+      pinDrag.moved = true;
+      document.body.classList.add("inspecting");
+      pin.classList.add("inspecting");
+    }
+  });
+  window.addEventListener("pointerup", ev => {
+    if (!pinDrag) return;
+    const d = pinDrag;
+    pinDrag = null;
+    try { if (d.id !== undefined && pin.hasPointerCapture(d.id)) pin.releasePointerCapture(d.id); } catch (e) {}
+    if (d.moved) {
+      document.body.classList.remove("inspecting");
+      pin.classList.remove("inspecting");
+      const under = document.elementFromPoint(ev.clientX, ev.clientY);
+      const stop = e => { e.stopPropagation(); e.preventDefault(); };
+      pin.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => pin.removeEventListener("click", stop, true), 60);
+      inspectTarget(under === pin ? null : under);
+    }
+  });
+  pin.addEventListener("click", () => {
+    if (inspecting) return openHelpSheet();
+    inspecting = true;
+    document.body.classList.add("inspecting");
+    pin.classList.add("inspecting");
+    pin.setAttribute("aria-pressed", "true");
+    say("Inspect mode: click any element to explain it, or press ? again for Help.");
+  });
+  document.addEventListener("pointerdown", ev => {
+    if (!inspecting || ev.target.closest("#helpPin, #homeHelpSheet, #playcedHelp")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    inspectTarget(ev.target);
+  }, true);
+  $("topAboutGo").addEventListener("click", () => { const a = $("fdipAboutLink"); if (a) a.click(); else openHelpSheet(); });
+  $("topCiteGo").addEventListener("click", () => enter("citations"));
+  $("topHelpGo").addEventListener("click", openHelpSheet);
+}
+
 // --- What stands here at the start: what you chose, else what you left, else the open doors. An address can ask for something:
 // #open=placer,calculator opens tools, "last" brings back what was open, and "doors" shows the doors on top.
 
 // --- The bar: which screen comes first, and the parts of core/fdip_bar.js. A file faces/own/NAME.js can add more.
-PLAYCED_BAR.add({ id: "opens", name: "Opening screen", says: "What you see when PlayCED starts", make: box => { const l = make("label", "Opens with"), s = make("select"); s.id = "startWith"; l.htmlFor = s.id; box.append(l, s); [["last", "what I had open"], ["tools", "the home screen"]].concat(HOME.rooms.concat(HOME.own).map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; s.append(o); }); s.value = kept.start; s.addEventListener("change", () => startWith(s.value)); } });
+PLAYCED_BAR.add({ id: "quick", name: "Quick navigation", says: "Home, Basket, Help, Find, and Edit on narrow screens", layer: "nav", make: box => {
+  const b = (id, label, act) => { const x = make("button", label); x.id = id; x.addEventListener("click", () => { PLAYCED_BAR.show(false); act(); }); box.append(x); return x; };
+  b("qHome", "Home", () => doorsOpen(true));
+  b("qBag", "Basket", () => { if (!panes.length) enter("placer"); showBasket(!basketOpen); });
+  b("qHelp", "?", openHelpSheet);
+  b("qFind", "Find", () => showTools(true));
+  b("qEdit", "Edit", () => { if (flower.hidden) doorsOpen(); openHouse(); });
+} });
+PLAYCED_BAR.add({ id: "opens", name: "Opening screen", says: "What you see when PlayCED starts", layer: "adjust", make: box => { const l = make("label", "Opens with"), s = make("select"); s.id = "startWith"; l.htmlFor = s.id; box.append(l, s); [["last", "what I had open"], ["tools", "the home screen"]].concat(HOME.rooms.concat(HOME.own).map(r => [r.id, r.name])).forEach(([v, t]) => { const o = make("option", t); o.value = v; s.append(o); }); s.value = kept.start; s.addEventListener("change", () => startWith(s.value)); } });
 PLAYCED_BAR.parts.forEach(PLAYCED_BAR.add); PLAYCED_BAR.start($("bar"), { kept: kept.bar, remember: now => { Object.assign(kept.bar, now); remember(); } });
 window.addEventListener("load", () => {
   const news = PLAYCED_NEWS.latest(), dot = $("newsGo"), card = $("newsCard");

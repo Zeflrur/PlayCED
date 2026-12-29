@@ -21,8 +21,9 @@ const PLAYCED_ART = (() => {
     "sky", "unit", "filler", "mark", "rows", "keep",
     "ink", "paper", "card", "best", "leaf", "warn",
   ]);
-  const LAYER_KINDS = Object.freeze(["paint", "shapes", "photo"]);
-  const SHAPE_KINDS = Object.freeze(["circle", "hexagon", "rect", "star", "polygon"]);
+  const LAYER_KINDS = Object.freeze(["paint", "shapes", "photo", "ref"]);
+  const SHAPE_KINDS = Object.freeze(["circle", "hexagon", "rect", "star", "polygon", "band", "arc"]);
+  const BRUSH_STYLES = Object.freeze(["solid", "soft", "wash"]);
   const HEX_RE = /^#[0-9a-f]{6}$/i;
   const PHOTO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const ID_RE = /^[a-z][a-z0-9_-]{1,63}$/;
@@ -150,13 +151,31 @@ const PLAYCED_ART = (() => {
       const tool = raw.tool === "eraser" ? "eraser" : "brush";
       const pts = cleanPoints(raw.points);
       if (!pts.length) return null;
+      const soft = num(raw.soft, 0, 1, 0);
+      const style = tool === "eraser"
+        ? "solid"
+        : (BRUSH_STYLES.includes(raw.style) ? raw.style : (soft > 0.35 ? "soft" : "solid"));
       return {
         kind: "stroke",
         tool,
+        style,
         color: tool === "eraser" ? "transparent" : cleanColor(raw.color, "token:sky"),
         width: num(raw.width, 1, 120, 8),
-        soft: num(raw.soft, 0, 1, 0),
+        soft,
         points: pts,
+      };
+    }
+    if (layerKind === "ref" || raw.kind === "ref") {
+      const corners = cleanPoints(raw.corners);
+      if (corners.length < 3) return null;
+      return {
+        kind: "ref",
+        name: cleanLine(raw.name, 80) || "Reference outline",
+        source: cleanLine(raw.source, 60) || "shapes",
+        corners,
+        sourceHash: cleanLine(raw.sourceHash, 128),
+        stroke: cleanColor(raw.stroke, "token:best"),
+        strokeWidth: num(raw.strokeWidth, 1, 16, 2),
       };
     }
     if (layerKind === "photo" || raw.kind === "photo") {
@@ -172,19 +191,46 @@ const PLAYCED_ART = (() => {
       } : { x: 0, y: 0, scale: 1, opacity: 1 };
       return { kind: "photo", src, edit };
     }
+    if (raw.kind === "text") {
+      const text = cleanLine(raw.text, 140);
+      if (!text) return null;
+      return {
+        kind: "text",
+        text,
+        x: round2(num(raw.x, -4096, 4096, 320)),
+        y: round2(num(raw.y, -4096, 4096, 240)),
+        size: round2(num(raw.size, 8, 180, 32)),
+        weight: raw.weight === "thin" ? "thin" : "bold",
+        color: cleanColor(raw.color, "token:ink"),
+      };
+    }
     if (raw.shape && SHAPE_KINDS.includes(raw.shape)) {
       const fill = cleanColor(raw.fill, "transparent");
       const stroke = cleanColor(raw.stroke, "token:sky");
       const strokeWidth = num(raw.strokeWidth, 0, 40, 2);
-      if (raw.shape === "rect") {
+      if (raw.shape === "rect" || raw.shape === "band") {
         return {
           kind: "shape",
-          shape: "rect",
+          shape: raw.shape,
           x: round2(num(raw.x, -4096, 4096, 0)),
           y: round2(num(raw.y, -4096, 4096, 0)),
-          w: round2(num(raw.w, 1, 4096, 80)),
-          h: round2(num(raw.h, 1, 4096, 60)),
+          w: round2(num(raw.w, 1, 4096, raw.shape === "band" ? 640 : 80)),
+          h: round2(num(raw.h, 1, 4096, raw.shape === "band" ? 120 : 60)),
           fill, stroke, strokeWidth,
+        };
+      }
+      if (raw.shape === "arc") {
+        return {
+          kind: "shape",
+          shape: "arc",
+          cx: round2(num(raw.cx, -4096, 4096, 320)),
+          cy: round2(num(raw.cy, -4096, 4096, 240)),
+          r: round2(num(raw.r, 1, 2048, 120)),
+          startDeg: round2(num(raw.startDeg, -360, 360, 200)),
+          endDeg: round2(num(raw.endDeg, -360, 360, 340)),
+          fill: "transparent",
+          stroke,
+          strokeWidth: num(raw.strokeWidth, 1, 40, 6),
         };
       }
       if (raw.shape === "polygon") {
@@ -333,7 +379,7 @@ const PLAYCED_ART = (() => {
     const kind = LAYER_KINDS.includes(o.kind) ? o.kind : "paint";
     const layer = cleanLayer({
       id: o.id || nextLayerId(doc, kind),
-      name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : "Paint"),
+      name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : "Paint"),
       kind,
       visible: true,
       opacity: o.opacity !== undefined ? o.opacity : 1,
@@ -409,6 +455,58 @@ const PLAYCED_ART = (() => {
     return withStep(doc, next, shape && shape.label ? shape.label : ("Add " + cleaned.shape), record);
   }
 
+  function addText(doc, layerId, textItem, record) {
+    if (!doc) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "text" }, textItem), "shapes");
+    if (!cleaned) return doc;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || l.kind !== "shapes" || l.items.length >= LIMITS.items) return l;
+      found = true;
+      return Object.assign({}, l, { items: l.items.concat([cleaned]) });
+    });
+    if (!found) return doc;
+    return withStep(doc, next, "Add text: " + cleaned.text.slice(0, 28), record);
+  }
+
+  function setReference(doc, opts, record) {
+    if (!doc || !plain(opts)) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "ref" }, opts), "ref");
+    if (!cleaned) return doc;
+    const targetId = ID_RE.test(String(opts.id || "")) ? String(opts.id) : "ref-shapes";
+    const exists = doc.layers.some(l => l.id === targetId && l.kind === "ref");
+    const layerName = cleanLine(opts.layerName || opts.name, 80) || "Reference outline";
+    const note = cleanText(opts.note || ("Read-only vector reference from " + cleaned.source + (cleaned.sourceHash ? " (hash " + cleaned.sourceHash.slice(0, 12) + ")" : "") + "."), 2000);
+    if (exists) {
+      const next = doc.layers.map(l => l.id === targetId ? Object.assign({}, l, { name: layerName, note, items: [cleaned] }) : l);
+      return withStep(doc, next, "Update reference: " + cleaned.name, record);
+    }
+    if (doc.layers.length >= LIMITS.layers) return doc;
+    const layer = cleanLayer({ id: targetId, name: layerName, kind: "ref", visible: true, opacity: 0.9, note, items: [cleaned] }, doc.layers.length);
+    const next = doc.layers.concat([layer]);
+    return withStep(doc, next, "Add reference: " + cleaned.name, record);
+  }
+
+  function referenceStale(doc, liveHashMap) {
+    if (!doc || !Array.isArray(doc.layers)) return [];
+    const stale = [];
+    for (const layer of doc.layers) {
+      if (layer.kind !== "ref") continue;
+      for (const it of layer.items || []) {
+        if (it.kind !== "ref") continue;
+        const live = typeof liveHashMap === "string"
+          ? liveHashMap
+          : (liveHashMap && typeof liveHashMap === "object")
+            ? (liveHashMap[it.name] || liveHashMap[layer.id] || liveHashMap[it.source] || "")
+            : "";
+        if (live && it.sourceHash && live !== it.sourceHash) {
+          stale.push({ layerId: layer.id, layerName: layer.name, name: it.name, recordedHash: it.sourceHash, liveHash: live });
+        }
+      }
+    }
+    return stale;
+  }
+
   function setPhoto(doc, layerId, dataUrl, edit, record) {
     if (!doc) return doc;
     const cleaned = cleanItem({ kind: "photo", src: dataUrl, edit }, "photo");
@@ -428,10 +526,13 @@ const PLAYCED_ART = (() => {
     const color = cleanColor(newColor, "token:sky");
     let label = "";
     const next = doc.layers.map(l => {
-      if (l.id !== layerId) return l;
+      if (l.id !== layerId || l.kind === "ref") return l;
       label = "Recolor " + l.name;
       const items = l.items.map(it => {
         if (it.kind === "stroke" && it.tool === "brush") {
+          return Object.assign({}, it, { color });
+        }
+        if (it.kind === "text") {
           return Object.assign({}, it, { color });
         }
         if (it.kind === "shape") {
@@ -717,6 +818,19 @@ const PLAYCED_ART = (() => {
     return it.points || [];
   }
 
+  function refDisplayPoints(corners, w, h) {
+    if (!Array.isArray(corners) || !corners.length) return [];
+    const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const inside = minX >= 0 && maxX <= w && minY >= 0 && maxY <= h && (maxX - minX) >= 32 && (maxY - minY) >= 32;
+    if (inside) return corners;
+    const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+    const scale = Math.min((w * 0.72) / bw, (h * 0.72) / bh);
+    const mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+    return corners.map(p => [round2(w / 2 + (p[0] - mx) * scale), round2(h / 2 - (p[1] - my) * scale)]);
+  }
+
   function toSvg(doc, colorFn) {
     const defs = [];
     const body = [];
@@ -743,9 +857,18 @@ const PLAYCED_ART = (() => {
         layer.items.forEach(it => {
           if (it.tool === "eraser") return;
           const d = it.points.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
-          inner.push('<path d="' + d + '" fill="none" stroke="' + escXml(resolveColor(it.color, colorFn)) + '" stroke-width="' + it.width + '" stroke-linecap="round" stroke-linejoin="round"/>');
+          const op = it.style === "wash" ? ' stroke-opacity="0.32"' : it.style === "soft" ? ' stroke-opacity="0.62"' : "";
+          const sw = it.style === "wash" ? round2(it.width * 1.8) : it.width;
+          inner.push('<path d="' + d + '" fill="none" stroke="' + escXml(resolveColor(it.color, colorFn)) + '" stroke-width="' + sw + '"' + op + ' stroke-linecap="round" stroke-linejoin="round"/>');
         });
         if (hasEraser) inner.push("</g>");
+      } else if (layer.kind === "ref") {
+        layer.items.forEach(it => {
+          if (it.kind !== "ref") return;
+          const pts = refDisplayPoints(it.corners, doc.width, doc.height).map(p => p[0] + "," + p[1]).join(" ");
+          const stroke = escXml(resolveColor(it.stroke, colorFn));
+          inner.push('<polygon points="' + pts + '" fill="none" stroke="' + stroke + '" stroke-width="' + num(it.strokeWidth, 1, 16, 2) + '" stroke-dasharray="8 6" stroke-linejoin="round"/>');
+        });
       } else if (layer.kind === "photo") {
         layer.items.forEach(it => {
           const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
@@ -757,13 +880,27 @@ const PLAYCED_ART = (() => {
         });
       } else {
         layer.items.forEach(it => {
+          if (it.kind === "text") {
+            const fill = escXml(resolveColor(it.color, colorFn));
+            const fw = it.weight === "thin" ? "300" : "700";
+            inner.push('<text x="' + it.x + '" y="' + it.y + '" fill="' + fill + '" font-family="system-ui, sans-serif" font-size="' + it.size + '" font-weight="' + fw + '">' + escXml(it.text) + "</text>");
+            return;
+          }
           const fill = escXml(resolveColor(it.fill, colorFn));
           const stroke = escXml(resolveColor(it.stroke, colorFn));
           const sw = num(it.strokeWidth, 0, 40, 2);
           if (it.shape === "circle") {
             inner.push('<circle cx="' + it.cx + '" cy="' + it.cy + '" r="' + it.r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>');
-          } else if (it.shape === "rect") {
+          } else if (it.shape === "rect" || it.shape === "band") {
             inner.push('<rect x="' + it.x + '" y="' + it.y + '" width="' + it.w + '" height="' + it.h + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>');
+          } else if (it.shape === "arc") {
+            const a0 = (it.startDeg * Math.PI) / 180;
+            const a1 = (it.endDeg * Math.PI) / 180;
+            const x0 = round2(it.cx + it.r * Math.cos(a0)), y0 = round2(it.cy + it.r * Math.sin(a0));
+            const x1 = round2(it.cx + it.r * Math.cos(a1)), y1 = round2(it.cy + it.r * Math.sin(a1));
+            const large = Math.abs(it.endDeg - it.startDeg) > 180 ? 1 : 0;
+            const sweep = it.endDeg >= it.startDeg ? 1 : 0;
+            inner.push('<path d="M ' + x0 + " " + y0 + " A " + it.r + " " + it.r + " 0 " + large + " " + sweep + " " + x1 + " " + y1 + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linecap="round"/>');
           } else {
             const pts = shapePathPoints(it).map(p => p[0] + "," + p[1]).join(" ");
             inner.push('<polygon points="' + pts + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>');
@@ -798,6 +935,8 @@ const PLAYCED_ART = (() => {
       if (!l.visible) return;
       l.items.forEach(it => {
         if (it.kind === "stroke" && it.tool === "brush") push(it.color);
+        if (it.kind === "text") push(it.color);
+        if (it.kind === "ref") push(it.stroke);
         if (it.kind === "shape") {
           push(it.fill);
           push(it.stroke);
@@ -895,14 +1034,23 @@ const PLAYCED_ART = (() => {
     if (it.kind === "stroke") {
       return it.tool === "eraser"
         ? "eraser stroke (" + it.points.length + " pts, width " + it.width + ")"
-        : "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + ")";
+        : (it.style && it.style !== "solid" ? it.style + " " : "") + "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + ")";
+    }
+    if (it.kind === "ref") {
+      return "reference outline \"" + it.name + "\" (" + (it.corners ? it.corners.length : 0) + " corners, from " + it.source + (it.sourceHash ? ", hash " + it.sourceHash.slice(0, 12) : "") + ")";
+    }
+    if (it.kind === "text") {
+      return it.weight + " text \"" + it.text + "\" at (" + it.x + ", " + it.y + "), size " + it.size + ", color " + it.color;
     }
     if (it.kind === "photo") {
       const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
       return "photo layer (scale " + e.scale + ", opacity " + Math.round(e.opacity * 100) + "%)";
     }
-    if (it.shape === "rect") {
-      return "rect at (" + it.x + ", " + it.y + ") " + it.w + " x " + it.h + ", fill " + it.fill + ", stroke " + it.stroke + " (" + it.strokeWidth + " px)";
+    if (it.shape === "rect" || it.shape === "band") {
+      return it.shape + " at (" + it.x + ", " + it.y + ") " + it.w + " x " + it.h + ", fill " + it.fill + ", stroke " + it.stroke + " (" + it.strokeWidth + " px)";
+    }
+    if (it.shape === "arc") {
+      return "arc at (" + it.cx + ", " + it.cy + "), r " + it.r + " (" + it.startDeg + "°.." + it.endDeg + "°), stroke " + it.stroke + " (" + it.strokeWidth + " px)";
     }
     if (it.shape === "polygon") {
       return "polygon (" + (it.points ? it.points.length : 0) + " pts), fill " + it.fill + ", stroke " + it.stroke + " (" + it.strokeWidth + " px)";
@@ -926,6 +1074,12 @@ const PLAYCED_ART = (() => {
           if (it.tool !== "eraser") addColorRef(it.color);
         } else if (it.kind === "photo") {
           toolSet.add("art.photo");
+        } else if (it.kind === "ref") {
+          toolSet.add("shapes.ref");
+          addColorRef(it.stroke);
+        } else if (it.kind === "text") {
+          toolSet.add("art.text");
+          addColorRef(it.color);
         } else if (it.kind === "shape") {
           toolSet.add("art.shape");
           addColorRef(it.fill);
@@ -1105,10 +1259,10 @@ const PLAYCED_ART = (() => {
   }
 
   return Object.freeze({
-    SCHEMA_VERSION, KIND, LIMITS, COLOR_TOKENS, LAYER_KINDS, SHAPE_KINDS, TOOL_CARDS,
+    SCHEMA_VERSION, KIND, LIMITS, COLOR_TOKENS, LAYER_KINDS, SHAPE_KINDS, BRUSH_STYLES, TOOL_CARDS,
     isColorRef, resolveColor, read, blank,
     addLayer, updateLayer, moveLayer, removeLayer,
-    addStroke, addShape, setPhoto, recolorLayer, setMeta,
+    addStroke, addShape, addText, setReference, referenceStale, refDisplayPoints, setPhoto, recolorLayer, setMeta,
     hashArt, visualKey, placeholderPiece, storySteps, toSvg,
     auditPalette, auditProvenance, auditClaims,
     describeMakeup, makeupNoteText, toProcessWork,

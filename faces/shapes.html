@@ -76,7 +76,7 @@ function done(what) { shelf(); keep(); say(what === "unit" ? "Your unit waits be
 const lengths = v => K.lengthText(v, now.settings.length, unit), per = () => unit ? K.LENGTH_UNITS[unit].per : 1, thing = what => T.pack(K, what, now.settings, now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container"));
 function shelf() {
   const card = (what, title, words, more) => { const e = make("section", undefined, "made"), pic = make("canvas"), h = make("h2", title + " "), a = make("div", undefined, "row"), l = make("label", "Name"), n = make("input"), go = make("button", "Place it in Playcer"), kept = make("button", "Keep it in the basket"); e.id = "made-" + what; h.append(make("small", words)); n.id = "name-" + what; l.htmlFor = n.id; n.maxLength = 40; n.value = now.names[what]; n.addEventListener("input", () => { now.names[what] = n.value; keep(); });
-    const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
+    const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); const toArt = make("button", "Send outline to Art"); toArt.id = "art-" + what; toArt.title = "As a read-only hash-tracked vector reference layer in Art Studio"; toArt.addEventListener("click", () => art(what)); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, toArt, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
   if (now.made.container) { const v = K.shapeVertices(s.shape, s.R, s.polygon, s), b = v ? B.boxOf(v).size : [2 * s.R, 2 * s.R]; out.push(card("container", "Container", lengths(b[0]) + " by " + lengths(b[1]) + (s.zones.length ? ", " + s.zones.length + (s.zones.length === 1 ? " area" : " areas") + " kept free" : ""))); }
   if (now.made.unit) {
     const b = B.boxOf(s.unitCorners).size, row = make("div", undefined, "row"), l = make("label", "Height" + (unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : "")), h = make("input"), l2 = make("label", "How many"), n = make("input"), l3 = make("label"), f = make("input"), go = make("button", "Into the packing box"); h.type = n.type = "number"; h.id = "high"; h.min = 0; h.step = "any"; h.value = now.high ? String(+(now.high / per()).toFixed(3)) : ""; h.placeholder = "flat"; l.htmlFor = "high"; n.id = "amount"; n.min = 1; n.value = String(now.amount); n.disabled = now.fill; l2.htmlFor = "amount"; f.type = "checkbox"; f.id = "filler"; f.checked = now.fill; l3.append(f, " as a filler");
@@ -90,6 +90,17 @@ async function box() { const s = now.settings, [w, d] = B.boxOf(s.unitCorners).s
 
 // The outline as a part of a body in three dimensions. Without a height of its own it gets one that fits.
 async function body(what) { const s = now.settings, corners = what === "unit" ? s.unitCorners : K.shapeVertices(s.shape, s.R, s.polygon, s) || Array.from({ length: 96 }, (_, i) => [s.R * Math.cos(i * TAU / 96), s.R * Math.sin(i * TAU / 96)]), item = { corners: copyOf(corners), high: what === "unit" ? now.high : 0, name: now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container") }; if (home) { const t = await home.give("bodies", item); if (t) say(t); return; } try { localStorage.setItem("playced_project_next_v1", JSON.stringify({ side: "bodies", name: item.name, question: { body: { parts: [{ kind: "drawn", corners: item.corners, w: B.boxOf(corners).size[0], h: item.high || 20, at: [0, 0, (item.high || 20) / 2], name: item.name }] } } })); } catch (e) {} location.href = "/home#open=bodies"; }
+// The outline as a read-only hash-tracked vector reference layer in Art Studio (Q8).
+async function art(what) {
+  const s = now.settings, corners = what === "unit" ? s.unitCorners : K.shapeVertices(s.shape, s.R, s.polygon, s) || Array.from({ length: 64 }, (_, i) => [s.R * Math.cos(i * TAU / 64), s.R * Math.sin(i * TAU / 64)]);
+  const name = now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container");
+  const cleanCorners = copyOf(corners);
+  const sourceHash = K.hashCanonical(cleanCorners);
+  const item = { kind: "playced.art.ref", name, source: "shapes", what, corners: cleanCorners, sourceHash };
+  if (home) { const t = await home.give("art", item); say(t || "Sent outline to Art Studio."); return; }
+  try { localStorage.setItem("playced_art_ref_next_v1", JSON.stringify(item)); } catch (e) {}
+  location.href = "/art";
+}
 
 // A flat picture, or a solid one seen from a corner when the unit has a height: sides from the back to the front, then the top.
 function picture(cvs, what) {

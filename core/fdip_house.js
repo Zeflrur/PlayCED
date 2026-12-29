@@ -21,11 +21,16 @@ const PLAYCED_HOUSE = (() => {
   // The widest circle around the middle that stays inside the shape: is there room for more than a name?
   const roomIn = corners => Math.min(...corners.map((a, i) => { const b = corners[(i + 1) % corners.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs(a[0] * b[1] - a[1] * b[0]) / l; }));
 
-  // What is kept: { per, form, outline, called, calm, back }. per: how many stand on a ring, 0 when they keep their size. back: the picture behind it all, as
+  const ROOM_VIEWS = ["picker", "bubbles"];
+  const HELP_SPOTS = ["edge-top", "edge-bottom", "corner", "bar"];
+  // What is kept: { per, form, outline, called, calm, back, roomView, helpAt }. per: how many stand on a ring, 0 when they keep their size. back: the picture behind it all, as
   // the name of a file in Saved, what was done to it, and how strong it is (10 to 100). Only known values get in.
   function read(raw) {
     const r = raw && typeof raw === "object" ? raw : {}, outline = Array.isArray(r.outline) && r.outline.length > 2 && r.outline.length < 300 && r.outline.every(c => Array.isArray(c) && c.length === 2 && c.every(v => typeof v === "number" && Math.abs(v) <= 1.0001)) ? r.outline.map(c => c.slice()) : null;
-    const form = Object.prototype.hasOwnProperty.call(FORMS, r.form) && (r.form !== "own" || outline) ? r.form : "circle"; return { per: PLAYCED_RINGS.readPer(r.per), form, outline, called: outline && typeof r.called === "string" ? r.called.slice(0, 60) : "", calm: r.calm === true, back: readBack(r.back) };
+    const form = Object.prototype.hasOwnProperty.call(FORMS, r.form) && (r.form !== "own" || outline) ? r.form : "circle";
+    const roomView = ROOM_VIEWS.includes(r.roomView) ? r.roomView : "picker";
+    const helpAt = HELP_SPOTS.includes(r.helpAt) ? r.helpAt : "edge-top";
+    return { per: PLAYCED_RINGS.readPer(r.per), form, outline, called: outline && typeof r.called === "string" ? r.called.slice(0, 60) : "", calm: r.calm === true, back: readBack(r.back), roomView, helpAt };
   }
   function readBack(b) { return b && typeof b === "object" && typeof b.name === "string" && /^[^\\:*?"<>|\u0000-\u001f]{1,200}$/.test(b.name) ? { name: b.name, edit: PLAYCED_PICTURE.read(b.edit), strong: typeof b.strong === "number" && b.strong >= 10 && b.strong <= 100 ? Math.round(b.strong) : 60 } : null; }
 
@@ -87,8 +92,37 @@ const PLAYCED_HOUSE = (() => {
     }
     function cards() { const F = PLAYCED_FLOATS, row = make("div", undefined, "rowed"), here = kept.cards.map(c => c.kind); F.kinds().forEach(k => row.append(act("houseCard-" + k.id, "+ " + k.name, k.says + (here.includes(k.id) && !k.many ? ". It is there already" : ""), () => { F.open(k.id); refresh("houseCard-" + k.id); }))); return [make("h3", "Cards"), row, make("p", "They float wherever you put them. Take one by its top edge.")]; }
     function moves() { const l = make("label"), c = make("input"), t = make("span", "Less movement"); c.type = "checkbox"; c.id = "houseCalm"; c.checked = kept.house.calm; c.addEventListener("change", () => { kept.house.calm = c.checked; host.change(); }); t.append(make("small", "Everything stands in its new place at once. If your system asks for that, it is so already")); l.append(c, t); return [make("h3", "Movement"), l]; }
+    function views() {
+      const h = kept.house;
+      const pick = (id, on, name, says, fn) => { const l = make("label"), i = make("input"), t = make("span", name); i.type = "radio"; i.name = "houseRoomView"; i.id = id; i.checked = on; i.addEventListener("change", fn); t.append(make("small", says)); l.append(i, t); return l; };
+      const setView = v => { h.roomView = v; host.change(); refresh("houseView-" + v); };
+      const helpLabel = make("label", "Where ? sits");
+      const helpSel = make("select");
+      helpSel.id = "houseHelpAt";
+      helpLabel.htmlFor = helpSel.id;
+      [
+        ["edge-top", "Top-left of sidebar"],
+        ["edge-bottom", "Bottom of sidebar"],
+        ["corner", "Top corner"],
+        ["bar", "Bottom bar"],
+      ].forEach(([val, text]) => {
+        const opt = make("option", text);
+        opt.value = val;
+        if ((h.helpAt || "edge-top") === val) opt.selected = true;
+        helpSel.append(opt);
+      });
+      helpSel.addEventListener("change", () => { h.helpAt = helpSel.value; host.change(); });
+      const row = make("div", undefined, "rowed");
+      row.append(helpLabel, helpSel);
+      return [
+        make("h3", "Rooms & Help"),
+        pick("houseView-picker", (h.roomView || "picker") === "picker", "Picker & recent", "Show distilled choices and recent work in your chosen shape", () => setView("picker")),
+        pick("houseView-bubbles", h.roomView === "bubbles", "Circles", "Open multi-mode rooms as a radial cluster of circles", () => setView("bubbles")),
+        row,
+      ];
+    }
     function reset() { const b = act("houseReset", "Back to how it came", "The circles, rings, shape and ground of a new PlayCED, without cards", () => { const was = JSON.stringify({ doors: kept.doors, outside: kept.outside, house: kept.house, cards: kept.cards }), put = o => { const { cards: c, ...rest } = o; Object.assign(kept, rest); kept.cards.splice(0, kept.cards.length, ...c); host.backdrop(); PLAYCED_FLOATS.draw(); host.change(); fill(); }; put({ doors: host.start(), outside: [], house: read(null), cards: [] }); host.say("The home screen is as it came.", "Take it back", () => put(JSON.parse(was))); }); b.style.marginTop = "18px"; return [b]; }
-    function fill() { const top = box.scrollTop, head = make("header"); head.append(make("h2", "Your home screen"), act("houseShut", "Done", "Close this", host.close)); box.replaceChildren(head, ...circles(), ...rings(), ...forms(), ...backdrop(), ...cards(), ...moves(), ...reset()); box.scrollTop = top; }
+    function fill() { const top = box.scrollTop, head = make("header"); head.append(make("h2", "Your home screen"), act("houseShut", "Done", "Close this", host.close)); box.replaceChildren(head, ...circles(), ...rings(), ...forms(), ...backdrop(), ...cards(), ...moves(), ...views(), ...reset()); box.scrollTop = top; }
     now = { box, fill, take }; return now;
   }
   return { read, shape, panel, again, paintGround, outlineOf, roomIn, FORMS };

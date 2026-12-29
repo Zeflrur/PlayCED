@@ -79,9 +79,13 @@ def begin_with_a_number(test):
 
 def enter(page, tool):
     """Goes to a tool from the home screen: through its circle if it has one, else behind the "+". Playcer opens on its flat side, and the
-    sides of the Studio stand in circles of their own."""
-    if tool in ("shapes", "blocks", "bodies", "engine"):
+    sides of the Studio open through the default picker (or circles when switched)."""
+    if tool in ("shapes", "art", "blocks", "bodies", "engine"):
         page.click('.petal[data-room="studio"]')
+        page.wait_for_selector('#roomPick [data-room="%s"], .petal[data-room="%s"]' % (tool, tool))
+    if page.locator('#roomPick [data-room="%s"]' % tool).count():
+        page.click('#roomPick [data-room="%s"]' % tool)
+        return
     if page.locator('.petal[data-room="%s"]' % tool).count():
         page.click('.petal[data-room="%s"]' % tool)
         if tool == "placer" and page.get_attribute('[data-pane="placer"]', "data-mode") == "projects":

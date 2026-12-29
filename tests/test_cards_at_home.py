@@ -250,6 +250,44 @@ class HomePictureTest(test_run_history.HistoryPageTest):
         with self.assertRaises(Exception):
             page.evaluate("PLAYCED_FLOATS.add({ id: 'note', name: 'x', make: () => {} })")
 
+    def test_rings_project_face_and_house_defaults(self):
+        res = self.page.evaluate("""() => {
+          const overlapItems = [
+            { id: 'a', x: 0, y: 0, z: 0, d: 0.6 },
+            { id: 'b', x: 0, y: 0, z: 2, d: 0.6 },
+            { id: 'c', x: 1.5, y: 0, z: 1, d: 0.6 },
+          ];
+          const proj = PLAYCED_RINGS.projectFace(overlapItems);
+          const tieItems = [
+            { id: 'a', x: 0, y: 0, z: 0, d: 0.5 },
+            { id: 'b', x: 1, y: 0.5, z: 4, d: 0.5 },
+            { id: 'c', x: 2, y: 1, z: 8, d: 0.5 },
+          ];
+          const tieProj = PLAYCED_RINGS.projectFace(tieItems);
+          const spatial = PLAYCED_RINGS.projectFace(overlapItems, { viewMode: 'spatial' });
+          return {
+            plane: proj.plane,
+            overlaps: proj.overlaps,
+            tiePlane: tieProj.plane,
+            spatialProjected: spatial.projected,
+            spatialZ: spatial.items[1].z,
+            defaults: PLAYCED_HOUSE.read(null),
+            bad: PLAYCED_HOUSE.read({ roomView: 'invalid', helpAt: 'nowhere' }),
+            good: PLAYCED_HOUSE.read({ roomView: 'bubbles', helpAt: 'corner' }),
+          };
+        }""")
+        self.assertIn(res["plane"], ("xz", "zy"))
+        self.assertEqual(res["overlaps"], 0)
+        self.assertIn(res["tiePlane"], ("xz", "zy"))
+        self.assertFalse(res["spatialProjected"])
+        self.assertEqual(res["spatialZ"], 2)
+        self.assertEqual(res["defaults"]["roomView"], "picker")
+        self.assertEqual(res["defaults"]["helpAt"], "edge-top")
+        self.assertEqual(res["bad"]["roomView"], "picker")
+        self.assertEqual(res["bad"]["helpAt"], "edge-top")
+        self.assertEqual(res["good"]["roomView"], "bubbles")
+        self.assertEqual(res["good"]["helpAt"], "corner")
+
 
 for _name in [n for n in dir(test_run_history.HistoryPageTest) if n.startswith("test_") and n not in HomePictureTest.__dict__]:
     setattr(HomePictureTest, _name, None)

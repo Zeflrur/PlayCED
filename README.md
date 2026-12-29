@@ -36,7 +36,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **Not yet approved** (waiting for the maintainer)
 
-- One system of cards: sections 25–25.3 approved with changes on 2026-12-28 (Q6, Q8); review tradeoffs and new ✦ brainstorm additions wait for sign-off in [IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28).
+- One system of cards: sections `25`–`25.4` (including all six principle-review resolutions and all 13 ✦ brainstorm items) approved on 2026-12-28 (Q6, Q8–Q11); Core UI Unity pass in progress ([IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28)).
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?

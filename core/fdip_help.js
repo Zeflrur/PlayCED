@@ -25,8 +25,53 @@ const PLAYCED_HELP = (() => {
     add("p", w ? w.says : all.length ? "Choose a word that stands on this page. A right-click on it does the same." : "No word on this page stands in the Textbook.", "margin:10px 0;font-size:15px;line-height:1.45;"); const chapter = w && w.see && book.chapters[w.see], go = w && add("button", chapter ? "Read more: " + chapter : "All words in the Textbook", "margin-bottom:12px;"); if (go) { go.id = "helpMore"; go.addEventListener("click", () => { d.close(); read(chapter ? w.see : "words"); }); }
     const others = all.filter(x => x !== w); if (others.length) { if (w) add("div", "Also on this page", "color:var(--soft);font-size:12.5px;margin-bottom:6px;"); const row = add("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;"); others.forEach(x => { const b = make("button", x.word, "padding:4px 10px;font-size:13px;"); b.dataset.word = x.word; b.addEventListener("click", () => { open(x); const f = document.getElementById("helpMore"); if (f) f.focus(); }); row.append(b); }); } return d;
   }
+  function layerOf(el) {
+    let e = el && el.nodeType === 1 ? el : (el && el.parentElement ? el.parentElement : null);
+    while (e && e !== document.documentElement) {
+      if (e.dataset && e.dataset.layer) return { id: e.dataset.layer, el: e };
+      e = e.parentElement;
+    }
+    return null;
+  }
+  function inspectAt(target) {
+    const w = find(target);
+    const layer = layerOf(target);
+    if (w) {
+      const d = open(w);
+      if (layer && d) {
+        const tag = make("div", "Layer: " + layer.id, "color:var(--soft);font-size:12px;margin-top:8px;");
+        tag.classList.add("said");
+        d.append(tag);
+      }
+      return { word: w, layer: layer ? layer.id : null, dialog: d };
+    }
+    const meta = (typeof PLAYCED_BAR !== "undefined" && Array.isArray(PLAYCED_BAR.LAYERS) && layer)
+      ? PLAYCED_BAR.LAYERS.find(l => l.id === layer.id)
+      : null;
+    const d = sheet("playcedHelp", meta ? (meta.name + " layer") : (layer ? ("Layer: " + layer.id) : "What is what?"), 460);
+    d.querySelectorAll(".said").forEach(e => e.remove());
+    const add = (tag, text, css) => { const e = make(tag, text, css); e.classList.add("said"); d.append(e); return e; };
+    if (meta) {
+      add("p", "Wide screen: " + meta.wide + ". Slim screen: " + meta.slim + ".", "margin:10px 0;font-size:15px;line-height:1.45;");
+    } else if (layer) {
+      add("p", "This part belongs to the \"" + layer.id + "\" layer on both wide and slim windows.", "margin:10px 0;font-size:15px;line-height:1.45;");
+    } else {
+      add("p", "No glossary word is directly here. Pick any word below or right-click a label.", "margin:10px 0;font-size:15px;line-height:1.45;");
+    }
+    const all = here();
+    if (all.length) {
+      const row = add("div", undefined, "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;");
+      all.slice(0, 10).forEach(x => {
+        const b = make("button", x.word, "padding:4px 10px;font-size:13px;");
+        b.dataset.word = x.word;
+        b.addEventListener("click", () => open(x));
+        row.append(b);
+      });
+    }
+    return { word: null, layer: layer ? layer.id : null, dialog: d };
+  }
   if (typeof PLAYCED_MENU !== "undefined") PLAYCED_MENU.add({ id: "what", where: "body", items: ({ target }) => { const w = find(target); return w ? [{ label: "What is \"" + w.word + "\"?", run: () => open(w) }] : []; } });
   const door = document.getElementById("fdipAboutLink"); if (door && book.words.length && !["/textbook", "/home"].includes(location.pathname)) { const a = make("a", "What is what?", "margin-right:12px;"); a.id = "fdipHelpLink"; a.href = "#words"; a.title = "The words on this page, in short"; a.addEventListener("click", e => { e.preventDefault(); open(); }); door.before(a, " "); }
-  return { find, here, open, read };
+  return { find, here, open, read, layerOf, inspectAt };
 })();
 // ==== HELP END ====

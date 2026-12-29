@@ -194,7 +194,15 @@ const C = PLAYCED_LOOK.color;
 {
   const I = PLAYCED_IDEAS, $ = id => document.getElementById(id);
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-  const state = { tab: "circles", unit: "circle1", detrend: "raw", lattice: "square2d", shape3d: "balls" };
+  const UNIT_STORE = "playced_ideas_unit_v1";
+  const VALID_UNITS = ["circle1", "radius1", "container1"];
+  const savedUnit = (() => {
+    try {
+      const v = localStorage.getItem(UNIT_STORE);
+      return VALID_UNITS.includes(v) ? v : "circle1";
+    } catch (e) { return "circle1"; }
+  })();
+  const state = { tab: "circles", unit: savedUnit, detrend: "raw", lattice: "square2d", shape3d: "balls" };
   const PRIMES100 = I.firstPrimes(100);
   const COVER_LINE = I.coverLine(RATIOS);
 
@@ -466,17 +474,23 @@ const C = PLAYCED_LOOK.color;
     });
   });
 
-  function wireSeg(id, key, attr) {
+  function wireSeg(id, key, attr, onPick) {
     const group = $(id);
     group.addEventListener("click", e => {
       const btn = e.target.closest("button[" + attr + "]");
       if (!btn) return;
       state[key] = btn.getAttribute(attr);
       group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      if (onPick) onPick(state[key]);
       renderActive();
     });
   }
-  wireSeg("unitSwitch", "unit", "data-unit");
+  document.querySelectorAll("#unitSwitch button[data-unit]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-unit") === state.unit));
+  });
+  wireSeg("unitSwitch", "unit", "data-unit", val => {
+    try { localStorage.setItem(UNIT_STORE, val); } catch (e) { /* storage unavailable */ }
+  });
   wireSeg("detrendSwitch", "detrend", "data-detrend");
   wireSeg("latticeSwitch", "lattice", "data-lattice");
   wireSeg("shape3dSwitch", "shape3d", "data-shape");

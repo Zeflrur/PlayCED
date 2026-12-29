@@ -101,6 +101,80 @@ const PLAYCED_RINGS = (() => {
     const inner = out ? now.inner : list.slice(0, room), outer = out ? list : list.slice(room).concat(now.outer);
     return { ids: inner.concat(outer), outside: outer.filter(x => x === id && out || away.includes(x)) };
   }
-  return { places, share, moved, widthFor, readPer, GAP, SMALL, FIRST, MOST, LEAST_PER, MOST_PER };
+  // Projects 2D or higher-dimensional items onto an optimal 2D screen face for readability (U.41 / Q8).
+  // viewMode: "2d" (default) selects the axis pair with fewest overlaps and largest span/area;
+  // "spatial" keeps full coordinates intact as a pass-through seam for future VR/AR views.
+  function projectFace(items, opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    const viewMode = o.viewMode === "spatial" ? "spatial" : "2d";
+    const list = Array.isArray(items) ? items : [];
+    if (viewMode === "spatial") {
+      return {
+        viewMode: "spatial",
+        plane: "xyz",
+        axes: ["x", "y", "z"],
+        overlaps: 0,
+        area: 0,
+        projected: false,
+        items: list.map(it => Object.assign({}, it, {
+          x: Number.isFinite(it && it.x) ? it.x : 0,
+          y: Number.isFinite(it && it.y) ? it.y : 0,
+          z: Number.isFinite(it && it.z) ? it.z : 0,
+          px: Number.isFinite(it && it.x) ? it.x : 0,
+          py: Number.isFinite(it && it.y) ? it.y : 0,
+          depth: Number.isFinite(it && it.z) ? it.z : 0,
+        })),
+      };
+    }
+    const candidates = [["x", "y", "z"], ["x", "z", "y"], ["z", "y", "x"]];
+    const hasZ = list.some(it => it && Number.isFinite(it.z) && Math.abs(it.z) > tiny);
+    const tryPlanes = hasZ ? candidates : [candidates[0]];
+    let bestPlane = null;
+    for (const [ax, ay, az] of tryPlanes) {
+      const pts = list.map(it => {
+        const px = Number.isFinite(it && it[ax]) ? it[ax] : 0;
+        const py = Number.isFinite(it && it[ay]) ? it[ay] : 0;
+        const depth = Number.isFinite(it && it[az]) ? it[az] : 0;
+        const d = Number.isFinite(it && it.d) && it.d > 0 ? it.d : 0.5;
+        return { raw: it, px, py, depth, d };
+      });
+      let overlaps = 0;
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          if (Math.hypot(pts[i].px - pts[j].px, pts[i].py - pts[j].py) + tiny < (pts[i].d + pts[j].d) / 2) {
+            overlaps += 1;
+          }
+        }
+      }
+      let area = 0;
+      let span = 0;
+      if (pts.length) {
+        const xs = pts.map(p => p.px), ys = pts.map(p => p.py);
+        const dx = Math.max(...xs) - Math.min(...xs);
+        const dy = Math.max(...ys) - Math.min(...ys);
+        area = round(dx * dy);
+        span = round(dx + dy);
+      }
+      const rank = { plane: ax + ay, axes: [ax, ay], depthAxis: az, overlaps, area, span, pts };
+      if (!bestPlane
+        || rank.overlaps < bestPlane.overlaps
+        || (rank.overlaps === bestPlane.overlaps && rank.area > bestPlane.area + 1e-6)
+        || (rank.overlaps === bestPlane.overlaps && Math.abs(rank.area - bestPlane.area) <= 1e-6 && rank.span > bestPlane.span + 1e-6)) {
+        bestPlane = rank;
+      }
+    }
+    return {
+      viewMode: "2d",
+      plane: bestPlane.plane,
+      axes: bestPlane.axes,
+      depthAxis: bestPlane.depthAxis,
+      overlaps: bestPlane.overlaps,
+      area: bestPlane.area,
+      projected: true,
+      items: bestPlane.pts.map(p => Object.assign({}, p.raw, { px: p.px, py: p.py, depth: p.depth })),
+    };
+  }
+
+  return { places, share, moved, widthFor, readPer, projectFace, GAP, SMALL, FIRST, MOST, LEAST_PER, MOST_PER };
 })();
 // ==== RINGS END ====

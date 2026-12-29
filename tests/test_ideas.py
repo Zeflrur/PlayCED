@@ -138,10 +138,17 @@ class IdeasPageTest(unittest.TestCase):
         self.assertNotIn("/api/", fdip_host.FACES["/ideas"][0])
         self.assertTrue(all(u.startswith((self.root, "data:")) for u in asked), asked)
 
-        # 3-way unit switch and detrend switch
+        # 3-way unit switch defaults to circle1 and persists user choice (Q11)
+        self.assertEqual(page.get_attribute('#unitSwitch button[data-unit="circle1"]', "aria-pressed"), "true")
         for unit in ("radius1", "container1", "circle1"):
             page.click(f'#unitSwitch button[data-unit="{unit}"]')
             self.assertEqual(page.get_attribute(f'#unitSwitch button[data-unit="{unit}"]', "aria-pressed"), "true")
+        page.click('#unitSwitch button[data-unit="container1"]')
+        page.reload()
+        page.wait_for_selector("#panel-circles")
+        self.assertEqual(page.evaluate("() => localStorage.getItem('playced_ideas_unit_v1')"), "container1")
+        self.assertEqual(page.get_attribute('#unitSwitch button[data-unit="container1"]', "aria-pressed"), "true")
+        page.click('#unitSwitch button[data-unit="circle1"]')
         page.click('#detrendSwitch button[data-detrend="ma3"]')
         self.assertAlmostEqual(float(page.inner_text("#statPearson")), 0.048, delta=0.03)
         page.click("#runFakePrimes")

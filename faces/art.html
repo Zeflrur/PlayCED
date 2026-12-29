@@ -79,19 +79,43 @@
         <div class="seg" role="group" aria-label="Drawing tools">
           <button type="button" id="tool-brush" data-tool="brush" aria-pressed="true">Brush</button>
           <button type="button" id="tool-shape" data-tool="shape" aria-pressed="false">Shape</button>
+          <button type="button" id="tool-text" data-tool="text" aria-pressed="false">Text</button>
           <button type="button" id="tool-eraser" data-tool="eraser" aria-pressed="false">Eraser</button>
           <button type="button" id="tool-photo" data-tool="photo" aria-pressed="false">Photo</button>
         </div>
         <div class="row">
+          <select id="brushStyle" aria-label="Brush style" title="Brush style">
+            <option value="solid">Solid</option>
+            <option value="soft">Soft</option>
+            <option value="wash">Wash</option>
+          </select>
           <select id="shapeKind" aria-label="Shape kind">
             <option value="circle">Circle</option>
             <option value="hexagon">Hexagon</option>
             <option value="rect">Rectangle</option>
             <option value="star">Star</option>
+            <option value="band">Band</option>
+            <option value="arc">Arc</option>
+          </select>
+          <select id="guideKind" aria-label="Composition guide" title="Non-destructive overlay guide">
+            <option value="none">No guide</option>
+            <option value="room">Room perspective</option>
+            <option value="thirds">Rule of thirds</option>
           </select>
           <input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose photo" hidden />
           <button type="button" id="artUndo">Undo</button>
           <button type="button" id="artRedo">Redo</button>
+        </div>
+      </div>
+
+      <div class="row between" id="textToolBar" hidden>
+        <div class="row">
+          <label for="artTextInput" class="note">Type</label>
+          <input id="artTextInput" type="text" maxlength="140" value="PlayCED" aria-label="Text to stamp" />
+          <select id="artTextWeight" aria-label="Text weight">
+            <option value="bold">Bold</option>
+            <option value="thin">Thin</option>
+          </select>
         </div>
       </div>
 
@@ -195,6 +219,7 @@
 window.FDIP = window.FDIP || {};
 /*__FDIP_KERNEL__*/
 /*__FDIP_CARD__*/
+/*__FDIP_THINGS__*/
 /*__FDIP_PICTURE__*/
 /*__FDIP_ART__*/
 /*__FDIP_HANDY__*/
@@ -307,13 +332,21 @@ window.FDIP = window.FDIP || {};
     targetCtx.save();
     targetCtx.lineCap = "round";
     targetCtx.lineJoin = "round";
-    targetCtx.lineWidth = it.width;
+    targetCtx.lineWidth = it.style === "wash" ? it.width * 1.8 : it.width;
     if (it.tool === "eraser") {
       targetCtx.globalCompositeOperation = "destination-out";
       targetCtx.strokeStyle = resolve("token:ink");
     } else {
       targetCtx.globalCompositeOperation = "source-over";
-      targetCtx.strokeStyle = resolve(it.color);
+      const col = resolve(it.color);
+      targetCtx.strokeStyle = col;
+      if (it.style === "wash") {
+        targetCtx.globalAlpha *= 0.32;
+      } else if (it.style === "soft") {
+        targetCtx.globalAlpha *= 0.62;
+        targetCtx.shadowBlur = Math.max(4, it.width * 0.45);
+        targetCtx.shadowColor = col;
+      }
     }
     targetCtx.beginPath();
     if (it.points.length === 1) {
@@ -321,6 +354,31 @@ window.FDIP = window.FDIP || {};
       targetCtx.lineTo(it.points[0][0] + 0.1, it.points[0][1]);
     } else {
       it.points.forEach((p, i) => (i ? targetCtx.lineTo(p[0], p[1]) : targetCtx.moveTo(p[0], p[1])));
+    }
+    targetCtx.stroke();
+    targetCtx.restore();
+  }
+
+  function drawGuide(targetCtx, targetDoc) {
+    const kind = $("guideKind") ? $("guideKind").value : "none";
+    if (!kind || kind === "none") return;
+    const w = targetDoc.width, h = targetDoc.height;
+    targetCtx.save();
+    targetCtx.strokeStyle = resolve("token:sky");
+    targetCtx.globalAlpha = 0.55;
+    targetCtx.lineWidth = 1.25;
+    targetCtx.setLineDash([6, 6]);
+    targetCtx.beginPath();
+    if (kind === "room") {
+      const vx = w * 0.5, vy = h * 0.42;
+      [[0, 0], [w, 0], [0, h], [w, h], [0, h * 0.42], [w, h * 0.42]].forEach(([x, y]) => {
+        targetCtx.moveTo(vx, vy);
+        targetCtx.lineTo(x, y);
+      });
+      targetCtx.rect(w * 0.24, h * 0.2, w * 0.52, h * 0.44);
+    } else if (kind === "thirds") {
+      [w / 3, (2 * w) / 3].forEach(x => { targetCtx.moveTo(x, 0); targetCtx.lineTo(x, h); });
+      [h / 3, (2 * h) / 3].forEach(y => { targetCtx.moveTo(0, y); targetCtx.lineTo(w, y); });
     }
     targetCtx.stroke();
     targetCtx.restore();
@@ -350,6 +408,20 @@ window.FDIP = window.FDIP || {};
           drawStroke(og, drawing);
         }
         g.drawImage(off, 0, 0);
+      } else if (layer.kind === "ref") {
+        layer.items.forEach(it => {
+          if (it.kind !== "ref" || !it.corners || it.corners.length < 3) return;
+          const pts = A.refDisplayPoints(it.corners, targetDoc.width, targetDoc.height);
+          g.save();
+          g.setLineDash([8, 6]);
+          g.strokeStyle = resolve(it.stroke);
+          g.lineWidth = it.strokeWidth || 2;
+          g.beginPath();
+          pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+          g.closePath();
+          g.stroke();
+          g.restore();
+        });
       } else if (layer.kind === "photo") {
         layer.items.forEach(it => {
           const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
@@ -374,23 +446,35 @@ window.FDIP = window.FDIP || {};
         });
       } else {
         layer.items.forEach(it => {
+          if (it.kind === "text") {
+            g.save();
+            g.fillStyle = resolve(it.color);
+            g.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
+            g.textBaseline = "middle";
+            g.fillText(it.text, it.x, it.y);
+            g.restore();
+            return;
+          }
           g.beginPath();
           if (it.shape === "circle") {
             g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
-          } else if (it.shape === "rect") {
+          } else if (it.shape === "rect" || it.shape === "band") {
             g.rect(it.x, it.y, it.w, it.h);
+          } else if (it.shape === "arc") {
+            g.arc(it.cx, it.cy, it.r, (it.startDeg * Math.PI) / 180, (it.endDeg * Math.PI) / 180);
           } else {
             const pts = shapeVerts(it);
             pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
             g.closePath();
           }
-          if (it.fill !== "transparent") {
+          if (it.shape !== "arc" && it.fill !== "transparent") {
             g.fillStyle = resolve(it.fill);
             g.fill();
           }
           if (it.stroke !== "transparent" && it.strokeWidth > 0) {
             g.lineWidth = it.strokeWidth;
             g.strokeStyle = resolve(it.stroke);
+            g.lineCap = "round";
             g.lineJoin = "round";
             g.stroke();
           }
@@ -410,6 +494,7 @@ window.FDIP = window.FDIP || {};
   function render() {
     const view = shownDoc();
     renderDocTo(canvas, view);
+    if (previewStepIdx === null) drawGuide(ctx, view);
     if (cursorShown && previewStepIdx === null) {
       ctx.save();
       ctx.strokeStyle = resolve("token:sky");
@@ -514,7 +599,8 @@ window.FDIP = window.FDIP || {};
       vis.addEventListener("change", () => {
         commit(A.updateLayer(doc, layer.id, { visible: vis.checked }, false));
       });
-      const nameBtn = el("button", layer.name + " (" + layer.kind + ", " + layer.items.length + ")", "layerName");
+      const kindLabel = layer.kind === "ref" ? "read-only ref" : layer.kind;
+      const nameBtn = el("button", layer.name + " (" + kindLabel + ", " + layer.items.length + ")", "layerName");
       nameBtn.addEventListener("click", () => {
         activeLayerId = layer.id;
         syncLayers();
@@ -551,6 +637,7 @@ window.FDIP = window.FDIP || {};
       nodes.push(card);
     });
     box.replaceChildren(...nodes);
+    $("recolorLayer").disabled = !active || active.kind === "ref";
     $("layerNote").value = active ? active.note : "";
   }
 
@@ -564,15 +651,17 @@ window.FDIP = window.FDIP || {};
 
   function setTool(nextTool) {
     tool = nextTool;
-    ["brush", "shape", "eraser", "photo"].forEach(t => {
+    ["brush", "shape", "text", "eraser", "photo"].forEach(t => {
       $("tool-" + t).setAttribute("aria-pressed", String(t === tool));
     });
+    if ($("textToolBar")) $("textToolBar").hidden = tool !== "text";
     if (tool === "photo") $("photoFile").click();
   }
 
-  ["brush", "shape", "eraser", "photo"].forEach(t => {
+  ["brush", "shape", "text", "eraser", "photo"].forEach(t => {
     $("tool-" + t).addEventListener("click", () => setTool(t));
   });
+  if ($("guideKind")) $("guideKind").addEventListener("change", () => render());
 
   document.querySelectorAll(".swatch").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -635,9 +724,22 @@ window.FDIP = window.FDIP || {};
     const size = Math.max(14, brushWidth * 3);
     const shape = kind === "rect"
       ? { shape: "rect", x: pt[0] - size, y: pt[1] - size * 0.7, w: size * 2, h: size * 1.4, fill: colorRef, stroke: "token:ink", strokeWidth: 2 }
-      : { shape: kind, cx: pt[0], cy: pt[1], r: size, fill: colorRef, stroke: "token:ink", strokeWidth: 2 };
+      : kind === "band"
+        ? { shape: "band", x: 0, y: Math.max(0, pt[1] - Math.max(24, brushWidth * 3)), w: doc.width, h: Math.max(48, brushWidth * 6), fill: colorRef, stroke: "transparent", strokeWidth: 0 }
+        : kind === "arc"
+          ? { shape: "arc", cx: pt[0], cy: pt[1], r: Math.max(48, size * 2.4), startDeg: 200, endDeg: 340, stroke: colorRef, strokeWidth: Math.max(4, brushWidth) }
+          : { shape: kind, cx: pt[0], cy: pt[1], r: size, fill: colorRef, stroke: "token:ink", strokeWidth: 2 };
     commit(A.addShape(doc, lid, shape, true));
     say("Stamped " + kind + ".");
+  }
+
+  function stampTextAt(pt) {
+    const text = ($("artTextInput") ? $("artTextInput").value : "").trim();
+    if (!text) return say("Type words first to stamp text.");
+    const weight = $("artTextWeight") ? $("artTextWeight").value : "bold";
+    const lid = findOrMakeLayer("shapes", "Shapes");
+    commit(A.addText(doc, lid, { text, x: pt[0], y: pt[1], size: Math.max(16, brushWidth * 3), weight, color: colorRef }, true));
+    say("Stamped " + weight + " text.");
   }
 
   canvas.addEventListener("pointerdown", evt => {
@@ -652,14 +754,21 @@ window.FDIP = window.FDIP || {};
       stampShapeAt(pt);
       return;
     }
+    if (tool === "text") {
+      stampTextAt(pt);
+      return;
+    }
     if (tool === "photo") {
       $("photoFile").click();
       return;
     }
     const lid = findOrMakeLayer("paint", "Paint");
+    const style = tool === "eraser" ? "solid" : ($("brushStyle") ? $("brushStyle").value : "solid");
     drawing = {
       layerId: lid,
       tool: tool === "eraser" ? "eraser" : "brush",
+      style,
+      soft: style === "soft" ? 0.6 : style === "wash" ? 0.8 : 0,
       color: colorRef,
       width: brushWidth,
       points: [pt],
@@ -679,7 +788,7 @@ window.FDIP = window.FDIP || {};
     const s = drawing;
     drawing = null;
     commit(A.addStroke(doc, s.layerId, s, true));
-    say(s.tool === "eraser" ? "Erased on active paint layer." : "Added brush stroke.");
+    say(s.tool === "eraser" ? "Erased on active paint layer." : "Added " + (s.style || "solid") + " brush stroke.");
   };
   canvas.addEventListener("pointerup", finishStroke);
   canvas.addEventListener("pointercancel", finishStroke);
@@ -693,9 +802,11 @@ window.FDIP = window.FDIP || {};
     else if (evt.key === "Enter" || evt.key === " ") {
       evt.preventDefault();
       if (tool === "shape") stampShapeAt(reticle);
+      else if (tool === "text") stampTextAt(reticle);
       else {
         const lid = findOrMakeLayer("paint", "Paint");
-        commit(A.addStroke(doc, lid, { tool: tool === "eraser" ? "eraser" : "brush", color: colorRef, width: brushWidth, points: [reticle.slice(), [reticle[0] + 1, reticle[1]]] }, true));
+        const style = tool === "eraser" ? "solid" : ($("brushStyle") ? $("brushStyle").value : "solid");
+        commit(A.addStroke(doc, lid, { tool: tool === "eraser" ? "eraser" : "brush", style, color: colorRef, width: brushWidth, points: [reticle.slice(), [reticle[0] + 1, reticle[1]]] }, true));
         say("Stamped mark at keyboard reticle.");
       }
     }
@@ -956,6 +1067,49 @@ window.FDIP = window.FDIP || {};
 
   LOOK.onChange(() => render());
 
+  function takeRefOrThing(raw) {
+    if (!raw || typeof raw !== "object") return false;
+    if (raw.kind === "playced.art.ref" && Array.isArray(raw.corners) && raw.corners.length >= 3) {
+      const next = A.setReference(doc, {
+        name: raw.name || "Reference outline",
+        source: raw.source || "shapes",
+        corners: raw.corners,
+        sourceHash: raw.sourceHash || (window.FDIP && window.FDIP.kernel ? window.FDIP.kernel.hashCanonical(raw.corners) : ""),
+        stroke: "token:best",
+        strokeWidth: 2,
+      }, true);
+      if (next === doc) return false;
+      commit(next);
+      activeLayerId = doc.layers[doc.layers.length - 1].id;
+      syncLayers();
+      say("Added read-only reference outline \"" + (raw.name || "Reference outline") + "\".");
+      return true;
+    }
+    if (typeof PLAYCED_THINGS !== "undefined" && window.FDIP && window.FDIP.kernel) {
+      const t = PLAYCED_THINGS.read(window.FDIP.kernel, raw);
+      if (t && t.what !== "question") {
+        const pic = PLAYCED_THINGS.picture(window.FDIP.kernel, t);
+        const corners = pic.alone
+          ? (pic.units[0] && pic.units[0].corners)
+          : pic.outline.vertices;
+        if (Array.isArray(corners) && corners.length >= 3) {
+          return takeRefOrThing({
+            kind: "playced.art.ref",
+            name: t.name || t.what,
+            source: "basket",
+            corners,
+            sourceHash: window.FDIP.kernel.hashCanonical(corners),
+          });
+        }
+      }
+    }
+    return false;
+  }
+
+  if (typeof PLAYCED_THINGS !== "undefined" && $("canvasWrap")) {
+    PLAYCED_THINGS.accept($("canvasWrap"), raw => takeRefOrThing(raw), list => importFile(list[0]), on => $("canvasWrap").classList.toggle("drop", on));
+  }
+
   window.FDIP.art = {
     doc: () => doc,
     setDoc: next => {
@@ -970,9 +1124,34 @@ window.FDIP = window.FDIP || {};
       return doc;
     },
   };
+  window.FDIP.takes = raw => {
+    if (raw && typeof raw === "object" && raw.kind === "playced.art.ref" && Array.isArray(raw.corners) && raw.corners.length >= 3) return true;
+    if (typeof PLAYCED_THINGS !== "undefined" && window.FDIP && window.FDIP.kernel) {
+      const t = PLAYCED_THINGS.read(window.FDIP.kernel, raw);
+      return Boolean(t && t.what !== "question");
+    }
+    return false;
+  };
+  window.FDIP.takeThings = list => Array.isArray(list) && list.filter(takeRefOrThing).length > 0;
+  window.FDIP.addItem = item => takeRefOrThing(item);
+  window.FDIP.getProject = () => JSON.parse(JSON.stringify(doc));
+  window.FDIP.openProject = p => {
+    const raw = p && p.question ? p.question : p;
+    const clean = A.read(raw);
+    if (!clean) return false;
+    commit(clean);
+    return true;
+  };
   window.FDIP.openFile = importFile;
   window.FDIP.ready = true;
   syncUI();
+  try {
+    const refNext = localStorage.getItem("playced_art_ref_next_v1");
+    if (refNext) {
+      localStorage.removeItem("playced_art_ref_next_v1");
+      takeRefOrThing(JSON.parse(refNext));
+    }
+  } catch (e) { /* invalid handoff ignored */ }
   persist();
 })();
 </script>

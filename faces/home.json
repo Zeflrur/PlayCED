@@ -13,6 +13,7 @@
     ] },
     { "id": "studio", "name": "Studio", "says": "Make shapes, formulas and more", "branches": true, "modes": [
       { "id": "shapes", "name": "Shapes", "says": "Draw containers, units and fillers", "path": "/shapes", "keeps": true },
+      { "id": "art", "name": "Art", "says": "Paint, layers, atmosphere, shapes and slides", "path": "/art", "keeps": true },
       { "id": "blocks", "name": "Blocks", "says": "Build a formula out of blocks", "path": "/blocks" },
       { "id": "bodies", "name": "Bodies", "says": "Build in 3D, with wind and rain", "path": "/bodies", "keeps": true },
       { "id": "engine", "name": "Engine", "says": "Cards of your own, and what hardware helps", "path": "/engine", "keeps": true }
@@ -27,7 +28,6 @@
   "pages": [
     { "id": "saved", "name": "Saved", "says": "Everything you kept, with one search", "path": "/saved" },
     { "id": "citations", "name": "Citations", "says": "How to cite PlayCED, and whose work it uses", "path": "/citations" },
-    { "id": "art", "name": "Art Studio", "says": "Layered brush, shape, eraser and photo artwork with provenance and slides", "path": "/art" },
     { "id": "showcase", "name": "Project showcase", "says": "One job walked through Art Studio, process slides and honest claims", "path": "/showcase" }
   ],
   "adds": [

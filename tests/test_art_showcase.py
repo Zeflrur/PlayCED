@@ -167,6 +167,55 @@ console.log(JSON.stringify({
         self.assertGreaterEqual(d["workParts"], 7)
         self.assertEqual(d["workSteps"], 5)
 
+    def test_art_q10_tools_and_ref_layers(self):
+        script = r"""
+const fs = require("fs"), vm = require("vm"), assert = require("assert");
+global.window = global;
+global.FDIP = {};
+vm.runInThisContext(fs.readFileSync("core/fdip_kernel.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
+const A = PLAYCED_ART;
+assert.deepStrictEqual(A.BRUSH_STYLES, ["solid", "soft", "wash"]);
+let d = A.blank({ id: "q10-art", title: "Atmosphere" });
+d = A.addStroke(d, "paint-1", { tool: "brush", style: "wash", color: "token:sky", width: 10, points: [[10, 20], [100, 40]] }, true);
+d = A.addStroke(d, "paint-1", { tool: "brush", style: "soft", color: "token:mark", width: 8, points: [[20, 30], [80, 60]] }, true);
+d = A.addLayer(d, { id: "shapes-q10", kind: "shapes", name: "Layout" }, true);
+d = A.addShape(d, "shapes-q10", { shape: "band", x: 0, y: 0, w: 640, h: 120, fill: "token:rows", stroke: "transparent", strokeWidth: 0 }, true);
+d = A.addShape(d, "shapes-q10", { shape: "arc", cx: 320, cy: 240, r: 120, startDeg: 200, endDeg: 340, stroke: "token:sky", strokeWidth: 6 }, true);
+d = A.addText(d, "shapes-q10", { text: "Bold & <New>", x: 100, y: 100, size: 36, weight: "bold", color: "token:ink" }, true);
+d = A.addText(d, "shapes-q10", { text: "Thin caption", x: 100, y: 140, size: 18, weight: "thin", color: "token:ink" }, true);
+const corners = [[-50, -50], [50, -50], [50, 50], [-50, 50]];
+d = A.setReference(d, { name: "Frame", source: "shapes", corners, sourceHash: "abc123hash" }, true);
+const refLayer = d.layers.find(l => l.kind === "ref");
+assert(refLayer, "ref layer created");
+const recolored = A.recolorLayer(d, refLayer.id, "token:keep", true);
+assert.strictEqual(recolored.layers.find(l => l.id === refLayer.id).items[0].stroke, "token:best", "ref layer protected from recolor");
+const stale = A.referenceStale(d, { Frame: "different-hash" });
+const clean = A.referenceStale(d, { Frame: "abc123hash" });
+const svg = A.toSvg(d, n => ({ sky: "#38bdf8", mark: "#fbbf24", rows: "#d95926", ink: "#f1f5f9", best: "#38bdf8" }[n] || "#000000"));
+console.log(JSON.stringify({
+  styles: d.layers.find(l => l.id === "paint-1").items.map(i => i.style),
+  hasDash: svg.includes('stroke-dasharray="8 6"'),
+  hasArc: svg.includes(" A "),
+  hasWashOp: svg.includes('stroke-opacity="0.32"'),
+  hasSoftOp: svg.includes('stroke-opacity="0.62"'),
+  hasEscapedText: svg.includes("Bold &amp; &lt;New&gt;") && !svg.includes("<New>"),
+  hasThinWeight: svg.includes('font-weight="300"'),
+  staleLen: stale.length,
+  cleanLen: clean.length,
+}));
+"""
+        res = run_node(script)
+        self.assertEqual(res["styles"], ["wash", "soft"])
+        self.assertTrue(res["hasDash"])
+        self.assertTrue(res["hasArc"])
+        self.assertTrue(res["hasWashOp"])
+        self.assertTrue(res["hasSoftOp"])
+        self.assertTrue(res["hasEscapedText"])
+        self.assertTrue(res["hasThinWeight"])
+        self.assertEqual(res["staleLen"], 1)
+        self.assertEqual(res["cleanLen"], 0)
+
 
 class ArtShowcasePagesTest(unittest.TestCase):
     setUpClass, tearDownClass = (classmethod(getattr(test_news.NewsPageTest, n).__func__) for n in ("setUpClass", "tearDownClass"))
@@ -197,6 +246,26 @@ class ArtShowcasePagesTest(unittest.TestCase):
         # Recolor active layer, scrub step history, audit palette, inspect art_tool cards
         page.click('.swatch[data-token="mark"]')
         page.click("#recolorLayer")
+        # Q10 tools: wash brush style, room guide, band & arc shapes, text tool
+        page.select_option("#brushStyle", "wash")
+        page.select_option("#guideKind", "room")
+        for shp in ("band", "arc"):
+            page.select_option("#shapeKind", shp)
+            page.focus("#artCanvas")
+            page.keyboard.press("Enter")
+        page.click("#tool-text")
+        page.fill("#artTextInput", "Room Vibe")
+        page.select_option("#artTextWeight", "bold")
+        page.focus("#artCanvas")
+        page.keyboard.press("Enter")
+        # FDIP.addItem accepts a playced.art.ref outline, marks it read-only, and disables recolor
+        added_ref = page.evaluate("""() => FDIP.addItem({
+            kind: 'playced.art.ref', name: 'TestFrame', source: 'shapes',
+            corners: [[-40, -30], [40, -30], [40, 30], [-40, 30]], sourceHash: 'refhash1'
+        })""")
+        self.assertTrue(added_ref)
+        self.assertIn("read-only ref", page.inner_text("#layerList"))
+        self.assertTrue(page.is_disabled("#recolorLayer"))
         page.fill("#stepScrub", "0")
         page.dispatch_event("#stepScrub", "input")
         self.assertIn("History 1/", page.inner_text("#stepLabel"))

@@ -11,6 +11,15 @@ const PLAYCED_BAR = (function () {
   const parts = new Map(), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
   let bar = null, row = null, grip = null, kept = { off: [], open: false }, remember = () => {}, timer = 0, since = 0, near = false;
 
+  const LAYERS = Object.freeze([
+    Object.freeze({ id: "identity", name: "Identity", wide: "Top-left header corners", slim: "Compact top corners + bottom bar" }),
+    Object.freeze({ id: "help", name: "Help", wide: "Top-left of sidebar (movable)", slim: "Bottom bar quick action or pinned corner" }),
+    Object.freeze({ id: "nav", name: "Navigation", wide: "Sidebar + Home rooms", slim: "Bottom bar quick nav + full-width picker" }),
+    Object.freeze({ id: "tool", name: "Tool", wide: "Main room workspace", slim: "Single-column workspace" }),
+    Object.freeze({ id: "adjust", name: "Adjust", wide: "Bar and room controls", slim: "Collapsed tap-toggle bottom bar" }),
+    Object.freeze({ id: "system", name: "System", wide: "About, Citations, Clock, Screen", slim: "Inside tap-toggle bottom bar" }),
+  ]);
+
   // A part: { id, name, says, make(box) }. make fills its box once; everything in it should have an id, so that "Report a problem" can say
   // which code works there. It may return a function that is called when the part goes. add() returns a function that takes it out again.
   function add(part) {
@@ -23,7 +32,7 @@ const PLAYCED_BAR = (function () {
   function drop(id) { const p = parts.get(id); if (!p || !p.box) return; if (typeof p.gone === "function") p.gone(); p.box.remove(); p.box = p.gone = null; }
   // A part that fails says so in its place; the others go on.
   function draw(id) {
-    const p = parts.get(id); drop(id); if (kept.off.includes(id)) return; const box = make("div", undefined, "part"); box.id = "bar-" + id; box.setAttribute("role", "group"); box.setAttribute("aria-label", p.name); box.title = "";
+    const p = parts.get(id); drop(id); if (kept.off.includes(id)) return; const box = make("div", undefined, "part"); box.id = "bar-" + id; box.dataset.layer = p.layer || (id === "help" || id === "clock" || id === "screen" ? "system" : id === "quick" ? "nav" : "adjust"); box.setAttribute("role", "group"); box.setAttribute("aria-label", p.name); box.title = "";
     try { p.gone = p.make(box); } catch (e) { console.error("Bar, " + id + ":", e); box.replaceChildren(make("span", p.name + " did not start")); }
     p.box = box; const next = [...parts.keys()].slice([...parts.keys()].indexOf(id) + 1).map(k => parts.get(k).box).find(Boolean); row.insertBefore(box, next || row.querySelector("#barWhat"));
   }
@@ -47,8 +56,9 @@ const PLAYCED_BAR = (function () {
 
   // o: { kept: { off, open }, remember }. The page keeps what was chosen.
   function start(host, o) {
-    kept = { off: Array.isArray(o.kept.off) ? o.kept.off.filter(x => typeof x === "string").slice(0, 60) : [], open: o.kept.open === true }; remember = () => o.remember(kept); bar = host; bar.classList.add("bar"); grip = make("button", undefined, "grip"); grip.id = "barGrip"; grip.setAttribute("aria-label", "Settings bar"); grip.setAttribute("aria-controls", "barRow"); grip.title = "Settings: look, text size, clock and more";
-    const time = make("span"); time.id = "barTime"; grip.append(make("i"), time); row = make("div", undefined, "row"); row.id = "barRow"; const what = make("button", "\u22ef"), keep = make("button", "Pin"); what.title = "Choose what stands here"; what.setAttribute("aria-label", what.title); what.id = "barWhat"; keep.id = "barKeep"; what.setAttribute("aria-expanded", "false"); row.append(what, keep); bar.replaceChildren(row, grip);
+    kept = { off: Array.isArray(o.kept.off) ? o.kept.off.filter(x => typeof x === "string").slice(0, 60) : [], open: o.kept.open === true }; remember = () => o.remember(kept); bar = host; bar.classList.add("bar"); bar.dataset.layer = "adjust"; grip = make("button", undefined, "grip"); grip.id = "barGrip"; grip.setAttribute("aria-label", "Settings bar"); grip.setAttribute("aria-controls", "barRow"); grip.title = "Settings: look, text size, clock and more";
+    const cue = make("span", "Menu", "cue"); cue.id = "barCue";
+    const time = make("span"); time.id = "barTime"; grip.append(make("i"), cue, time); row = make("div", undefined, "row"); row.id = "barRow"; row.dataset.layer = "adjust"; const what = make("button", "\u22ef"), keep = make("button", "Pin"); what.title = "Choose what stands here"; what.setAttribute("aria-label", what.title); what.id = "barWhat"; keep.id = "barKeep"; what.setAttribute("aria-expanded", "false"); row.append(what, keep); bar.replaceChildren(row, grip);
     what.addEventListener("click", () => pop(what, "barChoose", p => { p.append(make("p", "What stands in the bar")); parts.forEach(q => { const l = make("label"), c = make("input"); c.type = "checkbox"; c.id = "bar-on-" + q.id; c.checked = !kept.off.includes(q.id); c.addEventListener("change", () => turn(q.id, c.checked)); l.append(c, make("span", q.name)); if (q.says) l.append(make("small", q.says)); p.append(l); }); }));
     keep.addEventListener("click", () => keepOpen(!kept.open)); grip.addEventListener("click", () => { if (kept.open) return keepOpen(false); if (isOpen() && performance.now() - since < 600) return; show(!isOpen()); });      // the pointer that came to press it has raised it already
     bar.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !isOpen()) soon(); }); bar.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
@@ -86,8 +96,8 @@ const PLAYCED_BAR = (function () {
     weeks(d.getFullYear(), d.getMonth(), first).flat().forEach(n => { const s = make("span", n === null ? "" : String(n)); if (n === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) { s.className = "today"; s.setAttribute("aria-current", "date"); } grid.append(s); }); p.replaceChildren(head, grid);
   }
   function helpPart(box) { if (window.PLAYCED_HOME) button(box, "citeGo", "Citations", "How to cite PlayCED, and whose work it uses", () => window.PLAYCED_HOME.open("citations")); const a = make("a"); a.id = "fdipAboutLink"; a.href = "#about"; box.append(a); if (window.fdipDoor) window.fdipDoor(a); }
-  const OWN = [{ id: "look", name: "Look", says: "Dark, light, high contrast or your own", make: lookPart }, { id: "text", name: "Text size", says: "For every tool at once", make: textPart }, { id: "screen", name: "Full screen", says: "The whole screen for PlayCED", make: screenPart }, { id: "clock", name: "Clock and month", says: "The time, and a month when you press it", make: clockPart }, { id: "help", name: "About", says: "Citations, version, license and source", make: helpPart }];
+  const OWN = [{ id: "look", name: "Look", says: "Dark, light, high contrast or your own", layer: "adjust", make: lookPart }, { id: "text", name: "Text size", says: "For every tool at once", layer: "adjust", make: textPart }, { id: "screen", name: "Full screen", says: "The whole screen for PlayCED", layer: "system", make: screenPart }, { id: "clock", name: "Clock and month", says: "The time, and a month when you press it", layer: "system", make: clockPart }, { id: "help", name: "About", says: "Citations, version, license and source", layer: "system", make: helpPart }];
 
-  return { add, start, show: on => show(on), parts: OWN, list: () => [...parts.values()].map(p => ({ id: p.id, name: p.name, says: p.says || "", on: !kept.off.includes(p.id) })), weeks, button };
+  return { LAYERS, add, start, show: on => show(on), parts: OWN, list: () => [...parts.values()].map(p => ({ id: p.id, name: p.name, says: p.says || "", layer: p.layer || "adjust", on: !kept.off.includes(p.id) })), weeks, button };
 })();
 // ==== BAR END ====

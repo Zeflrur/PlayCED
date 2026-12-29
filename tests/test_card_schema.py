@@ -216,6 +216,105 @@ class CardSchemaTest(unittest.TestCase):
         self.assertFalse(res["badVerify"]["ok"])
         self.assertEqual(res["badVerify"]["changed"], ["builtin/add_one"])
 
+    def test_lineage_effective_card_and_graph_audit(self):
+        res = run_card_js(
+            "const reg = PLAYCED_CARD.registry();\n"
+            "const base = { cardSchemaVersion: 1, id: 'base_setting', kind: 'setting', title: 'Base', origin: 'builtin', gives: 'base setting', defaults: { a: 1, b: 2 }, touches: [], check: { input: 1, expected: 1 } };\n"
+            "const child = { cardSchemaVersion: 1, id: 'child_setting', kind: 'setting', title: 'Child', origin: 'local', extends: 'builtin/base_setting', overrides: { title: 'Child Override', defaults: { b: 9 } }, gives: 'child setting', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const dup = { cardSchemaVersion: 1, id: 'dup_setting', kind: 'setting', title: 'Dup', origin: 'local', extends: 'builtin/base_setting', overrides: { title: 'Child Override', defaults: { b: 9 } }, gives: 'dup setting', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const orphan = { cardSchemaVersion: 1, id: 'orphan_card', kind: 'setting', title: 'Orphan', origin: 'local', extends: 'missing_base', needs: ['missing_dep'], gives: 'orphan', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const rBase = reg.register(base, x => x);\n"
+            "const rChild = reg.register(child, x => x);\n"
+            "reg.register(dup, x => x);\n"
+            "reg.register(orphan, x => x);\n"
+            "const selfExt = PLAYCED_CARD.problem(Object.assign({}, base, { id: 'loop_self', extends: 'loop_self' }));\n"
+            "const cycA = { cardSchemaVersion: 1, id: 'cyc_a', kind: 'setting', title: 'A', origin: 'local', extends: 'cyc_b', gives: 'a', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const cycB = { cardSchemaVersion: 1, id: 'cyc_b', kind: 'setting', title: 'B', origin: 'local', extends: 'cyc_a', gives: 'b', touches: [], check: { input: 1, expected: 1 } };\n"
+            "reg.register(cycA, x => x);\n"
+            "const cycReject = reg.register(cycB, x => x);\n"
+            "const lin = reg.lineage(rChild.id);\n"
+            "const eff = reg.effectiveCard(rChild.id);\n"
+            "const opened = reg.open(rChild.id);\n"
+            "const graph = reg.auditGraph();\n"
+            "console.log(JSON.stringify({ rBase: rBase.ok, rChild: rChild.ok, selfExt, cycReject, lin, eff, openedRead: opened.Read, openedAdjust: opened.Adjust, graph }));\n"
+        )
+        self.assertTrue(res["rBase"])
+        self.assertTrue(res["rChild"])
+        self.assertFalse(res["selfExt"]["ok"])
+        self.assertEqual(res["selfExt"]["principle"], 39)
+        self.assertFalse(res["cycReject"]["ok"])
+        self.assertEqual(res["cycReject"]["principle"], 39)
+        self.assertEqual([n["cardId"] for n in res["lin"]], ["base_setting", "child_setting"])
+        self.assertEqual(res["eff"]["merged"]["title"], "Child Override")
+        self.assertEqual(res["eff"]["merged"]["defaults"], {"a": 1, "b": 9})
+        self.assertEqual(res["openedRead"]["extends"], "builtin/base_setting")
+        self.assertEqual(len(res["openedRead"]["lineage"]), 2)
+        self.assertEqual(res["openedAdjust"]["overrides"]["defaults"], {"b": 9})
+        self.assertFalse(res["graph"]["ok"])
+        self.assertGreaterEqual(len(res["graph"]["orphanRefs"]), 2)
+        self.assertEqual(len(res["graph"]["duplicateVariants"]), 1)
+
+    def test_two_tier_audit_stack_and_handoff_combiner(self):
+        res = run_card_js(
+            "const crypto = require('crypto');\n"
+            "const sha = s => crypto.createHash('sha256').update(s).digest('hex');\n"
+            "const reg = PLAYCED_CARD.registry({ hashFn: o => sha(JSON.stringify(o)) });\n"
+            "const good = { cardSchemaVersion: 1, id: 'good_card', kind: 'check', title: 'Good', origin: 'builtin', gives: 'checks', touches: [], check: { input: 1, expected: 1 } };\n"
+            "const spoof = { cardSchemaVersion: 1, id: 'spoof_card', kind: 'check', title: 'Spoof', origin: 'local', overrides: { origin: 'builtin' }, gives: 'spoofs', touches: [], check: { input: 1, expected: 1 } };\n"
+            "reg.register(good, x => x);\n"
+            "reg.register(spoof, x => x);\n"
+            "const coreRefused = reg.attachAuditor({ id: 'evil', tier: 'core', run: () => true });\n"
+            "const passAud = reg.attachAuditor({ id: 'style_ok', source: 'builtin', run: () => ({ ok: true, message: 'Style ok' }) });\n"
+            "const failAud = reg.attachAuditor({ id: 'strict_note', source: 'plugin:Acme', run: () => ({ ok: false, message: 'Needs label', principle: 18 }) });\n"
+            "const disagree = reg.auditCard('good_card');\n"
+            "const overridden = reg.auditCard('good_card', { overrideReason: 'Reviewed for draft work' });\n"
+            "const spoofBlocked = reg.auditCard('spoof_card', { overrideReason: 'Try bypassing core floor' });\n"
+            "reg.get('good_card').card.title = 'Tampered!';\n"
+            "const tamperBlocked = reg.auditCard('good_card', { overrideReason: 'Try bypassing integrity' });\n"
+            "const promptNow = reg.buildPrompt(['39: One card'], 'Add widget');\n"
+            "const freshOk = reg.auditPromptFreshness(promptNow, { nowMs: Date.parse('2026-12-29T00:00:00Z') });\n"
+            "const freshOld = reg.auditPromptFreshness(promptNow, { nowMs: Date.parse('2027-06-01T00:00:00Z'), maxAgeDays: 90 });\n"
+            "reg.register({ cardSchemaVersion: 1, id: 'extra', kind: 'check', title: 'Extra', origin: 'local', gives: 'more', touches: [], check: { input: 0, expected: 0 } }, x => x);\n"
+            "const freshDrift = reg.auditPromptFreshness(promptNow, { nowMs: Date.parse('2026-12-29T00:00:00Z') });\n"
+            "const p1 = { kind: 'playced.handoff', schemaVersion: 1, sessionId: 's1', part: 1, total: 2, body: 'hello ', sha256: sha('hello ') };\n"
+            "const p2 = { kind: 'playced.handoff', schemaVersion: 1, sessionId: 's1', part: 2, total: 2, body: 'world', sha256: sha('world') };\n"
+            "const combinedOk = PLAYCED_CARD.combineHandoffChunks([p2, p1], { sha256Fn: sha });\n"
+            "const missingPart = PLAYCED_CARD.combineHandoffChunks([p1], { sha256Fn: sha });\n"
+            "const badSession = PLAYCED_CARD.combineHandoffChunks([p1, Object.assign({}, p2, { sessionId: 's2' })], { sha256Fn: sha });\n"
+            "const badHash = PLAYCED_CARD.combineHandoffChunks([p1, Object.assign({}, p2, { body: 'tampered' })], { sha256Fn: sha });\n"
+            "const badKind = PLAYCED_CARD.combineHandoffChunks([Object.assign({}, p1, { kind: 'other' })]);\n"
+            "console.log(JSON.stringify({\n"
+            "  promptVersion: PLAYCED_CARD.PROMPT_VERSION, coreRefused, passSrc: passAud.source, failSrc: failAud.source,\n"
+            "  disagree, overridden, spoofBlocked, tamperBlocked, freshOk, freshOld, freshDrift,\n"
+            "  combinedOk, missingPart, badSession, badHash, badKind,\n"
+            "}));\n"
+        )
+        self.assertEqual(res["promptVersion"], 2)
+        self.assertFalse(res["coreRefused"]["ok"])
+        self.assertEqual(res["coreRefused"]["principle"], 29)
+        self.assertEqual(res["passSrc"], "builtin")
+        self.assertEqual(res["failSrc"], "plugin:acme")
+        self.assertEqual(res["disagree"]["state"], "open")
+        self.assertTrue(res["disagree"]["tier2"]["disagreed"])
+        self.assertEqual(res["overridden"]["state"], "overridden")
+        self.assertTrue(res["overridden"]["ok"])
+        self.assertTrue(res["overridden"]["overridden"])
+        self.assertFalse(res["spoofBlocked"]["ok"])
+        self.assertTrue(res["spoofBlocked"]["tier1Blocked"])
+        self.assertFalse(res["spoofBlocked"]["overridden"])
+        self.assertFalse(res["tamperBlocked"]["ok"])
+        self.assertTrue(res["tamperBlocked"]["tier1Blocked"])
+        self.assertTrue(res["freshOk"]["ok"])
+        self.assertFalse(res["freshOld"]["ok"])
+        self.assertFalse(res["freshDrift"]["registryHashMatch"])
+        self.assertTrue(res["combinedOk"]["ok"])
+        self.assertEqual(res["combinedOk"]["combined"], "hello world")
+        self.assertTrue(res["combinedOk"]["needsZeroTrustScan"])
+        self.assertFalse(res["missingPart"]["ok"])
+        self.assertFalse(res["badSession"]["ok"])
+        self.assertFalse(res["badHash"]["ok"])
+        self.assertFalse(res["badKind"]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

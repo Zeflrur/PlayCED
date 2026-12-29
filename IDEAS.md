@@ -44,7 +44,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Not yet approved** (waiting for the maintainer)
 
-- One system of cards: sections 25–25.3 approved with changes on 2026-12-28 (Q6, Q8); review tradeoffs and new ✦ brainstorm additions wait for sign-off in [IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28).
+- One system of cards: sections `25`–`25.4` (including all six principle-review resolutions and all 13 ✦ brainstorm items) approved on 2026-12-28 (Q6, Q8–Q11); Core UI Unity pass in progress ([IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28)).
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
@@ -1288,7 +1288,7 @@ Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hi
 
 Zeflrur: "All modules implemented in PlayCED should be based on one system of cards, no multiple paths just to execute one instance of desired work." And: "PlayCED should be a more unifying system. Little unnecessary repeats and expandable easily by recognizable, easy to understand and add to." Wanted before 1.0 (U.39 to U.45). Everything marked ✦ is Claude's and not yet approved.
 
-**Approval status (2026-12-28):** Zeflrur reviewed Q8 and approved all items across sections `25`, `25.1`, `25.2`, and `25.3` (including every ✦ item not modified below) as written, with the desired changes and additions recorded in [25.4](#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28). New ✦ brainstorm items and principle-review tradeoffs added in 25.4 remain proposals waiting for his sign-off.
+**Approval status (2026-12-28):** Zeflrur reviewed Q8 and approved all items across sections `25`, `25.1`, `25.2`, and `25.3` (including every ✦ item not modified below) as written, with the desired changes and additions recorded in [25.4](#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28). New ✦ brainstorm items and principle-review tradeoffs added in 25.4 were subsequently approved by Zeflrur later on 2026-12-28 (all six principle-review resolutions and all 13 new ✦ brainstorm items), along with follow-up decisions Q9–Q11.
 
 **His words, as they were taken.** Whatever is wrong here, he corrects:
 
@@ -1755,7 +1755,7 @@ What is left of both after taking away a short moving-average trend has a correl
 
 **Principle review and tradeoffs (checked against [docs/PRINCIPLES.md](docs/PRINCIPLES.md)):**
 
-| Decision | Principles checked | Honest tension | Proposed resolution (awaiting sign-off) |
+| Decision | Principles checked | Honest tension | Resolution (approved 2026-12-28) |
 |---|---|---|---|
 | Merge Art Studio with Shapes | 17 (one place), 7 (audit), 12 (how close to wrong), 13 (real numbers) | Combining exact CAD/cut geometry (`fdip_board.js`, `fdip_cut.js`) with illustrative paint/photo layers (`fdip_art.js`) into one data model risks blurring kerf-accurate contours with freehand pixels | Unify the Studio shell, layers panel, token swatches, step strip, and file chrome; keep CAD/cut vectors and illustrative paint as distinct typed layer kinds linked via hash-tracked reference layers |
 | Movable `?` beside Basket and Home | 30 (accessibility), 31 (button twin) | Free dragging of `?` can collide with drag-the-`?`-to-inspect on touch devices and small screens | Normal drag (or click `?` then click target) always inspects any control. Repositioning `?` happens only inside Edit layout mode so the two gestures never conflict |
@@ -1764,7 +1764,7 @@ What is left of both after taking away a short moving-average trend has a correl
 | Multi-session AI combiner and prompt freshness | 29 (sealed room), 17 (one source), 35 (periodic audit) | Splitting an AI change across chunks lets malicious or buggy payloads slip past per-chunk checks ("split-payload smuggling"), and hand-written prompts rot quickly | Treat assembled multi-chunk output as zero-trust from scratch: scan, verify, and run only the final assembled artifact inside Sandbox/K4. Split the prompt into a short, periodically audited Values and Handoff Protocol header plus live engine-injected facts from `PLAYCED_CARD.buildPrompt()` |
 | Modular card auditors | 16 (swappable parts), 29 (sealed room), 7 (nobody right by default), 27 (human last word) | If every check is swappable, a broken or hostile plugin auditor could waive XSS, undeclared `touches`, or broken SHA-256 hashes | Use a **Two-Tier Card Audit Stack**: (1) a non-bypassable Core Safety Floor (schema, namespace isolation, XSS escaping, declared `touches`, SHA-256 integrity — analogous to `core/` in Tier F rule 5), plus (2) swappable, stackable Domain/Policy Card Auditors tagged by origin (`builtin` or `plugin:<name>`). Disagreements follow rule 7; non-security overrides record a rule 27 reason |
 
-**Brainstorm to round out standalone pieces (✦ proposals, awaiting Zeflrur's sign-off):**
+**Brainstorm to round out standalone pieces (✦ proposals, approved by Zeflrur on 2026-12-28):**
 
 *Unified Studio and switchable room views:*
 
@@ -1796,5 +1796,11 @@ What is left of both after taking away a short moving-average trend has a correl
 *Two-tier card auditing:*
 
 - ✦ **Card Audit Stack** [M]: mirror `PLAYCED_AUDIT` (Contract 65) at the card level. Tier 1 (Core Safety Floor) runs unconditionally and cannot be disabled by a plugin; Tier 2 accepts pluggable Domain/Policy Card Auditors (style, accessibility, math bounds, project conventions, license tags), each tagged `builtin` or `plugin:<name>` with its own 4-side card, logged in Saved, and supporting Rule 7 disagreement warnings plus Rule 27 reasoned overrides for non-safety policies.
+
+**Follow-up decisions (Q9–Q11, 2026-12-28):**
+
+- **Q9 (`?engine=v1`):** Drop `?engine=v1` before 1.0 once the unified card path produces identical bits.
+- **Q10 (U.47/U.48 personal artwork direction):** Atmospheric painting showing many tool types creating vibe and room/depth from a flat sheet, paired with an ad using large color sections, poppy bold titles with thin text, and abstract eye-attractors/movers/journeys. Guides Art Studio's soft/wash brushes, perspective room guides, color bands, sweeping arcs, and bold/thin type tools; personal art stays Zeflrur's until added.
+- **Q11 (U.49 Ideas default unit):** Keep both circle=1 and container=1 (plus radius=1) on the three-way switch; open with circle=1 across and remember the chosen option.
 
 
