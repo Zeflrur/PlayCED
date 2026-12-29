@@ -26,6 +26,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.2.0: Studio picker SVG symbols and **Radial** view rename, user-created [Module circles](FEATURES.md#module-circles), **Home** (minimize/Resume) above **Programs**, [Art Studio](FEATURES.md#studio-art), [Project Showcase](FEATURES.md#studio-project-showcase), [Playground: Ideas](FEATURES.md#playground-ideas), [Unified cards & Ctrl+K finder](FEATURES.md#unified-cards-and-finder), Report Pattern lens, [Install check & updater](FEATURES.md#install-check-and-safe-updater), and Audit Hardening.
 - 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
 - 0.9.0.0: Report, for everything you want to show others. Tie texts, sheets, shapes and files to your main idea, and read the same work as a page, a sheet or a presentation ([picture](FEATURES.md#report)).
 - 0.8.16.0: a picture of your own behind the home screen, a small tool that cuts and turns it, and cards that float: a note, a clock, what the computer is doing ([picture](FEATURES.md#a-picture-and-cards)).
@@ -35,10 +36,10 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **What's next**
 
-- One card for everything and one way to run it (U.39), then the middle, the question mark and a calm phone that rest on it (U.40 to U.42, [IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on)); sections `25`–`25.4` approved 2026-12-28 (Q6, Q8–Q11), Core UI Unity and Audit Hardening done.
-- The home screen as a space with n dimensions (U.43) with a weight you can see (U.46), a prompt that carries the values (U.44), and sounds (U.37).
-- Art tools to make it with (U.48), and one real piece of art through Studio, Notes, Report and a project page, as the test of the framework (U.47, [IDEAS 25.1](IDEAS.md#251-open-cards-a-weight-you-can-see-and-one-job-through-all-tools-2026-12-28-later-that-night)).
-- A tour for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)).
+- Migrate plugins and the sweep onto the unified card list (U.39 finish), and drop `?engine=v1` once parity matches bit-for-bit (Q9, [KI-4](KNOWN_ISSUES.md)).
+- The home screen as a space with n dimensions (U.43) with a weight you can see (U.46), sounds (U.37), and final prompt pass after user-art review (U.44).
+- Replace the `"Honeycomb Emblem"` placeholder with Zeflrur's personal artwork whenever ready (Q10, [KI-71](KNOWN_ISSUES.md)).
+- A real Steam Deck try (U.27), tours for each tool (U.34, [IDEAS 23](IDEAS.md#23-report-tutorials-and-the-sheet-2026-12-27-first-step-built)), and cleaning sweeps (W.7, W.8).
 - The showcases in four dimensions and more: drones in space and time, and patterns in 5 to 12 dimensions (queue row 12).
 - Bodies: parts and layers that plugins bring, and balls that pour in (U.28).
 
@@ -54,7 +55,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 - Fit is up to 3% above the best known size for more than 31 circles ([KI-2](KNOWN_ISSUES.md)).
 - Nobody has timed the graphics chip on a real one yet ([KI-67](KNOWN_ISSUES.md)).
-- The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)).
+- The backup engine does less than the main one ([KI-4](KNOWN_ISSUES.md)); planned for removal before `1.0.0.0` (Q9).
 <!-- status:end -->
 
 ---
@@ -1801,3 +1802,12 @@ What is left of both after taking away a short moving-average trend has a correl
 - **Q9 (`?engine=v1`):** Drop `?engine=v1` before 1.0 once the unified card path produces identical bits.
 - **Q10 (U.47/U.48 personal artwork direction):** Atmospheric painting showing many tool types creating vibe and room/depth from a flat sheet, paired with an ad using large color sections, poppy bold titles with thin text, and abstract eye-attractors/movers/journeys. Guides Art Studio's soft/wash brushes, perspective room guides, color bands, sweeping arcs, and bold/thin type tools; personal art stays Zeflrur's until added.
 - **Q11 (U.49 Ideas default unit):** Keep both circle=1 and container=1 (plus radius=1) on the three-way switch; open with circle=1 across and remember the chosen option.
+
+### 25.5. Module circles, studio project symbols, and Home vs Programs (2026-12-29)
+
+Clarifications and usability upgrades shipped in `0.9.2.0` after testing `v0.9.1.6-audit-hardening`:
+
+- **Studio and multi-mode room symbols:** Every card inside the room picker (`Studio`, `Playcer`, `Calculator`, `Playground`) displays a crisp inline geometric SVG symbol matching Report's `#kinds` icons (`core/fdip_desk.js`), plus short label and description, so modes are scannable at a glance without hunting through text.
+- **"Circles" view renamed to "Radial":** The optional room view toggle previously labeled `"Circles"` is now `"Radial"` (preserving the internal `"bubbles"` value and `#roomView-bubbles` ID for saved preferences). This avoids confusing the room cluster layout with the Home screen's own circles or with user-created Module Circles.
+- **Module circles (U.50):** User-creatable branching circles (`mod-*`), absent and empty at startup so new installs stay calm. Created from `+` or `Edit`, each Module Circle holds up to 12 items mixing complete faces/rooms, modes, saved files, saved projects, or card adjusters, launches into satellite circles around the hub, registers as a `local/module.<id>` card in `Ctrl+K`, and exports/imports cleanly as `playced.module` JSON with strict path-traversal and control-character rejection.
+- **Home (minimize) vs Programs (overlay):** A primary blue `Home` circle (`#homeMin`) sits directly above `Programs` (renamed from `#dock`'s old `"Home"` label) in the sidebar. `Home` minimizes open panes cleanly back to the Home screen while keeping iframes alive and showing a `#minBar` with `Resume`; `Programs` opens the tool overlay over active panes so a second tool can be launched side by side.

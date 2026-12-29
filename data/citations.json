@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.9.1.6",
- "released": "2026-12-28",
- "releases": 109,
+ "version": "0.9.2.0",
+ "released": "2026-12-29",
+ "releases": 110,
  "helpers": [
   {
    "name": "Claude",
@@ -32,8 +32,15 @@
   {
    "name": "Gemini",
    "maker": "Google",
-   "worked": [],
-   "did": "Gemini (browser and auto mode) helped with the pre-Claude milestones (V1.06 to V1.08) and initial code in session FDIP-SANDBOX-PIPELINE-TAU. Afterward, Gemini helped with brainstorming (section 16 and part of section 18 of IDEAS.md), patch analysis, review questions, and post-0.9.1.6 review sessions.",
+   "worked": [
+    {
+     "model": "Gemini",
+     "from": "0.9.2.0",
+     "to": "0.9.2.0",
+     "releases": 1
+    }
+   ],
+   "did": "Gemini (browser and auto mode) helped with the pre-Claude milestones (V1.06 to V1.08) and initial code in session FDIP-SANDBOX-PIPELINE-TAU, then brainstorming (section 16 and part of section 18 of IDEAS.md), patch analysis, review questions, and post-0.9.1.6 implementation, audit hardening, documentation, screenshot refreshes, and release 0.9.2.0.",
    "cite": [
     "Google. (2026). *Gemini* [Large language model]. [https://gemini.google.com](https://gemini.google.com)"
    ]
@@ -196,5 +203,5 @@
    ]
   }
  ],
- "by": "Claude Opus 5.5"
+ "by": "Gemini"
 }

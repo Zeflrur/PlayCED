@@ -23,6 +23,65 @@ const PLAYCED_HOUSE = (() => {
 
   const ROOM_VIEWS = ["picker", "bubbles"];
   const HELP_SPOTS = ["edge-top", "edge-bottom", "corner", "bar"];
+  const MODULE_KINDS = ["room", "mode", "saved", "project", "adjuster"];
+  function slugModId(raw, name) {
+    const s = String(raw || "").trim().toLowerCase();
+    if (/^mod-[a-z0-9_-]{1,36}$/.test(s)) return s;
+    const base = String(name || "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+    return base ? "mod-" + base : "";
+  }
+  function cleanText(raw, maxLen) {
+    return typeof raw === "string" ? raw.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, maxLen) : "";
+  }
+  function readModule(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const name = cleanText(raw.name, 48);
+    if (!name) return null;
+    const id = slugModId(raw.id, name);
+    if (!id) return null;
+    const says = cleanText(raw.says, 120);
+    const items = [];
+    if (Array.isArray(raw.items)) {
+      for (const it of raw.items) {
+        if (items.length >= 12) break;
+        if (!it || typeof it !== "object" || Array.isArray(it)) continue;
+        if (!MODULE_KINDS.includes(it.kind)) continue;
+        if (typeof it.target !== "string" || /[\u0000-\u001f]/.test(it.target)) continue;
+        const target = it.target.trim();
+        if (!target || target.length > 200) continue;
+        if (it.kind === "saved" && (target.startsWith("/") || target.includes("\\") || target.split("/").includes(".."))) continue;
+        const label = cleanText(it.label, 48) || target.split("/").pop().slice(0, 48);
+        if (!label) continue;
+        const note = cleanText(it.note, 120);
+        items.push({ kind: it.kind, target, label, note });
+      }
+    }
+    return { id, name, says, items };
+  }
+  function readModules(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [], seen = new Set();
+    for (const entry of raw) {
+      if (out.length >= 12) break;
+      const mod = readModule(entry);
+      if (!mod || seen.has(mod.id)) continue;
+      seen.add(mod.id);
+      out.push(mod);
+    }
+    return out;
+  }
+  function exportModule(mod) {
+    const clean = readModule(mod);
+    if (!clean) return null;
+    return {
+      kind: "playced.module",
+      schemaVersion: 1,
+      id: clean.id,
+      name: clean.name,
+      says: clean.says,
+      items: clean.items.map(it => ({ kind: it.kind, target: it.target, label: it.label, note: it.note })),
+    };
+  }
   // What is kept: { per, form, outline, called, calm, back, roomView, helpAt }. per: how many stand on a ring, 0 when they keep their size. back: the picture behind it all, as
   // the name of a file in Saved, what was done to it, and how strong it is (10 to 100). Only known values get in.
   function read(raw) {
@@ -64,7 +123,29 @@ const PLAYCED_HOUSE = (() => {
         const up = act("house-up-" + id, "\u2191", name + ": one place earlier", () => step(id, -1)), down = act("house-down-" + id, "\u2193", name + ": one place later", () => step(id, 1)); up.disabled = !i; down.disabled = i === all.length - 1;
         row.append(up, down, act("house-out-" + id, "Outer", name + (put ? ": back to the first ring" : ": put it on the outer ring"), () => outside(id, !put), put), act("house-off-" + id, "\u00d7", name + ": take its circle away", () => host.away(id))); li.append(says, row); list.append(li);
       });
-      return [make("h3", "Circles"), make("p", "Drag a circle to any place around the middle, to the outer ring, or onto the \"+\" to put it away. These buttons do the same."), list, act("houseAdd", "Add a circle", "Every tool there is, with a circle to give it a place", host.add)];
+      return [make("h3", "Home circles"), make("p", "Drag a circle to any place around the middle, to the outer ring, or onto the \"+\" to put it away. These buttons do the same."), list, act("houseAdd", "Add a circle", "Every tool there is, with a circle to give it a place", host.add)];
+    }
+    function modulesSection() {
+      const mods = typeof host.modules === "function" ? host.modules() : [];
+      const out = [make("h3", "Module circles"), make("p", "Custom branching circles holding any mix of tools, complete faces, saved files, projects, or card adjusters. Hidden at startup until you create one.")];
+      if (mods.length) {
+        const list = make("ul"); list.id = "houseModList";
+        mods.forEach(m => {
+          const li = make("li"), on = kept.doors.includes(m.id);
+          const says = make("span", m.name);
+          says.append(" ", make("small", m.items.length + (m.items.length === 1 ? " item" : " items"), "out"));
+          const row = make("div");
+          row.append(
+            act("houseModDoor-" + m.id, on ? "\u2713" : "+", on ? "Take " + m.name + " off Home" : "Put " + m.name + " on Home", () => { if (host.toggleModuleDoor) host.toggleModuleDoor(m.id); fill(); }, on),
+            act("houseModEdit-" + m.id, "Edit", "Edit " + m.name, () => { if (host.editModule) host.editModule(m.id); })
+          );
+          li.append(says, row);
+          list.append(li);
+        });
+        out.push(list);
+      }
+      out.push(act("houseNewModule", "+ New module circle", "Create a custom branching circle", () => { if (host.newModule) host.newModule(); }));
+      return out;
     }
     function rings() {
       const per = kept.house.per, pick = (id, on, name, says, fn) => { const l = make("label"), i = make("input"), t = make("span", name); i.type = "radio"; i.name = "houseRings"; i.id = id; i.checked = on; i.addEventListener("change", fn); t.append(make("small", says)); l.append(i, t); return l; }, n = make("input"); n.type = "number"; n.id = "housePer"; n.min = R.LEAST_PER; n.max = R.MOST_PER; n.value = per || 8; n.setAttribute("aria-label", "How many circles on a ring");
@@ -118,14 +199,14 @@ const PLAYCED_HOUSE = (() => {
       return [
         make("h3", "Rooms & Help"),
         pick("houseView-picker", (h.roomView || "picker") === "picker", "Picker & recent", "Show distilled choices and recent work in your chosen shape", () => setView("picker")),
-        pick("houseView-bubbles", h.roomView === "bubbles", "Circles", "Open multi-mode rooms as a radial cluster of circles", () => setView("bubbles")),
+        pick("houseView-bubbles", h.roomView === "bubbles", "Radial", "Open multi-mode rooms as a radial cluster around the middle", () => setView("bubbles")),
         row,
       ];
     }
     function reset() { const b = act("houseReset", "Back to how it came", "The circles, rings, shape and ground of a new PlayCED, without cards", () => { const was = JSON.stringify({ doors: kept.doors, outside: kept.outside, house: kept.house, cards: kept.cards }), put = o => { const { cards: c, ...rest } = o; Object.assign(kept, rest); kept.cards.splice(0, kept.cards.length, ...c); host.backdrop(); PLAYCED_FLOATS.draw(); host.change(); fill(); }; put({ doors: host.start(), outside: [], house: read(null), cards: [] }); host.say("The home screen is as it came.", "Take it back", () => put(JSON.parse(was))); }); b.style.marginTop = "18px"; return [b]; }
-    function fill() { const top = box.scrollTop, head = make("header"); head.append(make("h2", "Your home screen"), act("houseShut", "Done", "Close this", host.close)); box.replaceChildren(head, ...circles(), ...rings(), ...forms(), ...backdrop(), ...cards(), ...moves(), ...views(), ...reset()); box.scrollTop = top; }
+    function fill() { const top = box.scrollTop, head = make("header"); head.append(make("h2", "Your home screen"), act("houseShut", "Done", "Close this", host.close)); box.replaceChildren(head, ...circles(), ...modulesSection(), ...rings(), ...forms(), ...backdrop(), ...cards(), ...moves(), ...views(), ...reset()); box.scrollTop = top; }
     now = { box, fill, take }; return now;
   }
-  return { read, shape, panel, again, paintGround, outlineOf, roomIn, FORMS };
+  return { read, shape, panel, again, paintGround, outlineOf, roomIn, FORMS, MODULE_KINDS, readModule, readModules, exportModule };
 })();
 // ==== HOUSE END ====

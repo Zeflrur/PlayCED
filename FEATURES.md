@@ -10,21 +10,25 @@ What works today, listed once each. Plans are in the [roadmap](ROADMAP.md), prob
 
 ![Five circles around the point, three small ones for news, for adding and for what you saved, and the bar at the bottom](docs/images/home.webp)
 
-- **Calculator** counts and says why, **Studio** makes shapes, bodies and formulas and opens into circles of its own, **Playground** has a game, and **Textbook** explains it all.
+- **Calculator** counts and says why, **Studio** makes shapes, art, bodies, formulas and the engine, **Playground** has a game and **Ideas**, and **Textbook** explains it all.
+- **Room picker and Radial view:** pressing a multi-mode room (`Studio`, `Playcer`, `Calculator`, `Playground`) opens the **Picker** with crisp geometric SVG symbols beside every mode and **Recent works** below inside your chosen Home shape. Switch to **Radial** at the top right for the optional cluster view.
+- **Top corners and Help:** `About`, `Citations` and `Help` stand in the top-left corner on wide screens (or in the bottom handle on phones). A movable **`?`** sits in the sidebar beside `Home` and `Programs` (or wherever you place it in `Edit`): click once to inspect anything on screen, click again for Help, or drag it onto a control.
 - **Playcer** places, packs and fills. It begins with your [projects](#projects). "Flat" is the main screen, "Packing box" puts different things into one box, and "Space" works with balls. Each keeps its work while you look at another. "Bring along the unit and container" takes over what you have in hand.
-- **The small "+"** adds something: open a file, add a plugin or a page of your own, or report a problem. It also lists every tool. Press the circle in front of one to give it a place around the point, or to take it away again. The circles stay in sight beside the list, so you see where it goes.
-- **Open a file** takes a saved run, a look, a formula sheet, a unit, a plugin or a picture for this screen, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
+- **The small "+"** adds something: open a file, add a plugin, create a [module circle](#module-circles), add a page of your own, or report a problem. It also lists every tool and opens the **Ctrl+K** [card finder](#unified-cards-and-finder). Press the circle in front of one to give it a place around the point, or to take it away again. The circles stay in sight beside the list, so you see where it goes.
+- **Open a file** takes a saved run, a look, a formula sheet, a unit, a plugin, an artwork (`playced.art`), a module circle (`playced.module`) or a picture for this screen, and gives it to the tool that reads it. You can also drop the file on the home screen. A plugin is only laid out for you to read; nothing is installed without your press.
 - **Pages of your own:** put a page into the folder `faces/own` and it is a tool too. The [README there](faces/own/README.md) has one to start from.
 - Dashed circles are planned and not built yet.
 
+![Studio picker showing geometric SVG symbols for each mode, Picker and Radial view toggle, and Recent works](docs/images/studio-picker.webp)
+
 ![What the "+" holds: things to add, and every tool with its circle](docs/images/tools.webp)
 
-- "Home" at the side shows all tools again, and one more press opens another beside the first. What is open goes on meanwhile. Drag the bar between two tools to give one more room.
+- **Home and Programs:** on the left sidebar beside an open tool, the primary blue **Home** circle minimizes open panes back to the Home screen while keeping every tool alive behind the **Resume** bar at the bottom. **Programs** below it opens the tool overlay without hiding what is open, so one more press opens another tool beside the first. Drag the bar between two tools to give one more room.
 - "Own window" is for a second screen. Things you carry reach it there too.
 - Everything opens in this one window. "Close" at the top of a tool closes that tool. On the home screen, the point in the middle leads back to what is open.
 - "Workshop", behind the "+", has the sandbox and the Control Center. They open and close like the others. The sandbox runs code that nobody has checked, so it says so and is kept apart from your work. Both need PlayCED to be started with `fdip_launcher.py`, as the icon does.
 
-![The basket, the calculator and the main screen beside each other](docs/images/home-tools.webp)
+![The sidebar with Home, Programs and the basket beside Calculator and Playcer open side by side](docs/images/home-tools.webp)
 
 **Carry things:** drag a unit or a container from the basket onto Playcer, or press "Place". It goes to the side you see, or to "Flat" when that side cannot use it. In the calculator's "How many fit", "Take it along" has the unit, the container and the whole question of your answer. Drop a thing on the basket to keep it; the picture beside "Start Sweep" can be dragged there too.
 
@@ -39,10 +43,31 @@ A thing changes only what it is: a unit leaves your container alone. Nothing sta
 - **Drag a circle** to any place around the middle or to the outer ring. The others move aside. On the "+" it is put away, and Esc puts it back. "Take it back" is there after every change that takes something away.
 - **They keep their size:** six stand around the middle, and the next one goes to the outer ring, first to the sides where a wide window has room. There is room for 18.
 - **So many on a ring:** say how many, from 3 to 12, and the size of all follows.
-- **Shape:** circle, hexagon, square, triangle, or a container or unit from your basket. A shape stands inside its circle, so nothing overlaps.
+- **Shape:** circle, hexagon, square, triangle, or a container or unit from your basket. A shape stands inside its circle, so nothing overlaps. Higher-dimensional layouts project the flat 2D face with fewest overlaps and widest span facing you.
+- **Room view and `?` place:** choose **Picker** (default) or **Radial** for multi-mode rooms, create or edit [Module circles](#module-circles), and place `?` at top/bottom of the sidebar, top corner, or inside the bottom bar.
 - **By keyboard:** the arrows in the list move a circle one place on, "Outer" puts it on the outer ring.
 - "Less movement" lets everything stand in its new place at once. It is on by itself when your system asks for it.
 - "Back to how it came" undoes all of it, and can itself be taken back.
+
+## Module circles
+**Use it to** group your own favorite rooms, modes, saved files, saved projects, and card adjusters into a branching circle on the Home screen.
+**Steps:** press **+** (or **Edit**), choose **Create a module circle**, add items, and save. Module circles stay absent and empty at startup until you create or import one.
+
+![A user-created Module Circle branching into Studio, Art, Shapes, and Look](docs/images/module-circle.webp)
+
+- **Mix anything you use:** each Module circle holds up to 12 items of five kinds (`room`, `mode`, `saved`, `project`, `adjuster`) and up to 12 modules per browser.
+- **Branch and find:** clicking the circle opens its items as satellite circles around the hub with **Edit items** and **Export JSON** controls below. Every Module circle also registers as a `local/module.<id>` card in the **Ctrl+K** finder.
+- **Share safely:** export/import `playced.module` JSON files directly through `+`. Validation in `core/fdip_house.js` blocks path traversal (`..`, `/`, `\`), control characters, empty names, and invalid item kinds.
+
+## Unified cards and finder
+**Use it to** find any room, tool, module circle, or registered action from the keyboard and inspect its four standard sides before running it.
+**Steps:** press **Ctrl+K** (or **Cmd+K**) on the Home screen, type to filter, then press **Open** or **Inspect**.
+
+![Card finder and four-side inspector showing Read, Adjust, Audit, and Feedback](docs/images/card-finder.webp)
+
+- **One schema, four sides (`cardSchemaVersion: 1`):** `core/fdip_card.js` gives registered cards **Read** (lineage, asks, does, gives), **Adjust** (defaults and overridden fields), **Audit** (origin, declared `touches`, SHA-256 hash, Two-Tier Audit Stack status), and **Feedback** (last change, measured runs/ops/weight).
+- **Traceable safety:** non-bypassable Tier 1 core safety checks run on every card alongside optional Tier 2 policy auditors, rejecting circular `extends` chains, builtin overwrites, and undeclared privilege escalations.
+- **Live AI helper prompt:** `PLAYCED_CARD.buildPrompt()` generates a prompt straight from the live registry so helper instructions never drift out of date.
 
 ## A picture and cards
 **Use it to** make the first screen yours, and keep small things in sight.
@@ -329,7 +354,7 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 | Whole numbers only | The same sums without rounding a digit, for circles and balls | Nothing |
 | The engine once more | Works the whole run out again from its recipe. It notices a changed file, never a mistake of the engine | All of it |
 
-- **Tick the ways you want** and press "Audit with these". Plugins can add more.
+- **Tick the ways you want** and press "Audit with these". Plugins can add more; plugin ways are labelled `(from plugin: <name>)` in results, logs, and verdicts.
 - **When two ways disagree, nobody is right by default.** The layout is in question, and so are the ways. You can ask one more way, or accept it as it is with a reason, which stands beside the result from then on.
 - **Every audit is written down** in [Saved](#saved), under "Audits": what was asked, who looked, what they found, how long it took. "Earlier audits" lists them. A log grows for ever; its older parts are packed and only read when you ask.
 - **A run you open from a file** is audited at once, by ways that run nothing from it.
@@ -337,12 +362,13 @@ The green circles show how plain rows would fill it. They are a look ahead; your
 - **The Calculator** works each line out a second time, with fractions or with 40 digits. Try `0.1 + 0.2 == 0.3`: the two do not agree. In **Engine** and **Bodies** the counter wheel is the audit; press "Audit it".
 
 ## Saved
-**Use it to** find everything you kept: runs, cut files, pictures, projects, notes, looks and logs.
+**Use it to** find everything you kept: runs, cut files, pictures, projects, notes, looks, artworks (`Art` shelf) and logs.
 **Steps:** press the small circle "Saved" on the home screen. The basket shows the newest files below your notes.
 
 ![Saved, with one search, its shelves and the newest files](docs/images/saved.webp)
 
 - **Every "Save" in PlayCED** downloads the file as before and keeps a copy here. "What Save does" changes that to one of the two.
+- **Leave no trace this time:** switch on the session-only toggle in Saved to skip audit log writes and Saved copies for the current tab session (downloads only).
 - One search looks through all of it. The shelves are folders; rename a file with a "/" in its name to make one of your own.
 - "Open" takes a file to the tool that reads it, or shows a text or a picture here.
 - "Throw away" puts it into the bin, and "Bring it back" is one press away.
@@ -667,6 +693,27 @@ Hardware decides how fast something is done, never quietly what comes out. That 
 
 It builds formulas for the flat side of Playcer. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" goes to [Shapes](#studio-shapes).
 
+## Studio: art
+**Use it to** paint and compose layered artwork with theme-token colors, per-layer erasers, vector shapes, text, guides, and process history.
+**Steps:** press **Studio** on the home screen, then **Art** (or open `/art`).
+
+![Art Studio showing the layered Honeycomb Emblem placeholder, tool rail, swatches, and layer stack](docs/images/studio-art.webp)
+
+- **Layered canvas (`playced.art`):** mix `paint` (`solid`, `soft`, `wash` brushes), `shapes` (circles, hexagons, rects, stars, polygons, color bands, sweeping arcs), bold/thin `text`, `photo` (PNG/JPEG/WebP only; SVG data URLs are rejected), and read-only hash-tracked **reference layers** sent from **Shapes**.
+- **Per-layer eraser & guides:** erasing isolates to the active layer via offscreen canvas on screen and SVG `<mask>` on export. Optional non-destructive `room` and `thirds` composition guides help frame scenes without entering exports.
+- **Audits, provenance, and exports:** checks contrast and CVD pair separation with `PLAYCED_PALETTE`, flags missing author/license/notes, registers 5 built-in `art_tool` cards, records process steps for **Report** slides, and exports PNG, SVG, or JSON into the `Art` shelf of [Saved](#saved).
+- **Placeholder & makeup:** ships with the in-house `"Honeycomb Emblem"` placeholder (`CC0-1.0 (placeholder)`, [KI-71](KNOWN_ISSUES.md)) until personal artwork is added. Press **See makeup** to inspect layers and tokens or save them to Notes.
+
+## Studio: project showcase
+**Use it to** walk one artwork through Art Studio, Report process slides, and an honest claim-audited advertisement side by side.
+**Steps:** press **+** then **Project showcase** (or open `/showcase`).
+
+![Project Showcase comparing Example placeholder artwork with your saved piece](docs/images/project-showcase.webp)
+
+- **Example vs Yours:** compare the built-in `"Honeycomb Emblem"` placeholder against your saved Art Studio piece with hover/focus preview or the split slider (never auto-advancing).
+- **Process, claims, and staleness:** displays a 5-step process strip, a tied-artwork ad card with live `claimAudit` badges (`number`, `source`, `opinion`, or `Says who?`), and a staleness banner whenever your saved Art Studio piece changes after pinning.
+- **Honest frames:** links directly to Shapes and Report while showing planned Studio rooms (`Game builder`, `Tools and faces`) as dashed frames. Press **See makeup** for formulas, provenance, and Textbook links.
+
 ## Packing box
 **Use it to** put different things into one box, bare or with foam around them.
 **Steps:** press Playcer on the home screen, then "Different things in one box". List what goes in: a rectangle, a circle, or a shape you draw. Say how many there are. Then press "Pack the box".
@@ -750,10 +797,13 @@ This page uses the engine alone. The main screen also runs plugins such as clump
 - **The web:** your main idea stands in the middle. Texts, sheets, pictures, shapes, layouts, files and a presentation are bubbles around it. "+" adds one and ties it to the bubble you chose.
 - **Strings:** pull the green hand of a bubble to another one. A string takes words, "leads to" or "costs less near", so it says how two things belong together. Several strings may lead to one bubble.
 - **Move a bubble** and it stays there. "Put in order" lets a rule place them again. Drag the ground, use the wheel or two fingers, or press "See all". From far away only the names stay, and they get larger, so a web of 100 bubbles can still be read.
+- **Pattern lens and analysis:** press **Layers** to filter the web by **All**, **Attention**, **In report**, **Depth**, or **Evidence** (and by part kind). `PLAYCED_WORK.analyze()` organizes dense reports into **Trust**, **Structure**, and **Craft** layers inside **Check** with noise clustering, a **Patterns & multi-dimensional summary** panel, and **Save analysis to Notes**.
 - **By keyboard:** Tab goes from bubble to bubble, the arrows move one, Enter opens it at the side, Del takes it out. Ctrl+Z goes back a step, as often as you like.
 - **"From Saved"** brings what you kept: a layout with its numbers and what the audit says, a table, a picture, a text, or another work of yours: "Present it" shows its presentation right there. In the results of Playcer, "Into a report" hands over the run you look at.
 - **One work, four faces:** Web, Report, Sheet and Presentation at the top show the same parts. A correction is made once.
 - **Keep** puts the work into [Saved](#saved). Until then it is remembered in this browser, also when you close the window. **Save as** gives a page to read or print, the web as a page, slides, or the work itself. Each is one file that needs nothing else, not even the internet. Ctrl+P prints what you look at, without the buttons.
+
+![Report web with the Pattern lens panel open and Depth selected](docs/images/report-patterns.webp)
 
 ### The page to read
 **Use it to** write what a reader needs, with numbers that stay true.
@@ -778,6 +828,7 @@ This page uses the engine alone. The main screen also runs plugins such as clump
 - **Every number is worked out a second time** with fractions, by other code. A sheet says when the two do not agree.
 - **A number that does not fit in,** twenty times the others, is pointed at once: is that right? An empty cell stays empty and is never taken for 0.
 - **Charts:** bars, a line or points, with at most three columns, always from 0 where length says how much. Point at a bar for its number.
+- **Patterns in this sheet:** a collapsible sidebar panel lists strong numeric column correlations (`|r| >= 0.75`).
 - Give a column another name and every formula and every text goes along.
 
 ### Presenting
@@ -805,6 +856,16 @@ This page uses the engine alone. The main screen also runs plugins such as clump
 - "Ask Playcer the same question" goes on with your number of coins in Playcer.
 
 A game of your own and "Rescue this" are planned. The best known sizes come from [Packomania](SOURCES.md).
+
+## Playground: ideas
+**Use it to** explore mathematical experiments separately from the games: circles vs primes, the `1/sqrt(n)` cover line with fillers, which primes each lattice lets through, and stacking from 1D to 4D.
+**Steps:** open Playground, then choose **Ideas** (or open `/ideas`).
+
+![Playground Ideas showing the Circles and primes interactive chart and three-way unit switch](docs/images/playground-ideas.webp)
+
+- **Three-way unit switch:** view counts with **Circle 1 across** (default), **Circle radius 1**, or **Container 1 across**. Your choice persists across visits (`localStorage["playced_ideas_unit_v1"]`).
+- **Four interactive tabs:** *Circles & primes* (detrending, Pearson & average-rank Spearman, fake-primes test), *The line & fillers* (honeycomb clearance slider), *Prime sieve of dimensions* (5 lattices up to 200), and *Stacking 1D to 4D*.
+- **Inspectable makeup:** press **See makeup** to inspect formulas and save notes, or **Walkthrough in Textbook** for the guided `ideas-lab` chapter. Every theorem cites its source in [SOURCES.md](SOURCES.md).
 
 ## Textbook
 **Use it to** read up on something: how a tool works, why things fit the way they do, or how to set up a problem.
@@ -868,6 +929,11 @@ The plugins that come with PlayCED:
 **Steps:** on the home screen press "+", then "Control Center". `python3 fdip_launcher.py --control` opens it first.
 
 ![Control Center](docs/images/launcher.webp)
+
+## Install check and safe updater
+**Use it to** verify which PlayCED version sits in a folder, catch nested duplicate copies, and apply update zips safely with backups.
+**Steps:** run `python3 fdip_launcher.py --check` to inspect the install, or `python3 fdip_launcher.py --update FILE.zip` (with `--dry-run` to preview first). The updater refuses path traversal, symlink escapes, duplicate/case-clashing entries, and oversized archives; backs up replaced files into `.playced_backups/`; and preserves `LICENSE`, `.fdip_tests.json`, `.git`, `sandbox_plugins`, and `saved`.
+**No picture:** command-line check and zip updater; startup status also appears in the Control Center.
 
 ## Backup engine
 **Use it to** fall back if the main engine misbehaves. Manual mode only.

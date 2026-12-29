@@ -59,11 +59,13 @@
   @media (min-width: 1180px) { #tools { margin-inline-end: 20px; } #tools::backdrop { background: none; } }
   .stuck { flex: 0 1 auto; font-size: calc(13px * var(--text, 1)); color: var(--warn-ink); } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
   /* --- The tools: a thin edge with the point and the basket, and up to two panes. */
-  #edge { flex: none; width: calc(60px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
-  #edge button { width: calc(50px * var(--text, 1)); height: calc(50px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(12px * var(--text, 1)); line-height: 1.1; } #dock { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
+  #edge { flex: none; width: calc(74px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
+  #edge button { width: calc(52px * var(--text, 1)); height: calc(52px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(11.5px * var(--text, 1)); line-height: 1.1; } #homeMin { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #edge #dock { width: calc(66px * var(--text, 1)); height: calc(36px * var(--text, 1)); border-radius: 999px; background: var(--info); border-color: var(--sky); color: var(--ink); font-weight: 700; font-size: calc(10.5px * var(--text, 1)); white-space: nowrap; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
   #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
+  #minBar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; padding: 7px 14px; border: 1px solid var(--sky); border-radius: 999px; background: var(--card); color: var(--ink); font-size: calc(13px * var(--text, 1)); box-shadow: 0 6px 22px var(--veil); max-width: calc(100vw - 32px); }
+  #minBar[hidden] { display: none; } #minBar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #minBar button { padding: 3px 12px; min-height: 0; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; border-radius: 999px; }
   #strip { position: fixed; z-index: 60; inset: 0 0 auto; height: 34px; display: flex; gap: 6px 16px; align-items: center; justify-content: center; padding: 0 12px; font-size: 13.5px; background: var(--warn-ground); color: var(--warn-ink); border-bottom: 1px solid var(--warn-edge); white-space: nowrap; } #strip span { overflow: hidden; text-overflow: ellipsis; } #strip a { color: inherit; font-weight: 700; } body.strip { padding-top: 34px; } body.strip #flower { inset: 34px 0 0; }
-  #stage { flex: 1; display: flex; min-width: 0; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
+  #stage { flex: 1; display: flex; min-width: 0; } #stage[hidden] { display: none; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
   .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; white-space: nowrap; } .pane h2:has(+ .modes) { margin-right: 8px; } .modes { display: flex; margin-right: auto; } .pane header .modes button { border-radius: 0; border-inline-end-width: 0; white-space: nowrap; } .pane header .modes button:first-child { border-radius: 8px 0 0 8px; } .pane header .modes button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; } .modes [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); } .project { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--text, 1)); color: var(--pale); } .project input { padding: 1px 7px; min-height: 0; width: 190px; font-size: inherit; } .pane header .modes.alone button { border-radius: 8px; border-inline-end-width: 1px; } .modes.alone { margin-right: 0; } .modes.alone ~ .away { margin-left: auto; } .pane header button.along { border-color: var(--leaf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .pane iframe.asleep { visibility: hidden; } .busy iframe { pointer-events: none; }
   #split { flex: none; width: 9px; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
   /* --- The basket. */
@@ -101,13 +103,28 @@
   .pickSeg button:first-child { border-radius: 8px 0 0 8px; }
   .pickSeg button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; }
   .pickSeg [aria-pressed="true"] { background: var(--chosen); border-color: var(--sky); color: var(--ink); }
-  .pickGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 10px; }
-  .pickCard { display: grid; gap: 4px; align-content: start; padding: 12px 13px; text-align: start; background: var(--info); border: 2px solid var(--sky); border-radius: 12px; color: var(--ink); font-size: calc(14px * var(--text, 1)); }
+  .pickGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+  .pickCard { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 2px 11px; align-items: center; padding: 12px 13px; text-align: start; background: var(--info); border: 2px solid var(--sky); border-radius: 12px; color: var(--ink); font-size: calc(14px * var(--text, 1)); }
+  .pickCard .pickText { display: grid; gap: 3px; min-width: 0; }
+  svg.pickIcon { width: 38px; height: 38px; fill: none; stroke: var(--sky); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .pickCard.planned svg.pickIcon { stroke: var(--soft); stroke-dasharray: 2.5 2; }
   .pickCard:hover, .pickCard:focus-visible { background: var(--chosen); }
   .pickCard.drop { outline: 3px dashed var(--leaf); outline-offset: 2px; }
   .pickCard.planned { background: none; border-style: dashed; border-color: var(--edge); color: var(--soft); cursor: default; }
   .pickCard small { color: var(--pale); font-size: calc(12.5px * var(--text, 1)); line-height: 1.35; }
   .pickCard.planned small { color: var(--soft); }
+  #moduleList { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(250px * var(--text, 1))), 1fr)); gap: 0 16px; }
+  #modItemsList { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+  #modItemsList li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--deep); }
+  #modItemsList svg.pickIcon { width: 22px; height: 22px; }
+  #modItemsList .modItemActs { display: flex; gap: 4px; }
+  #modItemsList .modItemActs button { padding: 2px 7px; min-height: 0; font-size: 12.5px; }
+  #houseModList { list-style: none; margin: 0 0 8px; padding: 0; }
+  #houseModList li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+  #houseModList .out { display: block; color: var(--soft); font-size: calc(12px * var(--text, 1)); }
+  #houseModList div { display: flex; gap: 4px; }
+  #houseModList button { min-width: 32px; padding: 2px 7px; }
+  #houseModList [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); }
   .pickRecentWrap { display: grid; gap: 8px; align-content: start; }
   .pickRecentWrap h3 { margin: 4px 0 0; font-size: calc(13px * var(--text, 1)); color: var(--soft); font-weight: 600; }
   .pickRecentGrid { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
@@ -151,15 +168,16 @@
 </style>
 </head>
 <body>
-<nav id="edge" data-layer="nav" aria-label="Home and basket" hidden>
+<nav id="edge" data-layer="nav" aria-label="Home, programs and basket" hidden>
   <button type="button" id="helpPin" data-layer="help" class="edge-top" aria-label="Help inspector" aria-pressed="false" title="Press to inspect something, press again for Help. Drag to inspect under pointer.">?</button>
-  <button type="button" id="dock" title="All tools. What is open stays open">Home</button>
+  <button type="button" id="homeMin" title="Return to the Home screen and minimize open windows. Your work stays ready to resume.">Home</button>
+  <button type="button" id="dock" title="Switch or add open programs side by side. What is open stays open" aria-label="Programs — open another tool beside this one">Programs</button>
   <button type="button" id="bag" title="Things you carry between tools. Drop one here to keep it"><b>0</b>Basket</button>
   <button type="button" id="flip" title="Move this to the other side" aria-label="Move this to the other side">&#8646;</button>
 </nav>
 <aside id="basket" data-layer="adjust" aria-label="Basket" hidden></aside>
 <main id="stage" data-layer="tool"></main>
-<div id="flower"><canvas id="ground" aria-hidden="true" hidden></canvas><div id="topCorners" data-layer="identity" aria-label="About, Citations, and Help"><button type="button" id="topAboutGo" title="Version, license and source">About</button><button type="button" id="topCiteGo" title="How to cite PlayCED">Citations</button><button type="button" id="topHelpGo" title="Open Help and layers">Help</button></div><h1>@@PRODUCT_NAME@@ Home</h1><button type="button" id="houseGo" title="Where the circles stand, how many on a ring, their shape">Edit</button><div id="bloom" data-layer="nav"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal small" aria-label="What's new">News</button><button type="button" id="savedGo" class="petal small" title="Everything you kept: runs, projects, notes, pictures, logs">Saved</button><button type="button" id="moreGo" class="petal small" aria-label="Add" title="Open a file, add a plugin or a page, report a problem, choose your circles">+</button><button type="button" id="allGo" class="petal small" hidden>All tools</button></div><section id="roomPick" data-layer="nav" aria-label="Room picker" hidden></section><aside id="branchMeta" data-layer="nav" aria-label="Switch view and recent works" hidden></aside><div id="floats"></div><aside id="newsCard" aria-label="What's new" hidden></aside><aside id="house" data-layer="adjust" aria-label="Your home screen" hidden></aside>
+<div id="flower"><canvas id="ground" aria-hidden="true" hidden></canvas><div id="topCorners" data-layer="identity" aria-label="About, Citations, and Help"><button type="button" id="topAboutGo" title="Version, license and source">About</button><button type="button" id="topCiteGo" title="How to cite PlayCED">Citations</button><button type="button" id="topHelpGo" title="Open Help and layers">Help</button></div><h1>@@PRODUCT_NAME@@ Home</h1><button type="button" id="houseGo" title="Where the circles stand, how many on a ring, their shape">Edit</button><div id="bloom" data-layer="nav"><button type="button" id="seed" class="petal" disabled>@@PRODUCT_NAME@@<small>How many fit, and where</small></button><button type="button" id="newsGo" class="petal small" aria-label="What's new">News</button><button type="button" id="savedGo" class="petal small" title="Everything you kept: runs, projects, notes, pictures, logs">Saved</button><button type="button" id="moreGo" class="petal small" aria-label="Add" title="Open a file, add a plugin or a page, report a problem, choose your circles">+</button><button type="button" id="allGo" class="petal small" hidden>All tools</button></div><section id="roomPick" data-layer="nav" aria-label="Room picker" hidden></section><aside id="branchMeta" data-layer="nav" aria-label="Switch view and recent works" hidden></aside><div id="floats"></div><aside id="newsCard" aria-label="What's new" hidden></aside><aside id="house" data-layer="adjust" aria-label="Your home screen" hidden></aside><div id="minBar" data-layer="nav" role="status" hidden><span id="minBarText"></span><button type="button" id="minResume">Resume</button></div>
 </div>
 <div id="bar"></div><input type="file" id="bring" accept=".json,.zip,.js,.html,image/*" hidden />
 <dialog id="tools" aria-labelledby="toolsTitle"><header><h2 id="toolsTitle">Add</h2><button type="button" id="toolsShut">Close</button></header>
@@ -167,6 +185,7 @@
   <input type="search" id="cardFind" placeholder="Find by what it does (tools, settings, cards)…" aria-label="Find by what it does" />
   <div id="cardFindResults" hidden></div>
   <div id="addList"></div>
+  <h3>Module circles</h3><div id="moduleList"></div><p><button type="button" id="newModuleBtn">+ Create a module circle</button></p>
   <h3>Tools</h3><div id="toolList"></div>
   <h3>Workshop</h3><div id="workshop"></div>
   <h3>Pages of your own</h3><div id="ownList"></div></dialog>
@@ -195,13 +214,17 @@ const TAU = 2 * Math.PI, PHI = (1 + Math.sqrt(5)) / 2;
 const HOME = "@@HOME@@", K = window.FDIP.kernel, T = PLAYCED_THINGS, KEEP = "playced_home_v1", MOST_KEPT = 60, $ = id => document.getElementById(id);
 const make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; return e; };
 HOME.own = "@@OWN@@"; const every = () => HOME.rooms.concat(HOME.pages, HOME.workshop, HOME.adds, HOME.own, HOME.planned), planned = r => HOME.planned.includes(r), modeOf = (r, id) => r && r.modes ? r.modes.find(m => m.id === id) : undefined;
-const room = id => every().find(r => r.id === id || modeOf(r, id) || (r.also || []).includes(id)), narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
+const moduleRoom = mod => ({ id: mod.id, name: mod.name, says: mod.says || (mod.items.length + (mod.items.length === 1 ? " item" : " items")), isModule: true, module: mod });
+const moduleById = id => (typeof id === "string" && id.startsWith("mod-")) ? kept.modules.find(m => m.id === id) : undefined;
+const room = id => { const m = moduleById(id); if (m) return moduleRoom(m); return every().find(r => r.id === id || modeOf(r, id) || (r.also || []).includes(id)); }, narrow = () => matchMedia("(max-width: 760px)").matches, unit = () => { try { const u = localStorage.getItem("playced_unit_v1"); return Object.prototype.hasOwnProperty.call(K.LENGTH_UNITS, u) ? u : undefined; } catch (e) { return undefined; } };
 
 // What is remembered in this browser: which tools were open, how they stood, and what is in the basket. Without storage it all works, only shorter.
-// doors: what has a circle here, in its order. outside: which of them were put on the outer ring. house: how the home screen is set (contract 66). cards: what floats on it. modes: which side of a room with several was open last.
-const kept = { open: [], split: 0.5, right: false, start: "last", basket: [], doors: HOME.doors.slice(), knew: HOME.doors.slice(), outside: [], house: PLAYCED_HOUSE.read(null), cards: [], modes: {}, been: {}, names: {}, bar: { off: [], open: false, met: false } }, RINGS = PLAYCED_RINGS, MOST_DOORS = RINGS.MOST, only = (list, fits) => list.map(id => (room(id) || {}).id).filter((id, i, all) => id && fits(room(id)) && all.indexOf(id) === i), stays = r => !r.go && !r.press && !r.do && !r.opens && !planned(r);
+// doors: what has a circle here, in its order. outside: which of them were put on the outer ring. house: how the home screen is set (contract 66). cards: what floats on it. modes: which side of a room with several was open last. modules: user-created branching module circles (empty at startup).
+const kept = { open: [], split: 0.5, right: false, start: "last", basket: [], doors: HOME.doors.slice(), knew: HOME.doors.slice(), outside: [], house: PLAYCED_HOUSE.read(null), cards: [], modules: [], modes: {}, been: {}, names: {}, bar: { off: [], open: false, met: false } }, RINGS = PLAYCED_RINGS, MOST_DOORS = RINGS.MOST, only = (list, fits) => list.map(id => (room(id) || {}).id).filter((id, i, all) => id && fits(room(id)) && all.indexOf(id) === i), stays = r => !r.go && !r.press && !r.do && !r.opens && !planned(r) && !r.isModule;
 try {
-  const was = JSON.parse(localStorage.getItem(KEEP)) || {}; if (Array.isArray(was.open)) { was.open.forEach(id => { const r = room(id); if (modeOf(r, id)) kept.modes[r.id] = id; }); kept.open = only(was.open, stays).slice(0, 2); }      // before 0.8.3.0 each side was a room of its own
+  const was = JSON.parse(localStorage.getItem(KEEP)) || {};
+  kept.modules = PLAYCED_HOUSE.readModules(was.modules);
+  if (Array.isArray(was.open)) { was.open.forEach(id => { const r = room(id); if (modeOf(r, id)) kept.modes[r.id] = id; }); kept.open = only(was.open, stays).slice(0, 2); }      // before 0.8.3.0 each side was a room of its own
   if (was.modes && typeof was.modes === "object") Object.entries(was.modes).forEach(([r, id]) => { if (modeOf(room(r), id)) kept.modes[room(r).id] = id; }); ["been", "names"].forEach(k => { if (was[k] && typeof was[k] === "object") Object.entries(was[k]).forEach(([id, v]) => { if (room(id)) kept[k][id] = k === "been" ? !!v : { id: String(v && v.id || "").slice(0, 20), name: String(v && v.name || "").slice(0, 60) }; }); }); if (was.bar && typeof was.bar === "object") Object.assign(kept.bar, was.bar); if (Array.isArray(was.doors)) kept.doors = only(was.doors.concat(HOME.doors.filter(id => !(Array.isArray(was.knew) ? was.knew : ["placer", "calculator", "studio", "playground", "classroom"]).includes(id))), r => !HOME.pages.includes(r)).slice(0, MOST_DOORS);      // a circle that is new in PlayCED comes once; whoever takes it away has it away
   if (Array.isArray(was.outside)) kept.outside = kept.doors.filter(id => was.outside.includes(id)); kept.house = PLAYCED_HOUSE.read(was.house); kept.cards = PLAYCED_FLOATS.read(was.cards);
   if (was.split > 0.2 && was.split < 0.8) kept.split = was.split; kept.right = was.right === true; if (was.start === "tools") kept.start = "tools"; else if (room(was.start) && stays(room(was.start))) kept.start = room(was.start).id; if (Array.isArray(was.basket)) kept.basket = was.basket.map(t => T.read(K, t)).filter(Boolean).slice(0, MOST_KEPT);
@@ -209,11 +232,46 @@ try {
 const remember = () => { kept.open = panes.filter(p => stays(p.room)).map(p => p.room.id); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) {} };
 let quiet = 0; const say = (text, label, act) => { $("say").textContent = text; if (act) { const b = make("button", label); b.id = "sayGo"; b.addEventListener("click", () => { $("say").textContent = ""; act(); }); $("say").append(" ", b); } clearTimeout(quiet); quiet = setTimeout(() => { $("say").textContent = ""; }, act ? 15000 : 4500); };      // act: one thing you can still do about it
 
+// --- Geometric SVG symbols for room pickers (Studio, Playcer, Calculator, Playground) and Module circle items, matching Report's icon style.
+const SVG_NS = "http://www.w3.org/2000/svg";
+const MODE_ICONS = {
+  shapes: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 8v8M8 12h8",
+  art: "M4 16l6-6 4 4 6-6M4 6h16v12H4zM8.5 9.5a1.2 1.2 0 1 0 .01 0",
+  blocks: "M4 5h7v6H4zM13 5h7v6h-7zM4 13h16v6H4z",
+  bodies: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  engine: "M12 8a4 4 0 1 0 .01 0M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8",
+  builder: "M4 4h16v16H4zM4 10h16M10 4v16M14 14h3v3h-3z",
+  makers: "M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M14 5v4M8 10v4M16 15v4",
+  projects: "M3 7h7l2 2h9v10H3zM3 7V5h6l2 2",
+  flat: "M12 3a9 9 0 1 0 .01 0M9 8.5a2.2 2.2 0 1 0 .01 0M15 9.5a2.2 2.2 0 1 0 .01 0M10.5 14.5a2.2 2.2 0 1 0 .01 0",
+  box: "M3 6h18v12H3zM3 12h9v6M12 6v6h9",
+  space: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 9a3.5 3.5 0 1 0 .01 0",
+  calculate: "M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0",
+  sheet: "M3 5h18v14H3zM3 10h18M9 5v14M15 5v14M3 14.5h18",
+  fits: "M4 17h16M7 17v-5M12 17V7M17 17v-8",
+  games: "M12 4a8 8 0 1 0 .01 0M9.5 11a1.5 1.5 0 1 0 .01 0M14.5 13a1.5 1.5 0 1 0 .01 0",
+  ideas: "M4 19V5M4 19h16M7 15l4-5 4 2 4-6",
+  room: "M12 4l7 4v8l-7 4-7-4V8z",
+  mode: "M6 6h12v12H6zM9 12h6",
+  saved: "M4 6h6l2 2h8v11H4z",
+  project: "M6 3h9l4 4v14H6zM15 3v4h4M9 12h6",
+  adjuster: "M4 8h10M18 8h2M4 16h4M12 16h8M14 6v4M8 14v4",
+};
+const modeIcon = name => {
+  const s = document.createElementNS(SVG_NS, "svg"), p = document.createElementNS(SVG_NS, "path");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("class", "pickIcon");
+  s.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", MODE_ICONS[name] || MODE_ICONS.room);
+  s.append(p);
+  return s;
+};
+
 // --- The point, and the circles around it: whatever has a place in kept.doors. core/fdip_rings.js says where each one stands, in widths of one circle.
 const flower = $("flower"), bed = $("bloom"), seed = $("seed"), CAP = 148, still = () => kept.house.calm || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sits = (e, p) => { e.style.setProperty("--s", String(p.d)); e.style.translate = "calc(var(--d) * " + p.x.toFixed(4) + ") calc(var(--d) * " + p.y.toFixed(4) + ")"; };
-// branch: a room opened as circles. picking: a room opened as the default Picker & recent works view (Q6).
-let branch = null, picking = null, held = null, noNews = false; const kin = r => r.modes.slice(1).concat(HOME.planned.filter(p => p.in === r.id)), petals = new Map();      // petals: the circle of each id. It stays the same element, so it can glide
+// branch: a room opened in radial view. branchModule: a user Module Circle opened into its satellites. picking: a room opened as the default Picker & recent works view (Q6). minimized: panes hidden behind clean Home.
+let branch = null, branchModule = null, picking = null, minimized = false, held = null, noNews = false; const kin = r => r.modes.slice(1).concat(HOME.planned.filter(p => p.in === r.id)), petals = new Map();      // petals: the circle of each id. It stays the same element, so it can glide
 function recentWorksFor(r) {
   const out = [], modeIds = new Set((r.modes || [r]).map(m => m.id));
   try {
@@ -253,14 +311,34 @@ function buildRecentCard(rec) {
 }
 function renderBranchMeta() {
   const box = $("branchMeta");
+  if (branchModule) {
+    const mod = moduleById(branchModule.id) || branchModule;
+    branchModule = mod;
+    const top = make("div", undefined, "branchTop");
+    const acts = make("div", undefined, "rowed");
+    const editBtn = make("button", "Edit items"); editBtn.id = "modBranchEdit"; editBtn.addEventListener("click", () => openModuleEditor(mod.id));
+    const expBtn = make("button", "Export JSON"); expBtn.id = "modBranchExport"; expBtn.addEventListener("click", () => {
+      const data = PLAYCED_HOUSE.exportModule(mod);
+      if (data) PLAYCED_SAVED.give(PLAYCED_SAVED.plain(mod.name) + ".playced-module.json", JSON.stringify(data, null, 2), "application/json");
+    });
+    acts.append(editBtn, expBtn);
+    top.append(make("small", "Module circle: " + mod.name + (mod.says ? " — " + mod.says : "")), acts);
+    if (!mod.items.length) {
+      box.replaceChildren(top, make("p", "Empty module circle — press Edit items to add tools, faces, saved files, projects, or card adjusters.", "recentEmpty"));
+    } else {
+      box.replaceChildren(top);
+    }
+    box.hidden = false;
+    return;
+  }
   if (!branch) { box.hidden = true; box.replaceChildren(); return; }
   const top = make("div", undefined, "branchTop");
   const sw = make("div", undefined, "pickSeg");
   const bp = make("button", "Picker & recent"); bp.id = "branchToPicker"; bp.setAttribute("aria-pressed", "false");
-  const bb = make("button", "Circles"); bb.id = "branchStayCircles"; bb.setAttribute("aria-pressed", "true");
+  const bb = make("button", "Radial"); bb.id = "branchStayCircles"; bb.setAttribute("aria-pressed", "true");
   bp.addEventListener("click", () => { const target = branch; kept.house.roomView = "picker"; remember(); openRoomPick(target); });
   sw.append(bp, bb);
-  top.append(make("small", branch.name + " — optional Circles view"), sw);
+  top.append(make("small", branch.name + " — radial view"), sw);
   const recents = recentWorksFor(branch);
   const row = make("div", undefined, "pickRecentGrid");
   row.id = "branchRecent";
@@ -278,6 +356,7 @@ function closeRoomPick() {
 function openRoomPick(r) {
   if (!r || !r.modes) return enter(r ? r.id : "");
   branch = null;
+  branchModule = null;
   picking = r;
   flower.classList.add("picking");
   flower.classList.remove("inside");
@@ -292,7 +371,7 @@ function openRoomPick(r) {
   seg.setAttribute("role", "group");
   seg.setAttribute("aria-label", "Room display view");
   const vp = make("button", "Picker"); vp.id = "roomView-picker"; vp.setAttribute("aria-pressed", "true");
-  const vb = make("button", "Circles"); vb.id = "roomView-bubbles"; vb.setAttribute("aria-pressed", "false");
+  const vb = make("button", "Radial"); vb.id = "roomView-bubbles"; vb.setAttribute("aria-pressed", "false");
   vp.addEventListener("click", () => { kept.house.roomView = "picker"; remember(); });
   vb.addEventListener("click", () => { const target = picking; kept.house.roomView = "bubbles"; remember(); closeRoomPick(); branchTo(target); });
   seg.append(vp, vb);
@@ -304,7 +383,9 @@ function openRoomPick(r) {
   r.modes.forEach(m => {
     const c = make("button", undefined, "pickCard");
     c.dataset.room = m.id;
-    c.append(make("b", m.name), make("small", m.says));
+    const tx = make("div", undefined, "pickText");
+    tx.append(make("b", m.name), make("small", m.says));
+    c.append(modeIcon(m.id), tx);
     c.addEventListener("click", () => { closeRoomPick(); enter(m.id); });
     c.addEventListener("dragover", ev => {
       if (ev.dataTransfer && [...ev.dataTransfer.types].includes("application/x-playced-recent")) { ev.preventDefault(); c.classList.add("drop"); }
@@ -335,7 +416,9 @@ function openRoomPick(r) {
   HOME.planned.filter(p => p.in === r.id).forEach(p => {
     const c = make("div", undefined, "pickCard planned");
     c.title = "Planned, not built yet";
-    c.append(make("b", p.name), make("small", p.says + " (planned)"));
+    const tx = make("div", undefined, "pickText");
+    tx.append(make("b", p.name), make("small", p.says + " (planned)"));
+    c.append(modeIcon(p.id), tx);
     grid.append(c);
   });
   const recWrap = make("div", undefined, "pickRecentWrap");
@@ -352,26 +435,274 @@ function openRoomPick(r) {
   const first = box.querySelector(".pickCard[data-room]");
   if (first) first.focus({ preventScroll: true });
 }
-function branchTo(r) { closeRoomPick(); branch = r; bloom(false); grow(); requestAnimationFrame(() => requestAnimationFrame(() => { bloom(true); seed.focus({ preventScroll: true }); })); }
+function branchTo(r) { closeRoomPick(); branchModule = null; branch = r; bloom(false); grow(); requestAnimationFrame(() => requestAnimationFrame(() => { bloom(true); seed.focus({ preventScroll: true }); })); }
+function branchToModule(mod) {
+  if (!mod) return;
+  closeRoomPick();
+  branch = null;
+  branchModule = mod;
+  bloom(false);
+  grow();
+  requestAnimationFrame(() => requestAnimationFrame(() => { bloom(true); seed.focus({ preventScroll: true }); }));
+}
+function runModuleItem(item) {
+  if (!item) return;
+  if (item.kind === "room") {
+    const r = room(item.target);
+    if (!r) return say("Tool not found: " + item.label);
+    if (r.modes) return kept.house.roomView === "bubbles" ? branchTo(r) : openRoomPick(r);
+    return enter(r.id);
+  }
+  if (item.kind === "mode") {
+    const r = room(item.target);
+    if (!r) return say("Mode not found: " + item.label);
+    return enter(item.target);
+  }
+  if (item.kind === "saved") return openSaved(item.target);
+  if (item.kind === "project") {
+    const q = PLAYCED_PROJECTS.get(item.target);
+    if (!q) return say("Saved project not found: " + item.label);
+    return project(q);
+  }
+  if (item.kind === "adjuster") {
+    const entry = cardList.get(item.target);
+    if (!entry) return say("Card adjuster not found: " + item.label);
+    if (entry.card.kind === "floating_card" && entry.runnable) return cardList.run(entry.fqid, "open");
+    return openCardInspector(entry.fqid);
+  }
+}
+const moduleCardRegs = new Map();
+function syncModuleCards() {
+  if (typeof cardList === "undefined") return;
+  const keepIds = new Set(kept.modules.map(m => m.id));
+  for (const [id, reg] of moduleCardRegs.entries()) {
+    if (!keepIds.has(id)) {
+      if (reg && reg.unregister) reg.unregister();
+      toolByCard.delete("local/module." + id);
+      moduleCardRegs.delete(id);
+    }
+  }
+  kept.modules.forEach(mod => {
+    const prev = moduleCardRegs.get(mod.id);
+    if (prev && prev.unregister) prev.unregister();
+    const reg = cardList.register({
+      cardSchemaVersion: PLAYCED_CARD.SCHEMA_VERSION,
+      id: "module." + mod.id,
+      kind: "tool",
+      title: mod.name,
+      origin: "local",
+      credits: "User module circle",
+      asks: "a click or shortcut",
+      does: mod.says || ("Custom branching module circle (" + mod.items.length + " items)"),
+      gives: mod.says || ("Custom branching module circle (" + mod.items.length + " items)"),
+      touches: [],
+      shows: "home",
+      check: { input: null, expected: mod.id }
+    }, inp => {
+      if (inp === null) return mod.id;
+      doorsOpen();
+      branchToModule(mod);
+      return mod.id;
+    });
+    if (reg && reg.ok) {
+      moduleCardRegs.set(mod.id, reg);
+      toolByCard.set(reg.fqid, moduleRoom(mod));
+    }
+  });
+}
+function saveModule(mod, putOnHome) {
+  const clean = PLAYCED_HOUSE.readModule(mod);
+  if (!clean) { say("Give this module circle a name."); return null; }
+  const idx = kept.modules.findIndex(m => m.id === clean.id);
+  if (idx >= 0) kept.modules[idx] = clean;
+  else kept.modules.push(clean);
+  if (putOnHome && !kept.doors.includes(clean.id)) {
+    if (kept.doors.length >= MOST_DOORS) say("There is room for " + MOST_DOORS + " circles. Take one away first.");
+    else kept.doors.push(clean.id);
+  }
+  syncModuleCards();
+  remember();
+  if ($("tools").open) fillTools();
+  PLAYCED_HOUSE.again();
+  grow(putOnHome ? clean.id : "");
+  return clean;
+}
+function openModuleEditor(modId) {
+  const existing = modId ? moduleById(modId) : null;
+  const draft = existing
+    ? { id: existing.id, name: existing.name, says: existing.says, items: existing.items.map(it => Object.assign({}, it)) }
+    : { id: "", name: "", says: "", items: [] };
+  const dlg = PLAYCED_LOOK.sheet("moduleEditSheet", existing ? ("Edit " + existing.name) : "New module circle", 540);
+  const f = (id, label, val, ph) => {
+    const l = make("label", label), i = make("input");
+    l.htmlFor = i.id = id;
+    i.type = "text"; i.value = val; i.maxLength = id === "modNameInput" ? 48 : 120;
+    if (ph) i.placeholder = ph;
+    l.style.cssText = "display:grid;gap:4px;margin-bottom:10px;font-size:13px;";
+    l.append(i);
+    return { l, i };
+  };
+  const nameField = f("modNameInput", "Name", draft.name, "e.g. My Studio Kit");
+  const saysField = f("modSaysInput", "Short description (optional)", draft.says, "e.g. Art, Shapes, saved work & Look");
+  const listTitle = make("h3", "Satellites in this circle"); listTitle.style.cssText = "margin:10px 0 4px;font-size:13px;color:var(--soft);";
+  const itemsUl = make("ul"); itemsUl.id = "modItemsList";
+  const drawItems = () => {
+    if (!draft.items.length) {
+      const li = make("li"); li.style.gridTemplateColumns = "1fr";
+      li.append(make("small", "No items yet. Add tools, complete faces, saved files, projects, or card adjusters below."));
+      itemsUl.replaceChildren(li);
+      return;
+    }
+    itemsUl.replaceChildren(...draft.items.map((it, idx) => {
+      const li = make("li"), info = make("div"), acts = make("div", undefined, "modItemActs");
+      info.append(make("b", it.label), make("small", " (" + it.kind + ")"));
+      const up = make("button", "\u2191"); up.disabled = idx === 0; up.setAttribute("aria-label", "Move " + it.label + " up");
+      const dn = make("button", "\u2193"); dn.disabled = idx === draft.items.length - 1; dn.setAttribute("aria-label", "Move " + it.label + " down");
+      const rm = make("button", "\u00d7"); rm.setAttribute("aria-label", "Remove " + it.label);
+      up.addEventListener("click", () => { [draft.items[idx - 1], draft.items[idx]] = [draft.items[idx], draft.items[idx - 1]]; drawItems(); });
+      dn.addEventListener("click", () => { [draft.items[idx + 1], draft.items[idx]] = [draft.items[idx], draft.items[idx + 1]]; drawItems(); });
+      rm.addEventListener("click", () => { draft.items.splice(idx, 1); drawItems(); });
+      acts.append(up, dn, rm);
+      li.append(modeIcon(it.kind === "mode" ? it.target : it.kind), info, acts);
+      return li;
+    }));
+  };
+  drawItems();
+  const addBox = make("div"); addBox.style.cssText = "display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--deep);margin:10px 0;";
+  const addRow = make("div", undefined, "rowed");
+  const kindSel = make("select"); kindSel.id = "modAddKind"; kindSel.setAttribute("aria-label", "Item type");
+  [
+    ["tool", "Tool or complete face"],
+    ["saved", "Saved file"],
+    ["project", "Saved project"],
+    ["adjuster", "Card / tool adjuster"],
+  ].forEach(([v, t]) => { const o = make("option", t); o.value = v; kindSel.append(o); });
+  const targetSel = make("select"); targetSel.id = "modAddTarget"; targetSel.setAttribute("aria-label", "Item to add"); targetSel.style.cssText = "flex:1;min-width:160px;";
+  const addBtn = make("button", "Add item"); addBtn.id = "modAddBtn";
+  let targetMeta = new Map();
+  const fillTargets = async () => {
+    targetMeta = new Map();
+    const k = kindSel.value, opts = [];
+    if (k === "tool") {
+      HOME.rooms.forEach(r => {
+        opts.push([r.id, r.name + (r.modes ? " (complete room)" : ""), { kind: "room", target: r.id, label: r.name, note: r.says }]);
+        (r.modes || []).forEach(m => opts.push([m.id, "  \u21b3 " + r.name + ": " + m.name, { kind: "mode", target: m.id, label: m.name, note: m.says }]));
+      });
+      HOME.pages.concat(HOME.adds).forEach(r => opts.push([r.id, r.name, { kind: "room", target: r.id, label: r.name, note: r.says }]));
+    } else if (k === "saved") {
+      try {
+        const listed = await PLAYCED_SAVED.list();
+        (listed.files || []).slice(0, 80).forEach(file => {
+          const short = file.name.split("/").pop().slice(0, 48);
+          opts.push([file.name, file.name, { kind: "saved", target: file.name, label: short, note: file.name }]);
+        });
+      } catch (e) {}
+    } else if (k === "project") {
+      PLAYCED_PROJECTS.list().slice(0, 80).forEach(p => {
+        opts.push([p.id, p.name + " (" + p.side + ")", { kind: "project", target: p.id, label: p.name, note: p.side }]);
+      });
+    } else if (k === "adjuster") {
+      cardList.list().slice(0, 120).forEach(e => {
+        opts.push([e.fqid, e.card.title + " (" + e.card.kind + ")", { kind: "adjuster", target: e.fqid, label: e.card.title, note: e.card.gives }]);
+      });
+    }
+    targetSel.replaceChildren();
+    if (!opts.length) {
+      const o = make("option", "None available yet"); o.value = ""; targetSel.append(o); addBtn.disabled = true;
+      return;
+    }
+    addBtn.disabled = false;
+    opts.forEach(([val, text, meta]) => {
+      const o = make("option", text); o.value = val; targetSel.append(o);
+      targetMeta.set(val, meta);
+    });
+  };
+  kindSel.addEventListener("change", fillTargets);
+  addBtn.addEventListener("click", () => {
+    if (draft.items.length >= 12) return say("A module circle holds up to 12 items.");
+    const meta = targetMeta.get(targetSel.value);
+    if (!meta) return;
+    draft.items.push(Object.assign({}, meta));
+    drawItems();
+  });
+  fillTargets();
+  addRow.append(kindSel, targetSel, addBtn);
+  addBox.append(make("strong", "Add to this circle"), addRow);
+  const foot = make("div", undefined, "rowed"); foot.style.marginTop = "12px";
+  const collect = () => {
+    const nm = nameField.i.value.trim();
+    const id = draft.id || ("mod-" + (nm.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "custom") + "-" + Date.now().toString(36).slice(-4));
+    return { id, name: nm, says: saysField.i.value.trim(), items: draft.items };
+  };
+  const saveHomeBtn = make("button", "Save & put on Home", "primary"); saveHomeBtn.id = "modSaveHomeBtn";
+  saveHomeBtn.addEventListener("click", () => {
+    const saved = saveModule(collect(), true);
+    if (!saved) return;
+    dlg.close();
+    if (branchModule && branchModule.id === saved.id) branchToModule(saved);
+    say(saved.name + " is on Home now.");
+  });
+  const saveBtn = make("button", "Save"); saveBtn.id = "modSaveBtn";
+  saveBtn.addEventListener("click", () => {
+    const saved = saveModule(collect(), false);
+    if (!saved) return;
+    dlg.close();
+    if (branchModule && branchModule.id === saved.id) branchToModule(saved);
+    say("Saved module circle: " + saved.name + ".");
+  });
+  const expBtn = make("button", "Export JSON"); expBtn.id = "modExportBtn";
+  expBtn.addEventListener("click", () => {
+    const data = PLAYCED_HOUSE.exportModule(collect());
+    if (!data) return say("Give this module circle a name first.");
+    PLAYCED_SAVED.give(PLAYCED_SAVED.plain(data.name) + ".playced-module.json", JSON.stringify(data, null, 2), "application/json");
+  });
+  foot.append(saveHomeBtn, saveBtn, expBtn);
+  if (existing) {
+    const delBtn = make("button", "Delete"); delBtn.id = "modDeleteBtn";
+    delBtn.addEventListener("click", () => {
+      const wasMods = kept.modules.slice(), wasDoors = kept.doors.slice(), wasOut = kept.outside.slice();
+      kept.modules = kept.modules.filter(m => m.id !== existing.id);
+      kept.doors = kept.doors.filter(id => id !== existing.id);
+      kept.outside = kept.outside.filter(id => id !== existing.id);
+      if (branchModule && branchModule.id === existing.id) branchModule = null;
+      syncModuleCards(); remember(); dlg.close(); grow(); if ($("tools").open) fillTools(); PLAYCED_HOUSE.again();
+      say("Removed module circle " + existing.name + ".", "Take it back", () => {
+        kept.modules = wasMods; kept.doors = wasDoors; kept.outside = wasOut;
+        syncModuleCards(); remember(); grow(); if ($("tools").open) fillTools(); PLAYCED_HOUSE.again();
+      });
+    });
+    foot.append(delBtn);
+  }
+  dlg.append(nameField.l, saysField.l, listTitle, itemsUl, addBox, foot);
+  nameField.i.focus({ preventScroll: true });
+  return dlg;
+}
 function petal(r) {
-  const off = r.go && !control, later = planned(r), key = r.id + (off ? ":off" : ""); let e = petals.get(r.id); if (e && e.dataset.key === key) return e; if (e) e.remove();
+  if (r.isModItem) {
+    let e = petals.get(r.id); if (e && e.dataset.key === r.key) return e; if (e) e.remove();
+    e = make("button", r.name, "petal"); e.append(make("small", r.says)); e.dataset.room = r.id; e.dataset.key = r.key;
+    e.addEventListener("click", () => runModuleItem(r.item)); petals.set(r.id, e); return e;
+  }
+  const off = r.go && !control, later = planned(r), key = r.id + (off ? ":off" : "") + (r.isModule ? ":" + r.says : ""); let e = petals.get(r.id); if (e && e.dataset.key === key) return e; if (e) e.remove();
   e = make(later ? "div" : "button", r.name, later ? "petal planned" : "petal"); if (later) e.title = "Planned, not built yet"; e.append(make("small", off ? "Starts with fdip_launcher.py" : r.short || r.says)); e.dataset.room = r.id; e.dataset.key = key; e.disabled = off;
-  if (!later) e.addEventListener("click", () => r.branches ? (kept.house.roomView === "bubbles" ? branchTo(r) : openRoomPick(r)) : enter(r.id)); petals.set(r.id, e); return e;
+  if (!later) e.addEventListener("click", () => r.isModule ? branchToModule(r.module) : r.branches ? (kept.house.roomView === "bubbles" ? branchTo(r) : openRoomPick(r)) : enter(r.id)); petals.set(r.id, e); return e;
 }
 // How many full circles the window is wide and high, and the little ones: a finger needs 44 points, so on a small screen they are larger for their circle.
-const cap = () => (kept.doors.length < 3 && !branch ? 176 : CAP) * (PLAYCED_LOOK.choice.text || 1), roomFor = () => ({ w: (innerWidth - aside()) * 0.86 / cap(), h: innerHeight * 0.74 / cap() }), aside = () => parseFloat(flower.style.getPropertyValue("--aside")) || 0;
+const cap = () => (kept.doors.length < 3 && !branch && !branchModule ? 176 : CAP) * (PLAYCED_LOOK.choice.text || 1), roomFor = () => ({ w: (innerWidth - aside()) * 0.86 / cap(), h: innerHeight * 0.74 / cap() }), aside = () => parseFloat(flower.style.getPropertyValue("--aside")) || 0;
 function standing(inner, outer, small) {
-  const room = roomFor(), o = { inner, outer, per: branch ? 0 : kept.house.per, room, small: small.map(([, angle]) => ({ angle })) }, first = RINGS.places(o), px = p => cap() * Math.min(1, room.w / (p.box.x[1] - p.box.x[0]), room.h / (p.box.y[1] - p.box.y[0]));
+  const room = roomFor(), o = { inner, outer, per: (branch || branchModule) ? 0 : kept.house.per, room, small: small.map(([, angle]) => ({ angle })) }, first = RINGS.places(o), px = p => cap() * Math.min(1, room.w / (p.box.x[1] - p.box.x[0]), room.h / (p.box.y[1] - p.box.y[0]));
   if (px(first) * RINGS.SMALL >= 44) return first; o.small.forEach(s => { s.d = Math.min(0.8, 45 / px(first)); }); return RINGS.places(o);
 }
-const littles = () => branch ? [[$("allGo"), -Math.PI / 6]] : [!noNews && [$("newsGo"), -Math.PI / 2], [$("moreGo"), -Math.PI / 6], [$("savedGo"), Math.PI / 6]].filter(Boolean);
+const littles = () => (branch || branchModule) ? [[$("allGo"), -Math.PI / 6]] : [!noNews && [$("newsGo"), -Math.PI / 2], [$("moreGo"), -Math.PI / 6], [$("savedGo"), Math.PI / 6]].filter(Boolean);
 // Puts everything in its place. fresh: the id of one that was just added.
 function grow(fresh) {
   applyHelpSpot();
   if (picking) { openRoomPick(picking); return; }
-  const { inner, outer } = branch ? RINGS.share(kin(branch).map(r => r.id), [], 0) : RINGS.share(kept.doors, kept.outside, kept.house.per), ids = inner.concat(outer), all = branch ? ids.map(id => kin(branch).find(r => r.id === id)) : ids.map(room), small = littles(), at = standing(inner.length, outer.length, small);      // the sides of a room are no rooms of their own
+  const inside = !!(branch || branchModule);
+  const modItems = branchModule ? branchModule.items.map((it, i) => ({ id: "mi-" + i, key: "mi:" + branchModule.id + ":" + i + ":" + it.kind + ":" + it.target + ":" + it.label, name: it.label, says: it.note || it.kind, isModItem: true, item: it })) : [];
+  const { inner, outer } = branchModule ? RINGS.share(modItems.map(x => x.id), [], 0) : branch ? RINGS.share(kin(branch).map(r => r.id), [], 0) : RINGS.share(kept.doors, kept.outside, kept.house.per), ids = inner.concat(outer), all = branchModule ? ids.map(id => modItems.find(x => x.id === id)) : branch ? ids.map(id => kin(branch).find(r => r.id === id)) : ids.map(room), small = littles(), at = standing(inner.length, outer.length, small);
   petals.forEach((e, id) => { if (!ids.includes(id)) { petals.delete(id); e.remove(); } });
-  $("newsGo").hidden = noNews || !!branch; $("moreGo").hidden = $("savedGo").hidden = !!branch; $("allGo").hidden = !branch; flower.classList.toggle("inside", !!branch); bed.classList.toggle("inside", !!branch); document.documentElement.classList.toggle("calm", kept.house.calm);
+  $("newsGo").hidden = noNews || inside; $("moreGo").hidden = $("savedGo").hidden = inside; $("allGo").hidden = !inside; flower.classList.toggle("inside", inside); bed.classList.toggle("inside", inside); document.documentElement.classList.toggle("calm", kept.house.calm);
   ids.forEach((id, i) => {
     const e = petal(all[i]), isNew = !e.isConnected; if (isNew) { bed.append(e); if (id === fresh && !still()) { e.style.setProperty("--s", String(at.doors[i].d)); e.style.translate = $("moreGo").style.translate; e.style.scale = ".3"; void e.offsetWidth; e.style.scale = ""; } }      // it begins its way at the "+"
     if (i && e.previousElementSibling !== petals.get(ids[i - 1])) petals.get(ids[i - 1]).after(e); PLAYCED_HOUSE.shape(e, kept.house); if (!held || held.e !== e) sits(e, at.doors[i]);      // in the page they follow each other in the same order, for the keyboard
@@ -381,7 +712,7 @@ function grow(fresh) {
   const { x, y } = at.box, set = (k, v) => flower.style.setProperty(k, v); set("--wide", (x[1] - x[0]).toFixed(4)); set("--high", (y[1] - y[0]).toFixed(4)); set("--cap", cap() / (PLAYCED_LOOK.choice.text || 1) + "px"); bed.style.translate = "calc(var(--d) * " + (-(x[0] + x[1]) / 2).toFixed(4) + ") calc(var(--d) * " + (-(y[0] + y[1]) / 2).toFixed(4) + ")"; return at;
 }
 // Taking a circle and putting it down: anywhere around the middle, on the outer ring, or on the "+" to put it away. The page "Edit" does the same with buttons.
-bed.addEventListener("pointerdown", ev => { const e = ev.target.closest(".petal[data-room]:not(#seed)"); if (e && !branch && !ev.button && petals.get(e.dataset.room) === e) held = { e, id: e.dataset.room, x: ev.clientX, y: ev.clientY, was: { doors: kept.doors, outside: kept.outside }, moves: false }; });
+bed.addEventListener("pointerdown", ev => { const e = ev.target.closest(".petal[data-room]:not(#seed)"); if (e && !branch && !branchModule && !ev.button && petals.get(e.dataset.room) === e) held = { e, id: e.dataset.room, x: ev.clientX, y: ev.clientY, was: { doors: kept.doors, outside: kept.outside }, moves: false }; });
 window.addEventListener("pointermove", ev => {
   if (!held) return; if (!held.moves) { if (Math.hypot(ev.clientX - held.x, ev.clientY - held.y) < 8) return; held.moves = true; held.e.setPointerCapture(ev.pointerId); held.e.classList.add("held"); bed.classList.add("arranging"); }
   const m = seed.getBoundingClientRect(), d = seed.offsetWidth, p = { x: (ev.clientX - m.left - m.width / 2) / d, y: (ev.clientY - m.top - m.height / 2) / d }, b = $("moreGo").getBoundingClientRect(); held.e.style.translate = "calc(var(--d) * " + p.x.toFixed(4) + ") calc(var(--d) * " + p.y.toFixed(4) + ")";
@@ -404,9 +735,20 @@ function toolRow(r) {
   put.addEventListener("click", () => { door(r.id, !on); $("tools").querySelector('[data-tool="' + r.id + '"] .put').focus(); }); go.append(make("b", r.name), make("small", r.says + (later ? ". Planned, not built yet" : ""))); go.disabled = off; put.disabled = off && !on; if (!later) go.addEventListener("click", () => { $("tools").close(); enter(r.id); }); row.append(put, go); return row;
 }
 function fillTools() {
-  $("addList").replaceChildren(...HOME.adds.map(toolRow)); $("toolList").replaceChildren(...HOME.rooms.concat(HOME.planned.filter(r => !r.in)).map(toolRow)); $("workshop").replaceChildren(...HOME.workshop.map(toolRow), ...(control ? [] : [make("p", "Sandbox, plugins and bundler: start PlayCED with fdip_launcher.py")]));
+  $("addList").replaceChildren(...HOME.adds.map(toolRow));
+  $("moduleList").replaceChildren(...(kept.modules.length ? kept.modules.map(m => {
+    const row = toolRow(moduleRoom(m));
+    const ed = make("button", "Edit"); ed.className = "modRowEdit"; ed.setAttribute("aria-label", "Edit " + m.name);
+    ed.addEventListener("click", () => { $("tools").close(); openModuleEditor(m.id); });
+    const go = row.querySelector(".go");
+    const wrap = make("div"); wrap.style.cssText = "display:flex;gap:6px;align-items:center;min-width:0;";
+    if (go) { go.style.flex = "1"; wrap.append(go, ed); row.append(wrap); }
+    return row;
+  }) : [make("p", "None yet. Group any mix of tools, complete faces, saved files, projects, or card adjusters into one branching circle.")]));
+  $("toolList").replaceChildren(...HOME.rooms.concat(HOME.planned.filter(r => !r.in)).map(toolRow)); $("workshop").replaceChildren(...HOME.workshop.map(toolRow), ...(control ? [] : [make("p", "Sandbox, plugins and bundler: start PlayCED with fdip_launcher.py")]));
   $("ownList").replaceChildren(...HOME.own.map(toolRow), make("p", "@@SAFE_MODE@@" ? "Safe mode leaves them out." : HOME.own.length ? "They come from the folder faces/own." : "Put a page into the folder faces/own and it stands here. The README there has one to start from."));
 }
+$("newModuleBtn").addEventListener("click", () => { $("tools").close(); openModuleEditor(null); });
 function door(id, on) {
   if (on && kept.doors.length >= MOST_DOORS) return say("There is room for " + MOST_DOORS + " circles. Take one away first."); kept.doors = kept.doors.filter(x => x !== id).concat(on ? id : []); kept.outside = kept.outside.filter(x => x !== id); grow(on ? id : ""); if ($("tools").open) fillTools(); remember(); PLAYCED_HOUSE.again();
 }
@@ -415,7 +757,7 @@ function putAway(id) { const was = { doors: kept.doors, outside: kept.outside };
 $("savedGo").addEventListener("click", () => enter("saved")); function showTools(focusFind) { closeHouse(); fillTools(); $("cardFind").value = ""; $("cardFindResults").replaceChildren(); $("cardFindResults").hidden = true; if (!$("tools").open) $("tools").showModal(); beside(); grow(); if (focusFind === true) $("cardFind").focus(); } $("tools").addEventListener("close", () => { beside(); grow(); }); $("moreGo").addEventListener("click", () => showTools(false)); $("toolsShut").addEventListener("click", () => $("tools").close()); $("tools").addEventListener("click", e => { if (e.target === $("tools")) $("tools").close(); });
 document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); showTools(true); } });
 // Goes to a tool from here. A shortcut is a button inside another one.
-async function enter(id) { const r = room(id); if (r.opens) return enter(r.opens); if (r.do) return ACTS[r.do](); if (!r.press) { open(id); return shut(); } const p = open(r.in); shut(); const w = await ready(p); if (w) { const b = w.document.querySelector(r.press); if (b) b.click(); } }
+async function enter(id) { const r = room(id); if (!r) return; if (r.isModule) { doorsOpen(); return branchToModule(r.module); } if (r.opens) return enter(r.opens); if (r.do) return ACTS[r.do](); if (!r.press) { open(id); return shut(); } const p = open(r.in); shut(); const w = await ready(p); if (w) { const b = w.document.querySelector(r.press); if (b) b.click(); } }
 
 // --- Bringing something in. The file says what it is; each goes to the tool that reads it, and that tool checks it as always.
 const ACTS = { house: () => { if (flower.hidden) doorsOpen(); openHouse(); }, file: () => $("bring").click(), report: () => PLAYCED_REPORT.open(), page: () => { showTools(); const p = $("ownList").querySelector("p"); p.textContent = "Save your page as NAME.html in " + (base ? base.replace(/[\\/]$/, "") + "/faces/own" : "the folder faces/own") + ", with small letters, digits and - in its name, then load the home screen again. The README in that folder has one to start from."; p.scrollIntoView({ block: "center" }); } }; let base = "";
@@ -424,17 +766,81 @@ async function bring(file) {
   if (name.endsWith(".js")) return to("flat", "Read it first, then press \"Install\". To try it apart from your work, use the sandbox."); if (name.endsWith(".html")) return ACTS.page(); if (name.endsWith(".zip")) return to("flat"); if (/^image\//.test(file.type)) return house.take(file); if (file.size > 6e7) return say("This file is too large.");
   let d = null; try { d = JSON.parse(await file.text()); } catch (e) { return say("This file cannot be read: it is no JSON."); } if (!d || typeof d !== "object") return say("There is nothing in this file that PlayCED knows.");
   if (d.kind === "fdip.thing") { if (keep(d) && $("basket").hidden && panes.length) $("bag").click(); return; } if (d.kind === "playced.look") { const l = PLAYCED_LOOK.own.read(d); if (!l) return say("This is no look."); PLAYCED_LOOK.own.save(l); PLAYCED_LOOK.set({ look: "own", mine: l }); return say("Wearing \"" + l.name + "\". \"More looks\" in the bar has the others."); }
+  if (d.kind === "playced.module") { const m = PLAYCED_HOUSE.readModule(d); if (!m) return say("This is not a valid module circle."); saveModule(m, true); return say("Added module circle \"" + m.name + "\".", "Open it", () => { doorsOpen(); branchToModule(m); }); }
   if (d.kind === "playced.project") { const q = PLAYCED_PROJECTS.read(d); if (!q) return say("This is no project."); return project(q); }
   if (d.kind === "playced.art") return to("art"); if (d.kind === "playced.work") return to("reports"); if (d.kind === "playced.sheet") return to("sheet"); const legacy = d.config && d.config.legacy || {}; if (d.finalUnits || d.config) return to(legacy.box ? "box" : legacy.space ? "space" : legacy.body ? "bodies" : "flat"); say("There is nothing in this file that PlayCED knows.");
 }
 $("bring").addEventListener("change", () => { const f = $("bring").files[0]; $("bring").value = ""; if (f) bring(f); }); T.accept(flower, raw => keep(raw), list => bring(list[0]), on => flower.classList.toggle("drop", on)); T.accept($("tools"), raw => keep(raw), list => { $("tools").close(); bring(list[0]); });
 // The doors open by themselves: nothing has to be pressed first. When tools stand behind them, the point leads back to those. It never
 // says "Close": that word belongs to a tool and closes it.
-function bloom(on) { flower.classList.toggle("open", on); flower.querySelector("h1").textContent = picking ? "@@PRODUCT_NAME@@ " + picking.name : branch ? "@@PRODUCT_NAME@@ " + branch.name : "@@PRODUCT_NAME@@ Home"; if (branch) { const m = branch.modes[0]; seed.dataset.room = m.id; seed.disabled = false; return seed.replaceChildren(m.name, make("small", m.says)); } delete seed.dataset.room; seed.disabled = !panes.length; seed.replaceChildren(panes.length ? "Back" : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where")); }
+function updateMinBar() {
+  const show = minimized && panes.length > 0 && !picking && !branch && !branchModule;
+  $("minBar").hidden = !show;
+  if (show) $("minBarText").textContent = "Minimized: " + panes.map(p => p.room.name).join(" and ");
+}
+function bloom(on) {
+  flower.classList.toggle("open", on);
+  flower.querySelector("h1").textContent = picking ? "@@PRODUCT_NAME@@ " + picking.name : branch ? "@@PRODUCT_NAME@@ " + branch.name : branchModule ? "@@PRODUCT_NAME@@ " + branchModule.name : "@@PRODUCT_NAME@@ Home";
+  if (branchModule) {
+    delete seed.dataset.room;
+    seed.disabled = false;
+    updateMinBar();
+    return seed.replaceChildren(branchModule.name, make("small", "Edit items"));
+  }
+  if (branch) { const m = branch.modes[0]; seed.dataset.room = m.id; seed.disabled = false; updateMinBar(); return seed.replaceChildren(m.name, make("small", m.says)); }
+  delete seed.dataset.room;
+  seed.disabled = !panes.length;
+  updateMinBar();
+  seed.replaceChildren(panes.length ? (minimized ? "Resume" : "Back") : "@@PRODUCT_NAME@@", make("small", panes.length ? "to " + panes.map(p => p.room.name).join(" and ") : "How many fit, and where"));
+}
 let onGo = null;                            // whoever goes on to a tool has seen the news card
-function shut() { if (onGo && panes.length) { onGo(); onGo = null; } closeRoomPick(); bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
-function doorsOpen(focus) { const reset = picking || branch; if (reset) { closeRoomPick(); branch = null; $("branchMeta").hidden = true; bloom(false); } flower.hidden = false; flower.classList.toggle("over", panes.length > 0); grow(); requestAnimationFrame(() => { bloom(true); if (focus) (panes.length ? seed : flower.querySelector("[data-room]")).focus(); }); }
-seed.addEventListener("click", () => branch ? enter(branch.modes[0].id) : shut()); $("allGo").addEventListener("click", () => doorsOpen(true)); $("dock").addEventListener("click", () => doorsOpen(true));
+function restoreMinimized() {
+  if (!minimized) return;
+  minimized = false;
+  $("stage").hidden = false;
+  $("edge").hidden = !panes.length;
+  $("basket").hidden = !panes.length || !basketOpen;
+  updateMinBar();
+}
+function minimizeToHome(focus) {
+  if (!panes.length) return doorsOpen(focus);
+  closeRoomPick();
+  branch = null;
+  branchModule = null;
+  minimized = true;
+  $("stage").hidden = true;
+  $("edge").hidden = true;
+  $("basket").hidden = true;
+  $("branchMeta").hidden = true;
+  flower.hidden = false;
+  flower.classList.remove("over");
+  grow();
+  requestAnimationFrame(() => { bloom(true); if (focus) seed.focus(); });
+}
+function shut() { restoreMinimized(); if (onGo && panes.length) { onGo(); onGo = null; } closeRoomPick(); branch = null; branchModule = null; bloom(false); flower.hidden = panes.length > 0; if (!panes.length) doorsOpen(); }
+function doorsOpen(focus) {
+  const reset = picking || branch || branchModule;
+  if (reset) { closeRoomPick(); branch = null; branchModule = null; $("branchMeta").hidden = true; bloom(false); }
+  if (minimized && panes.length) {
+    flower.hidden = false;
+    flower.classList.remove("over");
+    grow();
+    requestAnimationFrame(() => { bloom(true); if (focus) seed.focus(); });
+    return;
+  }
+  flower.hidden = false;
+  flower.classList.toggle("over", panes.length > 0);
+  grow();
+  requestAnimationFrame(() => { bloom(true); if (focus) (panes.length ? seed : flower.querySelector("[data-room]")).focus(); });
+}
+seed.addEventListener("click", () => branchModule ? openModuleEditor(branchModule.id) : branch ? enter(branch.modes[0].id) : shut());
+$("allGo").addEventListener("click", () => doorsOpen(true));
+$("homeMin").addEventListener("click", () => minimizeToHome(true));
+$("minResume").addEventListener("click", () => shut());
+$("dock").addEventListener("click", () => {
+  if (minimized) restoreMinimized();
+  doorsOpen(true);
+});
 
 // The workshop: pages of the Control Center's own servers. They stand in panes like every other tool and close the same way. What keeps the
 // sandbox apart, because it runs code that nobody has checked: it has another address, so the browser lets it see nothing of this page and
@@ -447,12 +853,13 @@ fetch("/api/house").then(r => r.json()).then(h => {
 }).catch(() => {});
 const waits = [], address = (r, m) => r.go ? control + r.go : (m || r).path;      // waits: asked for before the Control Center was known
 document.addEventListener("keydown", e => { if (e.key === "Escape" && typeof stopInspect === "function" && stopInspect()) { e.preventDefault(); e.stopPropagation(); } }, true);
-document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (flower.hidden || document.querySelector("dialog[open]")) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch) doorsOpen(true); else if (panes.length) shut(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (flower.hidden || document.querySelector("dialog[open]")) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch || branchModule) doorsOpen(true); else if (panes.length) shut(); });
 
 // --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
 const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
 // A room with several sides has a frame for each side that was opened. The others sleep behind the one you see, and their work goes on.
 function open(id, at, stay) {      // stay: the id of a tool that keeps its place
+  restoreMinimized();
   const r = room(id), side = modeOf(r, id); if (r.go && !control) { waits.push(id); return null; } const had = panes.find(p => p.room === r); if (had) { if (side) turn(had, side); front(had); return had; }
   if (panes.length > 1) close(panes.filter(p => p.room.id !== stay).sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0]);
   const p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe"), mode: side || modeOf(r, kept.modes[r.id]) || (r.modes || [])[0], frames: new Map() }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
@@ -504,11 +911,11 @@ window.addEventListener("message", e => {
   if (m === "open" && room(e.data.room)) { open(e.data.room); shut(); } else if (m === "again" && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(e.data.at)) { const to = e.data.at.replace(/\/$/, "") + "/home#open=placer"; if (to.startsWith(location.origin + "/")) { history.replaceState(null, "", to); location.reload(); } else location.href = to; } else if (m === "older") location.href = control + "/older"; else if (m === "stopped") document.body.replaceChildren(make("p", "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again.", "")), document.body.firstElementChild.id = "gone";
 });
 open.count = 0;
-function close(p) { panes.splice(panes.indexOf(p), 1); p.box.remove(); arrange(panes[0]); if (!panes.length) doorsOpen(); }
+function close(p) { panes.splice(panes.indexOf(p), 1); p.box.remove(); if (!panes.length) minimized = false; arrange(panes[0]); if (!panes.length) doorsOpen(); }
 // The panes are only added and taken away, never moved: a frame that is moved starts from nothing.
 function arrange(show) {
   const stage = $("stage"); panes.forEach((p, i) => { if (!p.box.isConnected) stage.appendChild(p.box); p.box.style.order = i * 2; }); split.style.order = 1; if (panes.length === 2) { if (!split.isConnected) stage.appendChild(split); } else split.remove();
-  $("edge").hidden = !panes.length; $("basket").hidden = !panes.length || !basketOpen; size(); front(show); remember();
+  stage.hidden = minimized; $("edge").hidden = minimized || !panes.length; $("basket").hidden = minimized || !panes.length || !basketOpen; size(); front(show); remember();
 }
 function front(p) { panes.forEach(q => q.box.classList.toggle("behind", q !== p)); remind(); }
 function size() { panes.forEach((p, i) => { p.box.style.flexGrow = panes.length < 2 ? 1 : i ? 1 - kept.split : kept.split; }); split.setAttribute("aria-valuenow", String(Math.round(kept.split * 100))); }
@@ -728,12 +1135,12 @@ $("bag").addEventListener("click", () => showBasket(!basketOpen)); window.addEve
 // --- Right-click (contract 33): the same things that have a button.
 {
   const { add, press } = PLAYCED_MENU;
-  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); if (branch) return planned(r) ? [] : [{ label: "Open", run: () => at.click() }, { label: "All tools", run: () => doorsOpen(true) }]; return [!planned(r) && { label: "Open", run: () => at.click() }, r.modes && { label: "Open picker & recent", note: "Distilled choices and recent works", run: () => openRoomPick(r) }, r.modes && { label: "Open as circles", note: "Optional radial cluster view", run: () => branchTo(r) }, ...(r.modes || []).map(m => ({ label: "Open " + m.name, note: m.says, run: () => enter(m.id) })), !r.press && !r.do && !planned(r) && { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", stays(r) && { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }, { label: "Take its circle away", note: "It stays behind the \"+\"", run: () => putAway(r.id) }]; } });
+  add({ id: "door", where: ".petal[data-room]", items: ({ at }) => { const r = room(at.dataset.room); if (branch) return planned(r) ? [] : [{ label: "Open", run: () => at.click() }, { label: "All tools", run: () => doorsOpen(true) }]; return [!planned(r) && { label: "Open", run: () => at.click() }, r.modes && { label: "Open picker & recent", note: "Distilled choices and recent works", run: () => openRoomPick(r) }, r.modes && { label: "Open radial view", note: "Optional radial cluster view", run: () => branchTo(r) }, ...(r.modes || []).map(m => ({ label: "Open " + m.name, note: m.says, run: () => enter(m.id) })), !r.press && !r.do && !planned(r) && { label: "Open in its own window", note: "For a second screen", run: () => { ownWindow(r); if (panes.length) shut(); } }, "-", stays(r) && { label: "Open PlayCED with this", on: kept.start === r.id, run: () => startWith(kept.start === r.id ? "last" : r.id) }, { label: "Take its circle away", note: "It stays behind the \"+\"", run: () => putAway(r.id) }]; } });
   add({ id: "home", where: "#flower", items: ({ target }) => target.closest("#house, #newsCard") ? [] : [press($("houseGo"), "Change the home screen"), { label: "Add a tool or a file", run: showTools }] });
   add({ id: "more", where: "#moreGo", items: () => [...HOME.adds.map(r => ({ label: r.name, note: r.says, run: () => enter(r.id) })), "-", { label: "All tools", run: showTools }, ...every().filter(r => !HOME.pages.includes(r) && !HOME.adds.includes(r) && !planned(r) && !kept.doors.includes(r.id) && !(r.go && !control)).map(r => ({ label: "Open " + r.name, note: r.says, run: () => enter(r.id) }))] });
   add({ id: "pane", where: ".pane header", items: ({ at }) => { const p = panes.find(q => q.box.contains(at)), other = panes.find(q => q !== p); return p ? [...(p.room.modes || []).filter(m => m !== p.mode).map(m => ({ label: m.start ? "All projects" : "Go to " + m.name, note: m.says, run: () => turn(p, m) })), p.room.modes && "-", { label: "Own window", run: () => popOut(p) }, other && !narrow() && { label: "Swap sides", run: () => { panes.reverse(); arrange(p); } }, other && { label: "Close the other one", run: () => close(other) }, { label: "Close", run: () => close(p) }] : []; } });
   add({ id: "thing", where: ".thing", items: ({ at }) => Array.from(at.querySelectorAll("button")).map(b => PLAYCED_MENU.press(b, b.textContent === "\u00d7" ? "Take it out of the basket" : "Put it in Playcer")) });
-  add({ id: "edge", where: "#edge", items: () => [press($("dock"), "Home: all tools"), press($("bag"), basketOpen ? "Close the basket" : "Open the basket"), press($("flip"), "Move this to the other side")] });
+  add({ id: "edge", where: "#edge", items: () => [press($("homeMin"), "Home: minimize open windows"), press($("dock"), "Programs: open another tool beside this one"), press($("bag"), basketOpen ? "Close the basket" : "Open the basket"), press($("flip"), "Move this to the other side")] });
 }
 
 // --- Help sheet, #topCorners, and movable #helpPin inspector (Q8).
@@ -882,7 +1289,7 @@ function wireHelpPin(pin) {
 // --- The bar: which screen comes first, and the parts of core/fdip_bar.js. A file faces/own/NAME.js can add more.
 PLAYCED_BAR.add({ id: "quick", name: "Quick navigation", says: "Home, Basket, Help, Find, and Edit on narrow screens", layer: "nav", make: box => {
   const b = (id, label, act) => { const x = make("button", label); x.id = id; x.addEventListener("click", () => { PLAYCED_BAR.show(false); act(); }); box.append(x); return x; };
-  b("qHome", "Home", () => doorsOpen(true));
+  b("qHome", "Home", () => panes.length ? minimizeToHome(true) : doorsOpen(true));
   b("qBag", "Basket", () => { if (!panes.length) enter("placer"); showBasket(!basketOpen); });
   b("qHelp", "?", openHelpSheet);
   b("qFind", "Find", () => showTools(true));
@@ -918,11 +1325,12 @@ function arrive(first) {
 }
 // --- The page "Edit": everything about the home screen in one place, beside the circles (core/fdip_house.js).
 const house = PLAYCED_HOUSE.panel($("house"), { kept, rings: RINGS, name: id => (room(id) || {}).name || id, change: (id) => { grow(id); remember(); }, away: putAway, add: showTools, close: () => closeHouse(true), say, backdrop, start: () => HOME.doors.slice(),
+  modules: () => kept.modules, newModule: () => { closeHouse(); openModuleEditor(null); }, editModule: id => { closeHouse(); openModuleEditor(id); }, toggleModuleDoor: id => door(id, !kept.doors.includes(id)),
   mine: () => kept.basket.concat(HOME.things.map(t => T.read(K, t)).filter(Boolean)).map(t => { const p = T.picture(K, t), v = p.alone ? p.units[0] && p.units[0].corners : p.outline.vertices; return v && v.length > 2 ? { name: t.name || T.NAMES[t.what], corners: v.map(c => [c[0], c[1]]) } : null; }).filter(Boolean) });
 function openHouse() { $("tools").close(); $("house").hidden = false; house.fill(); beside(); grow(); $("house").querySelector("button").focus({ preventScroll: true }); } function closeHouse(focus) { if ($("house").hidden) return; $("house").hidden = true; beside(); grow(); if (focus) $("houseGo").focus(); } $("houseGo").addEventListener("click", () => $("house").hidden ? openHouse() : closeHouse(true));
 PLAYCED_FLOATS.start($("floats"), { cards: () => kept.cards, remember, say, changed: () => PLAYCED_HOUSE.again(), noted: () => setTimeout(fillBasket, 250),      // later: whoever leaves the note with a press on something else must still find it there
   projects: () => PLAYCED_PROJECTS.list(), sideName: id => sideName(id), go: p => project(p) }); backdrop();
-grow(); fillBasket(); arrive(true); if (!kept.bar.met && !panes.length) { kept.bar.met = true; remember(); PLAYCED_BAR.show(true); }      // the first time the bar shows itself
+syncModuleCards(); grow(); fillBasket(); arrive(true); if (!kept.bar.met && !panes.length) { kept.bar.met = true; remember(); PLAYCED_BAR.show(true); }      // the first time the bar shows itself
  window.addEventListener("hashchange", () => arrive(false));
 }
 </script>

@@ -142,7 +142,7 @@ class HomeTest(test_run_history.HistoryPageTest):
         page.goto(self.root + "/")                                        # the main screen on its own
         page.click("#wayHome")                                            # standing alone it has one way: into the house
         self.placer.locator("#toggleRunBtn").wait_for()
-        self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash"), page.inner_text("#dock")), (["placer"], 1, "", "Home"))
+        self.assertEqual((self.panes(), len(page.context.pages), page.evaluate("location.hash"), page.inner_text("#dock"), page.inner_text("#homeMin")), (["placer"], 1, "", "Programs", "Home"))
         page.click("#dock")
         self.assertEqual((page.inner_text("#flower h1"), page.inner_text("#seed").split()), ("PlayCED Home", ["Back", "to", "Playcer"]), "the home screen cannot be taken for a tool that closes")
         enter(page, "calculator")
@@ -530,9 +530,9 @@ class HomeTest(test_run_history.HistoryPageTest):
         page.wait_for_selector("#homeHelpSheet[open]")
         page.click("#homeHelpSheet button:text-is('Close')")
         self.assertEqual(page.evaluate("() => PLAYCED_HOME.point({ side: 'home', at: 'layer:identity' })"), "")
-        # Open Playground via optional Circles context menu and via Picker & recent.
+        # Open Playground via optional Radial context menu and via Picker & recent.
         page.click('.petal[data-room="playground"]', button="right")
-        page.click("#playcedMenu button[aria-label^='Open as circles']")
+        page.click("#playcedMenu button[aria-label^='Open radial view']")
         page.wait_for_selector("#branchMeta:not([hidden])")
         self.assertEqual(page.inner_text("#flower h1"), "PlayCED Playground")
         page.click("#branchToPicker")
@@ -647,6 +647,84 @@ class HomeTest(test_run_history.HistoryPageTest):
         self.assertTrue(page.evaluate("() => document.getElementById('barHelpPin').classList.contains('inspecting')"))
         page.keyboard.press("Escape")
         self.assertFalse(page.evaluate("() => document.body.classList.contains('inspecting')"))
+        self.assertEqual(self.errors, [])
+
+    def test_home_minimize_programs_and_module_circles(self):
+        page = self.page
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.goto(self.root + "/home")
+        page.wait_for_selector("#flower.open")
+        # Module circles are NOT present at startup.
+        self.assertEqual(page.evaluate("() => [...document.querySelectorAll('.petal[data-room]')].filter(e => e.dataset.room.startsWith('mod-')).length"), 0)
+        # Open Calculator, check #homeMin (Home) above #dock (Programs).
+        enter(page, "calculator")
+        page.wait_for_selector("#edge:not([hidden])")
+        self.assertEqual(page.inner_text("#homeMin"), "Home")
+        self.assertEqual(page.inner_text("#dock"), "Programs")
+        hb, db = page.locator("#homeMin").bounding_box(), page.locator("#dock").bounding_box()
+        self.assertLess(hb["y"], db["y"], "Home sits above Programs")
+        # Set state inside Calculator iframe and click Home -> minimizes cleanly without destroying pane.
+        page.evaluate("() => { document.querySelector('[data-pane=\"calculator\"] iframe:not(.asleep)').contentWindow.keptAlive = true; }")
+        page.click("#homeMin")
+        page.wait_for_selector("#flower.open:not(.over)")
+        self.assertTrue(page.is_hidden("#stage"))
+        self.assertTrue(page.is_hidden("#edge"))
+        self.assertTrue(page.is_visible("#minBar"))
+        self.assertIn("Minimized: Calculator", page.inner_text("#minBarText"))
+        self.assertEqual(page.inner_text("#seed").split()[0], "Resume")
+        # Resume restores exact live iframe.
+        page.click("#seed")
+        page.wait_for_selector("#stage:not([hidden])")
+        self.assertTrue(page.is_hidden("#flower"))
+        self.assertTrue(page.evaluate("() => document.querySelector('[data-pane=\"calculator\"] iframe:not(.asleep)').contentWindow.keptAlive"))
+        # Clicking Programs opens #flower.over while keeping #stage visible.
+        page.click("#dock")
+        page.wait_for_selector("#flower.open.over")
+        self.assertTrue(page.is_visible("#stage"))
+        page.click("#seed")
+        # Create a Module Circle from + -> #newModuleBtn with Studio, Art, and Look adjuster.
+        page.click("#dock")
+        page.click("#moreGo")
+        page.click("#newModuleBtn")
+        page.wait_for_selector("#moduleEditSheet[open]")
+        page.fill("#modNameInput", "My Studio Kit")
+        page.fill("#modSaysInput", "Custom kit")
+        for kind, val in (("tool", "studio"), ("tool", "art"), ("adjuster", "builtin/bar.look")):
+            page.select_option("#modAddKind", kind)
+            page.wait_for_function("v => [...document.querySelectorAll('#modAddTarget option')].some(o => o.value === v)", arg=val)
+            page.select_option("#modAddTarget", val)
+            page.click("#modAddBtn")
+        self.assertEqual(page.locator("#modItemsList li").count(), 3)
+        page.click("#modSaveHomeBtn")
+        page.wait_for_selector("#flower.open")
+        mod_btn = page.locator('.petal[data-room^="mod-"]').first
+        mod_btn.wait_for()
+        # Branching the Module Circle displays 3 non-overlapping satellite circles.
+        mod_btn.click()
+        page.wait_for_selector("#branchMeta:not([hidden])")
+        page.wait_for_timeout(450)
+        sats = page.evaluate("() => [...document.querySelectorAll('.petal[data-room^=\"mi-\"]')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { name: e.firstChild.textContent, x: r.x + r.width / 2, y: r.y + r.height / 2, rad: r.width / 2 }; })")
+        self.assertEqual([s["name"] for s in sats], ["Studio", "Art", "Look"])
+        for i, a in enumerate(sats):
+            for b in sats[:i]:
+                self.assertGreater(((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2) ** 0.5, a["rad"] + b["rad"] - 0.5)
+        # Clicking the Art satellite opens Art Studio.
+        page.locator('.petal[data-room="mi-1"]').click()
+        page.wait_for_selector('[data-pane="studio"][data-mode="art"]')
+        # Ctrl+K finds the Module Circle card.
+        page.click("#dock")
+        page.keyboard.press("Control+k")
+        page.wait_for_selector("#tools[open]")
+        page.fill("#cardFind", "My Studio Kit")
+        page.wait_for_selector("#cardFindResults:not([hidden])")
+        self.assertIn("My Studio Kit", page.inner_text("#cardFindResults"))
+        page.click("#toolsShut")
+        # Importing valid & invalid playced.module JSON files.
+        bring = lambda name, text: page.set_input_files("#bring", files=[{"name": name, "mimeType": "application/json", "buffer": text.encode()}])
+        bring("bad_mod.json", json.dumps({"kind": "playced.module", "schemaVersion": 1, "name": "   "}))
+        page.wait_for_function("() => document.getElementById('say').textContent.includes('not a valid module')")
+        bring("good_mod.json", json.dumps({"kind": "playced.module", "schemaVersion": 1, "id": "mod-imported", "name": "Imported Pack", "says": "From JSON", "items": [{"kind": "room", "target": "reports", "label": "Report"}]}))
+        page.wait_for_selector('.petal[data-room="mod-imported"]')
         self.assertEqual(self.errors, [])
 
 

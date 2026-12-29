@@ -59,6 +59,36 @@ class RingsTest(unittest.TestCase):
           for (const bad of [null, [], [[0, 0], [1, 1]], [[0, 0], [0, 0], [0, 0]], [[0, 0], [1, "2"], [3, 3]], [[0, 0], [1, NaN], [3, 3]]]) assert.strictEqual(H.outlineOf(bad), null); const many = Array.from({ length: 1000 }, (_, i) => [Math.cos(i / 1000 * 6.28), Math.sin(i / 1000 * 6.28)]); assert(H.outlineOf(many).length < 300 && H.read({ form: "own", outline: H.outlineOf(many) }).form === "own");
           assert(H.roomIn(H.FORMS.hexagon.corners) > 0.8 && H.roomIn(H.FORMS.triangle.corners) < 0.55); Object.values(H.FORMS).forEach(f => (f.corners || []).forEach(c => assert(Math.abs(Math.hypot(...c) - 1) < 1e-9)));''')
 
+    def test_module_circle_validation(self):
+        self.node(r'''
+          const H = PLAYCED_HOUSE;
+          assert.deepStrictEqual(H.MODULE_KINDS, ["room", "mode", "saved", "project", "adjuster"]);
+          assert.strictEqual(H.readModule(null), null);
+          assert.strictEqual(H.readModule({ name: "   " }), null);
+          const clean = H.readModule({
+            id: "mod-kit",
+            name: "My Kit",
+            says: "Tools & files",
+            items: [
+              { kind: "room", target: "studio", label: "Studio" },
+              { kind: "mode", target: "art", label: "Art" },
+              { kind: "saved", target: "../secret.json", label: "Evil" },
+              { kind: "saved", target: "/etc/passwd", label: "EvilAbs" },
+              { kind: "badkind", target: "x", label: "Nope" },
+              { kind: "adjuster", target: "builtin/bar.look", label: "Look" },
+              ...Array.from({ length: 15 }, (_, i) => ({ kind: "mode", target: "art", label: "Extra " + i })),
+            ],
+          });
+          assert.strictEqual(clean.id, "mod-kit");
+          assert.strictEqual(clean.items.length, 12, "capped at 12 items");
+          assert(clean.items.every(i => !i.target.includes("..") && !i.target.startsWith("/") && i.kind !== "badkind"));
+          const deduped = H.readModules([clean, Object.assign({}, clean, { name: "Dup" }), { name: "" }]);
+          assert.strictEqual(deduped.length, 1);
+          const exp = H.exportModule(clean);
+          assert.strictEqual(exp.kind, "playced.module");
+          assert.strictEqual(exp.schemaVersion, 1);
+          assert.strictEqual(exp.items.length, 12);''')
+
 
 class LivingHomeTest(test_run_history.HistoryPageTest):
     def setUp(self):

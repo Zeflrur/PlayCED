@@ -90,3 +90,4 @@
 25.2 | 1678 | Grounds that heal, a living dish, and frames for examples (2026-12-28, 02:36)
 25.3 | 1834 | The other side of the Playground (2026-12-28, 03:03)
 25.4 | 1977 | Maintainer approvals, desired changes, principle review, and UI/workflow brainstorm (2026-12-28)
+25.5 | 252 | Module circles, studio project symbols, and Home vs Programs (2026-12-29)

@@ -482,12 +482,17 @@ What you want at hand while you work: notes that belong to a tool or a project, 
 - js layerOf(el)
 - js inspectAt(target)
 
-## core/fdip_house.js (132 lines)
+## core/fdip_house.js (213 lines)
 How the home screen is set: the page "Edit" beside the circles, with their order, their rings, their shape, a picture behind them, the cards that float, and their movement.
 
 - **Uses:** core/fdip_floats.js, core/fdip_picture.js, core/fdip_rings.js, core/fdip_saved.js
 - **Used by:** faces/home.html, fdip_host.py
 - js outlineOf(corners)
+- js slugModId(raw, name)
+- js cleanText(raw, maxLen)
+- js readModule(raw)
+- js readModules(raw)
+- js exportModule(mod)
 - js read(raw)
 - js readBack(b)
 - js paintGround(canvas, back)
@@ -497,6 +502,7 @@ How the home screen is set: the page "Edit" beside the circles, with their order
 - js step(id, by)
 - js outside(id, on)
 - js circles()
+- js modulesSection()
 - js rings()
 - js forms()
 - js take(file)
@@ -1336,7 +1342,7 @@ The calculator: a second, small face.
 - js show(t)
 - js save(t)
 
-## faces/home.html (931 lines)
+## faces/home.html (1339 lines)
 The home screen: one point that opens into the tools.
 
 - **Uses:** core/fdip_bar.js, core/fdip_card.js, core/fdip_draw.js, core/fdip_floats.js, core/fdip_handy.js, core/fdip_help.js, core/fdip_house.js, core/fdip_look.js, core/fdip_menu.js, core/fdip_news.js, core/fdip_projects.js, core/fdip_report.js, core/fdip_rings.js, core/fdip_saved.js, core/fdip_things.js, fdip_launcher.py
@@ -1347,6 +1353,11 @@ The home screen: one point that opens into the tools.
 - js closeRoomPick()
 - js openRoomPick(r)
 - js branchTo(r)
+- js branchToModule(mod)
+- js runModuleItem(item)
+- js syncModuleCards()
+- js saveModule(mod, putOnHome)
+- js openModuleEditor(modId)
 - js petal(r)
 - js standing(inner, outer, small)
 - js grow(fresh)
@@ -1359,7 +1370,10 @@ The home screen: one point that opens into the tools.
 - js putAway(id)
 - js enter(id)
 - js bring(file)
+- js updateMinBar()
 - js bloom(on)
+- js restoreMinimized()
+- js minimizeToHome(focus)
 - js shut()
 - js doorsOpen(focus)
 - js open(id, at, stay)
@@ -2207,7 +2221,7 @@ Write docs/REPO_MAP.md: what each file is for, which files it uses and which use
 - shipped()
 - main(argv)
 
-## tools/make_screenshots.py (905 lines)
+## tools/make_screenshots.py (1042 lines)
 Regenerates the README images in docs/images/ from the real running apps.
 
 - **Uses:** core/fdip_handy.js, core/fdip_look.js, core/fdip_palette.js, core/fdip_projects.js, core/fdip_saved.js, fdip_host.py, fdip_launcher.py, fdip_sandbox.py, tools/card_table.py
@@ -2222,6 +2236,7 @@ Regenerates the README images in docs/images/ from the real running apps.
 - scrap_of_leather(Image)
 - feature_and_issue_shots(browser, Image, host_url)
 - card_table_shot(browser, Image)
+- v092_shots(browser, Image, host_url)
 - main()
 
 ## tools/record_golden.py (97 lines)

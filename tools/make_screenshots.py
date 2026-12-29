@@ -809,6 +809,131 @@ def card_table_shot(browser, Image):
         stop(proc)
 
 
+def v092_shots(browser, Image, host_url):
+    """Screenshots added for 0.9.2.0: Studio Picker symbols, Art Studio, Project Showcase, Ideas, Module Circles, Card Finder, Report Pattern Lens."""
+    def wanted(name):
+        return not ONLY or name in ONLY
+
+    # 1. Studio Picker with geometric SVG symbols and Recent Works
+    if wanted("studio-picker.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/home")
+        pg.wait_for_selector("#flower.open")
+        pg.click('.petal[data-room="studio"]')
+        pg.wait_for_selector("#roomPick:not([hidden])")
+        pg.wait_for_timeout(450)
+        save_picture(Image, pg.screenshot(), "studio-picker.webp")
+        pg.close()
+
+    # 2. Art Studio with Honeycomb Emblem placeholder
+    if wanted("studio-art.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/art")
+        pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
+        pg.wait_for_timeout(450)
+        save_picture(Image, pg.screenshot(), "studio-art.webp", true_colors=True)
+        pg.close()
+
+    # 3. Studio Project Showcase (dual comparison + process strip + claim audit)
+    if wanted("project-showcase.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/showcase")
+        pg.wait_for_function("() => window.FDIP && FDIP.ready")
+        pg.wait_for_timeout(450)
+        save_picture(Image, pg.screenshot(), "project-showcase.webp", true_colors=True)
+        pg.close()
+
+    # 4. Playground Ideas interactive chart
+    if wanted("playground-ideas.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/ideas")
+        pg.wait_for_function("() => window.FDIP && FDIP.ready")
+        pg.wait_for_timeout(450)
+        save_picture(Image, pg.screenshot(), "playground-ideas.webp")
+        pg.close()
+
+    # 5. Branched user Module Circle on Home
+    if wanted("module-circle.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/home")
+        pg.wait_for_selector("#flower.open")
+        pg.evaluate("""() => {
+            const raw = JSON.parse(localStorage.getItem('playced_home_v1') || '{}');
+            const mod = {
+                id: 'mod-studio-kit',
+                name: 'My Studio Kit',
+                says: 'Faces, tools & Look',
+                items: [
+                    { kind: 'room', target: 'studio', label: 'Studio', note: 'Complete face' },
+                    { kind: 'mode', target: 'art', label: 'Art', note: 'Paint & layers' },
+                    { kind: 'mode', target: 'shapes', label: 'Shapes', note: 'Vector outlines' },
+                    { kind: 'adjuster', target: 'builtin/bar.look', label: 'Look', note: 'Theme adjuster' },
+                ],
+            };
+            raw.modules = [mod];
+            raw.doors = (raw.doors || ['placer', 'calculator', 'studio', 'reports', 'playground', 'textbook', 'classroom']).concat(['mod-studio-kit']);
+            localStorage.setItem('playced_home_v1', JSON.stringify(raw));
+        }""")
+        pg.reload()
+        pg.wait_for_selector('.petal[data-room="mod-studio-kit"]')
+        pg.click('.petal[data-room="mod-studio-kit"]')
+        pg.wait_for_selector("#branchMeta:not([hidden])")
+        pg.wait_for_timeout(550)
+        save_picture(Image, pg.screenshot(), "module-circle.webp")
+        pg.close()
+
+    # 6. Ctrl+K Card Finder & 4-side Card Inspector
+    if wanted("card-finder.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/home")
+        pg.wait_for_selector("#flower.open")
+        pg.keyboard.press("Control+k")
+        pg.wait_for_selector("#tools[open]")
+        pg.fill("#cardFind", "art")
+        pg.wait_for_selector("#cardFindResults:not([hidden])")
+        pg.wait_for_timeout(300)
+        if pg.locator("#cardFindResults button:text-is('Inspect')").count():
+            pg.locator("#cardFindResults button:text-is('Inspect')").first.click()
+            pg.wait_for_selector("#cardInspect[open]")
+            pg.wait_for_timeout(300)
+        save_picture(Image, pg.screenshot(), "card-finder.webp")
+        pg.close()
+
+    # 7. Report Web with Pattern Lens open on the bees/honeycomb example
+    if wanted("report-patterns.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/reports")
+        pg.wait_for_selector("#examples button")
+        pg.locator("#examples button").first.click()
+        pg.wait_for_selector("#web")
+        pg.wait_for_timeout(500)
+        if pg.locator("#webLayers").count():
+            pg.click("#webLayers")
+            pg.wait_for_selector("#layerMode-depth", timeout=5000)
+            pg.click("#layerMode-depth")
+            pg.wait_for_timeout(350)
+        save_picture(Image, pg.screenshot(), "report-patterns.webp")
+        pg.close()
+
+    # 8. Home with Calculator + Placer open side by side and new Home/Programs sidebar buttons
+    if wanted("home-tools.webp"):
+        pg = browser.new_page(viewport={"width": 1440, "height": 860})
+        pg.goto(host_url + "/home")
+        pg.wait_for_selector("#flower.open")
+        for name in ("calculator", "placer"):
+            if pg.is_visible("#dock"):
+                pg.click("#dock")
+            if pg.locator('.petal[data-room="%s"]' % name).count():
+                pg.click('.petal[data-room="%s"]' % name)
+            else:
+                pg.click("#moreGo")
+                pg.click('[data-tool="%s"] .go' % name)
+            pg.wait_for_timeout(1200)
+        pg.wait_for_timeout(500)
+        save_picture(Image, pg.screenshot(), "home-tools.webp")
+        pg.close()
+
+
 def main():
     pw = need("playwright.sync_api", "pip install playwright pillow && python3 -m playwright install chromium")
     pil = need("PIL.Image", "pip install pillow")
@@ -823,75 +948,87 @@ def main():
             browser = p.chromium.launch()
             print("Capturing:")
 
-            # 1. The main app after a sweep (two viewports racing, leader highlighted)
-            pg = browser.new_page(viewport=VIEWPORT)
-            pg.goto(host_url)
-            pg.wait_for_timeout(1500)
-            run_sweep(pg, "circle", 40, 2)
-            save_picture(Image, pg.screenshot(), "host-sweep.webp")
+            def want(name):
+                return not ONLY or name in ONLY
 
-            # 2. Results + analysis + slow-motion replay, circle container
-            pg.click("#promptActions button:has-text('See the results')")
-            pg.wait_for_timeout(900)
-            save_picture(Image, pg.screenshot(), "results-circle.webp")
-            pg.close()
+            # 1. The main app after a sweep (two viewports racing, leader highlighted)
+            if want("host-sweep.webp") or want("results-circle.webp"):
+                pg = browser.new_page(viewport=VIEWPORT)
+                pg.goto(host_url)
+                pg.wait_for_timeout(1500)
+                run_sweep(pg, "circle", 40, 2)
+                save_picture(Image, pg.screenshot(), "host-sweep.webp")
+
+                # 2. Results + analysis + slow-motion replay, circle container
+                if want("results-circle.webp"):
+                    pg.click("#promptActions button:has-text('See the results')")
+                    pg.wait_for_timeout(900)
+                    save_picture(Image, pg.screenshot(), "results-circle.webp")
+                pg.close()
 
             # 3. Same for a hexagon container, plus the replay animation
-            pg = browser.new_page(viewport=VIEWPORT)
-            pg.goto(host_url)
-            pg.wait_for_timeout(1500)
-            run_sweep(pg, "hexagon", 30, 1)
-            pg.click("#promptActions button:has-text('See the results')")
-            pg.wait_for_timeout(900)
-            save_picture(Image, pg.screenshot(), "results-hexagon.webp")
+            if want("results-hexagon.webp") or want("replay.webp"):
+                pg = browser.new_page(viewport=VIEWPORT)
+                pg.goto(host_url)
+                pg.wait_for_timeout(1500)
+                run_sweep(pg, "hexagon", 30, 1)
+                pg.click("#promptActions button:has-text('See the results')")
+                pg.wait_for_timeout(900)
+                save_picture(Image, pg.screenshot(), "results-hexagon.webp")
 
-            primary = pg.evaluate("() => FDIP.getLeader().units.filter(u => (u.gen || 0) === 0).length")
-            canvas = pg.query_selector("#replayPicture")
-            frames, durations = [], []
-            for count in range(1, primary + 2):                    # the last step is all fillers together
-                pg.evaluate(f"""() => {{ const s = document.getElementById('replayScrub');
-                  s.value = {count}; s.dispatchEvent(new Event('input')); }}""")
-                pg.wait_for_timeout(40)
-                im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((420, 420), Image.LANCZOS)
-                frames.append(im)
-                durations.append(130)
-            durations[-1] = 2200                                  # hold the finished layout
-            film = os.path.join(OUT, "replay.webp")
-            if not ONLY or "replay.webp" in ONLY:
-                frames[0].save(film, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=55, method=6)
-                print(f"  replay.webp: {os.path.getsize(film) // 1024} KB ({len(frames)} frames)")
-            pg.close()
+                if want("replay.webp"):
+                    primary = pg.evaluate("() => FDIP.getLeader().units.filter(u => (u.gen || 0) === 0).length")
+                    canvas = pg.query_selector("#replayPicture")
+                    frames, durations = [], []
+                    for count in range(1, primary + 2):                    # the last step is all fillers together
+                        pg.evaluate(f"""() => {{ const s = document.getElementById('replayScrub');
+                          s.value = {count}; s.dispatchEvent(new Event('input')); }}""")
+                        pg.wait_for_timeout(40)
+                        im = Image.open(io.BytesIO(canvas.screenshot())).convert("RGB").resize((420, 420), Image.LANCZOS)
+                        frames.append(im)
+                        durations.append(130)
+                    durations[-1] = 2200                                  # hold the finished layout
+                    film = os.path.join(OUT, "replay.webp")
+                    frames[0].save(film, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=55, method=6)
+                    print(f"  replay.webp: {os.path.getsize(film) // 1024} KB ({len(frames)} frames)")
+                pg.close()
 
             # 4. Control Center
-            pg = browser.new_page(viewport=VIEWPORT)
-            pg.goto(launcher_url)
-            pg.wait_for_timeout(1800)
-            save_picture(Image, pg.screenshot(), "launcher.webp")
-            pg.close()
+            if want("launcher.webp"):
+                pg = browser.new_page(viewport=VIEWPORT)
+                pg.goto(launcher_url)
+                pg.wait_for_timeout(1800)
+                save_picture(Image, pg.screenshot(), "launcher.webp")
+                pg.close()
 
             # 5. Sandbox validating a plugin
-            pg = browser.new_page(viewport=VIEWPORT)
-            pg.goto(sandbox_url)
-            pg.click("#riskSeen")
-            pg.wait_for_timeout(1200)
-            with open(os.path.join(ROOT, "plugins", "step3_series.js"), encoding="utf-8") as f:
-                pg.fill("#codeArea", f.read())
-            pg.click("#testBtn")
-            pg.wait_for_timeout(700)
-            save_picture(Image, pg.screenshot(), "sandbox.webp")
-            pg.close()
-            pg = browser.new_page(viewport={"width": 1000, "height": 600})
-            pg.goto(sandbox_url)
-            pg.click("#riskSeen")
-            pg.click("#askAiBtn")
-            pg.fill("#aiWish", "A button that says how long all the cuts are together.")
-            pg.click("summary:has-text('See what is copied')")
-            save_picture(Image, pg.screenshot(), "ask-an-ai.webp")
-            pg.close()
+            if want("sandbox.webp"):
+                pg = browser.new_page(viewport=VIEWPORT)
+                pg.goto(sandbox_url)
+                pg.click("#riskSeen")
+                pg.wait_for_timeout(1200)
+                with open(os.path.join(ROOT, "plugins", "step3_series.js"), encoding="utf-8") as f:
+                    pg.fill("#codeArea", f.read())
+                pg.click("#testBtn")
+                pg.wait_for_timeout(700)
+                save_picture(Image, pg.screenshot(), "sandbox.webp")
+                pg.close()
+            if want("ask-an-ai.webp"):
+                pg = browser.new_page(viewport={"width": 1000, "height": 600})
+                pg.goto(sandbox_url)
+                pg.click("#riskSeen")
+                pg.click("#askAiBtn")
+                pg.fill("#aiWish", "A button that says how long all the cuts are together.")
+                pg.click("summary:has-text('See what is copied')")
+                save_picture(Image, pg.screenshot(), "ask-an-ai.webp")
+                pg.close()
 
             # 6. Pictures for the feature and known-issue lists
-            feature_and_issue_shots(browser, Image, host_url)
-            card_table_shot(browser, Image)
+            if not ONLY or any(n not in {"studio-picker.webp", "studio-art.webp", "project-showcase.webp", "playground-ideas.webp", "module-circle.webp", "card-finder.webp", "report-patterns.webp", "home-tools.webp", "card-table.webp"} for n in ONLY):
+                feature_and_issue_shots(browser, Image, host_url)
+            if want("card-table.webp"):
+                card_table_shot(browser, Image)
+            v092_shots(browser, Image, host_url)
 
             browser.close()
     finally:

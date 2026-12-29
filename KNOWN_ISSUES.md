@@ -17,7 +17,7 @@ container of another shape only rows and your formula are tried, and nobody has 
 **No picture:** the difference is too small to see.
 
 ### KI-4 The backup engine does less
-`?engine=v1` has Manual mode only and writes no engine Blueprint. It also clumps after the gap fill, which can leave gaps.
+`?engine=v1` has Manual mode only and writes no engine Blueprint. It also clumps after the gap fill, which can leave gaps. Per maintainer decision Q9 (2026-12-28), `?engine=v1` will be dropped before `1.0.0.0` once the unified card path produces identical bits.
 **Steps:** add `?engine=v1` to the app address. The goal is greyed out.
 
 ![Backup engine with the goal greyed out](docs/images/backup-engine.webp)
@@ -69,3 +69,9 @@ The program for the graphics chip is right on the stand-in of the browser, which
 maker's chip takes it, was not seen yet. It is off until you switch it on, and the processor checks what it says.
 **Steps:** open "Engine" on a computer with WebGPU, press "Measure it here" and look at "Graphics chip" under "Wind". "Note it down" keeps the times.
 **No picture:** the numbers are what is missing.
+
+### KI-71 Art Studio and Showcase ship with the in-house Honeycomb Emblem placeholder
+Per maintainer decision Q10 (2026-12-28), the personal artwork (an atmospheric painting showing tool types creating depth from a flat sheet, paired with a bold/thin section-and-arc ad) has not been supplied yet. Release `0.9.2.0` ships the in-house `"Honeycomb Emblem"` placeholder so personal art never blocks a release.
+**Steps:** open Studio, then "Art" (or "Project Showcase"). The placeholder banner marks the artwork as `CC0-1.0 (placeholder)` until you replace it with your own piece.
+
+![Honeycomb Emblem placeholder in Art Studio](docs/images/studio-art.webp)
