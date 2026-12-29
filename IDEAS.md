@@ -44,7 +44,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 
 **Not yet approved** (waiting for the maintainer)
 
-- One system of cards: is it taken as you meant it, and which of the ideas marked ✦ go in ([IDEAS 25](IDEAS.md#25-one-system-of-cards-2026-12-28-to-be-brainstormed-on))?
+- One system of cards: sections 25–25.3 approved with changes on 2026-12-28 (Q6, Q8); review tradeoffs and new ✦ brainstorm additions wait for sign-off in [IDEAS 25.4](IDEAS.md#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28).
 - The roadmap review: which of its seven proposals go in, and does 1.0 become smaller ([IDEAS 21](IDEAS.md#21-the-roadmap-review-of-2026-12-25-proposals-not-approved))?
 - Bodies: which of the next steps come first ([IDEAS 22](IDEAS.md#22-a-workshop-in-three-dimensions-2026-12-27-first-step-built))?
 - The home screen: what should move in next ([IDEAS 20](IDEAS.md#20-one-house-for-all-tools-2026-12-25-first-step-built))?
@@ -1288,6 +1288,8 @@ Zeflrur: "Don't hide the actual addition of the module you clicked, and don't hi
 
 Zeflrur: "All modules implemented in PlayCED should be based on one system of cards, no multiple paths just to execute one instance of desired work." And: "PlayCED should be a more unifying system. Little unnecessary repeats and expandable easily by recognizable, easy to understand and add to." Wanted before 1.0 (U.39 to U.45). Everything marked ✦ is Claude's and not yet approved.
 
+**Approval status (2026-12-28):** Zeflrur reviewed Q8 and approved all items across sections `25`, `25.1`, `25.2`, and `25.3` (including every ✦ item not modified below) as written, with the desired changes and additions recorded in [25.4](#254-maintainer-approvals-desired-changes-principle-review-and-uiworkflow-brainstorm-2026-12-28). New ✦ brainstorm items and principle-review tradeoffs added in 25.4 remain proposals waiting for his sign-off.
+
 **His words, as they were taken.** Whatever is wrong here, he corrects:
 
 | Word | What it becomes |
@@ -1732,4 +1734,67 @@ What is left of both after taking away a short moving-average trend has a correl
 
 - ✦ **Where the rule breaks** [M], rarely done: up to three dimensions "put the next layer into the hollows" gives the best. In four it does not: the deep hollows win, by 61.69% against 55.17%. A page can let people stack layer by layer and feel it break at four. Trap: a page about four dimensions cannot show them, so it shows the numbers and one slice at a time, as Space does with a cut.
 - ✦ **Rods are not balls** [S]: parallel rods in space fill as much as circles in the plane, 90.69%, because every cut is the flat packing. Lines in space pack better than balls. So "made of lines" and "made of balls" are two different questions, and the page asks both.
+
+### 25.4 Maintainer approvals, desired changes, principle review, and UI/workflow brainstorm (2026-12-28)
+
+**Approved as written (Sections 25 to 25.3):** On 2026-12-28, Zeflrur answered Q6 and Q8 (skipping Q7 for now) and confirmed that every item not modified below across `25` (U.39 to U.45), `25.1` (open four-side cards, swap test, visible weight, one job through all tools), `25.2` (healing grounds, living dish, example frames, Art Studio first step), and `25.3` (Ideas side of Playground) — including all items marked ✦ — is approved as described.
+
+**Maintainer changes and additions (Q6 and Q8):**
+
+| Area | Decision (2026-12-28) | Affects |
+|---|---|---|
+| Core UI before examples (Q6) | Polish core UI consistency before building additional Report or Studio project examples | U.33, U.47, U.48 |
+| Art Studio merged into Studio (Q6) | Treat Art Studio as another Studio mode and unify shared tool utilities, placement, layers, palette, and undo/steps with PlayCED Shapes for one consistent Studio experience | U.15, U.48, `faces/home.json` |
+| Switchable room views and Recent Works (Q6) | Default room choosers to the Playcer/Report project-picker layout. Make Studio's circle/bubble branch view (`branches`) an optional display mode for any room's subsets or project types. Show Recent Works just below the distilled project types inside the user's chosen Home container shape (editable through system-wide modularity). Keep distilled project/module types directly selectable (as in Playground and Studio) as well as inside the project view | U.27, U.33, U.36, U.40 |
+| Movable `?` anchor (Q8) | Users may place `?` wherever they prefer; default position is top-left of the sidebar alongside Basket and Home | U.40, U.41 |
+| Card variant tree to one base card (Q8) | One card system must not eliminate multiple pathways linking to the same card. Variants, doors, and act-cards form a traceable tree that resolves to one canonical base card to cut redundancy while preserving reachability | U.39 |
+| Optimal 2D face for N-D Home containers (Q8) | Home shapes and variables may be 2D and higher (keeping VR/AR architectural bones), while 2D screens always project and present the optimal flat face/plane facing the user for maximum readability | U.43, U.46 |
+| Top bar and unified Wide/Slim layer system (Q8) | Wide-screen top bar (`PlayCED`) and corners hold About, Citations, and Help. Everything else in bottom/side bars lives in a slightly visible consistent bottom bar or tap-toggle bottom-side handle (avoiding iOS swipe-up conflicts) with full desktop capability parity. Wide and slim windows share the same named layer hierarchy so Help steps stay unified across PC and mobile | U.40, U.41, U.42 |
+| AI prompt audit, multi-session handoff, combiner, and proof (Q8) | Periodically audit the implementation prompt so it stays effective without drifting stale. Encourage multi-session chunked outputs ("say continue") with standardized auto-handoff packets, an in-house standardized step combiner, and Sandbox preview plus independent test proof so users with limited AI models can verify correctness | U.44, K4 |
+| Modular card auditors (Q8) | Because cards and modules are changeable, users may author custom card auditors rather than treating the built-in auditor as the sole judge | U.39, U.44, Contract 65 |
+
+**Principle review and tradeoffs (checked against [docs/PRINCIPLES.md](docs/PRINCIPLES.md)):**
+
+| Decision | Principles checked | Honest tension | Proposed resolution (awaiting sign-off) |
+|---|---|---|---|
+| Merge Art Studio with Shapes | 17 (one place), 7 (audit), 12 (how close to wrong), 13 (real numbers) | Combining exact CAD/cut geometry (`fdip_board.js`, `fdip_cut.js`) with illustrative paint/photo layers (`fdip_art.js`) into one data model risks blurring kerf-accurate contours with freehand pixels | Unify the Studio shell, layers panel, token swatches, step strip, and file chrome; keep CAD/cut vectors and illustrative paint as distinct typed layer kinds linked via hash-tracked reference layers |
+| Movable `?` beside Basket and Home | 30 (accessibility), 31 (button twin) | Free dragging of `?` can collide with drag-the-`?`-to-inspect on touch devices and small screens | Normal drag (or click `?` then click target) always inspects any control. Repositioning `?` happens only inside Edit layout mode so the two gestures never conflict |
+| Card variant tree to one base card | 39 (one card, one way), 8 (nothing in secret), 14 (readable code) | Deep variant chains hide what actually executes when someone opens a card | Cap effective indirection visually: Read and Adjust always flatten any door/variant to `(baseCard, explicitOverrides)`. Distinct behavior becomes a sibling card checked by the swap test, never a hidden override chain |
+| Full mobile parity via shared layers | 18 (short first), 30 (touch and readability) | Showing every desktop control expanded at once overwhelms a `390×844` phone screen | Keep identical named layers and full capabilities on wide and slim windows, but default secondary controls inside collapsed layer summaries with 44 px coarse-pointer targets enforced by mobile overflow tests |
+| Multi-session AI combiner and prompt freshness | 29 (sealed room), 17 (one source), 35 (periodic audit) | Splitting an AI change across chunks lets malicious or buggy payloads slip past per-chunk checks ("split-payload smuggling"), and hand-written prompts rot quickly | Treat assembled multi-chunk output as zero-trust from scratch: scan, verify, and run only the final assembled artifact inside Sandbox/K4. Split the prompt into a short, periodically audited Values and Handoff Protocol header plus live engine-injected facts from `PLAYCED_CARD.buildPrompt()` |
+| Modular card auditors | 16 (swappable parts), 29 (sealed room), 7 (nobody right by default), 27 (human last word) | If every check is swappable, a broken or hostile plugin auditor could waive XSS, undeclared `touches`, or broken SHA-256 hashes | Use a **Two-Tier Card Audit Stack**: (1) a non-bypassable Core Safety Floor (schema, namespace isolation, XSS escaping, declared `touches`, SHA-256 integrity — analogous to `core/` in Tier F rule 5), plus (2) swappable, stackable Domain/Policy Card Auditors tagged by origin (`builtin` or `plugin:<name>`). Disagreements follow rule 7; non-security overrides record a rule 27 reason |
+
+**Brainstorm to round out standalone pieces (✦ proposals, awaiting Zeflrur's sign-off):**
+
+*Unified Studio and switchable room views:*
+
+- ✦ **One Room Spec, Two Views** [M]: define every room's distilled project types, modes, and recent items once in data (`faces/home.json` plus Saved index). A single view switch flips between the default Playcer/Report picker list and Studio's radial circle/bubble branch map for any room — never two separate registries. Trap: users can lose track of where items sit when flipping views, so the selected type stays highlighted across both views.
+- ✦ **Recent Works in Your Chosen Shape** [S], rarely done: directly beneath the distilled project types inside the user's chosen Home container shape (circle, hexagon, square, triangle, or custom outline), show recent works from that room. Dragging a recent work onto a project type offers "Start a new work from this" (cloning structure without overwriting the original). Trap: an empty room must stay calm with a one-line prompt rather than blank placeholder cards.
+- ✦ **Shared Studio Spine and Live Reference Layer** [M]: extract the common Studio shell (left tool rail, layers drawer, token swatch bar, step scrubber, provenance strip, export/Report handoff) shared by Shapes, Art Studio, and later Bodies/Blocks. Add a read-only, hash-tracked CAD reference layer so Art Studio can paint over an exact Shapes outline and flag when the outline changes without silently mutating cut paths.
+
+*Card variant tree and traceability:*
+
+- ✦ **Card Lineage Breadcrumb and Diff Pill** [S], rarely done: every open variant or door shows `Base -> Variant -> Here` at the top of Read, with a compact pill listing only the fields that differ from its base card (for example, `adjusted: defaultRadius, label`). Press any ancestor to jump straight up to the shared source.
+- ✦ **Dead-Door and Duplicate-Logic Detector** [S]: extend `tools/count_paths.py` and `PLAYCED_CARD` checks to flag orphan variants with zero callers, cycles in base-card links, and two sibling variants that carry identical overrides so redundancy surfaces automatically during audits.
+
+*Optimal 2D face projection (N-D with VR/AR bones):*
+
+- ✦ **Face-First Projector Contract** [M], rarely done: separate a Home container's N-D state (`coords`, `orientation`, `shape`) from its view projector. Today's default projector selects the flat 2D face/plane with the highest readability score (largest projected area, fewest label collisions, upright text) facing the viewer — while keeping a clean `projector` interface so future VR/AR scenes swap in a 3D/spatial projector without changing card or container data.
+- ✦ **Dimension Slice Indicator and "Why Is It Here?"** [S]: whenever a 2D face projects higher-dimensional variables, show which two axes lie flat and put sliders on the remaining axes; clicking a container's edge explains in one line why that face was chosen (for example, "Face XY shown: 0 overlaps, largest width").
+
+*Wide/Slim responsive chrome layers:*
+
+- ✦ **Named UI Layers Manifest** [M]: define one canonical ordered list of UI layer names (for example: `Identity`, `Help & Context`, `Navigation & Basket`, `Active Tool`, `Adjust & Audit`, `System & Status`) in data. Wide screens map layers onto the top corners, left sidebar anchor, and tool frame; slim screens map the exact same layer names into the calm top bar and tap-toggle bottom-side handle (no swipe-up gesture fighting iOS). Trap: custom layer rearrangements stay inside Edit mode and keep a one-press "Reset chrome".
+- ✦ **Viewport-Agnostic Help and Walkthroughs** [S], rarely done: Textbook "Show me" steps and `PLAYCED_HELP` target semantic layer and card IDs (for example, `layer:identity/citations`, `card:home.basket`) instead of pixel positions or desktop-only phrases, so one help chapter works accurately on both Steam Deck/PC and `390×844` mobile screens.
+
+*Multi-session AI handoff, combiner, and prompt freshness:*
+
+- ✦ **Standardized Chunk and Handoff Envelope (`playced.handoff@1`)** [M], rarely done: when a task is too big for one AI reply, the prompt asks the model to emit numbered chunks plus a tiny structured handoff block (done, remaining, touched files, expected hashes, test assertion, "say continue"). An in-house combiner stores chunks in Saved, verifies sequence order and hashes, previews the merged diff, and refuses missing/out-of-order chunks.
+- ✦ **Zero-Trust Final Assembly and Dual-Mode Proof** [M]: before activating any combined card or patch, run static scan + Core Safety Floor + independent test card inside Sandbox/K4 on the fully assembled output only — never trusting per-chunk claims. Show a side-by-side "Preview / What changed / Independent test result" sheet so users with smaller AI models can verify correctness without reading every line of code.
+- ✦ **Prompt Freshness Audit** [S]: record `promptVersion`, `promptAuditedAt`, and live registry hash in `PLAYCED_CARD.buildPrompt()`. Have a test assert that every symbol, field, and example mentioned in the prompt still exists in the repo, and flag when the static Values header has gone past its audit cadence so prompt drift becomes visible and scheduled.
+
+*Two-tier card auditing:*
+
+- ✦ **Card Audit Stack** [M]: mirror `PLAYCED_AUDIT` (Contract 65) at the card level. Tier 1 (Core Safety Floor) runs unconditionally and cannot be disabled by a plugin; Tier 2 accepts pluggable Domain/Policy Card Auditors (style, accessibility, math bounds, project conventions, license tags), each tagged `builtin` or `plugin:<name>` with its own 4-side card, logged in Saved, and supporting Rule 7 disagreement warnings plus Rule 27 reasoned overrides for non-safety policies.
+
 
