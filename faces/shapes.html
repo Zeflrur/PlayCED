@@ -11,7 +11,15 @@
 <style>
 /*__FDIP_FACE_CSS__*/
   html, body { height: 100%; } body { display: flex; flex-direction: column; } header, main { max-width: none; width: 100%; box-sizing: border-box; } main { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 6px 14px 12px; }
-  #bench { min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; } #bench #boardWindow { height: 100%; } #bench #boardTop > .end, #bench #boardTop h2, #bench #boardLarge { display: none; } #bench .lone { padding: 26px; color: var(--soft); }
+  #benchWrap { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+  #benchStage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #bench { flex: 1; min-height: 0; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; } #bench #boardWindow { height: 100%; } #bench #boardTop > .end, #bench #boardTop h2, #bench #boardLarge { display: none; } #bench .lone { padding: 26px; color: var(--soft); }
+  #shapesTraceOverlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 2; transform-origin: center center; }
+  #shapesTraceBar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 11px; background: var(--deep); border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+  #shapesTraceBar[hidden] { display: none; }
+  #shapesTraceBar strong { font-size: 12.5px; } #shapesTraceBar .soft { color: var(--soft); }
+  #shapesTraceBar label { display: inline-flex; gap: 4px; align-items: center; color: var(--soft); white-space: nowrap; }
+  #shapesTraceBar input[type=range] { width: 84px; padding: 0; } #shapesTraceBar button { padding: 3px 9px; font-size: 12.5px; }
   #made { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 10px; } .made { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 4px 14px; padding: 9px 13px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; align-items: start; } .made canvas { width: 92px; height: 92px; grid-row: span 3; cursor: grab; } .made h2 { font-size: 14.5px; margin: 0; } .made h2 small { font-weight: 400; color: var(--soft); font-size: 13px; }
   .made.empty { border-style: dashed; color: var(--soft); grid-template-columns: 1fr; font-size: 13.5px; } .row { display: flex; flex-wrap: wrap; gap: 7px 9px; align-items: center; font-size: 13.5px; } .row button { padding: 4px 11px; font-size: 13.5px; } .row label { color: var(--soft); } .pair { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; } .row input { width: 74px; padding: 4px 7px; font-size: 13.5px; } .row input[type=checkbox] { width: auto; } #name-container, #name-unit { width: 130px; } #say { min-height: 1.4em; margin: 0; font-size: 14px; color: var(--soft); }
   @media (max-width: 900px), (max-height: 620px) { html, body { height: auto; } main { display: block; } #bench { overflow: visible; margin-bottom: 10px; } #bench #boardWindow { height: auto; min-height: 460px; } #bench #boardCanvas { flex: none; height: 52vh; } }
@@ -21,12 +29,27 @@
 <header>
   <h1>@@PRODUCT_NAME@@ Shapes</h1>
   <p>Draw containers, units and fillers. What you use waits below, ready for a tool.</p>
+  <button type="button" id="pasteBgBtn" title="Paste copied Art Studio picture as a background trace overlay">Paste background</button>
   <button type="button" id="openArtBtn">Art Studio</button>
   <button type="button" id="openShowcaseBtn">Project showcase</button>
   <a id="wayHome" href="/home#open=shapes" hidden>Home</a><script>if (window.parent === window && !window.opener) document.getElementById("wayHome").hidden = false;</script><a href="#about" id="fdipAboutLink">About</a>
 </header>
 <main>
-  <section id="bench" aria-label="Drawing"></section>
+  <div id="benchWrap">
+    <div id="benchStage">
+      <section id="bench" aria-label="Drawing"></section>
+      <img id="shapesTraceOverlay" alt="" hidden />
+    </div>
+    <div id="shapesTraceBar" role="region" aria-label="Background trace overlay controls" hidden>
+      <strong>Background trace overlay (not cut geometry)</strong>
+      <label>Scale <input id="traceScale" type="range" min="0.2" max="3" step="0.05" value="1" /></label>
+      <label>Rotate <input id="traceRot" type="range" min="-180" max="180" step="1" value="0" /></label>
+      <label>Opacity <input id="traceOp" type="range" min="0.05" max="1" step="0.05" value="0.4" /></label>
+      <button type="button" id="traceFlipH">Flip H</button>
+      <button type="button" id="traceFlipV">Flip V</button>
+      <button type="button" id="traceClear">Clear</button>
+    </div>
+  </div>
   <div><div id="made"></div><p id="say" role="status"></p></div>
 </main>
 <script>
@@ -91,7 +114,7 @@ function done(what) { publishShapeHash(what); shelf(); keep(); say(what === "uni
 const lengths = v => K.lengthText(v, now.settings.length, unit), per = () => unit ? K.LENGTH_UNITS[unit].per : 1, thing = what => T.pack(K, what, now.settings, now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container"));
 function shelf() {
   const card = (what, title, words, more) => { const e = make("section", undefined, "made"), pic = make("canvas"), h = make("h2", title + " "), a = make("div", undefined, "row"), l = make("label", "Name"), n = make("input"), go = make("button", "Place it in Playcer"), kept = make("button", "Keep it in the basket"); e.id = "made-" + what; h.append(make("small", words)); n.id = "name-" + what; l.htmlFor = n.id; n.maxLength = 40; n.value = now.names[what]; n.addEventListener("input", () => { now.names[what] = n.value; keep(); });
-    const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); const toArt = make("button", "Send outline to Art"); toArt.id = "art-" + what; toArt.title = "As a read-only hash-tracked vector reference layer in Art Studio"; toArt.addEventListener("click", () => art(what)); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, toArt, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
+    const solid = make("button", "Into a body"); solid.id = "body-" + what; solid.title = "As a part in three dimensions, in Bodies"; solid.addEventListener("click", () => body(what)); const toArt = make("button", "Send outline to Art"); toArt.id = "art-" + what; toArt.title = "As a read-only hash-tracked vector reference layer in Art Studio"; toArt.addEventListener("click", () => art(what)); const copyBtn = make("button", "Copy shape"); copyBtn.id = "copy-" + what; copyBtn.title = "Copy to paste into Art Studio or Report"; copyBtn.addEventListener("click", () => { const ok = T.copy(thing(what), now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container")); say(ok ? "Copied shape. Paste it in Art Studio or Report." : "Could not copy this shape."); }); go.addEventListener("click", () => hand(what)); kept.addEventListener("click", () => home.keep(thing(what))); a.append(go, solid, toArt, copyBtn, ...(home ? [kept] : []), l, n); e.append(pic, h, a, ...(more || [])); T.offer(pic, () => thing(what)); requestAnimationFrame(() => picture(pic, what)); return e; }, s = now.settings, out = [];
   if (now.made.container) { const v = K.shapeVertices(s.shape, s.R, s.polygon, s), b = v ? B.boxOf(v).size : [2 * s.R, 2 * s.R]; out.push(card("container", "Container", lengths(b[0]) + " by " + lengths(b[1]) + (s.zones.length ? ", " + s.zones.length + (s.zones.length === 1 ? " area" : " areas") + " kept free" : ""))); }
   if (now.made.unit) {
     const b = B.boxOf(s.unitCorners).size, row = make("div", undefined, "row"), l = make("label", "Height" + (unit ? " (" + K.LENGTH_UNITS[unit].label + ")" : "")), h = make("input"), l2 = make("label", "How many"), n = make("input"), l3 = make("label"), f = make("input"), go = make("button", "Into the packing box"); h.type = n.type = "number"; h.id = "high"; h.min = 0; h.step = "any"; h.value = now.high ? String(+(now.high / per()).toFixed(3)) : ""; h.placeholder = "flat"; l.htmlFor = "high"; n.id = "amount"; n.min = 1; n.value = String(now.amount); n.disabled = now.fill; l2.htmlFor = "amount"; f.type = "checkbox"; f.id = "filler"; f.checked = now.fill; l3.append(f, " as a filler");
@@ -127,10 +150,104 @@ function picture(cvs, what) {
 }
 PLAYCED_LOOK.onChange(() => ["container", "unit"].forEach(w => { const e = $("made-" + w); if (e) picture(e.querySelector("canvas"), w); }));
 
-// --- Coming in: a thing from the basket goes on the bench to be changed.
-function take(raw) { const t = T.read(K, raw); if (!t || t.what === "question") { say("Bring a container or a unit."); return false; } now.settings = K.cleanSettings(T.into(K, now.settings, t)); now.made[t.what] = t.what === "container" || now.settings.unit === "custom"; now.names[t.what] = (t.name || "").slice(0, 40); unit = now.settings.length === "mm" ? unit || "mm" : null; shelf(); keep(); draw(t.what === "unit" ? "unit" : "border"); say((t.name || "It") + " is on the bench."); return true; }
+// --- Background trace overlay for Art Studio pictures (not cut geometry).
+const trace = { src: "", scale: 1, rot: 0, flipH: false, flipV: false, op: 0.4 };
+function applyTrace() {
+  const img = $("shapesTraceOverlay"), bar = $("shapesTraceBar");
+  if (!trace.src) { img.hidden = true; img.removeAttribute("src"); bar.hidden = true; return; }
+  img.src = trace.src; img.hidden = false; bar.hidden = false;
+  img.style.opacity = String(trace.op);
+  img.style.transform = "scale(" + (trace.flipH ? -trace.scale : trace.scale) + ", " + (trace.flipV ? -trace.scale : trace.scale) + ") rotate(" + trace.rot + "deg)";
+  $("traceScale").value = String(trace.scale); $("traceRot").value = String(trace.rot); $("traceOp").value = String(trace.op);
+  $("traceFlipH").setAttribute("aria-pressed", String(trace.flipH)); $("traceFlipV").setAttribute("aria-pressed", String(trace.flipV));
+}
+function setTraceOverlay(src, title) {
+  if (typeof src !== "string" || !/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/.test(src)) return false;
+  trace.src = src; trace.scale = 1; trace.rot = 0; trace.flipH = false; trace.flipV = false; trace.op = 0.4;
+  applyTrace();
+  say((title || "Artwork") + " placed as a background trace overlay (not cut geometry).");
+  return true;
+}
+function clearTraceOverlay() { trace.src = ""; applyTrace(); say("Background trace overlay cleared."); }
+$("traceScale").addEventListener("input", () => { trace.scale = +$("traceScale").value || 1; applyTrace(); });
+$("traceRot").addEventListener("input", () => { trace.rot = +$("traceRot").value || 0; applyTrace(); });
+$("traceOp").addEventListener("input", () => { trace.op = +$("traceOp").value || 0.4; applyTrace(); });
+$("traceFlipH").addEventListener("click", () => { trace.flipH = !trace.flipH; applyTrace(); });
+$("traceFlipV").addEventListener("click", () => { trace.flipV = !trace.flipV; applyTrace(); });
+$("traceClear").addEventListener("click", clearTraceOverlay);
+
+function parseRawThing(raw) {
+  if (!raw) return null;
+  if (typeof raw === "string") { try { return JSON.parse(raw); } catch (e) { return null; } }
+  return typeof raw === "object" ? raw : null;
+}
+function pasteBackground() {
+  const env = T.copied(), d = env && env.data;
+  if (!d) return say("Nothing copied yet. Copy a shape or artwork first.");
+  if (d.kind === "playced.art" && d.preview) return setTraceOverlay(d.preview, d.title || env.label || "Artwork");
+  if (d.kind === "fdip.thing") return take(d);
+  say("Copied item cannot be placed in Shapes.");
+}
+$("pasteBgBtn").addEventListener("click", pasteBackground);
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "v") return;
+  const tag = document.activeElement && document.activeElement.tagName || "";
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+  const env = T.copied();
+  if (env && env.data && (env.data.kind === "playced.art" || env.data.kind === "fdip.thing")) { e.preventDefault(); pasteBackground(); }
+});
+
+// --- Coming in: a thing from the basket goes on the bench to be changed; Art Studio pictures become a trace overlay.
+function take(raw) {
+  const obj = parseRawThing(raw);
+  if (obj && obj.kind === "playced.art" && obj.preview) return setTraceOverlay(obj.preview, obj.title || "Artwork");
+  const t = T.read(K, raw);
+  if (!t || t.what === "question") { say("Bring a container, a unit, or an Art Studio picture."); return false; }
+  now.settings = K.cleanSettings(T.into(K, now.settings, t)); now.made[t.what] = t.what === "container" || now.settings.unit === "custom"; now.names[t.what] = (t.name || "").slice(0, 40); unit = now.settings.length === "mm" ? unit || "mm" : null; shelf(); keep(); draw(t.what === "unit" ? "unit" : "border"); say((t.name || "It") + " is on the bench."); return true;
+}
 T.accept(document.body, take, null, on => $("bench").classList.toggle("drop", on));
-Object.assign(window.FDIP, { takes: raw => { const t = T.read(K, raw); return !!t && t.what !== "question"; }, takeThings: list => list.filter(take).length > 0, giveThings: () => ["container", "unit"].filter(w => now.made[w]).map(thing), getProject: () => copyOf(plain()), openProject: p => { if (!p.question) now = first(); else if (!lay(p.question)) return false; shelf(); keep(); draw("border"); return true; } });
+Object.assign(window.FDIP, { takes: raw => { const obj = parseRawThing(raw); if (obj && obj.kind === "playced.art" && typeof obj.preview === "string") return true; const t = T.read(K, raw); return !!t && t.what !== "question"; }, takeThings: list => list.filter(take).length > 0, giveThings: () => ["container", "unit"].filter(w => now.made[w]).map(thing), getProject: () => copyOf(plain()), openProject: p => { if (!p.question) now = first(); else if (!lay(p.question)) return false; shelf(); keep(); draw("border"); return true; } });
+
+PLAYCED_MENU.add({
+  id: "shapesMade",
+  where: "#made .made",
+  items: ({ at: cardEl }) => {
+    const what = cardEl && cardEl.id === "made-unit" ? "unit" : cardEl && cardEl.id === "made-container" ? "container" : "";
+    if (!what || !now.made[what]) return [];
+    const name = now.names[what] || (what === "unit" ? "Drawn unit" : "Drawn container");
+    return [
+      { label: "Place in Playcer", run: () => hand(what) },
+      { label: "Send outline to Art Studio", run: () => art(what) },
+      { label: "Into a body", run: () => body(what) },
+      "-",
+      ...PLAYCED_MENU.universalEntries({
+        copyLabel: "Copy shape",
+        onCopy: () => { const ok = T.copy(thing(what), name); say(ok ? "Copied shape." : "Could not copy this shape."); },
+        onPaste: pasteBackground,
+        onBasket: home && home.keep ? () => home.keep(thing(what)) : undefined,
+        onSaveAs: typeof PLAYCED_SAVED !== "undefined" ? () => PLAYCED_SAVED.saveAs({ name: name + ".json", shelf: "Files", formats: [{ label: "PlayCED shape (.json)", ext: ".json", type: "application/json", make: async () => JSON.stringify(thing(what), null, 2) }] }) : undefined,
+      }),
+    ];
+  }
+});
+PLAYCED_MENU.add({
+  id: "shapesBench",
+  where: "#bench",
+  items: ({ target }) => {
+    if (target && target.closest && target.closest("#boardCanvas")) return [];
+    const out = [
+      { label: "Paste background / shape", run: pasteBackground },
+      ...(trace.src ? [{ label: "Clear background trace overlay", run: clearTraceOverlay }] : []),
+      "-",
+      ...PLAYCED_MENU.universalEntries({
+        onCopy: now.made.unit || now.made.container ? () => { const what = now.made.unit ? "unit" : "container"; const ok = T.copy(thing(what), now.names[what] || what); say(ok ? "Copied " + what + "." : "Could not copy."); } : undefined,
+        onPaste: pasteBackground,
+        onSaveAs: typeof PLAYCED_SAVED !== "undefined" ? () => PLAYCED_SAVED.saveAs({ name: "shapes-project.json", shelf: "Files", formats: [{ label: "Shapes state (.json)", ext: ".json", type: "application/json", make: async () => JSON.stringify(plain(), null, 2) }] }) : undefined,
+      }),
+    ];
+    return out;
+  }
+});
 
 $("openArtBtn").addEventListener("click", () => { if (home && home.open) home.open("art"); else location.href = "/art"; });
 $("openShowcaseBtn").addEventListener("click", () => { if (home && home.open) home.open("showcase"); else location.href = "/showcase"; });

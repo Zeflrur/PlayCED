@@ -23,6 +23,7 @@ const PLAYCED_HOUSE = (() => {
 
   const ROOM_VIEWS = ["picker", "bubbles"];
   const HELP_SPOTS = ["edge-top", "edge-bottom", "corner", "bar"];
+  const EDGE_SPOTS = ["left", "right", "top", "bottom"];
   const MODULE_KINDS = ["room", "mode", "saved", "project", "adjuster"];
   function slugModId(raw, name) {
     const s = String(raw || "").trim().toLowerCase();
@@ -82,14 +83,15 @@ const PLAYCED_HOUSE = (() => {
       items: clean.items.map(it => ({ kind: it.kind, target: it.target, label: it.label, note: it.note })),
     };
   }
-  // What is kept: { per, form, outline, called, calm, back, roomView, helpAt }. per: how many stand on a ring, 0 when they keep their size. back: the picture behind it all, as
+  // What is kept: { per, form, outline, called, calm, back, roomView, helpAt, edgeAt }. per: how many stand on a ring, 0 when they keep their size. back: the picture behind it all, as
   // the name of a file in Saved, what was done to it, and how strong it is (10 to 100). Only known values get in.
   function read(raw) {
     const r = raw && typeof raw === "object" ? raw : {}, outline = Array.isArray(r.outline) && r.outline.length > 2 && r.outline.length < 300 && r.outline.every(c => Array.isArray(c) && c.length === 2 && c.every(v => typeof v === "number" && Math.abs(v) <= 1.0001)) ? r.outline.map(c => c.slice()) : null;
     const form = Object.prototype.hasOwnProperty.call(FORMS, r.form) && (r.form !== "own" || outline) ? r.form : "circle";
     const roomView = ROOM_VIEWS.includes(r.roomView) ? r.roomView : "picker";
     const helpAt = HELP_SPOTS.includes(r.helpAt) ? r.helpAt : "edge-top";
-    return { per: PLAYCED_RINGS.readPer(r.per), form, outline, called: outline && typeof r.called === "string" ? r.called.slice(0, 60) : "", calm: r.calm === true, back: readBack(r.back), roomView, helpAt };
+    const edgeAt = EDGE_SPOTS.includes(r.edgeAt) ? r.edgeAt : "";
+    return { per: PLAYCED_RINGS.readPer(r.per), form, outline, called: outline && typeof r.called === "string" ? r.called.slice(0, 60) : "", calm: r.calm === true, back: readBack(r.back), roomView, helpAt, edgeAt };
   }
   function readBack(b) { return b && typeof b === "object" && typeof b.name === "string" && /^[^\\:*?"<>|\u0000-\u001f]{1,200}$/.test(b.name) ? { name: b.name, edit: PLAYCED_PICTURE.read(b.edit), strong: typeof b.strong === "number" && b.strong >= 10 && b.strong <= 100 ? Math.round(b.strong) : 60 } : null; }
 
@@ -196,11 +198,34 @@ const PLAYCED_HOUSE = (() => {
       helpSel.addEventListener("change", () => { h.helpAt = helpSel.value; host.change(); });
       const row = make("div", undefined, "rowed");
       row.append(helpLabel, helpSel);
+      const edgeLabel = make("label", "Where taskbar sits");
+      const edgeSel = make("select");
+      edgeSel.id = "houseEdgeAt";
+      edgeLabel.htmlFor = edgeSel.id;
+      [
+        ["left", "Left edge"],
+        ["right", "Right edge"],
+        ["top", "Top edge"],
+        ["bottom", "Bottom edge"],
+      ].forEach(([val, text]) => {
+        const opt = make("option", text);
+        opt.value = val;
+        if ((h.edgeAt || (kept.right ? "right" : "left")) === val) opt.selected = true;
+        edgeSel.append(opt);
+      });
+      edgeSel.addEventListener("change", () => {
+        h.edgeAt = edgeSel.value;
+        kept.right = edgeSel.value === "right";
+        host.change();
+      });
+      const edgeRow = make("div", undefined, "rowed");
+      edgeRow.append(edgeLabel, edgeSel);
       return [
         make("h3", "Rooms & Help"),
         pick("houseView-picker", (h.roomView || "picker") === "picker", "Picker & recent", "Show distilled choices and recent work in your chosen shape", () => setView("picker")),
         pick("houseView-bubbles", h.roomView === "bubbles", "Radial", "Open multi-mode rooms as a radial cluster around the middle", () => setView("bubbles")),
         row,
+        edgeRow,
       ];
     }
     function reset() { const b = act("houseReset", "Back to how it came", "The circles, rings, shape and ground of a new PlayCED, without cards", () => { const was = JSON.stringify({ doors: kept.doors, outside: kept.outside, house: kept.house, cards: kept.cards }), put = o => { const { cards: c, ...rest } = o; Object.assign(kept, rest); kept.cards.splice(0, kept.cards.length, ...c); host.backdrop(); PLAYCED_FLOATS.draw(); host.change(); fill(); }; put({ doors: host.start(), outside: [], house: read(null), cards: [] }); host.say("The home screen is as it came.", "Take it back", () => put(JSON.parse(was))); }); b.style.marginTop = "18px"; return [b]; }

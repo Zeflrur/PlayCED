@@ -34,6 +34,152 @@ const PLAYCED_SAVED = (() => {
   // The lines of a log, the newest first. Older parts are packed and only read when somebody asks for them: more() brings the next one, or null.
   async function readLog(name) { const parts = (await list()).files.map(f => f.name).filter(n => n.startsWith(name + "/") && n.endsWith(".ndjson")).sort((a, b) => key(b) < key(a) ? -1 : 1); let i = 0; return { parts: parts.length, async more() { if (i >= parts.length) return null; const t = await text(parts[i++]); return t.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean).reverse(); } }; }
   const key = n => { const m = /(\d{4}-\d\d)(?:-(\d+))?\.ndjson$/.exec(n); return m ? m[1] + (m[2] || "999999") : n; };      // the part without a number is the one still being written
-  return { way, setWay, WAYS, noTrace, setNoTrace, list, blob, text, put, act, download, give, tell, show, log, readLog, plain };
+  const SHELVES = ["Art", "Pictures", "Works", "Projects", "Cut files", "Sheets", "Runs", "Texts", "Files"];
+  async function saveToComputer(filename, blob) {
+    if (typeof window.showSaveFilePicker === "function") {
+      try {
+        const ext = filename.includes(".") ? filename.slice(filename.lastIndexOf(".")).toLowerCase() : "";
+        const types = ext ? [{ description: ext.slice(1).toUpperCase() + " file", accept: { [blob.type || "application/octet-stream"]: [ext] } }] : [];
+        const handle = await window.showSaveFilePicker({ suggestedName: filename, types });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return "picker";
+      } catch (e) {
+        if (e && e.name === "AbortError") return "cancelled";
+      }
+    }
+    download(filename, blob);
+    return "download";
+  }
+  function saveAs(opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    const formats = Array.isArray(o.formats) && o.formats.length ? o.formats : null;
+    const defaultShelf = SHELVES.includes(o.shelf) ? o.shelf : "Files";
+    return new Promise(resolve => {
+      const d = PLAYCED_LOOK.sheet("saveAsSheet", "Save As", 500);
+      const wrap = make("div");
+      wrap.style.cssText = "display:grid;gap:10px;font-size:13.5px;";
+      const row = (lbl, ctrl) => {
+        const l = make("label");
+        l.style.cssText = "display:grid;gap:4px;";
+        l.append(make("span", lbl), ctrl);
+        return l;
+      };
+      let fmtSel = null;
+      const nameIn = make("input");
+      nameIn.id = "saveAsName";
+      nameIn.type = "text";
+      nameIn.maxLength = 110;
+      nameIn.value = plain(String(o.name || "playced-file")).split("/").pop() || "playced-file";
+      const replaceExt = ext => {
+        if (!ext) return;
+        const clean = nameIn.value.trim().replace(/\.[a-z0-9]{1,8}$/i, "") || "playced-file";
+        nameIn.value = clean + (ext.startsWith(".") ? ext : "." + ext);
+      };
+      if (formats) {
+        fmtSel = make("select");
+        fmtSel.id = "saveAsFormat";
+        formats.forEach((f, i) => {
+          const opt = make("option", f.label);
+          opt.value = String(i);
+          fmtSel.append(opt);
+        });
+        fmtSel.addEventListener("change", () => {
+          const f = formats[Number(fmtSel.value)];
+          if (f && f.ext) replaceExt(f.ext);
+        });
+        wrap.append(row("Format", fmtSel));
+        if (formats[0] && formats[0].ext && !/\.[a-z0-9]{1,8}$/i.test(nameIn.value)) replaceExt(formats[0].ext);
+      }
+      wrap.append(row("File name", nameIn));
+      const shelfSel = make("select");
+      shelfSel.id = "saveAsShelf";
+      SHELVES.forEach(s => {
+        const opt = make("option", s);
+        opt.value = s;
+        if (s === defaultShelf) opt.selected = true;
+        shelfSel.append(opt);
+      });
+      const folderIn = make("input");
+      folderIn.id = "saveAsFolder";
+      folderIn.type = "text";
+      folderIn.maxLength = 60;
+      folderIn.placeholder = "Optional subfolder (e.g. Drafts)";
+      folderIn.value = (o.folder && String(o.folder).trim()) ? plain(String(o.folder).trim()).split("/").pop() : "";
+      wrap.append(row("PlayCED Saved shelf", shelfSel), row("Subfolder (inside Saved)", folderIn));
+      const destSel = make("select");
+      destSel.id = "saveAsDest";
+      [
+        ["both", "PlayCED Saved + Computer file"],
+        ["computer", "Computer file only (OS picker / download)"],
+        ["saved", "PlayCED Saved only"],
+      ].forEach(([v, label]) => {
+        const opt = make("option", label);
+        opt.value = v;
+        if (v === (noTrace() ? "computer" : way() === "here" ? "saved" : way() === "download" ? "computer" : "both")) opt.selected = true;
+        destSel.append(opt);
+      });
+      wrap.append(row("Save to", destSel));
+      if (noTrace()) {
+        const warn = make("p", "Leave no trace this time is on: file will only be sent to your computer.");
+        warn.style.cssText = "margin:0;color:var(--warn-ink);font-size:12.5px;";
+        destSel.disabled = true;
+        wrap.append(warn);
+      }
+      const msg = make("p", "");
+      msg.id = "saveAsStatus";
+      msg.style.cssText = "margin:0;color:var(--soft);font-size:12.5px;";
+      const acts = make("div");
+      acts.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:4px;";
+      const cancelBtn = make("button", "Cancel");
+      const goBtn = make("button", "Save");
+      goBtn.id = "saveAsConfirm";
+      goBtn.className = "primary";
+      cancelBtn.addEventListener("click", () => { d.close(); resolve({ ok: false, cancelled: true }); });
+      goBtn.addEventListener("click", async () => {
+        const rawName = plain(nameIn.value.trim()).split("/").pop() || "playced-file";
+        const shelfName = shelfSel.value;
+        const sub = folderIn.value.trim() ? plain(folderIn.value.trim()).split("/").pop() : "";
+        const savedPath = [shelfName, ...(sub ? [sub] : []), rawName].join("/");
+        const dest = noTrace() ? "computer" : destSel.value;
+        let outBlob = null;
+        try {
+          if (formats && fmtSel) {
+            const f = formats[Number(fmtSel.value)];
+            const made = await f.make();
+            outBlob = made instanceof Blob ? made : new Blob([made], { type: f.type || "application/octet-stream" });
+          } else {
+            outBlob = o.data instanceof Blob ? o.data : new Blob([o.data || ""], { type: o.type || "text/plain;charset=utf-8" });
+          }
+        } catch (err) {
+          msg.textContent = "Could not prepare file: " + (err && err.message || err);
+          return;
+        }
+        let savedAt = null;
+        let computerHow = null;
+        if (dest === "both" || dest === "saved") {
+          try { savedAt = await put(savedPath, outBlob, true); }
+          catch (err) { msg.textContent = "Saved folder error: " + (err && err.message || err); if (dest === "saved") return; }
+        }
+        if (dest === "both" || dest === "computer") {
+          computerHow = await saveToComputer(rawName, outBlob);
+          if (computerHow === "cancelled" && !savedAt) return;
+        }
+        d.close();
+        if (noTrace()) tell("Saved to computer only (Leave no trace is on): " + rawName);
+        else if (savedAt && computerHow) tell("Saved to PlayCED (" + savedAt + ") and your computer.", "Show", show);
+        else if (savedAt) tell("Saved to PlayCED: " + savedAt, "Show", show);
+        else tell("Saved to your computer: " + rawName);
+        resolve({ ok: true, name: rawName, savedAt, computerHow });
+      });
+      acts.append(cancelBtn, goBtn);
+      wrap.append(msg, acts);
+      d.append(wrap);
+      nameIn.focus();
+      nameIn.select();
+    });
+  }
+  return { way, setWay, WAYS, noTrace, setNoTrace, list, blob, text, put, act, download, give, saveAs, SHELVES, tell, show, log, readLog, plain };
 })();
 // ==== SAVED END ====

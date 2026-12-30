@@ -92,6 +92,37 @@ const PLAYCED_THINGS = (() => {
     c.onmessage = ev => { const m = ev.data || {}; if (typeof m.ask === "string") c.postMessage({ here: m.ask, me }); else if (m.to === me && typeof m.thing === "string") c.postMessage({ done: m.id, ok: take(m.thing) === true }); };
     return () => c.close();
   }
-  return { TYPE, NAMES, pack, read, into, words, picture, offer, accept, knock, send, listen };
+  const CLIP_KEY = "playced_clipboard_v1";
+  function copy(payload, label) {
+    if (!payload || typeof payload !== "object") return false;
+    let raw = "";
+    try { raw = JSON.stringify(payload); } catch (e) { return false; }
+    if (raw.length > MOST) return false;
+    const env = {
+      kind: typeof payload.kind === "string" ? payload.kind : "playced.item",
+      label: typeof label === "string" ? label.slice(0, 100) : (payload.title || payload.name || "Item"),
+      copiedAt: Date.now(),
+      data: payload,
+    };
+    try { localStorage.setItem(CLIP_KEY, JSON.stringify(env)); } catch (e) { return false; }
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+    } catch (e) {}
+    return true;
+  }
+  function copied() {
+    try {
+      const s = localStorage.getItem(CLIP_KEY);
+      if (!s || s.length > MOST + 1024) return null;
+      const env = JSON.parse(s);
+      return env && typeof env === "object" && env.data ? env : null;
+    } catch (e) { return null; }
+  }
+  function clearCopied() {
+    try { localStorage.removeItem(CLIP_KEY); } catch (e) {}
+  }
+  return { TYPE, NAMES, pack, read, into, words, picture, offer, accept, knock, send, listen, copy, copied, clearCopied };
 })();
 // ==== THINGS END ====

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.9.4.0 - 2026-12-30 - Art Studio Select/Taper/Typography/Lasso Fix, Full Report Sheets, Save As, Project-Wide Right-Click & Dockable Tab Tags
+
+### Added
+- **Art Studio `Select & Edit` cursor tool (14th `art_tool` card):** Select, move, scale, rotate, and flip strokes, shapes, stamps, Bezier paths, fills, and text layers; edit numeric X/Y; drag Pen Bezier nodes and `in`/`out` handles (symmetric toggle, sharp-corner reset, delete node); edit Text content inline (`core/fdip_art.js`, `faces/art.html`, U.53).
+- **Pressure & tapered-tail brushes + 16×16 patterns:** Added `NIB_KINDS` (`round`, `tapered`, `calligraphy`, `flat`), per-point `[x, y, pressure]`, `taperStart`/`taperEnd` %, `pressureSensitive`, mouse speed fallback, variable-width ribbon polygons on Canvas & SVG, and an `8×8`/`16×16` custom pattern editor toggle.
+- **Typography & first-class Text layers:** Added `"text"` to `LAYER_KINDS` with 7 offline `FONT_STACKS`, 5 `TEXT_WEIGHTS`, italic, kerning (`-4..24 px`), line height, align, rotation, and outline stroke in both Canvas and SVG export.
+- **Workspace customization & on-screen resize handles:** Drag-to-reorder left tool rail (`Select`, `Brush`, `Pen` at top by default), Left/Right/Top rail docking, `Edit workspace…` sheet, `#railSplitter`, `#dockSplitter`, resizable floating `#toolOptionsPane`, and `#canvasResizeHandle` committing `resizeCanvas()`.
+- **Unified `Save As…` (`core/fdip_saved.js:saveAs()`):** Picks filename, PlayCED shelf/subfolder, or OS computer download/picker while honoring `noTrace()`, wired into Art Studio, Shapes, and Report.
+- **Project-wide right-click context menus (`core/fdip_menu.js`):** Added `universalEntries()` fallback and context menus on Art Studio canvas/layers, Shapes cards/bench, Report field/paper/sheet cells, and Home taskbar/tab tags without altering existing strict menu arrays.
+- **Cross-studio copy/paste & labeled drag-drop (`core/fdip_things.js`):** Added `copy()`, `copied()`, and `clearCopied()`. Shapes → Art Studio pastes as editable vector shape; Art Studio → Shapes pastes as a labeled background trace overlay (not cut geometry) with Scale/Rotate/Opacity/Flip controls; Studio → Report pastes as a linked picture or shape part.
+- **Report typography & full cell sheet (`core/fdip_work.js`, `core/fdip_table.js`, `core/fdip_desk.js`, `faces/reports.html`):** Added report font/size selectors (`#reportFont`, `#reportSize`), per-text-part font & kerning (`-2..8 px`), `#sheetFormulaBar` (`A1` cell address, formula/value editor, `+ Row above`, `Dup row`, `↑/↓ Row`, `Fill down`, `Copy TSV`, `#sheetFilter`), `A`/`B`/`C` column letters, Sort `↑`/`↓`, format cycle (`Plain`/`$`/`%`), and full `Tab`/`Shift+Tab`/`Arrow`/`Enter` navigation.
+- **Dockable taskbar & balanced window tab tags (`faces/home.html`, `core/fdip_house.js`):** `#edge` docks Left/Right/Top/Bottom (`#flip` cycles edges, `#houseEdgeAt` in Edit). `openTabs` splits newest-first narrower-than-sidebar tab tags across `#edgeTabsTop` and `#edgeTabsBottom` (`Math.ceil(n/2)` / `Math.floor(n/2)`) with `×` close, mute indicator, and `edgeTab`/`edgeBar` right-click menus.
+- **Film Studio specification (U.52, planned only — no code in `0.9.4.0`):** Added `IDEAS.md` Section 26 outlining the offline multi-track animation/video/audio editor, quiet-section noise reduction, Art Studio tool reuse, motion tracking, and transitions.
+
+### Fixed
+- **Art Studio lasso fill band bug:** Replaced the clamped 120 px stroke fill workaround with true clipped `kind: "fill"` polygons/ellipses/rects (and clean masked erase inside lasso).
+- **Context-menu ancestor duplication:** Guarded `#field`, `#paper`, `#bench`, and `#edge` menus so right-clicking a nested bubble, report block, drawing canvas, or tab tag shows only its focused menu.
+
+### Changed
+- Updated `FEATURES.md`, `IDEAS.md` (`25.7`, `26`), `ROADMAP.md` (`U.52`, `U.53`), `README.md`, `data/news.json`, `data/citations.json`, `docs/SCREENSHOTS.md`, `docs/SESSIONS.md`, `docs/KERNEL_CONTRACTS.md`, and `HANDOFF_PASSOFF.md`.
+
 ## 0.9.3.0 - 2026-12-30 - Studio-style Art Studio, Vector/Pattern/Gradient/Lasso Tools, Layer Tone Curves & Prompt Ledger
 
 ### Added

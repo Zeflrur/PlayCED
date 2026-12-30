@@ -4,6 +4,18 @@
  "what": "What a person would notice in a new version, newest first. Shown once after an update, and again from the home screen. more is a section of FEATURES.md, picture a file in docs/images.",
  "entries": [
   {
+   "version": "0.9.4.0",
+   "date": "2026-12-30",
+   "title": "Select & Edit, Full Sheets, Save As, and Dockable Tab Tags",
+   "text": [
+    "Art Studio adds Select & Edit (drag, transform, Bezier nodes), tapered pressure strokes, 16x16 patterns, Text layers, resize handles, and lasso fill fix.",
+    "Report gains font/size/kerning controls, formula bar, A1 letters, sort, $/%, row ops, filter, and TSV copy. Copy and paste shapes and art across tools.",
+    "Unified Save As picks a PlayCED folder or device file. Right-click menus work project-wide. The taskbar docks to any edge with balanced tab tags."
+   ],
+   "picture": "studio-art",
+   "more": "studio-art"
+  },
+  {
    "version": "0.9.3.0",
    "date": "2026-12-30",
    "title": "Studio-style Art Studio, Tone Curves, and Prompt Ledger",

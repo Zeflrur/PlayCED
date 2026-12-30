@@ -11,11 +11,24 @@ const PLAYCED_WORK = (function (K, T) {
   "use strict";
   const MOST = { parts: 120, strings: 400, steps: 120, text: 40000, seen: 400, picture: 12e6 }, plain = o => !!o && typeof o === "object" && !Array.isArray(o), isNum = v => typeof v === "number" && Number.isFinite(v), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const KINDS = { text: "Text", sheet: "Sheet", picture: "Picture", shape: "Shape", run: "Layout", file: "File", show: "Presentation" }, FACES = ["web", "report", "sheet", "show"], GOAL = "goal";
+  const FONTS = Object.freeze({
+    serif: "Georgia,'Times New Roman',serif",
+    sans: "system-ui,-apple-system,'Segoe UI',sans-serif",
+    mono: "ui-monospace,SFMono-Regular,Menlo,monospace",
+    display: "'Trebuchet MS','Segoe UI',system-ui,sans-serif",
+    slab: "Rockwell,'Courier New',Georgia,serif",
+  });
+  const SIZES = Object.freeze({ small: "14px", normal: "16px", large: "19px" });
   const line = (v, n) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "", long = (v, n) => typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").slice(0, n) : "", ident = v => typeof v === "string" && /^p[a-z0-9]{1,12}$/.test(v), image = v => typeof v === "string" && v.length <= MOST.picture && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : "";
 
   // --- What a part holds, besides { id, what, name }. Only known fields get in, and nothing in them is ever run as code.
   const PARTS = {
-    text: p => ({ text: long(p.text, MOST.text), by: p.by === "rule" ? "rule" : "you", rule: typeof p.rule === "string" && own(WRITERS, p.rule) ? p.rule : "" }),
+    text: p => {
+      const out = { text: long(p.text, MOST.text), by: p.by === "rule" ? "rule" : "you", rule: typeof p.rule === "string" && own(WRITERS, p.rule) ? p.rule : "" };
+      if (typeof p.font === "string" && own(FONTS, p.font)) out.font = p.font;
+      if (isNum(p.kerning) && p.kerning !== 0) out.kerning = Math.max(-2, Math.min(8, Math.round(p.kerning * 10) / 10));
+      return out;
+    },
     sheet: p => ({ table: T.read(p.table), shows: ["both", "chart", "table"].includes(p.shows) ? p.shows : "both", says: line(p.says, 600) }),
     picture: p => ({ image: image(p.image), edit: plain(p.edit) ? JSON.parse(JSON.stringify(p.edit)) : null, made: image(p.made), says: line(p.says, 600), by: line(p.by, 120), license: line(p.license, 80), artId: line(p.artId, 80), artHash: line(p.artHash, 80) }),
     shape: p => ({ thing: plain(p.thing) && JSON.stringify(p.thing).length < 400000 ? JSON.parse(JSON.stringify(p.thing)) : null, made: image(p.made), says: line(p.says, 600) }),
@@ -25,15 +38,18 @@ const PLAYCED_WORK = (function (K, T) {
   };
   function factsOf(f) { f = plain(f) ? f : {}; const n = k => isNum(f[k]) ? f[k] : null; return { units: n("units"), fillers: n("fillers"), covered: n("covered"), container: line(f.container, 300), way: line(f.way, 300), audit: line(f.audit, 300), print: line(f.print, 80), at: line(f.at, 40) }; }
   function readPart(raw) { if (!plain(raw) || !ident(raw.id) || !own(PARTS, raw.what)) return null; return Object.assign({ id: raw.id, what: raw.what, name: line(raw.name, 100) || KINDS[raw.what] }, PARTS[raw.what](raw)); }
-  // A whole work, or null when it is none. { kind, schemaVersion, id, name, as, goal, since, at, by, paper, parts, strings, places, order, steps, way, seen }.
+  // A whole work, or null when it is none. { kind, schemaVersion, id, name, as, goal, since, at, by, paper, font, textSize, parts, strings, places, order, steps, way, seen }.
   function read(raw) {
     let r = raw; if (typeof r === "string") try { r = JSON.parse(r); } catch (e) { return null; } if (!plain(r) || r.kind !== "playced.work" || r.schemaVersion !== 1) return null;
     const ids = new Set([GOAL]), parts = (Array.isArray(r.parts) ? r.parts : []).slice(0, MOST.parts).map(readPart).filter(p => p && !ids.has(p.id) && ids.add(p.id)), has = id => ids.has(id), list = (l, n) => (Array.isArray(l) ? l : []).slice(0, n), seenPair = new Set();
     const strings = list(r.strings, MOST.strings).filter(s => plain(s) && has(s.a) && has(s.b) && s.a !== s.b).map(s => ({ a: s.a, b: s.b, says: line(s.says, 80) })).filter(s => { const k = [s.a, s.b].sort().join(); return !seenPair.has(k) && seenPair.add(k); });
     const places = {}; if (plain(r.places)) Object.entries(r.places).forEach(([id, p]) => { if (has(id) && id !== GOAL && Array.isArray(p) && p.length === 2 && p.every(v => isNum(v) && Math.abs(v) < 1000)) places[id] = [+p[0].toFixed(4), +p[1].toFixed(4)]; });
     const seen = {}; if (plain(r.seen)) Object.entries(r.seen).slice(0, MOST.seen).forEach(([k, v]) => { if (k !== "__proto__" && k.length <= 300 && isNum(v)) seen[k] = v; });
-    return { kind: "playced.work", schemaVersion: 1, id: /^[a-z0-9]{4,20}$/.test(r.id || "") ? r.id : fresh(), name: line(r.name, 100) || "Work", as: FACES.includes(r.as) ? r.as : "web", goal: line(r.goal, 400), since: isNum(r.since) ? r.since : Date.now(), at: isNum(r.at) ? r.at : Date.now(), by: line(r.by, 120), paper: r.paper === "letter" ? "letter" : "a4", parts, strings, places,
+    const out = { kind: "playced.work", schemaVersion: 1, id: /^[a-z0-9]{4,20}$/.test(r.id || "") ? r.id : fresh(), name: line(r.name, 100) || "Work", as: FACES.includes(r.as) ? r.as : "web", goal: line(r.goal, 400), since: isNum(r.since) ? r.since : Date.now(), at: isNum(r.at) ? r.at : Date.now(), by: line(r.by, 120), paper: r.paper === "letter" ? "letter" : "a4", parts, strings, places,
       order: list(r.order, MOST.parts).filter((id, i, all) => id !== GOAL && has(id) && all.indexOf(id) === i), steps: list(r.steps, MOST.steps).filter(plain).map(s => ({ at: list(s.at, 40).filter((id, i, all) => has(id) && all.indexOf(id) === i), title: line(s.title, 200), says: long(s.says, 4000) })), way: r.way === "slides" ? "slides" : "web", seen };
+    if (typeof r.font === "string" && own(FONTS, r.font)) out.font = r.font;
+    if (typeof r.textSize === "string" && own(SIZES, r.textSize)) out.textSize = r.textSize;
+    return out;
   }
   const fresh = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6), blank = (name, as) => read({ kind: "playced.work", schemaVersion: 1, name, as });
 
@@ -116,7 +132,14 @@ const PLAYCED_WORK = (function (K, T) {
   const figure = (src, says, cls) => src ? [["figure", {}, ["img", { src, alt: says, class: cls || undefined }], ...(says ? [["figcaption", {}, says]] : [])]] : [["p", { class: "note" }, says || "No picture."]];
   // One part as a tree. o: { rows: most rows of a sheet }.
   function content(w, p, o = {}) {
-    if (p.what === "text") return prose(w, p.text); if (p.what === "sheet") { const c = p.shows !== "table" ? T.chart(p.table, sheetOf(p), 640) : null; return (p.says ? [["p", {}, p.says]] : []).concat(c ? [c] : [], p.shows !== "chart" || !c ? tableTree(p, o.rows) : []); }
+    if (p.what === "text") {
+      const blocks = prose(w, p.text);
+      const styleParts = [];
+      if (p.font && own(FONTS, p.font)) styleParts.push("font-family:" + FONTS[p.font]);
+      if (isNum(p.kerning) && p.kerning !== 0) styleParts.push("letter-spacing:" + p.kerning + "px");
+      return styleParts.length ? [["div", { style: styleParts.join(";") }, ...blocks]] : blocks;
+    }
+    if (p.what === "sheet") { const c = p.shows !== "table" ? T.chart(p.table, sheetOf(p), 640) : null; return (p.says ? [["p", {}, p.says]] : []).concat(c ? [c] : [], p.shows !== "chart" || !c ? tableTree(p, o.rows) : []); }
     if (p.what === "picture") return figure(p.made || p.image, p.says); if (p.what === "shape") return figure(p.made, p.says, "shape"); if (p.what === "file") return [["p", {}, ...(p.says ? [p.says, ["br", {}]] : []), ["span", { class: "note" }, "File: " + p.file]]]; if (p.what !== "run") return [];
     const f = p.facts, rows = [["Units", f.units === null ? "" : T.show(f.units)], ["Small fillers", f.fillers ? T.show(f.fillers) : ""], ["Covered", f.covered === null ? "" : shown(f.covered, { places: 2, unit: "%" })], ["Container", f.container], ["Way", f.way], ["Audit", f.audit]].filter(r => r[1]); return figure(p.made, p.says).concat([["table", { class: "facts" }, ["tbody", {}, ...rows.map(([a, b]) => ["tr", {}, ["th", { scope: "row" }, a], ["td", {}, b]])]]]);
   }
@@ -152,22 +175,27 @@ const PLAYCED_WORK = (function (K, T) {
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"), VOID = ["br", "img", "circle", "line", "rect", "path", "polyline", "polygon"];
   function html(tree) { if (typeof tree === "string") return esc(tree); const [tag, attrs, ...kids] = tree, at = Object.entries(attrs || {}).filter(([k, v]) => v !== undefined && v !== "" && k !== "data-tip" && !(k === "href" && !/^https?:/.test(v))).map(([k, v]) => " " + k + "=\"" + esc(v) + "\"").join(""); return "<" + tag + at + ">" + (VOID.includes(tag) ? /^(br|img)$/.test(tag) ? "" : "</" + tag + ">" : kids.map(html).join("") + "</" + tag + ">"); }
   const STYLE = "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,'Times New Roman',serif}main{max-width:46rem;margin:0 auto;padding:3rem 1.4rem 4rem;background:var(--card)}h1,h2,h3,table,figcaption,.note,nav,.map{font-family:system-ui,sans-serif}h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}h2{font-size:1.25rem;margin:2.2rem 0 .5rem}h3{font-size:1.05rem;margin:1.4rem 0 .3rem}p{margin:.6rem 0}.lead{color:var(--soft);margin:0 0 1.6rem;font-family:system-ui,sans-serif;font-size:.95rem}table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.88rem;font-variant-numeric:tabular-nums}th,td{padding:.35rem .6rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--soft);font-weight:600}.n{text-align:right}tfoot td{border-top:2px solid var(--edge);border-bottom:0;font-weight:600}small{color:var(--soft);font-weight:400}.note{color:var(--soft);font-size:.82rem}figure{margin:1.2rem 0}img,svg{max-width:100%;height:auto;display:block}img{margin:0 auto}img.shape{max-height:15rem}figcaption{color:var(--soft);font-size:.88rem;margin-top:.4rem}.num.old{background:var(--warn-ground);color:var(--warn-ink)}a{color:var(--sky)}section{break-inside:auto}h2,h3{break-after:avoid}figure,table,svg{break-inside:avoid}footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem}@media print{body,main{background:none}main{max-width:none;padding:0}}";
+  const fontCss = w => {
+    const f = w && own(FONTS, w.font) ? FONTS[w.font] : "";
+    const sz = w && own(SIZES, w.textSize) ? SIZES[w.textSize] : "";
+    return (f || sz) ? "body{" + (f ? "font-family:" + f + ";" : "") + (sz ? "font-size:" + sz + ";" : "") + "}" : "";
+  };
   const END = tag => "<" + "/" + tag + ">";      // written in pieces: this code stands inside a page itself, whose server looks for its own ends
   const wrap = (title, colors, style, body) => "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + esc(title) + "</title>\n<style>:root{" + Object.entries(colors).map(([k, v]) => "--" + k + ":" + v).join(";") + "}" + style + "</style>\n" + END("head") + "\n<body>\n" + body + "\n" + END("body") + "\n</html>\n";
   const day = t => { const d = new Date(t), two = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }, madeBy = (w, ctx) => { const h = hands(w); return "Made with PlayCED" + (ctx && ctx.version ? " " + ctx.version : "") + ", " + day(w.at) + "." + (h.rule ? " " + Math.round(100 * h.you / Math.max(1, h.you + h.rule)) + "% of the words were written by a person, the others by plain rules from the parts." : ""); };
   function reportTree(w, ctx) { return [["h1", {}, w.name], ["p", { class: "lead" }, [w.goal, w.by, day(w.at)].filter(Boolean).join(" \u00b7 ")], ...w.order.map(id => part(w, id)).filter(p => p && p.what !== "show").map(p => ["section", { "data-part": p.id }, ["h2", {}, p.name], ...content(w, p)]), ["footer", { class: "note" }, madeBy(w, ctx)]]; }
   // o: { colors: { name: "#..." }, version }.
-  const reportPage = (w, o) => wrap(w.name, o.colors, STYLE + "@page{size:" + (w.paper === "letter" ? "letter" : "A4") + ";margin:20mm}", "<main>\n" + reportTree(w, o).map(html).join("\n") + "\n</main>");
+  const reportPage = (w, o) => wrap(w.name, o.colors, STYLE + fontCss(w) + "@page{size:" + (w.paper === "letter" ? "letter" : "A4") + ";margin:20mm}", "<main>\n" + reportTree(w, o).map(html).join("\n") + "\n</main>");
   function mapTree(w, at = arrange(w)) {      // the web as a drawing, for the page that is given away
     const b = boxOf(at), k = 124, wide_ = Math.ceil((b.w + 0.4) * k), X = v => +((v - b.x + 0.2) * k).toFixed(1), Y = v => +((v - b.y + 0.2) * k).toFixed(1), out = []; w.strings.forEach(s => { const t = string(at, s.a, s.b); out.push(["path", { d: t.d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, x, y) => X(+x) + " " + Y(+y)), fill: "none", stroke: "var(--edge)", "stroke-width": 1.6 }]); if (s.says) out.push(["text", { x: X(t.mid[0]), y: Y(t.mid[1]) + 4, "text-anchor": "middle", "font-size": 12, fill: "var(--soft)", stroke: "var(--card)", "stroke-width": 5, "stroke-linejoin": "round", "paint-order": "stroke" }, s.says]); });
     const lines = (t, most) => { const l = [""]; t.split(" ").forEach(x => { if ((l[l.length - 1] + " " + x).trim().length > most && l[l.length - 1]) l.push(x); else l[l.length - 1] = (l[l.length - 1] + " " + x).trim(); }); return l.length > 4 ? l.slice(0, 4).map((x, i) => i === 3 ? x + "\u2026" : x) : l; }; [GOAL].concat(w.parts.map(p => p.id)).forEach(id => { const c = at[id], main = id === GOAL, l = lines(nameOf(w, id), main ? 18 : 15), size = main ? 15 : 13; out.push(["circle", { cx: X(c[0]), cy: Y(c[1]), r: +(wide(id) * k / 2).toFixed(1), fill: main ? "var(--sky)" : "var(--info)", stroke: "var(--sky)", "stroke-width": 1.5 }]); l.forEach((t, i) => out.push(["text", { x: X(c[0]), y: +(Y(c[1]) + (i - (l.length - 1) / 2) * size * 1.2 + size * 0.35).toFixed(1), "text-anchor": "middle", "font-size": size, "font-weight": 600, fill: main ? "var(--on-sky)" : "var(--ink)" }, t])); });
     return ["svg", { width: Math.round(wide_ * 1.3), viewBox: "0 0 " + wide_ + " " + Math.ceil((b.h + 0.4) * k), role: "img", "aria-label": "Everything around " + nameOf(w, GOAL), class: "map", "font-family": "system-ui, sans-serif" }, ...out];
   }
-  const webPage = (w, o) => wrap(w.name, o.colors, STYLE + ".map{margin:1rem 0 2rem}main{max-width:62rem}@page{margin:16mm}", "<main>\n" + [["h1", {}, w.name], ["p", { class: "lead" }, [w.goal, w.by, day(w.at)].filter(Boolean).join(" \u00b7 ")], mapTree(w), ...(w.strings.some(s => s.says) ? [["h2", {}, "What belongs together"], ["ul", {}, ...w.strings.filter(s => s.says).map(s => ["li", {}, sentence(w, s)])]] : []), ...w.parts.filter(p => p.what !== "show").map(p => ["section", {}, ["h2", {}, p.name], ...content(w, p)]), ["footer", { class: "note" }, madeBy(w, o)]].map(html).join("\n") + "\n</main>");
+  const webPage = (w, o) => wrap(w.name, o.colors, STYLE + fontCss(w) + ".map{margin:1rem 0 2rem}main{max-width:62rem}@page{margin:16mm}", "<main>\n" + [["h1", {}, w.name], ["p", { class: "lead" }, [w.goal, w.by, day(w.at)].filter(Boolean).join(" \u00b7 ")], mapTree(w), ...(w.strings.some(s => s.says) ? [["h2", {}, "What belongs together"], ["ul", {}, ...w.strings.filter(s => s.says).map(s => ["li", {}, sentence(w, s)])]] : []), ...w.parts.filter(p => p.what !== "show").map(p => ["section", {}, ["h2", {}, p.name], ...content(w, p)]), ["footer", { class: "note" }, madeBy(w, o)]].map(html).join("\n") + "\n</main>");
   // One step as a slide: its title, its parts beside each other, short.
   function slide(w, s) { const ps = s.at.map(id => part(w, id)).filter(p => p && p.what !== "show"); return [["h2", {}, s.title || (ps[0] ? ps[0].name : w.name)], ...(ps.length ? [["div", { class: "on n" + Math.min(4, ps.length) }, ...ps.map(p => ["div", {}, ...(ps.length > 1 ? [["h3", {}, p.name]] : []), ...content(w, p.what === "sheet" && p.shows === "both" && T.chart(p.table, sheetOf(p)) ? Object.assign({}, p, { shows: "chart" }) : p, { rows: 8 })])]] : [mapTree(w)])]; }
   const SLIDES = "html{scroll-snap-type:y mandatory}body{font:22px/1.45 system-ui,sans-serif;background:var(--card)}.slide{min-height:100vh;scroll-snap-align:start;padding:5vh 6vw;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--line);break-after:page}.slide h2{font-size:2.2rem;line-height:1.15;margin:0 0 1.2rem}.slide h3{margin:0 0 .4rem;font-size:1.1rem}.on{display:grid;gap:2.4rem;align-items:start}.on.n2,.on.n4{grid-template-columns:1fr 1fr}.on.n3{grid-template-columns:repeat(3,1fr)}.slide img,.slide svg{max-height:62vh;margin:auto}.slide .note{font-size:1rem}@media(max-width:800px){.on.n2,.on.n3,.on.n4{grid-template-columns:1fr}}@page{size:landscape;margin:12mm}@media print{.slide{min-height:0;height:calc(100vh - 2px);padding:2vh 2vw;border:0;overflow:hidden}.slide:last-child{break-after:auto}}.slide footer{margin-top:3rem}";
-  const slidesPage = (w, o) => wrap(w.name, o.colors, STYLE + SLIDES, (w.steps.length ? w.steps : [{ at: [], title: w.name, says: "" }]).map((s, i, all) => html(["section", { class: "slide" }, ...slide(w, s), ...(i === all.length - 1 ? [["footer", { class: "note" }, madeBy(w, o)]] : [])])).join("\n"));
+  const slidesPage = (w, o) => wrap(w.name, o.colors, STYLE + SLIDES + (w && own(FONTS, w.font) ? "body{font-family:" + FONTS[w.font] + "}" : ""), (w.steps.length ? w.steps : [{ at: [], title: w.name, says: "" }]).map((s, i, all) => html(["section", { class: "slide" }, ...slide(w, s), ...(i === all.length - 1 ? [["footer", { class: "note" }, madeBy(w, o)]] : [])])).join("\n"));
   // Non-blocking audit of claim lines: classifies each line as number, source, opinion, or unbacked.
   function claimAudit(text, w) {
     const known = w ? new Set(numbers(w).map(n => n.key)) : null, items = [], counts = { number: 0, source: 0, opinion: 0, unbacked: 0 };
@@ -307,6 +335,6 @@ const PLAYCED_WORK = (function (K, T) {
     }, inp => analyze(read(inp) || blank("Check", "web")).patterns.graph.partCount);
   }
   const save = w => JSON.stringify(Object.assign({}, w, { at: Date.now() }));
-  return { KINDS, FACES, GOAL, MOST, WRITERS, LAYER_META, read, blank, part, nameOf, add, set, drop, tie, untie, tied, move, numbers, stale, accept, settle, shown, write, rewrite, hands, checks, analyze, claimAudit, sentence, prose, content, brief, sheetOf, arrange, string, boxOf, wide, neighbours, propose, html, reportTree, reportPage, webPage, slide, slidesPage, mapTree, save };
+  return { KINDS, FACES, FONTS, SIZES, GOAL, MOST, WRITERS, LAYER_META, read, blank, part, nameOf, add, set, drop, tie, untie, tied, move, numbers, stale, accept, settle, shown, write, rewrite, hands, checks, analyze, claimAudit, sentence, prose, content, brief, sheetOf, arrange, string, boxOf, wide, neighbours, propose, html, reportTree, reportPage, webPage, slide, slidesPage, mapTree, save };
 })(window.FDIP.kernel, PLAYCED_TABLE);
 // ==== WORK END ====

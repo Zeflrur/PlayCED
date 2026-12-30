@@ -15,13 +15,21 @@ const PLAYCED_TABLE = (function (K) {
   // --- What a table is: { columns: [{ id, name, unit, formula, places, total }], rows: [{ [id]: value }], chart: { kind, x, y: [id] }, sure: [text] }.
   // sure: the odd numbers a person has looked at and said yes to.
   // A value is a number, a text, or in a column with a formula { own, why }: this row has its own number, and the reason.
+  const FORMATS = ["", "currency", "percent"];
+  const ALIGNS = ["", "left", "center", "right"];
   function read(raw) {
     const r = plain(raw) ? raw : {}, seen = new Set(), text = (v, n) => typeof v === "string" ? v.replace(/[\u0000-\u001f]+/g, " ").slice(0, n) : "";
-    const columns = (Array.isArray(r.columns) ? r.columns : []).slice(0, MOST.columns).filter(c => plain(c) && /^[a-z0-9]{1,12}$/.test(c.id || "") && !seen.has(c.id) && seen.add(c.id)).map(c => ({ id: c.id, name: text(c.name, 80).trim() || "Column", unit: text(c.unit, 20).trim(), formula: text(c.formula, 500).trim(), places: Number.isInteger(c.places) && c.places >= 0 && c.places <= 10 ? c.places : null, total: own(TOTALS, c.total) ? c.total : "" }));
+    const columns = (Array.isArray(r.columns) ? r.columns : []).slice(0, MOST.columns).filter(c => plain(c) && /^[a-z0-9]{1,12}$/.test(c.id || "") && !seen.has(c.id) && seen.add(c.id)).map(c => {
+      const col = { id: c.id, name: text(c.name, 80).trim() || "Column", unit: text(c.unit, 20).trim(), formula: text(c.formula, 500).trim(), places: Number.isInteger(c.places) && c.places >= 0 && c.places <= 10 ? c.places : null, total: own(TOTALS, c.total) ? c.total : "" };
+      if (FORMATS.includes(c.format) && c.format) col.format = c.format;
+      if (ALIGNS.includes(c.align) && c.align) col.align = c.align;
+      return col;
+    });
     const cell = v => isNum(v) ? v : typeof v === "string" ? text(v, MOST.text) || undefined : plain(v) && isNum(v.own) ? { own: v.own, why: text(v.why, 300).trim() } : undefined;
     const rows = (Array.isArray(r.rows) ? r.rows : []).slice(0, MOST.rows).map(row => { const out = {}; if (plain(row)) columns.forEach(c => { let v = own(row, c.id) ? cell(row[c.id]) : undefined; if (v !== undefined && !c.formula && plain(v)) v = v.own; if (v !== undefined && !(c.formula && !plain(v))) out[c.id] = v; }); return out; });
     const ch = plain(r.chart) ? r.chart : {}, has = id => columns.some(c => c.id === id); return { columns, rows, chart: { kind: own(CHARTS, ch.kind) ? ch.kind : "none", x: has(ch.x) ? ch.x : "", y: (Array.isArray(ch.y) ? ch.y : []).filter((id, i, all) => has(id) && all.indexOf(id) === i).slice(0, MOST.series) }, sure: (Array.isArray(r.sure) ? r.sure : []).filter(s => typeof s === "string" && s.length < 60).slice(0, 200) };
   }
+  const colLetter = i => { let n = i, s = ""; do { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; } while (n >= 0); return s; };
   const freshId = t => { let n = t.columns.length + 1; while (t.columns.some(c => c.id === "c" + n)) n++; return "c" + n; };
 
   // --- The name of a column inside a formula: its heading in small letters, with _ for everything else. "Price (each)" is price_each.
@@ -73,7 +81,74 @@ const PLAYCED_TABLE = (function (K) {
   }
   const short = v => typeof v === "boolean" ? v ? "yes" : "no" : v === null || v === undefined ? "" : typeof v === "string" ? v : !isNum(v) ? "no value" : (a => a !== 0 && (a < 1e-6 || a >= 1e15) ? v.toPrecision(6) : String(+v.toPrecision(12)))(Math.abs(v));
   // A value as it is shown: with the places that were chosen, and a space between thousands so that nobody has to know which sign is which.
-  function show(v, c) { if (!isNum(v)) return short(v); let s = c && c.places !== null && c.places !== undefined ? v.toFixed(c.places) : short(v); if (/e/.test(s)) return s; const [a, b] = s.split("."); s = a.replace(/\B(?=(\d{3})+(?!\d))/g, a.replace("-", "").length > 4 ? "\u202f" : "") + (b ? "." + b : ""); return s; }
+  function show(v, c) {
+    if (!isNum(v)) return short(v);
+    const fmt = c && c.format;
+    const numVal = fmt === "percent" ? v * 100 : v;
+    const places = c && c.places !== null && c.places !== undefined ? c.places : (fmt === "currency" ? 2 : null);
+    let s = places !== null ? numVal.toFixed(places) : short(numVal);
+    if (!/e/.test(s)) {
+      const [a, b] = s.split(".");
+      s = a.replace(/\B(?=(\d{3})+(?!\d))/g, a.replace("-", "").length > 4 ? "\u202f" : "") + (b ? "." + b : "");
+    }
+    if (fmt === "currency") return s.startsWith("-") ? "-$" + s.slice(1) : "$" + s;
+    if (fmt === "percent") return s + "%";
+    return s;
+  }
+
+  function sortRows(t, w, colIdx, dir) {
+    const c = t.columns[colIdx];
+    if (!c) return t;
+    const mult = dir === "desc" ? -1 : 1;
+    const pairs = t.rows.map((row, r) => ({ row, val: w && w.values[r] ? w.values[r][colIdx] : row[c.id], idx: r }));
+    pairs.sort((a, b) => {
+      const av = a.val, bv = b.val;
+      const ae = av === null || av === undefined || av === "";
+      const be = bv === null || bv === undefined || bv === "";
+      if (ae && be) return a.idx - b.idx;
+      if (ae) return 1;
+      if (be) return -1;
+      if (isNum(av) && isNum(bv)) return (av - bv) * mult || (a.idx - b.idx);
+      return String(av).localeCompare(String(bv)) * mult || (a.idx - b.idx);
+    });
+    return Object.assign({}, t, { rows: pairs.map(p => p.row) });
+  }
+  function insertRow(t, at) {
+    if (t.rows.length >= MOST.rows) return t;
+    const idx = Math.max(0, Math.min(t.rows.length, Number.isInteger(at) ? at : t.rows.length));
+    const rows = t.rows.slice();
+    rows.splice(idx, 0, {});
+    return Object.assign({}, t, { rows });
+  }
+  function duplicateRow(t, at) {
+    if (t.rows.length >= MOST.rows || !t.rows[at]) return t;
+    const rows = t.rows.slice();
+    rows.splice(at + 1, 0, JSON.parse(JSON.stringify(t.rows[at])));
+    return Object.assign({}, t, { rows });
+  }
+  function moveRow(t, at, delta) {
+    const to = at + (delta > 0 ? 1 : -1);
+    if (!t.rows[at] || to < 0 || to >= t.rows.length) return t;
+    const rows = t.rows.slice();
+    const [r] = rows.splice(at, 1);
+    rows.splice(to, 0, r);
+    return Object.assign({}, t, { rows });
+  }
+  function fillDown(t, colIdx, fromRow, count) {
+    const c = t.columns[colIdx];
+    if (!c || c.formula || !t.rows[fromRow]) return t;
+    const val = t.rows[fromRow][c.id];
+    const rows = t.rows.slice();
+    const end = count ? Math.min(rows.length, fromRow + count + 1) : rows.length;
+    for (let r = fromRow + 1; r < end; r++) {
+      const next = Object.assign({}, rows[r]);
+      if (val === undefined) delete next[c.id];
+      else next[c.id] = JSON.parse(JSON.stringify(val));
+      rows[r] = next;
+    }
+    return Object.assign({}, t, { rows });
+  }
+  const toTsv = (t, w) => [t.columns.map(c => c.name)].concat(w.values.map(r => r.map(v => short(v).replace(/[\t\r\n]+/g, " ")))).map(r => r.join("\t")).join("\n");
 
   // --- The one that does not fit in: a number twenty times the middle of the others, or a twentieth, with nothing near it. It asks, it never changes anything.
   function odd(t, w) {
@@ -137,6 +212,6 @@ const PLAYCED_TABLE = (function (K) {
   // The numbers that others may point at: [{ key, value, unit, places }]. key is what a text writes between { and }: the sheet, the column, and which number.
   function numbers(name, t, w) { return t.columns.flatMap((c, i) => { const s = w.totals[i]; if (!s || !s.count) return []; return Object.entries(TOTALS).map(([k, word]) => ({ key: [name, c.name, word].join(" ").replace(/[{}]/g, "").replace(/\s+/g, " ").trim(), value: s[k], unit: k === "count" ? "" : c.unit, places: k === "count" ? 0 : c.places })); }); }
   const blank = () => read({ columns: [{ id: "c1", name: "What", formula: "" }, { id: "c2", name: "Price" }, { id: "c3", name: "Count" }, { id: "c4", name: "Cost", formula: "price * count", total: "sum" }], rows: [{}, {}, {}], chart: { kind: "none", x: "c1", y: ["c4"] } });
-  return { MOST, TOTALS, CHARTS, read, blank, freshId, keys, rename, work, why, odd, audit, cellOf, cells, fromText, toCsv, chart, words, numbers, show, short, pick };
+  return { MOST, TOTALS, CHARTS, FORMATS, ALIGNS, colLetter, read, blank, freshId, keys, rename, work, why, odd, audit, cellOf, cells, fromText, toCsv, toTsv, sortRows, insertRow, duplicateRow, moveRow, fillDown, chart, words, numbers, show, short, pick };
 })(window.FDIP.kernel);
 // ==== TABLE END ====

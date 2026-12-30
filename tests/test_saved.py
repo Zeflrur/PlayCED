@@ -232,6 +232,19 @@ class SavedPageTest(unittest.TestCase):
         self.assertEqual([f["name"] for f in self.folder.list()["files"]], ["Texts/kept.txt"])
         self.assertEqual(self.errors, [])
 
+    def test_save_as_sheet(self):
+        page = self.page
+        page.goto(self.root + "/saved")
+        page.evaluate("() => { window.__sa = PLAYCED_SAVED.saveAs({ name: 'demo.txt', shelf: 'Texts', formats: [{ label: 'Text (.txt)', ext: '.txt', type: 'text/plain', make: async () => 'hello' }] }); }")
+        page.wait_for_selector("#saveAsSheet[open]")
+        self.assertEqual(page.input_value("#saveAsName"), "demo.txt")
+        page.select_option("#saveAsDest", "saved")
+        page.click("#saveAsConfirm")
+        res = page.evaluate("() => window.__sa")
+        self.assertTrue(res and res.get("ok"))
+        self.assertIn("Texts/demo.txt", [f["name"] for f in self.folder.list()["files"]])
+        self.assertEqual(self.errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

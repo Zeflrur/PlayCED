@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far. What you find goes into a report, a sheet, a presentation or a web of ideas, all from the same parts.
 
-> **Status: pre-release (v0.9.3.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.9.4.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,6 +18,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.4.0: Art Studio **Select & Edit** (14th `art_tool` card: transform, Bezier node/handle drag, inline Text), lasso fill band fix, tapered pressure strokes & `16×16` patterns, first-class **Text** layers, drag-to-reorder left rail & resize handles; **Report** typography & full cell sheet (formula bar, `A1` letters, sort, `$`/`%`, row ops, fill down, filter, TSV copy); unified **Save As…**; project-wide right-click menus; cross-studio copy/paste & labeled drop; 4-edge dockable taskbar with balanced window tab tags; and **Film Studio** spec (`IDEAS.md` 26, planned).
 - 0.9.3.0: canvas-first [Art Studio](FEATURES.md#studio-art) (left vertical tool rail, slim top dropdown menus with `More Tools` niche toggles, contextual Tool Options open/pin/float, 13 `art_tool` cards including Pen Bezier, Lasso clip, Gradient, editable 8×8 Pattern/Stamp, Symmetry, Morph, Red-Eye, Eyedropper), **Tone & Color** dock (16 paired sliders, presets, Hold to Compare, live 2D Curve/Histogram/RGB graphs), **Animation** dock with onion skinning, **History** snapshots, and the [prompt & attribution ledger](FEATURES.md#prompt-and-attribution-ledger) (`tools/log_prompt.py`, `data/prompt_log.json`).
 - 0.9.2.0: Studio picker SVG symbols and **Radial** view rename, user-created [Module circles](FEATURES.md#module-circles), **Home** (minimize/Resume) above **Programs**, [Art Studio](FEATURES.md#studio-art), [Project Showcase](FEATURES.md#studio-project-showcase), [Playground: Ideas](FEATURES.md#playground-ideas), [Unified cards & Ctrl+K finder](FEATURES.md#unified-cards-and-finder), Report Pattern lens, [Install check & updater](FEATURES.md#install-check-and-safe-updater), and Audit Hardening.
 - 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.

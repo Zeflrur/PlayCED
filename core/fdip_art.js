@@ -21,16 +21,33 @@ const PLAYCED_ART = (() => {
     "sky", "unit", "filler", "mark", "rows", "keep",
     "ink", "paper", "card", "best", "leaf", "warn",
   ]);
-  const LAYER_KINDS = Object.freeze(["paint", "shapes", "photo", "ref", "gradient"]);
+  const LAYER_KINDS = Object.freeze(["paint", "shapes", "text", "photo", "ref", "gradient"]);
   const BLEND_MODES = Object.freeze(["source-over", "multiply", "screen", "overlay", "soft-light", "darken", "lighten"]);
   const TEXTURE_PRESETS = Object.freeze(["none", "splatter", "stipple", "hatch", "crosshatch", "dots", "honeycomb", "grain", "custom"]);
   const SHAPE_KINDS = Object.freeze(["circle", "hexagon", "rect", "star", "polygon", "band", "arc"]);
   const BRUSH_STYLES = Object.freeze(["solid", "soft", "wash"]);
+  const NIB_KINDS = Object.freeze(["round", "tapered", "calligraphy", "flat"]);
   const WARP_KINDS = Object.freeze(["bulge", "pinch", "swirl"]);
+  const FONT_STACKS = Object.freeze({
+    sans: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    serif: 'Georgia, "Times New Roman", serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    display: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
+    hand: '"Brush Script MT", "Segoe Print", "Bradley Hand", cursive',
+    condensed: '"Arial Narrow", "Liberation Sans Narrow", "Helvetica Neue", sans-serif',
+    slab: 'Rockwell, "Courier New", Georgia, serif',
+  });
+  const TEXT_WEIGHTS = Object.freeze({
+    thin: "300",
+    regular: "400",
+    semibold: "600",
+    bold: "700",
+    black: "900",
+  });
   const HEX_RE = /^#[0-9a-f]{6}$/i;
   const PHOTO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const ID_RE = /^[a-z][a-z0-9_-]{1,63}$/;
-  const PAT_RE = /^[01]{64}$/;
+  const PAT_RE = /^(?:[01]{64}|[01]{256})$/;
 
   const DEFAULT_CURVE = Object.freeze([
     Object.freeze([0, 0]),
@@ -83,12 +100,26 @@ const PLAYCED_ART = (() => {
   const TOOL_CARDS = Object.freeze([
     Object.freeze({
       cardSchemaVersion: 1,
+      id: "art.select",
+      kind: "art_tool",
+      title: "Select & Edit",
+      origin: "builtin",
+      asks: "click or drag an item, anchor node, Bezier handle, or lasso region",
+      does: "selects, moves, scales, rotates, flips, or reshapes vector nodes, shapes, text, and selections",
+      gives: "updated editable geometry without redrawing",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "select" }), expected: Object.freeze({ tool: "select", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
       id: "art.brush",
       kind: "art_tool",
       title: "Brush",
       origin: "builtin",
-      asks: "pointer or keyboard points, color, width, opacity, weight, texture",
-      does: "adds a smooth or textured painted stroke to the active paint layer",
+      asks: "pointer or keyboard points, color, width, opacity, weight, pressure, nib, taper, texture",
+      does: "adds a smooth, tapered, pressure-sensitive, or textured painted stroke to the active paint layer",
       gives: "a painted stroke recorded in the undo and slide history",
       needs: Object.freeze([]),
       touches: Object.freeze([]),
@@ -311,13 +342,17 @@ const PLAYCED_ART = (() => {
     return pick("sky") || "currentColor";
   }
 
-  function cleanPoints(raw) {
+  function cleanPoints(raw, allowPressure) {
     if (!Array.isArray(raw)) return [];
     const out = [];
     for (let i = 0; i < raw.length && out.length < LIMITS.points; i++) {
       const p = raw[i];
       if (Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
-        out.push([round2(p[0]), round2(p[1])]);
+        if (allowPressure && p.length >= 3 && Number.isFinite(p[2])) {
+          out.push([round2(p[0]), round2(p[1]), round2(num(p[2], 0.05, 1.5, 1))]);
+        } else {
+          out.push([round2(p[0]), round2(p[1])]);
+        }
       }
     }
     return out;
@@ -440,6 +475,21 @@ const PLAYCED_ART = (() => {
 
   function cleanItem(raw, layerKind) {
     if (!plain(raw)) return null;
+    if (raw.kind === "fill") {
+      const tool = raw.tool === "eraser" ? "eraser" : "brush";
+      const item = {
+        kind: "fill",
+        tool,
+        color: tool === "eraser" ? "transparent" : cleanColor(raw.color, "token:sky"),
+        opacity: round2(num(raw.opacity, 0.05, 1, 1)),
+      };
+      const clip = cleanClip(raw.clip);
+      if (clip) {
+        item.clip = clip;
+        item.clipInvert = raw.clipInvert === true;
+      }
+      return item;
+    }
     if (raw.kind === "stamp" || (layerKind === "paint" && raw.preset && !raw.points)) {
       const preset = TEXTURE_PRESETS.includes(raw.preset) && raw.preset !== "none" ? raw.preset : "splatter";
       if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
@@ -521,7 +571,7 @@ const PLAYCED_ART = (() => {
     }
     if (layerKind === "paint" || raw.tool === "brush" || raw.tool === "eraser") {
       const tool = raw.tool === "eraser" ? "eraser" : "brush";
-      const pts = cleanPoints(raw.points);
+      const pts = cleanPoints(raw.points, true);
       if (!pts.length) return null;
       const soft = num(raw.soft, 0, 1, 0);
       const style = tool === "eraser"
@@ -538,6 +588,18 @@ const PLAYCED_ART = (() => {
       };
       if (raw.opacity !== undefined) item.opacity = round2(num(raw.opacity, 0.05, 1, 1));
       if (raw.weight !== undefined) item.weight = round2(num(raw.weight, 0.2, 2, 1));
+      if (tool !== "eraser" && raw.taperStart !== undefined && num(raw.taperStart, 0, 100, 0) > 0) {
+        item.taperStart = round2(num(raw.taperStart, 0, 100, 0));
+      }
+      if (tool !== "eraser" && raw.taperEnd !== undefined && num(raw.taperEnd, 0, 100, 0) > 0) {
+        item.taperEnd = round2(num(raw.taperEnd, 0, 100, 0));
+      }
+      if (tool !== "eraser" && raw.pressureSensitive === true) {
+        item.pressureSensitive = true;
+      }
+      if (tool !== "eraser" && NIB_KINDS.includes(raw.nib) && raw.nib !== "round") {
+        item.nib = raw.nib;
+      }
       if (tool !== "eraser" && TEXTURE_PRESETS.includes(raw.texture) && raw.texture !== "none") {
         item.texture = raw.texture;
         item.seed = (Number(raw.seed) >>> 0) || 1;
@@ -577,18 +639,37 @@ const PLAYCED_ART = (() => {
       } : { x: 0, y: 0, scale: 1, opacity: 1 };
       return { kind: "photo", src, edit };
     }
-    if (raw.kind === "text") {
-      const text = cleanLine(raw.text, 140);
-      if (!text) return null;
-      return {
+    if (raw.kind === "text" || layerKind === "text") {
+      const text = cleanText(raw.text, 400).replace(/\n+$/g, "");
+      if (!text.trim()) return null;
+      const weight = Object.prototype.hasOwnProperty.call(TEXT_WEIGHTS, raw.weight) ? raw.weight : "bold";
+      const item = {
         kind: "text",
         text,
         x: round2(num(raw.x, -4096, 4096, 320)),
         y: round2(num(raw.y, -4096, 4096, 240)),
         size: round2(num(raw.size, 8, 180, 32)),
-        weight: raw.weight === "thin" ? "thin" : "bold",
+        weight,
         color: cleanColor(raw.color, "token:ink"),
       };
+      if (raw.font && Object.prototype.hasOwnProperty.call(FONT_STACKS, raw.font) && raw.font !== "sans") {
+        item.font = raw.font;
+      }
+      if (raw.italic === true) item.italic = true;
+      const kerning = round2(num(raw.kerning, -4, 24, 0));
+      if (kerning !== 0) item.kerning = kerning;
+      const lineHeight = round2(num(raw.lineHeight, 0.9, 2.4, 1.25));
+      if (lineHeight !== 1.25) item.lineHeight = lineHeight;
+      if (raw.align === "center" || raw.align === "right") item.align = raw.align;
+      const rotation = round2(num(raw.rotation, -360, 360, 0));
+      if (rotation !== 0) item.rotation = rotation;
+      const outline = cleanColor(raw.outline, "transparent");
+      const outlineWidth = round2(num(raw.outlineWidth, 0, 12, 0));
+      if (outline !== "transparent" && outlineWidth > 0) {
+        item.outline = outline;
+        item.outlineWidth = outlineWidth;
+      }
+      return item;
     }
     if (raw.shape && SHAPE_KINDS.includes(raw.shape)) {
       const fill = cleanColor(raw.fill, "transparent");
@@ -804,7 +885,7 @@ const PLAYCED_ART = (() => {
     const layerId = wantedId && !doc.layers.some(l => l.id === wantedId) ? wantedId : nextLayerId(doc, kind);
     const layer = cleanLayer({
       id: layerId,
-      name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : kind === "gradient" ? "Gradient" : "Paint"),
+      name: o.name || (kind === "shapes" ? "Shapes" : kind === "text" ? "Text" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : kind === "gradient" ? "Gradient" : "Paint"),
       kind,
       visible: true,
       opacity: o.opacity !== undefined ? o.opacity : 1,
@@ -886,6 +967,21 @@ const PLAYCED_ART = (() => {
     return withStep(doc, next, stroke && stroke.label ? stroke.label : label, record);
   }
 
+  function addFill(doc, layerId, fill, record) {
+    if (!doc) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "fill" }, fill), "paint");
+    if (!cleaned) return doc;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || (l.kind !== "paint" && l.kind !== "shapes") || l.items.length >= LIMITS.items) return l;
+      found = true;
+      return Object.assign({}, l, { items: l.items.concat([cleaned]) });
+    });
+    if (!found) return doc;
+    const label = cleaned.tool === "eraser" ? "Erase selection" : "Fill selection";
+    return withStep(doc, next, fill && fill.label ? fill.label : label, record);
+  }
+
   function addShape(doc, layerId, shape, record) {
     if (!doc) return doc;
     const cleaned = cleanItem(Object.assign({ kind: "shape" }, shape), "shapes");
@@ -906,12 +1002,12 @@ const PLAYCED_ART = (() => {
     if (!cleaned) return doc;
     let found = false;
     const next = doc.layers.map(l => {
-      if (l.id !== layerId || l.kind !== "shapes" || l.items.length >= LIMITS.items) return l;
+      if (l.id !== layerId || (l.kind !== "shapes" && l.kind !== "text") || l.items.length >= LIMITS.items) return l;
       found = true;
       return Object.assign({}, l, { items: l.items.concat([cleaned]) });
     });
     if (!found) return doc;
-    return withStep(doc, next, "Add text: " + cleaned.text.slice(0, 28), record);
+    return withStep(doc, next, "Add text: " + cleaned.text.replace(/\n/g, " ").slice(0, 28), record);
   }
 
   function addStamp(doc, layerId, stamp, record) {
@@ -1012,7 +1108,8 @@ const PLAYCED_ART = (() => {
       if (l.id !== layerId || l.kind === "ref") return l;
       found = true;
       const items = l.items.map(it => {
-        if (it.kind === "stroke") return Object.assign({}, it, { points: it.points.map(([x, y]) => [fx(x), fy(y)]) });
+        if (it.kind === "stroke") return Object.assign({}, it, { points: it.points.map(p => p.length >= 3 ? [fx(p[0]), fy(p[1]), p[2]] : [fx(p[0]), fy(p[1])]) });
+        if (it.kind === "fill") return it.clip ? Object.assign({}, it, { clip: it.clip.map(([x, y]) => [fx(x), fy(y)]) }) : it;
         if (it.kind === "stamp") return Object.assign({}, it, { x: fx(it.x), y: fy(it.y), rotation: axis === "x" ? -it.rotation : it.rotation });
         if (it.kind === "text") return Object.assign({}, it, { x: fx(it.x), y: fy(it.y) });
         if (it.kind === "gradient") return Object.assign({}, it, { x0: fx(it.x0), y0: fy(it.y0), x1: fx(it.x1), y1: fy(it.y1) });
@@ -1039,6 +1136,293 @@ const PLAYCED_ART = (() => {
     });
     if (!found) return doc;
     return withStep(doc, next, "Flip layer " + (axis === "y" ? "vertically" : "horizontally"), record);
+  }
+
+  function itemBounds(it, doc) {
+    const W = doc ? doc.width : 640;
+    const H = doc ? doc.height : 480;
+    if (!it) return { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 };
+    if (it.kind === "shape") {
+      if (it.shape === "rect" || it.shape === "band") {
+        return { x: it.x, y: it.y, w: it.w, h: it.h, cx: round2(it.x + it.w / 2), cy: round2(it.y + it.h / 2) };
+      }
+      if (it.shape === "polygon" && Array.isArray(it.points) && it.points.length) {
+        const xs = it.points.map(p => p[0]), ys = it.points.map(p => p[1]);
+        const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(4, Math.max(...xs) - x), h = Math.max(4, Math.max(...ys) - y);
+        return { x, y, w, h, cx: round2(x + w / 2), cy: round2(y + h / 2) };
+      }
+      const r = num(it.r, 1, 2048, 24);
+      return { x: round2(it.cx - r), y: round2(it.cy - r), w: round2(r * 2), h: round2(r * 2), cx: it.cx, cy: it.cy };
+    }
+    if (it.kind === "bezier" && Array.isArray(it.nodes) && it.nodes.length) {
+      const xs = it.nodes.map(n => n.x), ys = it.nodes.map(n => n.y);
+      const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(8, Math.max(...xs) - x), h = Math.max(8, Math.max(...ys) - y);
+      return { x, y, w, h, cx: round2(x + w / 2), cy: round2(y + h / 2) };
+    }
+    if (it.kind === "text") {
+      const lines = String(it.text || "").split("\n");
+      const longest = Math.max(1, ...lines.map(l => l.length));
+      const sz = num(it.size, 8, 180, 32);
+      const kern = num(it.kerning, -4, 24, 0);
+      const lh = num(it.lineHeight, 0.9, 2.4, 1.25);
+      const w = Math.max(sz, round2(longest * (sz * 0.56 + Math.max(0, kern))));
+      const h = round2(lines.length * sz * lh);
+      const x = it.align === "center" ? it.x - w / 2 : it.align === "right" ? it.x - w : it.x;
+      const y = it.y - sz * 0.6;
+      return { x: round2(x), y: round2(y), w, h, cx: round2(x + w / 2), cy: round2(y + h / 2) };
+    }
+    if (it.kind === "stamp") {
+      const sz = num(it.size, 6, 400, 48);
+      return { x: round2(it.x - sz / 2), y: round2(it.y - sz / 2), w: sz, h: sz, cx: it.x, cy: it.y };
+    }
+    if (it.kind === "stroke" && Array.isArray(it.points) && it.points.length) {
+      const xs = it.points.map(p => p[0]), ys = it.points.map(p => p[1]);
+      const pad = Math.max(4, num(it.width, 1, 120, 8) / 2);
+      const x = Math.min(...xs) - pad, y = Math.min(...ys) - pad;
+      const w = Math.max(8, Math.max(...xs) - Math.min(...xs) + pad * 2);
+      const h = Math.max(8, Math.max(...ys) - Math.min(...ys) + pad * 2);
+      return { x: round2(x), y: round2(y), w: round2(w), h: round2(h), cx: round2(x + w / 2), cy: round2(y + h / 2) };
+    }
+    if (it.kind === "fill" && Array.isArray(it.clip) && it.clip.length >= 3) {
+      const xs = it.clip.map(p => p[0]), ys = it.clip.map(p => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(4, Math.max(...xs) - x), h = Math.max(4, Math.max(...ys) - y);
+      return { x, y, w, h, cx: round2(x + w / 2), cy: round2(y + h / 2) };
+    }
+    if (it.kind === "ref" && Array.isArray(it.corners) && it.corners.length >= 3) {
+      const pts = refDisplayPoints(it.corners, W, H);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(4, Math.max(...xs) - x), h = Math.max(4, Math.max(...ys) - y);
+      return { x, y, w, h, cx: round2(x + w / 2), cy: round2(y + h / 2) };
+    }
+    return { x: 0, y: 0, w: W, h: H, cx: round2(W / 2), cy: round2(H / 2) };
+  }
+
+  function pointInPoly(px, py, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], yi = pts[i][1];
+      const xj = pts[j][0], yj = pts[j][1];
+      if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function hitTestItem(doc, layerId, x, y, tol) {
+    if (!doc || !Array.isArray(doc.layers)) return null;
+    const hitTol = Number.isFinite(tol) ? tol : 12;
+    const order = layerId
+      ? doc.layers.filter(l => l.id === layerId && l.visible)
+      : doc.layers.filter(l => l.visible && l.kind !== "ref").slice().reverse();
+    for (const layer of order) {
+      for (let idx = layer.items.length - 1; idx >= 0; idx--) {
+        const it = layer.items[idx];
+        if (it.kind === "bezier" && Array.isArray(it.nodes)) {
+          for (let ni = 0; ni < it.nodes.length; ni++) {
+            const n = it.nodes[ni];
+            if (Math.hypot(n.inX - n.x, n.inY - n.y) > 2 && Math.hypot(x - n.inX, y - n.inY) <= hitTol) {
+              return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "in", nodeIndex: ni };
+            }
+            if (Math.hypot(n.outX - n.x, n.outY - n.y) > 2 && Math.hypot(x - n.outX, y - n.outY) <= hitTol) {
+              return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "out", nodeIndex: ni };
+            }
+          }
+          for (let ni = 0; ni < it.nodes.length; ni++) {
+            const n = it.nodes[ni];
+            if (Math.hypot(x - n.x, y - n.y) <= hitTol) {
+              return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "node", nodeIndex: ni };
+            }
+          }
+          const b = itemBounds(it, doc);
+          if (x >= b.x - hitTol && x <= b.x + b.w + hitTol && y >= b.y - hitTol && y <= b.y + b.h + hitTol) {
+            return { layerId: layer.id, index: idx, item: it, bounds: b, hitPart: "body", nodeIndex: -1 };
+          }
+          continue;
+        }
+        if (it.kind === "stroke" && Array.isArray(it.points)) {
+          const pad = Math.max(hitTol, num(it.width, 1, 120, 8) / 2 + 4);
+          if (it.points.length === 1 && Math.hypot(x - it.points[0][0], y - it.points[0][1]) <= pad) {
+            return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "body", nodeIndex: -1 };
+          }
+          for (let pi = 1; pi < it.points.length; pi++) {
+            if (distToSegment(x, y, it.points[pi - 1][0], it.points[pi - 1][1], it.points[pi][0], it.points[pi][1]) <= pad) {
+              return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "body", nodeIndex: -1 };
+            }
+          }
+          continue;
+        }
+        if (it.kind === "fill" && Array.isArray(it.clip) && it.clip.length >= 3) {
+          if (pointInPoly(x, y, it.clip)) {
+            return { layerId: layer.id, index: idx, item: it, bounds: itemBounds(it, doc), hitPart: "body", nodeIndex: -1 };
+          }
+          continue;
+        }
+        const b = itemBounds(it, doc);
+        if (it.kind === "shape" && it.shape === "polygon" && Array.isArray(it.points) && it.points.length >= 3) {
+          if (pointInPoly(x, y, it.points)) {
+            return { layerId: layer.id, index: idx, item: it, bounds: b, hitPart: "body", nodeIndex: -1 };
+          }
+          continue;
+        }
+        if (x >= b.x - 6 && x <= b.x + b.w + 6 && y >= b.y - 6 && y <= b.y + b.h + 6) {
+          return { layerId: layer.id, index: idx, item: it, bounds: b, hitPart: "body", nodeIndex: -1 };
+        }
+      }
+    }
+    return null;
+  }
+
+  function updateItem(doc, layerId, index, patch, record) {
+    if (!doc || !plain(patch)) return doc;
+    let changed = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || !l.items[index]) return l;
+      const cur = l.items[index];
+      const merged = cleanItem(Object.assign({}, cur, patch), l.kind);
+      if (!merged) return l;
+      changed = true;
+      const items = l.items.slice();
+      items[index] = merged;
+      return Object.assign({}, l, { items });
+    });
+    if (!changed) return doc;
+    return withStep(doc, next, patch.label || "Edit item", record);
+  }
+
+  function removeItem(doc, layerId, index, record) {
+    if (!doc) return doc;
+    let removed = "";
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || !l.items[index]) return l;
+      removed = l.items[index].kind;
+      const items = l.items.slice();
+      items.splice(index, 1);
+      return Object.assign({}, l, { items });
+    });
+    if (!removed) return doc;
+    return withStep(doc, next, "Delete " + removed, record);
+  }
+
+  function transformItem(doc, layerId, index, tf, record) {
+    if (!doc || !plain(tf)) return doc;
+    const layer = doc.layers.find(l => l.id === layerId);
+    if (!layer || !layer.items[index]) return doc;
+    const it = layer.items[index];
+    const b = itemBounds(it, doc);
+    const cx = Number.isFinite(tf.cx) ? tf.cx : b.cx;
+    const cy = Number.isFinite(tf.cy) ? tf.cy : b.cy;
+    const dx = Number.isFinite(tf.dx) ? tf.dx : 0;
+    const dy = Number.isFinite(tf.dy) ? tf.dy : 0;
+    const scale = Number.isFinite(tf.scale) && tf.scale > 0.05 ? Math.min(10, tf.scale) : 1;
+    const rotDeg = Number.isFinite(tf.rotate) ? tf.rotate : 0;
+    const rad = (rotDeg * Math.PI) / 180;
+    const cos = Math.cos(rad), sin = Math.sin(rad);
+    const fx = tf.flipX ? -1 : 1;
+    const fy = tf.flipY ? -1 : 1;
+    const xfPt = (px, py) => {
+      let lx = (px - cx) * scale * fx;
+      let ly = (py - cy) * scale * fy;
+      if (rotDeg !== 0) {
+        const rx = lx * cos - ly * sin;
+        const ry = lx * sin + ly * cos;
+        lx = rx;
+        ly = ry;
+      }
+      return [round2(cx + lx + dx), round2(cy + ly + dy)];
+    };
+    const next = clone(it);
+    if (next.kind === "bezier") {
+      next.nodes = next.nodes.map(n => {
+        const p = xfPt(n.x, n.y), pin = xfPt(n.inX, n.inY), pout = xfPt(n.outX, n.outY);
+        return { x: p[0], y: p[1], inX: pin[0], inY: pin[1], outX: pout[0], outY: pout[1] };
+      });
+    } else if (next.kind === "stroke") {
+      next.points = next.points.map(p => {
+        const q = xfPt(p[0], p[1]);
+        return p.length >= 3 ? [q[0], q[1], p[2]] : q;
+      });
+      if (scale !== 1) next.width = round2(num(next.width * scale, 1, 120, next.width));
+    } else if (next.kind === "fill") {
+      if (Array.isArray(next.clip)) next.clip = next.clip.map(([x, y]) => xfPt(x, y));
+    } else if (next.kind === "stamp") {
+      const p = xfPt(next.x, next.y);
+      next.x = p[0]; next.y = p[1];
+      next.size = round2(num(next.size * scale, 6, 400, next.size));
+      next.rotation = round2(((next.rotation || 0) + rotDeg) % 360);
+    } else if (next.kind === "text") {
+      const p = xfPt(next.x, next.y);
+      next.x = p[0]; next.y = p[1];
+      next.size = round2(num(next.size * scale, 8, 180, next.size));
+      next.rotation = round2(((next.rotation || 0) + rotDeg) % 360);
+    } else if (next.kind === "gradient") {
+      const p0 = xfPt(next.x0, next.y0), p1 = xfPt(next.x1, next.y1);
+      next.x0 = p0[0]; next.y0 = p0[1]; next.x1 = p1[0]; next.y1 = p1[1];
+      if (Array.isArray(next.clip)) next.clip = next.clip.map(([x, y]) => xfPt(x, y));
+    } else if (next.kind === "shape") {
+      if (next.shape === "rect" || next.shape === "band") {
+        if (rotDeg !== 0) {
+          const pts = [
+            xfPt(next.x, next.y),
+            xfPt(next.x + next.w, next.y),
+            xfPt(next.x + next.w, next.y + next.h),
+            xfPt(next.x, next.y + next.h),
+          ];
+          return updateItem(doc, layerId, index, { shape: "polygon", points: pts, label: "Transform shape" }, record);
+        }
+        const p0 = xfPt(next.x, next.y);
+        const p1 = xfPt(next.x + next.w, next.y + next.h);
+        next.x = round2(Math.min(p0[0], p1[0]));
+        next.y = round2(Math.min(p0[1], p1[1]));
+        next.w = round2(Math.max(1, Math.abs(p1[0] - p0[0])));
+        next.h = round2(Math.max(1, Math.abs(p1[1] - p0[1])));
+      } else if (next.shape === "polygon") {
+        next.points = next.points.map(([x, y]) => xfPt(x, y));
+      } else {
+        const p = xfPt(next.cx, next.cy);
+        next.cx = p[0]; next.cy = p[1];
+        next.r = round2(num(next.r * scale, 1, 2048, next.r));
+        if (next.shape === "arc" && rotDeg !== 0) {
+          next.startDeg = round2(next.startDeg + rotDeg);
+          next.endDeg = round2(next.endDeg + rotDeg);
+        }
+      }
+    }
+    return updateItem(doc, layerId, index, Object.assign(next, { label: tf.label || "Transform item" }), record);
+  }
+
+  function resizeCanvas(doc, width, height, anchor, record) {
+    if (!doc) return doc;
+    const nextW = Math.round(num(width, LIMITS.minDim, LIMITS.maxDim, doc.width));
+    const nextH = Math.round(num(height, LIMITS.minDim, LIMITS.maxDim, doc.height));
+    if (nextW === doc.width && nextH === doc.height) return doc;
+    const dx = anchor === "center" ? round2((nextW - doc.width) / 2) : 0;
+    const dy = anchor === "center" ? round2((nextH - doc.height) / 2) : 0;
+    const nextLayers = (dx || dy) ? doc.layers.map(l => ({
+      ...l,
+      items: l.items.map(it => {
+        const c = clone(it);
+        if (c.kind === "stroke") c.points = c.points.map(p => p.length >= 3 ? [round2(p[0] + dx), round2(p[1] + dy), p[2]] : [round2(p[0] + dx), round2(p[1] + dy)]);
+        else if (c.kind === "stamp" || c.kind === "text") { c.x = round2(c.x + dx); c.y = round2(c.y + dy); }
+        else if (c.kind === "bezier") c.nodes = c.nodes.map(n => ({ x: round2(n.x + dx), y: round2(n.y + dy), inX: round2(n.inX + dx), inY: round2(n.inY + dy), outX: round2(n.outX + dx), outY: round2(n.outY + dy) }));
+        else if (c.kind === "gradient") { c.x0 = round2(c.x0 + dx); c.y0 = round2(c.y0 + dy); c.x1 = round2(c.x1 + dx); c.y1 = round2(c.y1 + dy); }
+        else if (c.kind === "fill" && Array.isArray(c.clip)) c.clip = c.clip.map(([x, y]) => [round2(x + dx), round2(y + dy)]);
+        else if (c.kind === "shape") {
+          if (c.shape === "rect" || c.shape === "band") { c.x = round2(c.x + dx); c.y = round2(c.y + dy); }
+          else if (c.shape === "polygon") c.points = c.points.map(([x, y]) => [round2(x + dx), round2(y + dy)]);
+          else { c.cx = round2(c.cx + dx); c.cy = round2(c.cy + dy); }
+        }
+        if (Array.isArray(c.clip) && c.kind !== "fill") c.clip = c.clip.map(([x, y]) => [round2(x + dx), round2(y + dy)]);
+        return c;
+      }),
+    })) : clone(doc.layers);
+    return withStep(Object.assign({}, doc, { width: nextW, height: nextH }), nextLayers, "Resize canvas to " + nextW + "x" + nextH, record);
   }
 
   function ensureAnim(doc) {
@@ -1391,7 +1775,7 @@ const PLAYCED_ART = (() => {
       if (l.id !== layerId || l.kind === "ref") return l;
       label = "Recolor " + l.name;
       const items = l.items.map(it => {
-        if (it.kind === "stroke" && it.tool === "brush") {
+        if ((it.kind === "stroke" || it.kind === "fill") && it.tool === "brush") {
           return Object.assign({}, it, { color });
         }
         if (it.kind === "stamp" || it.kind === "text") {
@@ -1714,17 +2098,158 @@ const PLAYCED_ART = (() => {
     return true;
   }
 
+  function patternGridSize(preset, customPattern) {
+    return (preset === "custom" && typeof customPattern === "string" && customPattern.length === 256) ? 16 : 8;
+  }
+
   function patternCells(preset, customPattern) {
     const bits = (preset === "custom" && PAT_RE.test(customPattern || ""))
       ? customPattern
       : (PATTERN_GRIDS[preset] || PATTERN_GRIDS.splatter);
+    const n = bits.length === 256 ? 16 : 8;
     const cells = [];
-    for (let y = 0; y < 8; y++) {
-      for (let x = 0; x < 8; x++) {
-        if (bits[y * 8 + x] === "1") cells.push([x, y]);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (bits[y * n + x] === "1") cells.push([x, y]);
       }
     }
     return cells;
+  }
+
+  function isVariableStroke(it) {
+    if (!it || it.tool === "eraser") return false;
+    return (it.taperStart > 0) || (it.taperEnd > 0) || it.pressureSensitive === true || (it.nib && it.nib !== "round");
+  }
+
+  function strokeRibbonPolygon(it) {
+    if (!it || !Array.isArray(it.points) || it.points.length < 2) return null;
+    const pts = it.points;
+    const n = pts.length;
+    const weight = Number.isFinite(it.weight) ? it.weight : 1;
+    const baseW = (it.style === "wash" ? it.width * 1.8 : it.width) * weight;
+    const nib = NIB_KINDS.includes(it.nib) ? it.nib : "round";
+    let tStart = num(it.taperStart, 0, 100, 0) / 100;
+    let tEnd = num(it.taperEnd, 0, 100, 0) / 100;
+    if (nib === "tapered" && tStart === 0 && tEnd === 0) {
+      tStart = 0.16;
+      tEnd = 0.28;
+    }
+    const dists = [0];
+    for (let i = 1; i < n; i++) {
+      dists.push(dists[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    }
+    const totalLen = dists[n - 1] || 1;
+    const left = [];
+    const right = [];
+    const calX = Math.cos(-Math.PI / 5);
+    const calY = Math.sin(-Math.PI / 5);
+    for (let i = 0; i < n; i++) {
+      const p = pts[i];
+      const frac = dists[i] / totalLen;
+      let mult = 1;
+      if (it.pressureSensitive && p.length >= 3 && Number.isFinite(p[2])) {
+        mult *= Math.max(0.12, Math.min(1.5, p[2]));
+      }
+      if (tStart > 0 && frac < tStart) {
+        mult *= Math.max(0.08, Math.sin((frac / tStart) * (Math.PI / 2)));
+      }
+      if (tEnd > 0 && frac > 1 - tEnd) {
+        mult *= Math.max(0.08, Math.sin(((1 - frac) / tEnd) * (Math.PI / 2)));
+      }
+      const hw = Math.max(0.5, (baseW * mult) / 2);
+      let nx = 0, ny = 1;
+      if (nib === "calligraphy") {
+        nx = calX;
+        ny = calY;
+      } else if (nib === "flat") {
+        nx = 0;
+        ny = 1;
+      } else {
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(n - 1, i + 1)];
+        const tx = next[0] - prev[0];
+        const ty = next[1] - prev[1];
+        const len = Math.hypot(tx, ty) || 1;
+        nx = -ty / len;
+        ny = tx / len;
+      }
+      left.push([round2(p[0] + nx * hw), round2(p[1] + ny * hw)]);
+      right.push([round2(p[0] - nx * hw), round2(p[1] - ny * hw)]);
+    }
+    return left.concat(right.reverse());
+  }
+
+  function fontCssOf(it) {
+    const style = it.italic ? "italic " : "";
+    const fw = TEXT_WEIGHTS[it.weight] || (it.weight === "thin" ? "300" : "700");
+    const fam = FONT_STACKS[it.font] || FONT_STACKS.sans;
+    return style + fw + " " + it.size + "px " + fam;
+  }
+
+  function drawTextOnCtx(targetCtx, it, colorFn) {
+    if (!it || !it.text) return;
+    targetCtx.save();
+    targetCtx.font = fontCssOf(it);
+    targetCtx.textBaseline = "middle";
+    const lines = String(it.text).split("\n");
+    const lh = num(it.lineHeight, 0.9, 2.4, 1.25) * it.size;
+    const kern = num(it.kerning, -4, 24, 0);
+    const align = it.align === "center" || it.align === "right" ? it.align : "left";
+    const rot = num(it.rotation, -360, 360, 0);
+    targetCtx.translate(it.x, it.y);
+    if (rot !== 0) targetCtx.rotate((rot * Math.PI) / 180);
+    const fillCol = resolveColor(it.color, colorFn);
+    const hasOutline = it.outline && it.outline !== "transparent" && num(it.outlineWidth, 0, 12, 0) > 0;
+    const outlineCol = hasOutline ? resolveColor(it.outline, colorFn) : "";
+    const drawLineText = (lineStr, yPos) => {
+      if (kern === 0) {
+        targetCtx.textAlign = align;
+        if (hasOutline) {
+          targetCtx.strokeStyle = outlineCol;
+          targetCtx.lineWidth = it.outlineWidth * 2;
+          targetCtx.lineJoin = "round";
+          targetCtx.strokeText(lineStr, 0, yPos);
+        }
+        targetCtx.fillStyle = fillCol;
+        targetCtx.fillText(lineStr, 0, yPos);
+        return;
+      }
+      targetCtx.textAlign = "left";
+      const chars = Array.from(lineStr);
+      const widths = chars.map(ch => targetCtx.measureText(ch).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * kern;
+      let cx = align === "center" ? -totalW / 2 : align === "right" ? -totalW : 0;
+      for (let i = 0; i < chars.length; i++) {
+        if (hasOutline) {
+          targetCtx.strokeStyle = outlineCol;
+          targetCtx.lineWidth = it.outlineWidth * 2;
+          targetCtx.lineJoin = "round";
+          targetCtx.strokeText(chars[i], cx, yPos);
+        }
+        targetCtx.fillStyle = fillCol;
+        targetCtx.fillText(chars[i], cx, yPos);
+        cx += widths[i] + kern;
+      }
+    };
+    const startY = -((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, idx) => drawLineText(ln, startY + idx * lh));
+    targetCtx.restore();
+  }
+
+  function drawFillOnCtx(targetCtx, it, colorFn, width, height) {
+    if (!it) return;
+    targetCtx.save();
+    applyClipOnCtx(targetCtx, it, width || 640, height || 480);
+    targetCtx.globalAlpha *= num(it.opacity, 0.05, 1, 1);
+    if (it.tool === "eraser") {
+      targetCtx.globalCompositeOperation = "destination-out";
+      targetCtx.fillStyle = resolveColor("token:ink", colorFn);
+    } else {
+      targetCtx.globalCompositeOperation = "source-over";
+      targetCtx.fillStyle = resolveColor(it.color, colorFn);
+    }
+    targetCtx.fillRect(0, 0, width || 640, height || 480);
+    targetCtx.restore();
   }
 
   function drawStrokeOnCtx(targetCtx, it, colorFn, width, height) {
@@ -1756,6 +2281,7 @@ const PLAYCED_ART = (() => {
       if (it.texture && it.texture !== "none") {
         const rand = mulberry32(it.seed || 1);
         const cells = patternCells(it.texture, it.customPattern);
+        const gridN = patternGridSize(it.texture, it.customPattern);
         const radius = Math.max(2, effW * 0.55);
         const step = Math.max(1, Math.floor(it.points.length / 180));
         for (let i = 0; i < it.points.length; i += step) {
@@ -1771,16 +2297,27 @@ const PLAYCED_ART = (() => {
               targetCtx.fill();
             }
           } else {
-            const cellSize = Math.max(1.2, (radius * 2) / 8);
+            const cellSize = Math.max(0.8, (radius * 2) / gridN);
             const ox = px - radius, oy = py - radius;
             for (let ci = 0; ci < cells.length; ci++) {
               const [cx, cy] = cells[ci];
-              targetCtx.fillRect(ox + cx * cellSize, oy + cy * cellSize, cellSize * 0.9, cellSize * 0.9);
+              targetCtx.fillRect(ox + cx * cellSize, oy + cy * cellSize, cellSize * 0.92, cellSize * 0.92);
             }
           }
         }
         targetCtx.restore();
         return;
+      }
+      if (isVariableStroke(it) && it.points.length >= 2) {
+        const poly = strokeRibbonPolygon(it);
+        if (poly && poly.length >= 3) {
+          targetCtx.beginPath();
+          poly.forEach((p, i) => (i ? targetCtx.lineTo(p[0], p[1]) : targetCtx.moveTo(p[0], p[1])));
+          targetCtx.closePath();
+          targetCtx.fill();
+          targetCtx.restore();
+          return;
+        }
       }
     }
     targetCtx.beginPath();
@@ -1817,7 +2354,8 @@ const PLAYCED_ART = (() => {
       }
     } else {
       const cells = patternCells(it.preset, it.customPattern);
-      const cell = sz / 8;
+      const gridN = patternGridSize(it.preset, it.customPattern);
+      const cell = sz / gridN;
       const half = sz / 2;
       for (let i = 0; i < cells.length; i++) {
         const [cx, cy] = cells[i];
@@ -1900,10 +2438,12 @@ const PLAYCED_ART = (() => {
       if (layer.kind === "paint") {
         layer.items.forEach(it => {
           if (it.kind === "stamp") drawStampOnCtx(cg, it, colorFn, W, H);
+          else if (it.kind === "fill") drawFillOnCtx(cg, it, colorFn, W, H);
           else drawStrokeOnCtx(cg, it, colorFn, W, H);
         });
         if (drawing && drawing.layerId === layer.id) {
           if (drawing.kind === "stamp") drawStampOnCtx(cg, drawing, colorFn, W, H);
+          else if (drawing.kind === "fill") drawFillOnCtx(cg, drawing, colorFn, W, H);
           else if (Array.isArray(drawing.strokes)) drawing.strokes.forEach(st => drawStrokeOnCtx(cg, st, colorFn, W, H));
           else drawStrokeOnCtx(cg, drawing, colorFn, W, H);
         }
@@ -1948,6 +2488,10 @@ const PLAYCED_ART = (() => {
         });
       } else {
         layer.items.forEach(it => {
+          if (it.kind === "fill") {
+            drawFillOnCtx(cg, it, colorFn, W, H);
+            return;
+          }
           if (it.kind === "gradient") {
             drawGradientOnCtx(cg, it, colorFn, W, H);
             return;
@@ -1957,12 +2501,7 @@ const PLAYCED_ART = (() => {
             return;
           }
           if (it.kind === "text") {
-            cg.save();
-            cg.fillStyle = resolveColor(it.color, colorFn);
-            cg.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
-            cg.textBaseline = "middle";
-            cg.fillText(it.text, it.x, it.y);
-            cg.restore();
+            drawTextOnCtx(cg, it, colorFn);
             return;
           }
           cg.beginPath();
@@ -2107,13 +2646,39 @@ const PLAYCED_ART = (() => {
         }
       } else {
         const cells = patternCells(it.preset, it.customPattern);
-        const cell = round2(sz / 8);
+        const gridN = patternGridSize(it.preset, it.customPattern);
+        const cell = round2(sz / gridN);
         const half = sz / 2;
         cells.forEach(([cx, cy]) => {
           marks.push('<rect x="' + round2(-half + cx * cell) + '" y="' + round2(-half + cy * cell) + '" width="' + round2(cell * 0.92) + '" height="' + round2(cell * 0.92) + '" fill="' + col + '"/>');
         });
       }
       return "<g " + tf + op + makeClipAttr(it) + ">" + marks.join("") + "</g>";
+    };
+    const fillSvg = it => {
+      const col = escXml(resolveColor(it.color, colorFn));
+      const op = round2(num(it.opacity, 0.05, 1, 1));
+      const opAttr = op < 1 ? ' opacity="' + op + '"' : "";
+      return '<rect width="' + doc.width + '" height="' + doc.height + '" fill="' + col + '"' + opAttr + makeClipAttr(it) + "/>";
+    };
+    const textSvg = it => {
+      const fill = escXml(resolveColor(it.color, colorFn));
+      const fw = TEXT_WEIGHTS[it.weight] || (it.weight === "thin" ? "300" : "700");
+      const fam = escXml(FONT_STACKS[it.font] || FONT_STACKS.sans);
+      const anchor = it.align === "center" ? "middle" : it.align === "right" ? "end" : "start";
+      const italic = it.italic ? ' font-style="italic"' : "";
+      const ls = num(it.kerning, -4, 24, 0) !== 0 ? ' letter-spacing="' + it.kerning + 'px"' : "";
+      const rot = num(it.rotation, -360, 360, 0);
+      const tf = rot !== 0 ? ' transform="rotate(' + rot + " " + it.x + " " + it.y + ')"' : "";
+      const hasOutline = it.outline && it.outline !== "transparent" && num(it.outlineWidth, 0, 12, 0) > 0;
+      const strokeAttr = hasOutline ? ' stroke="' + escXml(resolveColor(it.outline, colorFn)) + '" stroke-width="' + (it.outlineWidth * 2) + '" stroke-linejoin="round" paint-order="stroke"' : "";
+      const lines = String(it.text || "").split("\n");
+      const lh = round2(num(it.lineHeight, 0.9, 2.4, 1.25) * it.size);
+      const openTag = '<text x="' + it.x + '" y="' + it.y + '" fill="' + fill + '" text-anchor="' + anchor + '" dominant-baseline="central" font-family="' + fam + '" font-size="' + it.size + '" font-weight="' + fw + '"' + italic + ls + tf + strokeAttr + ">";
+      if (lines.length === 1) return openTag + escXml(lines[0]) + "</text>";
+      const startDy = round2(-((lines.length - 1) * lh) / 2);
+      const bodySpans = lines.map((ln, idx) => '<tspan x="' + it.x + '" dy="' + (idx === 0 ? startDy : lh) + '">' + escXml(ln) + "</tspan>").join("");
+      return openTag + bodySpans + "</text>";
     };
     if (doc.background !== "transparent") {
       body.push('<rect width="' + doc.width + '" height="' + doc.height + '" fill="' + escXml(resolveColor(doc.background, colorFn)) + '"/>');
@@ -2123,7 +2688,7 @@ const PLAYCED_ART = (() => {
       const gAttrs = 'data-layer="' + escXml(layer.id) + '" opacity="' + num(layer.opacity, 0, 1, 1).toFixed(3) + '"';
       const inner = [];
       if (layer.kind === "paint") {
-        // Chronological eraser masking: each run of eraser strokes masks only prior strokes on this layer.
+        // Chronological eraser masking: each run of eraser strokes/fills masks only prior items on this layer.
         let priorHtml = "";
         let maskIdx = 0;
         let pendingErasers = [];
@@ -2138,6 +2703,15 @@ const PLAYCED_ART = (() => {
           pendingErasers = [];
         };
         layer.items.forEach(it => {
+          if (it.kind === "fill") {
+            if (it.tool === "eraser") {
+              pendingErasers.push('<rect width="' + doc.width + '" height="' + doc.height + '" fill="black" opacity="' + round2(num(it.opacity, 0.05, 1, 1)) + '"' + makeClipAttr(it) + "/>");
+              return;
+            }
+            flushErasers();
+            priorHtml += fillSvg(it);
+            return;
+          }
           if (it.kind === "stamp") {
             flushErasers();
             priorHtml += stampSvg(it);
@@ -2159,6 +2733,7 @@ const PLAYCED_ART = (() => {
           if (it.texture && it.texture !== "none") {
             const rand = mulberry32(it.seed || 1);
             const cells = patternCells(it.texture, it.customPattern);
+            const gridN = patternGridSize(it.texture, it.customPattern);
             const radius = Math.max(2, sw * 0.55);
             const step = Math.max(1, Math.floor(it.points.length / 180));
             const parts = [];
@@ -2173,14 +2748,20 @@ const PLAYCED_ART = (() => {
                   parts.push('<circle cx="' + round2(px + Math.cos(ang) * dist) + '" cy="' + round2(py + Math.sin(ang) * dist) + '" r="' + dr + '" fill="' + col + '"/>');
                 }
               } else {
-                const cellSize = round2(Math.max(1.2, (radius * 2) / 8));
+                const cellSize = round2(Math.max(0.8, (radius * 2) / gridN));
                 const ox = px - radius, oy = py - radius;
                 cells.forEach(([cx, cy]) => {
-                  parts.push('<rect x="' + round2(ox + cx * cellSize) + '" y="' + round2(oy + cy * cellSize) + '" width="' + round2(cellSize * 0.9) + '" height="' + round2(cellSize * 0.9) + '" fill="' + col + '"/>');
+                  parts.push('<rect x="' + round2(ox + cx * cellSize) + '" y="' + round2(oy + cy * cellSize) + '" width="' + round2(cellSize * 0.92) + '" height="' + round2(cellSize * 0.92) + '" fill="' + col + '"/>');
                 });
               }
             }
             priorHtml += '<g opacity="' + totalOp + '"' + clipAttr + ">" + parts.join("") + "</g>";
+          } else if (isVariableStroke(it) && it.points.length >= 2) {
+            const poly = strokeRibbonPolygon(it);
+            if (poly && poly.length >= 3) {
+              const opAttr = totalOp < 1 ? ' opacity="' + totalOp + '"' : "";
+              priorHtml += '<polygon points="' + poly.map(p => p[0] + "," + p[1]).join(" ") + '" fill="' + col + '"' + opAttr + clipAttr + "/>";
+            }
           } else {
             const opAttr = totalOp < 1 ? ' stroke-opacity="' + totalOp + '"' : "";
             priorHtml += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '"' + opAttr + clipAttr + ' stroke-linecap="round" stroke-linejoin="round"/>';
@@ -2208,6 +2789,10 @@ const PLAYCED_ART = (() => {
         });
       } else {
         layer.items.forEach(it => {
+          if (it.kind === "fill") {
+            if (it.tool !== "eraser") inner.push(fillSvg(it));
+            return;
+          }
           if (it.kind === "gradient") {
             inner.push(makeGradSvg(it));
             return;
@@ -2229,9 +2814,7 @@ const PLAYCED_ART = (() => {
             return;
           }
           if (it.kind === "text") {
-            const fill = escXml(resolveColor(it.color, colorFn));
-            const fw = it.weight === "thin" ? "300" : "700";
-            inner.push('<text x="' + it.x + '" y="' + it.y + '" fill="' + fill + '" dominant-baseline="central" font-family="system-ui, sans-serif" font-size="' + it.size + '" font-weight="' + fw + '">' + escXml(it.text) + "</text>");
+            inner.push(textSvg(it));
             return;
           }
           const fill = escXml(resolveColor(it.fill, colorFn));
@@ -2287,8 +2870,11 @@ const PLAYCED_ART = (() => {
     doc.layers.forEach(l => {
       if (!l.visible) return;
       l.items.forEach(it => {
-        if (it.kind === "stroke" && it.tool === "brush") push(it.color);
-        if (it.kind === "stamp" || it.kind === "text") push(it.color);
+        if ((it.kind === "stroke" || it.kind === "fill") && it.tool === "brush") push(it.color);
+        if (it.kind === "stamp" || it.kind === "text") {
+          push(it.color);
+          if (it.outline) push(it.outline);
+        }
         if (it.kind === "gradient" && Array.isArray(it.stops)) it.stops.forEach(s => push(s.color));
         if (it.kind === "ref") push(it.stroke);
         if (it.kind === "shape" || it.kind === "bezier") {
@@ -2385,12 +2971,21 @@ const PLAYCED_ART = (() => {
   }
 
   function describeItem(it) {
+    if (it.kind === "fill") {
+      const op = it.opacity !== undefined && it.opacity < 1 ? ", opacity " + Math.round(it.opacity * 100) + "%" : "";
+      const clipDesc = Array.isArray(it.clip) ? (it.clipInvert ? " outside selection" : " inside selection") : "";
+      return it.tool === "eraser"
+        ? "eraser fill" + clipDesc + op
+        : "solid fill" + clipDesc + ", color " + it.color + op;
+    }
     if (it.kind === "stroke") {
       const tex = it.texture && it.texture !== "none" ? ", texture " + it.texture : "";
+      const nib = it.nib && it.nib !== "round" ? ", nib " + it.nib : "";
+      const tap = (it.taperStart > 0 || it.taperEnd > 0) ? ", taper " + (it.taperStart || 0) + "%/" + (it.taperEnd || 0) + "%" : "";
       const op = it.opacity !== undefined && it.opacity < 1 ? ", opacity " + Math.round(it.opacity * 100) + "%" : "";
       return it.tool === "eraser"
         ? "eraser stroke (" + it.points.length + " pts, width " + it.width + ")"
-        : (it.style && it.style !== "solid" ? it.style + " " : "") + "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + tex + op + ")";
+        : (it.style && it.style !== "solid" ? it.style + " " : "") + "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + nib + tap + tex + op + ")";
     }
     if (it.kind === "stamp") {
       return it.preset + " pattern stamp at (" + it.x + ", " + it.y + "), size " + it.size + ", color " + it.color;
@@ -2405,7 +3000,9 @@ const PLAYCED_ART = (() => {
       return "reference outline \"" + it.name + "\" (" + (it.corners ? it.corners.length : 0) + " corners, from " + it.source + (it.sourceHash ? ", hash " + it.sourceHash.slice(0, 12) : "") + ")";
     }
     if (it.kind === "text") {
-      return it.weight + " text \"" + it.text + "\" at (" + it.x + ", " + it.y + "), size " + it.size + ", color " + it.color;
+      const f = it.font && it.font !== "sans" ? " " + it.font : "";
+      const k = it.kerning ? ", kerning " + it.kerning + "px" : "";
+      return it.weight + f + (it.italic ? " italic" : "") + " text \"" + it.text.replace(/\n/g, " / ") + "\" at (" + it.x + ", " + it.y + "), size " + it.size + k + ", color " + it.color;
     }
     if (it.kind === "photo") {
       const e = it.edit || { x: 0, y: 0, scale: 1, opacity: 1 };
@@ -2438,6 +3035,9 @@ const PLAYCED_ART = (() => {
       layer.items.forEach(it => {
         if (it.kind === "stroke") {
           toolSet.add(it.tool === "eraser" ? "art.eraser" : (it.texture && it.texture !== "none" ? "art.pattern" : "art.brush"));
+          if (it.tool !== "eraser") addColorRef(it.color);
+        } else if (it.kind === "fill") {
+          toolSet.add(it.tool === "eraser" ? "art.eraser" : "art.lasso");
           if (it.tool !== "eraser") addColorRef(it.color);
         } else if (it.kind === "stamp") {
           toolSet.add("art.pattern");
@@ -2637,11 +3237,12 @@ const PLAYCED_ART = (() => {
 
   return Object.freeze({
     SCHEMA_VERSION, KIND, LIMITS, COLOR_TOKENS, LAYER_KINDS, BLEND_MODES, TEXTURE_PRESETS,
-    SHAPE_KINDS, BRUSH_STYLES, WARP_KINDS, DEFAULT_TONE, TONE_PRESETS, PATTERN_GRIDS, TOOL_CARDS,
+    SHAPE_KINDS, BRUSH_STYLES, NIB_KINDS, WARP_KINDS, FONT_STACKS, TEXT_WEIGHTS, DEFAULT_TONE, TONE_PRESETS, PATTERN_GRIDS, TOOL_CARDS,
     isColorRef, resolveColor, read, blank,
-    cleanTone, hasToneChanges, hasLayerEffects, cleanPattern, toneLut, applyToneToPixels, computeHistogram,
+    cleanTone, hasToneChanges, hasLayerEffects, cleanPattern, patternGridSize, strokeRibbonPolygon, toneLut, applyToneToPixels, computeHistogram,
     addLayer, updateLayer, moveLayer, removeLayer, duplicateLayer, flipLayer,
-    addStroke, addStamp, addShape, addBezier, addGradient, addText,
+    addStroke, addFill, addStamp, addShape, addBezier, addGradient, addText,
+    itemBounds, hitTestItem, updateItem, removeItem, transformItem, resizeCanvas,
     setLayerTone, addLayerWarp, clearLayerWarps, addLayerRedeye, clearLayerRedeyes,
     addFrame, duplicateFrame, removeFrame, selectFrame, setAnimation,
     setReference, referenceStale, refDisplayPoints, setPhoto, recolorLayer, setMeta,

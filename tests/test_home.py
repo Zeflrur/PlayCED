@@ -727,6 +727,43 @@ class HomeTest(test_run_history.HistoryPageTest):
         page.wait_for_selector('.petal[data-room="mod-imported"]')
         self.assertEqual(self.errors, [])
 
+    def test_edge_docking_and_balanced_window_tabs(self):
+        page = self.page
+        page.goto(self.root + "/home#open=placer")
+        page.wait_for_selector("#edge:not([hidden])")
+        self.assertEqual(page.locator("#edgeTabsTop .edgeTab").count(), 1)
+        self.assertEqual(page.locator("#edgeTabsBottom .edgeTab").count(), 0)
+        # Second open window balances 1 top / 1 bottom around #edgeCore
+        page.click("#dock")
+        page.locator('.petal[data-room="calculator"]').click()
+        page.wait_for_timeout(150)
+        self.assertEqual(page.locator("#edgeTabsTop .edgeTab").count(), 1)
+        self.assertEqual(page.locator("#edgeTabsBottom .edgeTab").count(), 1)
+        # Third window keeps max 2 live .pane elements in #stage, while 3 tab tags balance 2 top / 1 bottom
+        page.click("#dock")
+        page.locator('.petal[data-room="reports"]').click()
+        page.wait_for_timeout(150)
+        self.assertEqual(page.locator("#stage .pane").count(), 2)
+        self.assertEqual(page.locator("#edgeTabsTop .edgeTab").count(), 2)
+        self.assertEqual(page.locator("#edgeTabsBottom .edgeTab").count(), 1)
+        # Right-click menu on a tab tag offers Mute & Move taskbar & Close tab
+        page.locator(".edgeTab").first.click(button="right")
+        items = page.evaluate("() => Array.from(document.querySelectorAll('#playcedMenu [role^=menuitem]')).map(b => b.getAttribute('aria-label'))")
+        self.assertIn("Switch to tab", items)
+        self.assertIn("Mute tab", items)
+        self.assertIn("Close tab", items)
+        page.keyboard.press("Escape")
+        # Cycle #flip through all 4 edges
+        edges = []
+        for _ in range(4):
+            edges.append(page.evaluate("() => document.body.className.match(/edge-(left|right|top|bottom)/)?.[1]"))
+            page.click("#flip")
+        self.assertEqual(edges, ["left", "right", "top", "bottom"])
+        # Close button on a tab tag removes it
+        page.locator(".edgeTab .edgeTabClose").first.click()
+        self.assertEqual(page.locator(".edgeTab").count(), 2)
+        self.assertEqual(self.errors, [])
+
 
 for _name in [n for n in dir(test_run_history.HistoryPageTest) if n.startswith("test_") and n not in HomeTest.__dict__]:
     setattr(HomeTest, _name, None)

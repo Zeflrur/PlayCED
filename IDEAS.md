@@ -26,6 +26,7 @@ Copied from the roadmap. The status of each section is in its own first lines.
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.4.0: Art Studio **Select & Edit** (14th `art_tool` card: transform, Bezier node/handle drag, inline Text), lasso fill band fix, tapered pressure strokes & `16×16` patterns, first-class **Text** layers, drag-to-reorder left rail & resize handles; **Report** typography & full cell sheet (formula bar, `A1` letters, sort, `$`/`%`, row ops, fill down, filter, TSV copy); unified **Save As…**; project-wide right-click menus; cross-studio copy/paste & labeled drop; 4-edge dockable taskbar with balanced window tab tags; and **Film Studio** spec (`IDEAS.md` 26, planned).
 - 0.9.3.0: canvas-first [Art Studio](FEATURES.md#studio-art) (left vertical tool rail, slim top dropdown menus with `More Tools` niche toggles, contextual Tool Options open/pin/float, 13 `art_tool` cards including Pen Bezier, Lasso clip, Gradient, editable 8×8 Pattern/Stamp, Symmetry, Morph, Red-Eye, Eyedropper), **Tone & Color** dock (16 paired sliders, presets, Hold to Compare, live 2D Curve/Histogram/RGB graphs), **Animation** dock with onion skinning, **History** snapshots, and the [prompt & attribution ledger](FEATURES.md#prompt-and-attribution-ledger) (`tools/log_prompt.py`, `data/prompt_log.json`).
 - 0.9.2.0: Studio picker SVG symbols and **Radial** view rename, user-created [Module circles](FEATURES.md#module-circles), **Home** (minimize/Resume) above **Programs**, [Art Studio](FEATURES.md#studio-art), [Project Showcase](FEATURES.md#studio-project-showcase), [Playground: Ideas](FEATURES.md#playground-ideas), [Unified cards & Ctrl+K finder](FEATURES.md#unified-cards-and-finder), Report Pattern lens, [Install check & updater](FEATURES.md#install-check-and-safe-updater), and Audit Hardening.
 - 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
@@ -1823,3 +1824,38 @@ Built in `0.9.3.0` after testing `v0.9.2.0` on the Steam Deck:
 - **Non-destructive Tone & Color + Animation:** collapsed right docks house **Tone & Color** (16 paired sliders, presets, Hold-to-Compare, and live 2D Tone Curve / Before-vs-After Histogram / RGB Channel graphs) and **Animation** (multi-frame strip, FPS, onion skinning, and frames-to-Report slides), plus **History** snapshots and **Provenance & Audit**.
 - **Prompt & attribution ledger (U.51):** `tools/log_prompt.py` and `data/prompt_log.json` record prompts, ideas, credited models, outputs, and `built_on` provenance chains (validated for dangling references and cycles), keeping `data/citations.json`'s `record.complete` strictly under Zeflrur's control.
 - **Standing maintainer checklist:** captured in `HANDOFF_PASSOFF.md` so recurring PlayCED principles, full doc updates, screenshot refreshes, versioning, attribution logging, and Steam Deck apply/push commands stay automatic across sessions.
+
+### 25.7. Select & Edit, tapered strokes, typography, full sheets, Save As, context menus & dockable tab tags (2026-12-30)
+
+Built in `0.9.4.0` after hands-on testing of `v0.9.3.0`:
+
+- **Lasso fill band fix:** `addFill()` stores `kind: "fill"` clipped polygons/ellipses/rects filled cleanly or masked out on erase, replacing the old clamped 120 px stroke workaround.
+- **Select & Edit tool (`art.select`, 14th `art_tool` card):** hit-tests and selects strokes, shapes, stamps, Bezier paths, fills, and text layers; drags to move, scales, rotates, flips H/V, edits numeric X/Y, drags Pen Bezier nodes and `in`/`out` handles (symmetric toggle, sharp-corner reset, delete node), and edits Text content/style inline.
+- **Drag-to-reorder tool rail & workspace sizing:** `Select`, `Brush`, and `Pen` sit at the top of the left rail by default; drag buttons to reorder or dock the rail Left/Right/Top via `Edit workspace…`. Added on-screen splitters (`#railSplitter`, `#dockSplitter`), resizable floating `#toolOptionsPane`, and `#canvasResizeHandle` at the bottom-right corner of the canvas committing `resizeCanvas()`.
+- **Pressure & tapered-tail brush strokes + 16×16 patterns:** `NIB_KINDS` (`round`, `tapered`, `calligraphy`, `flat`) with per-point `[x, y, pressure]`, `taperStart`/`taperEnd` %, `pressureSensitive`, mouse speed fallback, variable-width ribbon polygons on Canvas and SVG, and an `8×8` / `16×16` custom pattern editor toggle.
+- **Typography & first-class Text layers:** `"text"` added to `LAYER_KINDS` with 7 offline `FONT_STACKS`, 5 `TEXT_WEIGHTS`, italic, kerning (`-4..24 px`), line height, alignment, rotation, and outline stroke in both Canvas and SVG export.
+- **Unified `Save As…` (`core/fdip_saved.js:saveAs()`):** chooses filename, PlayCED shelf/subfolder, or OS computer download/picker while honoring `noTrace()`.
+- **Project-wide right-click context menus (`core/fdip_menu.js`):** `universalEntries()` adds shared Select/Copy/Paste/Basket/Save As/Report/Help entries without altering existing menu arrays tested by `tests/test_menu.py`.
+- **Cross-studio copy/paste & labeled drag-drop (`core/fdip_things.js`):** copy/paste Shapes ↔ Art Studio ↔ Report with honest placement labels (editable vector shape in Art, background trace overlay in Shapes not cut geometry, linked picture or shape part in Report).
+- **Report typography & full cell sheet (`core/fdip_work.js`, `core/fdip_table.js`, `core/fdip_desk.js`):** report-level font/size selects plus per-text-part font & kerning (`-2..8 px`); `#sheetFormulaBar` with `A1` address badge, formula/value editor, `+ Row above`, `Dup row`, `↑/↓ Row`, `Fill down`, `Copy TSV`, `#sheetFilter`, `A`/`B`/`C` column letters, Sort `↑`/`↓`, format cycle (`Plain`/`$`/`%`), and full `Tab`/`Shift+Tab`/`Arrow`/`Enter` navigation.
+- **Dockable taskbar & balanced window tab tags (`faces/home.html`, `core/fdip_house.js`):** `#edge` docks Left/Right/Top/Bottom (`#flip` cycles edges, `#houseEdgeAt` in Edit). `openTabs` splits newest-first tags across `#edgeTabsTop` and `#edgeTabsBottom` (`Math.ceil(n/2)` / `Math.floor(n/2)` around `#edgeCore`) with narrower-than-sidebar tab tags, `×` close, mute badge, and right-click menus (`edgeTab`, `edgeBar`).
+
+## 26. Film Studio (planned, 2026-12-30)
+
+**Status:** Specification and research note only — **not implemented in `0.9.4.0`**. Next planned Studio mode (`U.52`) to follow once `0.9.4.0` lands and settles.
+
+### Goals requested by Zeflrur
+
+- Move animations and video footage from **Art Studio** (and imported local files) into a dedicated **Film Studio** room/mode alongside **Shapes**, **Art**, and **Bodies**.
+- Multi-track timeline supporting video/animation tracks, image/overlay tracks, and audio tracks with clip drag/move, trim, cut, splice, split, and layered effects.
+- Audio editing: pitch shift, speed/tempo change, multi-band equalizer (EQ), gain/fade envelopes, and **background noise / buzz reduction** trained by selecting a quiet section to sample its noise floor profile.
+- Reuse Art Studio tools per frame or across clips: selection/lasso, brush/paint, pen vector, shapes, text/titles, gradients, and tone/color grading curves.
+- Motion tracking (2D feature/point tracking to pin callouts, text, masks, or shapes to moving regions) and transitions (crossfade, dip, wipe, slide).
+
+### Offline zero-dependency architecture notes
+
+- **Timeline data model (`core/fdip_film.js`, planned):** pure immutable JSON document (`kind: "playced.film"`, `schemaVersion: 1`) referencing `tracks[]`, `clips[]` (`in`, `out`, `start`, `speed`, `pitch`, `effects[]`, `keyframes[]`), `transitions[]`, `audioProfile` (noise-floor FFT bins captured from a user-selected quiet time range), and `trackPoints[]` (per-frame `[x, y, confidence]` motion track coordinates). Pure helpers remain headless-testable in `node`.
+- **Audio DSP (Web Audio API, no external deps):** `AudioContext` / `OfflineAudioContext` for playback and mixdown; `BiquadFilterNode` chain for parametric EQ; playback rate + granular/phase-vocoder pitch shift keeping speed and pitch independent; pure-JS radix-2 FFT spectral gating/subtraction using the captured quiet-section magnitude profile for buzz/hum reduction (with dry/wet audition and visual spectrum plot reusing Art Studio's 2D graph pattern).
+- **Video & frame compositing (HTML5 Canvas + `MediaRecorder`):** compositing timeline frames offscreen on Canvas lets every existing `PLAYCED_ART` layer, blend mode, tone LUT, warp, lasso mask, and text layer run directly on any keyframe or freeze-frame. Local video decode stays inside the browser (`<video>` seek / `VideoFrame` when available); export produces WebM via `MediaRecorder`, animated frame strips, or Report storyboard slides.
+- **Motion tracking:** pure-JS patch matching (SSD/NCC over downsampled luminance blocks in a bounded search window, zero external ML weights) with manual correction keyframes and honest confidence badges so users can see when a track drifts.
+- **Principles & safety:** strictly local/offline (`noTrace()` respected, zero `/api/` upload, zero external codecs/CDNs), every effect/transition/tracker registered as a replaceable card (`film_effect`, `film_transition`, `film_tool`) under Contract 72 without growing execution paths, and keyboard-accessible timeline scrubbing with reduced-motion preview option.

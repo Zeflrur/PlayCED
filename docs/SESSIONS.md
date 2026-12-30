@@ -233,3 +233,9 @@ Row 17: K6.2 to K6.4 also carry the physics provenance card and its conformance 
 
 Community basics and licensing decisions, then the isolated runtime and hub, the bridge, the block builder and
 classroom, the scheduler and community exchange, and the release gate. These are specified in the roadmap.
+
+## 0.9.4.0 (done, 2026-12-30)
+
+Shipped U.53 (lasso fill band fix, `art.select` 14th `art_tool` card, tapered/pressure brush ribbons, `8×8`/`16×16` patterns, first-class Text layers, drag-to-reorder left rail & resize handles, unified `PLAYCED_SAVED.saveAs()`, project-wide `PLAYCED_MENU.universalEntries()` with ancestor guards, cross-studio copy/paste & labeled drop, Report typography & full cell sheet, and 4-edge dockable taskbar with balanced window tab tags) and recorded the **Film Studio** spec only (`IDEAS.md` 26, `ROADMAP.md` U.52).
+
+Next Studio mode: **U.52 Film Studio** (start with pure `core/fdip_film.js` document model + unit tests before UI).

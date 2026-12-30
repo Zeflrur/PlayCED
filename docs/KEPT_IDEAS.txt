@@ -92,3 +92,5 @@
 25.4 | 1977 | Maintainer approvals, desired changes, principle review, and UI/workflow brainstorm (2026-12-28)
 25.5 | 252 | Module circles, studio project symbols, and Home vs Programs (2026-12-29)
 25.6 | 264 | Canvas-first Art Studio, tone curves, niche tool rail, and prompt ledger (2026-12-30)
+25.7 | 440 | Select & Edit, tapered strokes, typography, full sheets, Save As, context menus & dockable tab tags (2026-12-30)
+26 | 424 | Film Studio (planned, 2026-12-30)

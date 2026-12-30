@@ -23,12 +23,44 @@ const PLAYCED_MENU = (function () {
     const box = target.closest("input"); if (box && !["checkbox", "radio", "range", "button", "color"].includes(box.type)) return true;
     const s = window.getSelection(); return !!s && !s.isCollapsed && s.containsNode(target, true);
   }
+  function universalEntries(opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    const home = (() => { try { return window.PLAYCED_HOME || (window.parent !== window && window.parent.PLAYCED_HOME) || null; } catch (e) { return null; } })();
+    const out = [];
+    if (o.onSelect) out.push({ label: o.selectLabel || "Select", run: o.onSelect });
+    if (o.onCopy) out.push({ label: o.copyLabel || "Copy", run: o.onCopy });
+    if (o.onPaste) out.push({ label: o.pasteLabel || "Paste", run: o.onPaste });
+    if (o.onBasket) out.push({ label: o.basketLabel || "Move to Basket", run: o.onBasket });
+    if (o.onSaveAs) out.push({ label: o.saveAsLabel || "Save As\u2026 (PlayCED / Files)", run: o.onSaveAs });
+    else if (typeof PLAYCED_SAVED !== "undefined" && o.saveData) out.push({ label: "Save As\u2026 (PlayCED / Files)", run: () => PLAYCED_SAVED.saveAs(o.saveData()) });
+    if (o.onReport) out.push({ label: o.reportLabel || "Open in Report", run: o.onReport });
+    else if (home && home.open) out.push({ label: "Open Report", run: () => home.open("reports") });
+    if (o.onHelp) out.push({ label: o.helpLabel || "What is this? (Help)", run: o.onHelp });
+    else if (typeof PLAYCED_HELP !== "undefined" && PLAYCED_HELP.read) out.push({ label: "What is this? (Help)", run: () => PLAYCED_HELP.read() });
+    return out;
+  }
   // The spot that is nearest to the click speaks first; what lies around it follows below a line.
+  // When no specific menu matched the target, show the project-wide universal menu fallback.
   function entries(target, event) {
-    const out = []; makers.map(m => ({ m, at: target.closest(m.where) })).filter(x => x.at).sort((a, b) => a.at === b.at ? 0 : a.at.contains(b.at) ? 1 : -1).forEach(({ m, at }) => {
+    const out = []; let matched = false;
+    makers.map(m => ({ m, at: target.closest(m.where) })).filter(x => x.at).sort((a, b) => a.at === b.at ? 0 : a.at.contains(b.at) ? 1 : -1).forEach(({ m, at }) => {
+      matched = true;
       let list = []; try { list = m.items({ target, at, event }) || []; } catch (e) { console.error("Menu " + m.id + ":", e); }
       out.push("-", ...list.filter(Boolean));
     });
+    if (!matched) {
+      const sel = window.getSelection ? String(window.getSelection() || "").trim() : "";
+      const home = (() => { try { return window.PLAYCED_HOME || (window.parent !== window && window.parent.PLAYCED_HOME) || null; } catch (e) { return null; } })();
+      const nearAbout = target && target.closest ? target.closest("[data-about]") : null;
+      const fallback = universalEntries({
+        onCopy: sel ? () => { try { navigator.clipboard.writeText(sel); } catch (e) {} } : null,
+        onBasket: home && home.note ? () => home.note({ text: sel || (target.textContent || "").trim().slice(0, 280), side: "menu" }) : null,
+        basketLabel: sel ? "Save selection to Notes" : null,
+        onHelp: nearAbout && typeof PLAYCED_HELP !== "undefined" && PLAYCED_HELP.say ? () => PLAYCED_HELP.say(nearAbout.dataset.about) : null,
+        helpLabel: nearAbout ? "What is \"" + nearAbout.dataset.about + "\"?" : null,
+      });
+      if (fallback.length) out.push(...fallback);
+    }
     const tidy = out.filter((x, i) => x !== "-" || i > 0 && out[i - 1] !== "-"); while (tidy[0] === "-") tidy.shift(); while (tidy[tidy.length - 1] === "-") tidy.pop(); return tidy;
   }
   function close(quiet) {
@@ -68,6 +100,6 @@ const PLAYCED_MENU = (function () {
   if (typeof document !== "undefined") document.addEventListener("contextmenu", e => { const t = e.target; if (e.defaultPrevented || !t || !t.closest || t.closest("#playcedMenu") || browsersOwn(t, e)) return; if (ask(t, e)) e.preventDefault(); });
   // The entries of buttons that are on the screen already: a menu is a short way, never the only one.
   const press = (b, label) => b && !b.hidden && !b.disabled && b.getClientRects().length ? { label: label || b.textContent.trim(), note: b.title, run: () => b.click() } : null;
-  return { add, close, press };
+  return { add, close, press, universalEntries };
 })();
 // ==== MENU END ====

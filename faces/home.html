@@ -58,14 +58,37 @@
   /* Whoever adds a tool sees where it goes: beside a wide list of tools the circles stay in sight. */
   @media (min-width: 1180px) { #tools { margin-inline-end: 20px; } #tools::backdrop { background: none; } }
   .stuck { flex: 0 1 auto; font-size: calc(13px * var(--text, 1)); color: var(--warn-ink); } .pane header button.stuckgo { border-color: var(--warn); } #gone { margin: auto; max-width: 46ch; padding: 20px; text-align: center; }
-  /* --- The tools: a thin edge with the point and the basket, and up to two panes. */
-  #edge { flex: none; width: calc(74px * var(--text, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--deep); border-inline-end: 1px solid var(--line); } body.right { flex-direction: row-reverse; } body.right #edge { border-inline: 1px solid var(--line) 0; }
-  #edge button { width: calc(52px * var(--text, 1)); height: calc(52px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(11.5px * var(--text, 1)); line-height: 1.1; } #homeMin { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #edge #dock { width: calc(66px * var(--text, 1)); height: calc(36px * var(--text, 1)); border-radius: 999px; background: var(--info); border-color: var(--sky); color: var(--ink); font-weight: 700; font-size: calc(10.5px * var(--text, 1)); white-space: nowrap; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
-  #flip { margin-top: auto; } #edge::before { content: ""; margin-bottom: auto; } #edge #flip { width: 34px; height: 34px; margin-bottom: 12px; color: var(--soft); }
+  /* --- The tools: a dockable edge bar with balanced window tab tags, home, programs and basket, and up to two panes. */
+  #edge { flex: none; width: calc(74px * var(--text, 1)); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 6px; padding: 6px 0; background: var(--deep); border-inline-end: 1px solid var(--line); min-height: 0; }
+  body.edge-left { flex-direction: row; }
+  body.edge-right, body.right { flex-direction: row-reverse; }
+  body.edge-right #edge, body.right #edge { border-inline: 1px solid var(--line) 0; }
+  body.edge-top { flex-direction: column; }
+  body.edge-bottom { flex-direction: column-reverse; }
+  body.edge-top #edge, body.edge-bottom #edge { width: auto; flex-direction: row; align-items: center; padding: 4px 8px; border: 0; overflow-x: auto; max-width: 100%; }
+  body.edge-top #edge { border-bottom: 1px solid var(--line); }
+  body.edge-bottom #edge { border-top: 1px solid var(--line); }
+  #edgeCore { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-block: auto; }
+  body.edge-top #edgeCore, body.edge-bottom #edgeCore { flex-direction: row; margin-block: 0; margin-inline: auto; gap: 6px; }
+  .edgeTabs { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; min-height: 0; overflow-y: auto; max-width: 100%; }
+  .edgeTabs:empty { display: none; }
+  body.edge-right .edgeTabs, body.right .edgeTabs { align-items: flex-start; }
+  body.edge-top .edgeTabs, body.edge-bottom .edgeTabs { flex-direction: row; overflow-y: hidden; overflow-x: auto; align-items: center; min-width: 0; }
+  .edgeTab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: calc(62px * var(--text, 1)); min-height: 28px; padding: 0; border: 1px solid var(--line); border-inline-end: 0; border-radius: 8px 0 0 8px; background: var(--card); color: var(--soft); font-size: calc(10.5px * var(--text, 1)); overflow: hidden; }
+  body.edge-right .edgeTab, body.right .edgeTab { border-inline-end: 1px solid var(--line); border-inline-start: 0; border-radius: 0 8px 8px 0; }
+  body.edge-top .edgeTab, body.edge-bottom .edgeTab { width: auto; max-width: 118px; flex: none; border: 1px solid var(--line); border-radius: 8px; }
+  .edgeTab.active { background: var(--chosen); border-color: var(--sky); color: var(--ink); font-weight: 700; }
+  .edgeTab.muted { opacity: 0.72; }
+  .edgeTab .edgeTabLabel { width: auto; height: auto; min-height: 26px; border: 0; border-radius: 0; background: none; color: inherit; padding: 2px 3px 2px 5px; font-size: inherit; font-weight: inherit; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .edgeTab .edgeTabClose { width: 18px; height: 24px; min-height: 0; border: 0; border-radius: 0; background: none; color: var(--soft); padding: 0; font-size: 12px; line-height: 1; }
+  .edgeTab .edgeTabClose:hover, .edgeTab .edgeTabClose:focus-visible { color: var(--ink); background: var(--wrong-ground); }
+  #edgeCore button, #edge #flip { width: calc(52px * var(--text, 1)); height: calc(52px * var(--text, 1)); border-radius: 50%; padding: 0; font-size: calc(11.5px * var(--text, 1)); line-height: 1.1; } #homeMin { background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; } #edge #dock { width: calc(66px * var(--text, 1)); height: calc(36px * var(--text, 1)); border-radius: 999px; background: var(--info); border-color: var(--sky); color: var(--ink); font-weight: 700; font-size: calc(10.5px * var(--text, 1)); white-space: nowrap; } #bag { position: relative; } #bag b { display: block; font-size: calc(15px * var(--text, 1)); } #bag.drop, #basket.drop { box-shadow: 0 0 0 3px var(--leaf); }
+  #edge #flip { width: 34px; height: 34px; margin: 4px auto 4px; color: var(--soft); flex: none; }
+  body.edge-top #edge #flip, body.edge-bottom #edge #flip { margin: 0 0 0 4px; }
   #minBar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; padding: 7px 14px; border: 1px solid var(--sky); border-radius: 999px; background: var(--card); color: var(--ink); font-size: calc(13px * var(--text, 1)); box-shadow: 0 6px 22px var(--veil); max-width: calc(100vw - 32px); }
   #minBar[hidden] { display: none; } #minBar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #minBar button { padding: 3px 12px; min-height: 0; background: var(--sky); border-color: var(--sky); color: var(--on-sky); font-weight: 700; border-radius: 999px; }
   #strip { position: fixed; z-index: 60; inset: 0 0 auto; height: 34px; display: flex; gap: 6px 16px; align-items: center; justify-content: center; padding: 0 12px; font-size: 13.5px; background: var(--warn-ground); color: var(--warn-ink); border-bottom: 1px solid var(--warn-edge); white-space: nowrap; } #strip span { overflow: hidden; text-overflow: ellipsis; } #strip a { color: inherit; font-weight: 700; } body.strip { padding-top: 34px; } body.strip #flower { inset: 34px 0 0; }
-  #stage { flex: 1; display: flex; min-width: 0; } #stage[hidden] { display: none; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
+  #stage { flex: 1; display: flex; min-width: 0; min-height: 0; } #stage[hidden] { display: none; } .pane { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; } .pane header { flex: none; flex-wrap: nowrap; max-width: none; width: 100%; margin: 0; padding: 5px 8px 5px 14px; align-items: center; gap: 6px; background: var(--deep); border-bottom: 1px solid var(--line); }
   .pane h2 { font-size: calc(14px * var(--text, 1)); margin: 0 auto 0 0; white-space: nowrap; } .pane h2:has(+ .modes) { margin-right: 8px; } .modes { display: flex; margin-right: auto; } .pane header .modes button { border-radius: 0; border-inline-end-width: 0; white-space: nowrap; } .pane header .modes button:first-child { border-radius: 8px 0 0 8px; } .pane header .modes button:last-child { border-radius: 0 8px 8px 0; border-inline-end-width: 1px; } .modes [aria-pressed=true] { background: var(--chosen); border-color: var(--sky); } .project { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(13px * var(--text, 1)); color: var(--pale); } .project input { padding: 1px 7px; min-height: 0; width: 190px; font-size: inherit; } .pane header .modes.alone button { border-radius: 8px; border-inline-end-width: 1px; } .modes.alone { margin-right: 0; } .modes.alone ~ .away { margin-left: auto; } .pane header button.along { border-color: var(--leaf); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pane header button { padding: 2px 10px; font-size: calc(13px * var(--text, 1)); } .pane .glass { flex: 1; min-height: 0; position: relative; overflow: hidden; } .pane iframe { position: absolute; left: 0; top: 0; width: calc(100% / var(--text, 1)); height: calc(100% / var(--text, 1)); transform: scale(var(--text, 1)); transform-origin: 0 0; border: 0; background: var(--bg); } .pane iframe.asleep { visibility: hidden; } .busy iframe { pointer-events: none; }
   #split { flex: none; width: 9px; cursor: col-resize; background: var(--deep); border-inline: 1px solid var(--line); touch-action: none; } #split:hover, #split:focus-visible { background: var(--sky); }
   /* --- The basket. */
@@ -75,7 +98,12 @@
   #basket input[type=search] { margin: 10px 0 2px; padding: 6px 9px; font-size: inherit; } .note { padding: 7px 9px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: calc(13px * var(--text, 1)); line-height: 1.4; } #basket .note p { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8.4em; overflow: hidden; cursor: text; } .note small, .handy small { color: var(--soft); font-size: calc(12px * var(--text, 1)); } .note textarea { font-size: inherit; padding: 6px 8px; resize: vertical; } .note button { padding: 1px 9px; font-size: calc(12.5px * var(--text, 1)); margin-top: 5px; } .acts { display: flex; gap: 6px; } .note.new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: end; padding: 0; border: 0; background: none; } .note.new textarea { min-height: 0; height: 2.35em; } .note.new:focus-within textarea, .note.new textarea:not(:placeholder-shown) { height: 5.6em; } .note.new button { margin: 0 0 2px; padding: 4px 10px; } #notesSave { padding: 3px 10px; font-size: calc(13px * var(--text, 1)); } .handy { display: grid; width: 100%; text-align: start; padding: 5px 10px; margin-bottom: 5px; font-size: calc(13px * var(--text, 1)); line-height: 1.35; } .handy b { font-weight: 600; overflow-wrap: anywhere; } #bag.has::after { content: ""; position: absolute; right: 1px; top: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--mark); border: 2px solid var(--deep); }
   #say { position: fixed; z-index: 46; left: 50%; bottom: calc(var(--low) + 62px); transform: translateX(-50%); padding: 8px 16px; border-radius: 9px; background: var(--card); border: 1px solid var(--edge); font-size: calc(13.5px * var(--text, 1)); max-width: 90vw; pointer-events: none; } #say button { pointer-events: auto; } #say:empty { display: none; }
   @media (max-width: 760px) {
-    body, body.right { flex-direction: column-reverse; } #edge, body.right #edge { width: auto; flex-direction: row; justify-content: space-around; padding: 6px; border: 0; border-top: 1px solid var(--line); } #edge::before { display: none; } #edge #flip { display: none; }
+    body, body.right, body.edge-left, body.edge-right, body.edge-top, body.edge-bottom { flex-direction: column-reverse; }
+    #edge, body.right #edge, body.edge-left #edge, body.edge-right #edge, body.edge-top #edge, body.edge-bottom #edge { width: auto; max-width: 100vw; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; padding: 6px; border: 0; border-top: 1px solid var(--line); overflow-x: auto; }
+    #edgeCore, body.edge-top #edgeCore, body.edge-bottom #edgeCore { flex-direction: row; margin: 0; gap: 6px; flex: none; }
+    .edgeTabs, body.edge-top .edgeTabs, body.edge-bottom .edgeTabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; flex: none; }
+    .edgeTab, body.edge-right .edgeTab { width: auto; max-width: 104px; border: 1px solid var(--line); border-radius: 8px; flex: none; }
+    #edge #flip { display: none; }
     #basket { width: auto; max-height: 45%; border: 0; border-top: 1px solid var(--line); } #split { display: none; } .pane { flex-grow: 1 !important; } .pane.behind, .pane .away { display: none; } .pane header { padding-left: 8px; } .pane h2:has(+ .modes) { display: none; } .petal { font-size: calc(13.5px * var(--text, 1)); padding: 4px; } .petal small { font-size: calc(11.5px * var(--text, 1)); }
   }
   @media (max-width: 760px) { #floats { inset: auto 0 0; display: flex; gap: 8px; align-items: flex-end; overflow-x: auto; padding: 8px 10px; max-height: 38%; pointer-events: auto; } #floats:not(.some) { display: none; } .float { position: relative; flex: none; max-width: 86vw; } .float .dial { max-width: 110px; } #flower:has(#floats.some) #bloom { align-self: start; height: 56vh; } #flower.editing #floats { display: none; }
@@ -89,10 +117,9 @@
   #helpPin.inspecting, body.inspecting #helpPin { background: var(--mark); color: var(--bg); border-color: var(--ink); }
   body.inspecting, body.inspecting * { cursor: help !important; }
   body.inspecting iframe { pointer-events: none; }
-  #edge #helpPin { width: calc(44px * var(--text, 1)); height: calc(44px * var(--text, 1)); margin-top: 8px; }
-  #edge #helpPin.edge-top { order: -2; margin-bottom: 4px; }
-  #edge #helpPin.edge-bottom { order: 3; margin-top: 0; margin-bottom: 10px; }
-  #edge::before { content: ""; margin-bottom: auto; order: -1; }
+  #edge #helpPin { width: calc(44px * var(--text, 1)); height: calc(44px * var(--text, 1)); margin-top: 0; }
+  #edge #helpPin.edge-top { order: -2; }
+  #edge #helpPin.edge-bottom { order: 3; }
   #roomPick { position: absolute; inset: 54px calc(var(--aside, 0px) + 18px) 18px 18px; z-index: 4; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; max-width: 920px; margin: 0 auto; padding: 14px 16px 18px; overflow: auto; background: var(--deep); border: 1px solid var(--edge); border-radius: 14px; }
   #roomPick[hidden], #branchMeta[hidden] { display: none; }
   #flower.picking #bloom, #flower.picking #newsCard { display: none; }
@@ -169,11 +196,15 @@
 </head>
 <body>
 <nav id="edge" data-layer="nav" aria-label="Home, programs and basket" hidden>
-  <button type="button" id="helpPin" data-layer="help" class="edge-top" aria-label="Help inspector" aria-pressed="false" title="Press to inspect something, press again for Help. Drag to inspect under pointer.">?</button>
-  <button type="button" id="homeMin" title="Return to the Home screen and minimize open windows. Your work stays ready to resume.">Home</button>
-  <button type="button" id="dock" title="Switch or add open programs side by side. What is open stays open" aria-label="Programs — open another tool beside this one">Programs</button>
-  <button type="button" id="bag" title="Things you carry between tools. Drop one here to keep it"><b>0</b>Basket</button>
-  <button type="button" id="flip" title="Move this to the other side" aria-label="Move this to the other side">&#8646;</button>
+  <div id="edgeTabsTop" class="edgeTabs edgeTabsTop" role="tablist" aria-label="Open window tabs (top)"></div>
+  <div id="edgeCore">
+    <button type="button" id="helpPin" data-layer="help" class="edge-top" aria-label="Help inspector" aria-pressed="false" title="Press to inspect something, press again for Help. Drag to inspect under pointer.">?</button>
+    <button type="button" id="homeMin" title="Return to the Home screen and minimize open windows. Your work stays ready to resume.">Home</button>
+    <button type="button" id="dock" title="Switch or add open programs side by side. What is open stays open" aria-label="Programs — open another tool beside this one">Programs</button>
+    <button type="button" id="bag" title="Things you carry between tools. Drop one here to keep it"><b>0</b>Basket</button>
+  </div>
+  <div id="edgeTabsBottom" class="edgeTabs edgeTabsBottom" role="tablist" aria-label="Open window tabs (bottom)"></div>
+  <button type="button" id="flip" title="Move taskbar to the next edge (left, right, top, bottom)" aria-label="Move taskbar to the next edge">&#8646;</button>
 </nav>
 <aside id="basket" data-layer="adjust" aria-label="Basket" hidden></aside>
 <main id="stage" data-layer="tool"></main>
@@ -697,6 +728,7 @@ const littles = () => (branch || branchModule) ? [[$("allGo"), -Math.PI / 6]] : 
 // Puts everything in its place. fresh: the id of one that was just added.
 function grow(fresh) {
   applyHelpSpot();
+  if (typeof applyEdgeSpot === "function") applyEdgeSpot();
   if (picking) { openRoomPick(picking); return; }
   const inside = !!(branch || branchModule);
   const modItems = branchModule ? branchModule.items.map((it, i) => ({ id: "mi-" + i, key: "mi:" + branchModule.id + ":" + i + ":" + it.kind + ":" + it.target + ":" + it.label, name: it.label, says: it.note || it.kind, isModItem: true, item: it })) : [];
@@ -856,15 +888,99 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && typeof sto
 document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (flower.hidden || document.querySelector("dialog[open]")) return; if (!$("house").hidden) return closeHouse(true); if (picking || branch || branchModule) doorsOpen(true); else if (panes.length) shut(); });
 
 // --- The panes. Two at most: a third takes the place of the older one, but never of the placer, where the things go.
-const panes = [], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
+const panes = [], openTabs = [], EDGE_SPOTS = ["left", "right", "top", "bottom"], split = make("div"); split.id = "split"; split.tabIndex = 0; split.setAttribute("role", "separator"); split.setAttribute("aria-orientation", "vertical"); split.setAttribute("aria-label", "Drag to give one tool more room");
+const edgeSpot = () => EDGE_SPOTS.includes(kept.house.edgeAt) ? kept.house.edgeAt : (kept.right ? "right" : "left");
+function applyEdgeSpot() {
+  const spot = edgeSpot();
+  EDGE_SPOTS.forEach(s => document.body.classList.remove("edge-" + s));
+  document.body.classList.add("edge-" + spot);
+  document.body.classList.toggle("right", spot === "right");
+  const fl = $("flip");
+  if (fl) {
+    const next = EDGE_SPOTS[(EDGE_SPOTS.indexOf(spot) + 1) % EDGE_SPOTS.length];
+    fl.title = "Taskbar on " + spot + " edge. Press to move to " + next + " edge";
+    fl.setAttribute("aria-label", fl.title);
+  }
+}
+function setEdgeSpot(spot) {
+  if (!EDGE_SPOTS.includes(spot)) return;
+  kept.house.edgeAt = spot;
+  kept.right = spot === "right";
+  applyEdgeSpot();
+  remember();
+  if (typeof PLAYCED_HOUSE !== "undefined" && PLAYCED_HOUSE.again) PLAYCED_HOUSE.again();
+}
+const tabLabelFor = (r, m) => (m && !m.start ? m.name : r.name);
+function touchTab(r, m, moveTop = true) {
+  if (!r) return;
+  const idx = openTabs.findIndex(t => t.roomId === r.id);
+  const prev = idx >= 0 ? openTabs[idx] : null;
+  const entry = { id: r.id, roomId: r.id, modeId: m ? m.id : (prev ? prev.modeId : ""), label: tabLabelFor(r, m), muted: prev ? prev.muted : false };
+  if (moveTop) {
+    if (idx >= 0) openTabs.splice(idx, 1);
+    openTabs.unshift(entry);
+    if (openTabs.length > 12) openTabs.pop();
+  } else if (idx >= 0) {
+    openTabs[idx] = entry;
+  } else {
+    openTabs.unshift(entry);
+  }
+  renderEdgeTabs();
+}
+function dropTab(roomId) {
+  const idx = openTabs.findIndex(t => t.roomId === roomId);
+  if (idx >= 0) openTabs.splice(idx, 1);
+  renderEdgeTabs();
+}
+function toggleTabMute(roomId) {
+  const t = openTabs.find(x => x.roomId === roomId);
+  if (!t) return;
+  t.muted = !t.muted;
+  const p = panes.find(q => q.room.id === roomId);
+  if (p) {
+    p.box.dataset.muted = String(t.muted);
+    try { p.frame.contentWindow && p.frame.contentWindow.postMessage({ playced: "muted", muted: t.muted }, "*"); } catch (e) {}
+  }
+  renderEdgeTabs();
+  say(t.label + (t.muted ? " muted." : " unmuted."));
+}
+function closeTab(roomId) {
+  const p = panes.find(q => q.room.id === roomId);
+  if (p) close(p);
+  else dropTab(roomId);
+}
+function renderEdgeTabs() {
+  const topBox = $("edgeTabsTop"), botBox = $("edgeTabsBottom");
+  if (!topBox || !botBox) return;
+  const activePane = panes.find(q => !q.box.classList.contains("behind")) || panes[0] || null;
+  const activeId = activePane ? activePane.room.id : "";
+  const topCount = Math.ceil(openTabs.length / 2);
+  const makeTag = t => {
+    const wrap = make("div", undefined, "edgeTab" + (t.roomId === activeId ? " active" : "") + (t.muted ? " muted" : ""));
+    wrap.dataset.tab = t.roomId;
+    wrap.setAttribute("role", "tab");
+    wrap.setAttribute("aria-selected", String(t.roomId === activeId));
+    const lbl = make("button", (t.muted ? "\ud83d\udd07 " : "") + t.label, "edgeTabLabel");
+    lbl.title = t.label + (t.muted ? " (muted)" : "");
+    lbl.addEventListener("click", () => { open(t.modeId || t.roomId); shut(); });
+    const cls = make("button", "\u00d7", "edgeTabClose");
+    cls.setAttribute("aria-label", "Close " + t.label);
+    cls.title = "Close " + t.label;
+    cls.addEventListener("click", e => { e.stopPropagation(); closeTab(t.roomId); });
+    wrap.append(lbl, cls);
+    return wrap;
+  };
+  topBox.replaceChildren(...openTabs.slice(0, topCount).map(makeTag));
+  botBox.replaceChildren(...openTabs.slice(topCount).map(makeTag));
+}
 // A room with several sides has a frame for each side that was opened. The others sleep behind the one you see, and their work goes on.
 function open(id, at, stay) {      // stay: the id of a tool that keeps its place
   restoreMinimized();
-  const r = room(id), side = modeOf(r, id); if (r.go && !control) { waits.push(id); return null; } const had = panes.find(p => p.room === r); if (had) { if (side) turn(had, side); front(had); return had; }
-  if (panes.length > 1) close(panes.filter(p => p.room.id !== stay).sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0]);
+  const r = room(id), side = modeOf(r, id); if (r.go && !control) { waits.push(id); return null; } const had = panes.find(p => p.room === r); if (had) { if (side) turn(had, side); touchTab(had.room, had.mode, true); front(had); return had; }
+  if (panes.length > 1) close(panes.filter(p => p.room.id !== stay).sort((a, b) => !!a.room.takes - !!b.room.takes || a.no - b.no)[0], { keepTab: true });
   const p = { room: r, no: ++open.count, box: make("section", undefined, "pane"), frame: make("iframe"), mode: side || modeOf(r, kept.modes[r.id]) || (r.modes || [])[0], frames: new Map() }, bar = make("header"), away = make("button", "Own window", "away"), x = make("button", "Close");
   p.box.dataset.pane = r.id; p.box.setAttribute("aria-label", r.name); fill(p, at); away.title = "For a second screen. The things you carry reach it there too"; away.addEventListener("click", () => popOut(p)); x.addEventListener("click", () => close(p)); x.setAttribute("aria-label", "Close " + r.name);
-  bar.append(make("h2", r.name)); if (r.modes) { const row = make("div", undefined, "modes"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "What " + r.name + " does"); const start = r.modes.find(m => m.start); (start ? [start] : r.modes).forEach(m => { const b = make("button", m.name); b.title = m.says; b.dataset.mode = m.id; b.addEventListener("click", () => turn(p, m)); row.append(b); }); bar.append(row); if (start) { row.classList.add("alone"); const says = make("span", "", "project"), keepIt = make("button", "Keep", "keepIt"); keepIt.title = "Keep this question as a project of yours"; keepIt.addEventListener("click", () => keepProject(p)); bar.append(says, keepIt); } else if (r.modes.some(m => m.keeps)) { const says = make("span", "", "project"), keepIt = make("button", "Keep", "keepIt"); keepIt.title = "Keep what is here as a project of yours"; keepIt.addEventListener("click", () => keepProject(p)); bar.append(says, keepIt); } p.frames.set(p.mode.id, p.frame); } bar.append(away, x); const glass = make("div", undefined, "glass"); glass.append(p.frame); p.box.append(bar, glass); if (p.mode) marks(p); panes.push(p); arrange(p); return p;
+  bar.append(make("h2", r.name)); if (r.modes) { const row = make("div", undefined, "modes"); row.setAttribute("role", "group"); row.setAttribute("aria-label", "What " + r.name + " does"); const start = r.modes.find(m => m.start); (start ? [start] : r.modes).forEach(m => { const b = make("button", m.name); b.title = m.says; b.dataset.mode = m.id; b.addEventListener("click", () => turn(p, m)); row.append(b); }); bar.append(row); if (start) { row.classList.add("alone"); const says = make("span", "", "project"), keepIt = make("button", "Keep", "keepIt"); keepIt.title = "Keep this question as a project of yours"; keepIt.addEventListener("click", () => keepProject(p)); bar.append(says, keepIt); } else if (r.modes.some(m => m.keeps)) { const says = make("span", "", "project"), keepIt = make("button", "Keep", "keepIt"); keepIt.title = "Keep what is here as a project of yours"; keepIt.addEventListener("click", () => keepProject(p)); bar.append(says, keepIt); } p.frames.set(p.mode.id, p.frame); } bar.append(away, x); const glass = make("div", undefined, "glass"); glass.append(p.frame); p.box.append(bar, glass); if (p.mode) marks(p); panes.push(p); touchTab(p.room, p.mode, true); arrange(p); return p;
 }
 function marks(p) { p.box.dataset.mode = p.mode.id; kept.modes[p.room.id] = p.mode.id; p.box.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === p.mode.id))); p.frames.forEach((f, id) => { f.classList.toggle("asleep", id !== p.mode.id); f.inert = id !== p.mode.id; }); if (!p.mode.start) kept.been[p.mode.id] = true; called(p); remind(); }
 // What this side is about, beside the word "Projects": its name and that of the project.
@@ -889,7 +1005,7 @@ async function another(things) { await project({ side: "box", fresh: true }); co
 async function turn(p, m) {
   if (p.mode === m) return; const left = p.mode; let had = []; try { had = p.frame.contentWindow.FDIP.giveThings(); } catch (e) {} p.mode = m; p.frame = p.frames.get(m.id); if (!p.frame) { p.frame = make("iframe"); p.frames.set(m.id, p.frame); p.box.querySelector(".glass").append(p.frame); fill(p); }
   if (left.start) { const f = p.frames.get(left.id); p.frames.delete(left.id); if (f) f.remove(); } else p.had = had; if (left.start) had = p.had || [];      // the list of projects holds no work; what you had in hand before it still comes along
-  marks(p); remember(); if (m.start) return; p.box.querySelectorAll(".along").forEach(b => b.remove()); const w = had.length ? await ready(p) : null; if (!w || p.mode !== m) return; const fits = had.map(t => T.read(K, t)).filter(t => t && w.FDIP.takes(t)); if (!fits.length) return;
+  marks(p); touchTab(p.room, m, false); remember(); if (m.start) return; p.box.querySelectorAll(".along").forEach(b => b.remove()); const w = had.length ? await ready(p) : null; if (!w || p.mode !== m) return; const fits = had.map(t => T.read(K, t)).filter(t => t && w.FDIP.takes(t)); if (!fits.length) return;
   const b = make("button", "Bring along the " + fits.map(t => T.NAMES[t.what]).join(" and "), "along"); b.title = fits.map(t => T.words(K, t, unit())).join("; "); b.addEventListener("click", () => { b.remove(); if (w.FDIP.takeThings(fits)) say("In " + m.name + ": " + b.title + "."); }); p.box.querySelectorAll(".along").forEach(x => x.remove()); (p.box.querySelector(".keepIt") || p.box.querySelector(".modes")).after(b);
 }
 // The window of a pane once it can take something, or null when that does not happen.
@@ -911,13 +1027,13 @@ window.addEventListener("message", e => {
   if (m === "open" && room(e.data.room)) { open(e.data.room); shut(); } else if (m === "again" && /^http:\/\/127\.0\.0\.1:\d+\/?$/.test(e.data.at)) { const to = e.data.at.replace(/\/$/, "") + "/home#open=placer"; if (to.startsWith(location.origin + "/")) { history.replaceState(null, "", to); location.reload(); } else location.href = to; } else if (m === "older") location.href = control + "/older"; else if (m === "stopped") document.body.replaceChildren(make("p", "@@PRODUCT_NAME@@ has stopped. You can close this window. The icon, or python3 fdip_launcher.py, starts it again.", "")), document.body.firstElementChild.id = "gone";
 });
 open.count = 0;
-function close(p) { panes.splice(panes.indexOf(p), 1); p.box.remove(); if (!panes.length) minimized = false; arrange(panes[0]); if (!panes.length) doorsOpen(); }
+function close(p, opts) { const i = panes.indexOf(p); if (i < 0) return; panes.splice(i, 1); p.box.remove(); if (!(opts && opts.keepTab)) dropTab(p.room.id); if (!panes.length) minimized = false; arrange(panes[0]); if (!panes.length) doorsOpen(); }
 // The panes are only added and taken away, never moved: a frame that is moved starts from nothing.
 function arrange(show) {
   const stage = $("stage"); panes.forEach((p, i) => { if (!p.box.isConnected) stage.appendChild(p.box); p.box.style.order = i * 2; }); split.style.order = 1; if (panes.length === 2) { if (!split.isConnected) stage.appendChild(split); } else split.remove();
   stage.hidden = minimized; $("edge").hidden = minimized || !panes.length; $("basket").hidden = minimized || !panes.length || !basketOpen; size(); front(show); remember();
 }
-function front(p) { panes.forEach(q => q.box.classList.toggle("behind", q !== p)); remind(); }
+function front(p) { panes.forEach(q => q.box.classList.toggle("behind", q !== p)); renderEdgeTabs(); remind(); }
 function size() { panes.forEach((p, i) => { p.box.style.flexGrow = panes.length < 2 ? 1 : i ? 1 - kept.split : kept.split; }); split.setAttribute("aria-valuenow", String(Math.round(kept.split * 100))); }
 const divide = v => { kept.split = Math.max(0.22, Math.min(0.78, v)); size(); };
 split.addEventListener("pointerdown", e => { split.setPointerCapture(e.pointerId); document.body.classList.add("busy"); });
@@ -929,9 +1045,48 @@ function ownWindow(r, more, m) { const w = window.open(address(r, m || modeOf(r,
 function popOut(p) {
   let more = ""; if (p.mode && p.mode.path === "/") try { more = "#take=" + encodeURIComponent(JSON.stringify(T.pack(K, "question", p.frame.contentWindow.FDIP.getSettings(), ""))); } catch (e) {}
   if (!ownWindow(p.room, more, p.mode)) return; say((p.mode ? p.mode.name : p.room.name) + " is in its own window. Drag it to your other screen."); if (p.frames.size < 2) return close(p);
-  p.frame.remove(); p.frames.delete(p.mode.id); p.mode = p.room.modes.find(m => p.frames.has(m.id)); p.frame = p.frames.get(p.mode.id); marks(p); remember();      // the other sides stay as they are
+  p.frame.remove(); p.frames.delete(p.mode.id); p.mode = p.room.modes.find(m => p.frames.has(m.id)); p.frame = p.frames.get(p.mode.id); marks(p); touchTab(p.room, p.mode, false); remember();      // the other sides stay as they are
 }
-$("flip").addEventListener("click", () => { kept.right = !kept.right; document.body.classList.toggle("right", kept.right); remember(); }); document.body.classList.toggle("right", kept.right);
+$("flip").addEventListener("click", () => { const cur = edgeSpot(); setEdgeSpot(EDGE_SPOTS[(EDGE_SPOTS.indexOf(cur) + 1) % EDGE_SPOTS.length]); });
+applyEdgeSpot();
+PLAYCED_MENU.add({
+  id: "edgeTab",
+  where: ".edgeTab",
+  items: ({ at: el }) => {
+    const id = el && el.dataset ? el.dataset.tab : "";
+    const t = openTabs.find(x => x.roomId === id);
+    if (!t) return [];
+    const r = room(id);
+    const moveItems = EDGE_SPOTS.map(s => ({ label: "Move taskbar: " + s[0].toUpperCase() + s.slice(1), on: edgeSpot() === s, run: () => setEdgeSpot(s) }));
+    return [
+      { label: "Switch to tab", run: () => { open(t.modeId || t.roomId); shut(); } },
+      ...(r ? [{ label: "Open in separate window", run: () => ownWindow(r, "", modeOf(r, t.modeId)) }] : []),
+      { label: t.muted ? "Unmute tab" : "Mute tab", run: () => toggleTabMute(id) },
+      "-",
+      ...moveItems,
+      "-",
+      { label: "Close tab", run: () => closeTab(id) },
+      { label: "Close other tabs", off: openTabs.length < 2, run: () => { openTabs.map(x => x.roomId).filter(x => x !== id).forEach(closeTab); } },
+    ];
+  }
+});
+PLAYCED_MENU.add({
+  id: "edgeBar",
+  where: "#edge",
+  items: ({ target }) => {
+    if (target && target.closest && target.closest(".edgeTab")) return [];
+    const moveItems = EDGE_SPOTS.map(s => ({ label: "Move taskbar: " + s[0].toUpperCase() + s.slice(1), on: edgeSpot() === s, run: () => setEdgeSpot(s) }));
+    return [
+      ...moveItems,
+      "-",
+      { label: "Return to Home", run: () => minimizeToHome(true) },
+      { label: "Open Programs", run: () => $("dock").click() },
+      { label: "Toggle Basket", run: () => showBasket(!basketOpen) },
+      "-",
+      ...PLAYCED_MENU.universalEntries({ onHelp: () => openHelpSheet() }),
+    ];
+  }
+});
 
 // --- Carrying things. place() is what every tool in a pane calls; without a pane an open placer in another window gets it.
 async function place(thing) {
@@ -1221,10 +1376,12 @@ function applyHelpSpot() {
       if (pin.parentElement !== document.body) document.body.append(pin);
     } else if (spot === "edge-bottom") {
       pin.classList.add("edge-bottom");
-      if (pin.parentElement !== $("edge")) $("edge").append(pin);
+      const host = $("edgeCore") || $("edge");
+      if (pin.parentElement !== host) host.append(pin);
     } else {
       pin.classList.add("edge-top");
-      if (pin.parentElement !== $("edge")) $("edge").prepend(pin);
+      const host = $("edgeCore") || $("edge");
+      if (pin.parentElement !== host) host.prepend(pin);
     }
   }
   const barPin = $("barHelpPin");

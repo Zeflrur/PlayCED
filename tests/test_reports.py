@@ -584,6 +584,32 @@ class ReportPageTest(test_run_history.HistoryPageTest):
         self.assertEqual(page.locator(".bubble.dimmed").count(), 0)
         self.assertEqual(self.errors, [])
 
+    def test_typography_and_full_sheet(self):
+        page = self.page
+        page.goto(self.root + "/reports")
+        page.click("#example-bees")
+        page.wait_for_selector("#work:not([hidden])")
+        # Report font and size controls
+        page.click("#tab-report")
+        page.wait_for_selector("#reportFont:not([hidden])")
+        page.select_option("#reportFont", "mono")
+        page.select_option("#reportSize", "large")
+        self.assertIn("monospace", page.eval_on_selector("#paper", "el => el.style.fontFamily"))
+        self.assertEqual(page.eval_on_selector("#paper", "el => el.style.fontSize"), "19px")
+        # Full sheet formula bar, A1 letters, sort, format, row ops
+        page.click("#tab-sheet")
+        page.wait_for_selector("#sheetFormulaBar")
+        self.assertIn("A", page.inner_text("#grid thead"))
+        first_cell = page.locator('#grid [data-cell="0,0"]')
+        first_cell.focus()
+        self.assertEqual(page.inner_text("#cellRef"), "A1")
+        rows_before = page.locator("#grid tbody tr").count()
+        page.click("#rowAboveBtn")
+        self.assertEqual(page.locator("#grid tbody tr").count(), rows_before + 1)
+        page.click("#rowDupBtn")
+        self.assertEqual(page.locator("#grid tbody tr").count(), rows_before + 2)
+        self.assertEqual(self.errors, [])
+
 
 for _name in [n for n in dir(test_run_history.HistoryPageTest) if n.startswith("test_") and n not in ReportPageTest.__dict__]:
     setattr(ReportPageTest, _name, None)

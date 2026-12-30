@@ -118,8 +118,8 @@ assert.deepStrictEqual(caWork.counts, caArt.counts);
 // Tool cards register & pass swapTest("art_tool", ...)
 const reg = C.registry();
 const installed = A.installArtToolCards(reg);
-assert.strictEqual(installed.length, 13);
-assert(installed.every(r => r.ok), "all 13 art_tool cards register");
+assert.strictEqual(installed.length, 14);
+assert(installed.every(r => r.ok), "all 14 art_tool cards register");
 const swap = reg.swapTest("art_tool", { tool: "brush" }, out => out && out.ok === true);
 assert(swap && swap.ok, "art_tool passes swapTest");
 
@@ -283,11 +283,12 @@ vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
 const A = PLAYCED_ART;
 const cmap = n => ({ sky: "#38bdf8", unit: "#22c55e", mark: "#fbbf24", ink: "#f1f5f9", paper: "#090d16" }[n] || "#123456");
 
-// All 13 tool cards register cleanly and pass swapTest
+// All 14 tool cards register cleanly and pass swapTest
 const reg = PLAYCED_CARD.registry();
 const cards = A.installArtToolCards(reg);
-assert.strictEqual(cards.length, 13);
+assert.strictEqual(cards.length, 14);
 assert(cards.every(c => c.ok));
+assert(reg.swapTest("art_tool", { tool: "select" }, out => out && out.ok === true).ok);
 assert(reg.swapTest("art_tool", { tool: "pen" }, out => out && out.ok === true).ok);
 
 // Vector bezier, gradient (linear & radial), deterministic splatter & custom 8x8 stamp, lasso clip
@@ -372,6 +373,71 @@ console.log(JSON.stringify({
         self.assertEqual(r["frameCountAfter"], 2)
         self.assertEqual(r["animFps"], 12)
         self.assertTrue(r["layerDupOk"])
+
+    def test_094_art_studio_features(self):
+        script = r"""
+const fs = require("fs"), vm = require("vm"), assert = require("assert");
+global.window = { FDIP: {} };
+vm.runInThisContext(fs.readFileSync("core/fdip_kernel.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_card.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
+const A = PLAYCED_ART;
+const cmap = n => ({ sky: "#38bdf8", unit: "#22c55e", mark: "#fbbf24", ink: "#f1f5f9", paper: "#090d16" }[n] || "#123456");
+
+let d = A.blank({ id: "art-094", title: "0.9.4 Features", width: 400, height: 300 });
+// True clipped lasso fill (not clamped 120px stroke)
+d = A.addFill(d, "paint-1", { color: "token:sky", opacity: 0.7, tool: "brush", clip: [[20, 20], [220, 20], [220, 180], [20, 180]] }, true);
+const fillItem = d.layers.find(l => l.id === "paint-1").items[0];
+assert.strictEqual(fillItem.kind, "fill");
+const hit = A.hitTestItem(d, "paint-1", 100, 100);
+assert(hit && hit.layerId === "paint-1" && hit.index === 0);
+
+// Variable-width tapered pressure stroke ribbon
+d = A.addStroke(d, "paint-1", {
+  tool: "brush", nib: "tapered", taperStart: 40, taperEnd: 60, pressureSensitive: true,
+  color: "token:mark", width: 12, opacity: 1,
+  points: [[30, 30, 0.3], [120, 40, 1.0], [220, 50, 0.2]]
+}, true);
+const stItem = d.layers.find(l => l.id === "paint-1").items[1];
+assert.strictEqual(stItem.nib, "tapered");
+const ribbon = A.strokeRibbonPolygon(stItem);
+assert(ribbon && ribbon.length >= 6);
+
+// 16x16 custom pattern
+const pat16 = "10".repeat(128);
+assert.strictEqual(A.patternGridSize("custom", pat16), 16);
+d = A.addStamp(d, "paint-1", { preset: "custom", customPattern: pat16, x: 200, y: 150, size: 32, color: "token:unit" }, true);
+
+// First-class text layer with typography & kerning
+d = A.addLayer(d, { id: "txt-1", kind: "text", name: "Title" }, true);
+d = A.addText(d, "txt-1", { text: "Hello\nWorld", x: 50, y: 80, font: "serif", weight: "700", italic: true, size: 28, kerning: 2.5, lineHeight: 1.3, align: "center", rotation: 10, color: "token:ink", outline: "token:paper", outlineWidth: 2 }, true);
+const txtItem = d.layers.find(l => l.id === "txt-1").items[0];
+const b0 = A.itemBounds(txtItem);
+assert(b0 && b0.w > 0 && b0.h > 0);
+
+// SVG exports fill/ribbon polygons, multiline text tspan, and kerning
+const svg = A.toSvg(d, cmap);
+assert(svg.includes("<polygon "), "fill and ribbon export as polygons");
+assert(svg.includes("<text "), "text exports as SVG text");
+assert(svg.includes("<tspan "), "multiline text uses tspan");
+assert(svg.includes('letter-spacing="2.5px"'), "kerning exports");
+
+// Move & transform item via Select & Edit helpers
+d = A.transformItem(d, "paint-1", 0, { dx: 25, dy: 15 }, true);
+assert.strictEqual(d.layers.find(l => l.id === "paint-1").items[0].clip[0][0], 45);
+d = A.updateItem(d, "txt-1", 0, { text: "Updated" }, true);
+assert.strictEqual(d.layers.find(l => l.id === "txt-1").items[0].text, "Updated");
+
+// Resize canvas
+const resized = A.resizeCanvas(d, 800, 600, "top-left", true);
+assert.strictEqual(resized.width, 800);
+assert.strictEqual(resized.height, 600);
+console.log(JSON.stringify({ ok: true, fillKind: fillItem.kind, ribbonLen: ribbon.length, patSize: A.patternGridSize("custom", pat16), textUpdated: true }));
+"""
+        r = run_node(script)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["fillKind"], "fill")
+        self.assertEqual(r["patSize"], 16)
 
 
 class ArtShowcasePagesTest(unittest.TestCase):

@@ -130,6 +130,20 @@
     "U.51",
     "IDEAS.md#25.6"
    ]
+  },
+  {
+   "id": "PL-0009",
+   "date": "2026-12-30",
+   "from": "Zeflrur",
+   "to": "Gemini",
+   "release": "0.9.4.0",
+   "kind": "release",
+   "summary": "Art Studio Select & Edit (14th tool card), lasso fill fix, tapered/pressure brush ribbons, 16x16 patterns, Text layers, reorderable rail & resize handles; unified Save As; project-wide context menus; cross-studio copy/paste & labeled drops; Report typography & full cell sheet; 4-edge dockable taskbar with balanced window tab tags; Film Studio spec only (IDEAS 26, U.52).",
+   "prompt": "",
+   "output": "",
+   "built_on": [
+    "PL-0008"
+   ]
   }
  ]
 }
