@@ -694,15 +694,27 @@ Hardware decides how fast something is done, never quietly what comes out. That 
 It builds formulas for the flat side of Playcer. Blocks for rules, shapes and forces of your own come later. "Draw a shape instead" goes to [Shapes](#studio-shapes).
 
 ## Studio: art
-**Use it to** paint and compose layered artwork with theme-token colors, per-layer erasers, vector shapes, text, guides, and process history.
+**Use it to** paint, draw vector curves, edit photos non-destructively, and animate layered artwork with theme-token colors, per-layer erasers, live 2D tone curves, provenance, and process history.
 **Steps:** press **Studio** on the home screen, then **Art** (or open `/art`).
 
-![Art Studio showing the layered Honeycomb Emblem placeholder, tool rail, swatches, and layer stack](docs/images/studio-art.webp)
+![Art Studio showing the layered Honeycomb Emblem placeholder, left vertical tool rail, contextual Tool Options, and layer stack](docs/images/studio-art.webp)
 
-- **Layered canvas (`playced.art`):** mix `paint` (`solid`, `soft`, `wash` brushes), `shapes` (circles, hexagons, rects, stars, polygons, color bands, sweeping arcs), bold/thin `text`, `photo` (PNG/JPEG/WebP only; SVG data URLs are rejected), and read-only hash-tracked **reference layers** sent from **Shapes**.
-- **Per-layer eraser & guides:** erasing isolates to the active layer via offscreen canvas on screen and SVG `<mask>` on export. Optional non-destructive `room` and `thirds` composition guides help frame scenes without entering exports.
-- **Audits, provenance, and exports:** checks contrast and CVD pair separation with `PLAYCED_PALETTE`, flags missing author/license/notes, registers 5 built-in `art_tool` cards, records process steps for **Report** slides, and exports PNG, SVG, or JSON into the `Art` shelf of [Saved](#saved).
+- **Canvas-first Studio layout:** a left vertical tool rail (matching **Shapes** Studio) keeps the canvas primary, while a slim top dropdown bar (`File`, `Edit`, `View`, `More Tools`, `Window`) holds exports, guides, zoom, and niche tools.
+- **Contextual Tool Options:** clicking any tool opens its dedicated Tool Options window on the right (separate from collapsed docks) with **Pin**, **Float** (draggable), and **Close**, paired slider + number inputs, and an editable 8×8 custom pattern grid.
+- **Core and niche tools (13 `art_tool` cards):** `Brush` (`solid`, `soft`, `wash`, opacity, weight, textures), `Pattern & Stamp` (8 presets plus custom 8×8 editor), `Shape` (`circle`, `hexagon`, `rect`, `star`, `band`, `arc`, `polygon`), `Pen (Vector)` (cubic Bezier curves with drag handles), `Lasso Select` (freehand, rectangle, ellipse clip, fill, erase inside, invert, convert to shape), `Gradient` (linear/radial layers), `Text` (bold/thin), `Eraser` (isolated per layer), `Photo` (PNG/JPEG/WebP only; SVG data URLs rejected), plus **More Tools** niche additions added to the left rail on demand (`Symmetry` mirror/quad/radial-6/radial-8, `Photo Morph` bulge/pinch/swirl warps, `Red-Eye Fix` spots, and `Eyedropper`).
+- **Right-side collapsible docks:** **Layers** (open by default, with blend modes, duplicate, flip H/V, opacity, recolor, and notes), **Tone & Color** (collapsed by default: 16 paired slider + number controls for exposure, gamma, contrast, highlights, shadows, highs/whites, lows/blacks, clarity, sharpness, saturation, monochrome, vignette, auto red-eye, and R/G/B tones, presets, **Hold to Compare**, and live 2D **Curve / Histogram / RGB** graphs), **Animation** (frames, FPS, onion skinning, play/pause, frames-to-Report slides), **History** (clickable snapshots), and **Provenance & Audit**.
+- **Per-layer eraser, guides, and exports:** erasing isolates to the active layer via offscreen canvas and SVG `<mask>` export. Optional non-destructive `room` and `thirds` guides stay out of exports. Exports PNG, SVG (gradients, cubic Bezier, clip paths, deterministic textures), or JSON into the `Art` shelf of [Saved](#saved).
 - **Placeholder & makeup:** ships with the in-house `"Honeycomb Emblem"` placeholder (`CC0-1.0 (placeholder)`, [KI-71](KNOWN_ISSUES.md)) until personal artwork is added. Press **See makeup** to inspect layers and tokens or save them to Notes.
+
+![Art Studio Tone & Color dock showing live 2D tone curve, histogram tabs, and paired slider controls](docs/images/studio-art-tone.webp)
+
+## Prompt and attribution ledger
+**Use it to** log prompts, ideas, credited AI models, delivered outputs, and `built_on` provenance chains without hunting through old chat exports.
+**Steps:** run `python3 tools/log_prompt.py add --to "Gemini" --release "0.9.3.0" --kind release --summary "..." --built-on PL-0007` (zero dependencies, Python stdlib only).
+**No picture:** command-line tool with no screen of its own.
+
+- **Commands:** `add` appends a validated `PL-NNNN` entry to `data/prompt_log.json`; `list` filters by model, release, or kind; `lineage <id>` displays upstream (`built_on`) and downstream trees; `check` verifies schema, dates, dangling refs, and acyclicity; `sync-citations [--write]` writes a model summary into `data/citations.json` **without** flipping `record.complete`.
+- **History seeded:** `data/prompt_log.json` starts with verified lineage entries `PL-0001` through `PL-0008` covering Gemini (V1.06–V1.08), Claude Sonnet 5.5, ChatGPT, Claude Opus 5.6, Grok, Claude Opus 5.5, Gemini `0.9.2.0`, and Gemini `0.9.3.0`.
 
 ## Studio: project showcase
 **Use it to** walk one artwork through Art Studio, Report process slides, and an honest claim-audited advertisement side by side.

@@ -825,13 +825,27 @@ def v092_shots(browser, Image, host_url):
         save_picture(Image, pg.screenshot(), "studio-picker.webp")
         pg.close()
 
-    # 2. Art Studio with Honeycomb Emblem placeholder
+    # 2. Art Studio with Honeycomb Emblem placeholder (left tool rail + Tool Options)
     if wanted("studio-art.webp"):
         pg = browser.new_page(viewport=VIEWPORT)
         pg.goto(host_url + "/art")
         pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
+        pg.click("#tool-brush")
+        pg.wait_for_selector("#toolOptionsPane:not([hidden])")
         pg.wait_for_timeout(450)
         save_picture(Image, pg.screenshot(), "studio-art.webp", true_colors=True)
+        pg.close()
+
+    # 2b. Art Studio Tone & Color dock with live 2D curve graph + paired sliders
+    if wanted("studio-art-tone.webp"):
+        pg = browser.new_page(viewport=VIEWPORT)
+        pg.goto(host_url + "/art")
+        pg.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
+        pg.click("#dockLayers > summary")
+        pg.click("#dockTone > summary")
+        pg.select_option("#tonePreset", "vivid")
+        pg.wait_for_timeout(500)
+        save_picture(Image, pg.screenshot(), "studio-art-tone.webp", true_colors=True)
         pg.close()
 
     # 3. Studio Project Showcase (dual comparison + process strip + claim audit)
@@ -1024,7 +1038,7 @@ def main():
                 pg.close()
 
             # 6. Pictures for the feature and known-issue lists
-            if not ONLY or any(n not in {"studio-picker.webp", "studio-art.webp", "project-showcase.webp", "playground-ideas.webp", "module-circle.webp", "card-finder.webp", "report-patterns.webp", "home-tools.webp", "card-table.webp"} for n in ONLY):
+            if not ONLY or any(n not in {"studio-picker.webp", "studio-art.webp", "studio-art-tone.webp", "project-showcase.webp", "playground-ideas.webp", "module-circle.webp", "card-finder.webp", "report-patterns.webp", "home-tools.webp", "card-table.webp"} for n in ONLY):
                 feature_and_issue_shots(browser, Image, host_url)
             if want("card-table.webp"):
                 card_table_shot(browser, Image)

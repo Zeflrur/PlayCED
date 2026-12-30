@@ -8,7 +8,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 
 **What works today:** circles, squares, hexagons and other shapes packed into a circle, sheet, hexagon or a shape you draw or trace, and balls packed into a box, a tube, a ball or a body you build yourself. The engine underneath checks geometry in up to 32 dimensions; placing units works in two and three so far. What you find goes into a report, a sheet, a presentation or a web of ideas, all from the same parts.
 
-> **Status: pre-release (v0.9.2.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
+> **Status: pre-release (v0.9.3.0)**; see the [changelog](CHANGELOG.md). Feedback and issues are welcome.
 
 **Author & Maintainer:** Zeflrur
 **License:** GNU AGPL v3.0 or later, see [LICENSE](LICENSE); project names and Verified badges are governed by [TRADEMARK.md](TRADEMARK.md).
@@ -18,6 +18,7 @@ Pick a growth formula `r(n)`, `θ(n)`, sweep it across several attempts, and wat
 <!-- status:start (written in ROADMAP.md, copied by tools/check_docs.py --write) -->
 **Recently added**
 
+- 0.9.3.0: canvas-first [Art Studio](FEATURES.md#studio-art) (left vertical tool rail, slim top dropdown menus with `More Tools` niche toggles, contextual Tool Options open/pin/float, 13 `art_tool` cards including Pen Bezier, Lasso clip, Gradient, editable 8×8 Pattern/Stamp, Symmetry, Morph, Red-Eye, Eyedropper), **Tone & Color** dock (16 paired sliders, presets, Hold to Compare, live 2D Curve/Histogram/RGB graphs), **Animation** dock with onion skinning, **History** snapshots, and the [prompt & attribution ledger](FEATURES.md#prompt-and-attribution-ledger) (`tools/log_prompt.py`, `data/prompt_log.json`).
 - 0.9.2.0: Studio picker SVG symbols and **Radial** view rename, user-created [Module circles](FEATURES.md#module-circles), **Home** (minimize/Resume) above **Programs**, [Art Studio](FEATURES.md#studio-art), [Project Showcase](FEATURES.md#studio-project-showcase), [Playground: Ideas](FEATURES.md#playground-ideas), [Unified cards & Ctrl+K finder](FEATURES.md#unified-cards-and-finder), Report Pattern lens, [Install check & updater](FEATURES.md#install-check-and-safe-updater), and Audit Hardening.
 - 0.9.1.0: a web of 100 bubbles can be read from far away, a bubble can be another presentation, and Report prints without its buttons.
 - 0.9.0.0: Report, for everything you want to show others. Tie texts, sheets, shapes and files to your main idea, and read the same work as a page, a sheet or a presentation ([picture](FEATURES.md#report)).
@@ -80,7 +81,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - Real sizes, areas to keep free, and cut files for laser cutters and CNC machines.
 - Six examples to start from: press "Examples".
 - Editable growth formulas, gap or overlap control, clumping and gap filling.
-- A studio to draw containers, solid units and fillers, paint in layers (**Art Studio**), compare example vs personal work (**Project Showcase**), build formulas out of blocks, and run **Bodies** in three dimensions.
+- A studio to draw containers, solid units and fillers, paint, draw vector curves, edit tone curves and animate in layers (**Art Studio** with left tool rail, contextual Tool Options, and niche tools), compare example vs personal work (**Project Showcase**), build formulas out of blocks, and run **Bodies** in three dimensions.
 - Bodies in three dimensions from parts, for a 3D printer or as a container to fill, with wind, rain and scenery around them.
 - An engine for rules of your own, over thousands of millions of numbers, that uses all cores and shows what your hardware gains.
 - Notes, projects and your own tools at hand beside whatever is open.
@@ -94,7 +95,7 @@ python3 install_launcher.py     # create a desktop / app-menu shortcut (Linux/St
 - A home screen that is yours: **Home** (minimize and resume) beside **Programs**, room pickers with geometric SVG symbols and optional **Radial** view, movable `?`, **Module circles** created from `+` or `Edit`, unified `Ctrl+K` card finder with 4-side inspector, and floating cards.
 - Every result is audited by ways that share nothing with the engine (tagged `builtin` or `(from plugin: <name>)`), and you see who looked and what they found.
 - Everything you save lies in one folder with one search, a bin, backups, and a session-only **Leave no trace this time** option. Finished runs can be opened again and replayed.
-- Install check and safe zip updater (`fdip_launcher.py --check` / `--update`), plugin system, plugin test bench, single-file bundler, and Control Center.
+- Install check and safe zip updater (`fdip_launcher.py --check` / `--update`), prompt & attribution ledger (`tools/log_prompt.py` / `data/prompt_log.json`), plugin system, plugin test bench, single-file bundler, and Control Center.
 
 The full list is in [FEATURES.md](FEATURES.md).
 

@@ -21,12 +21,64 @@ const PLAYCED_ART = (() => {
     "sky", "unit", "filler", "mark", "rows", "keep",
     "ink", "paper", "card", "best", "leaf", "warn",
   ]);
-  const LAYER_KINDS = Object.freeze(["paint", "shapes", "photo", "ref"]);
+  const LAYER_KINDS = Object.freeze(["paint", "shapes", "photo", "ref", "gradient"]);
+  const BLEND_MODES = Object.freeze(["source-over", "multiply", "screen", "overlay", "soft-light", "darken", "lighten"]);
+  const TEXTURE_PRESETS = Object.freeze(["none", "splatter", "stipple", "hatch", "crosshatch", "dots", "honeycomb", "grain", "custom"]);
   const SHAPE_KINDS = Object.freeze(["circle", "hexagon", "rect", "star", "polygon", "band", "arc"]);
   const BRUSH_STYLES = Object.freeze(["solid", "soft", "wash"]);
+  const WARP_KINDS = Object.freeze(["bulge", "pinch", "swirl"]);
   const HEX_RE = /^#[0-9a-f]{6}$/i;
   const PHOTO_RE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
   const ID_RE = /^[a-z][a-z0-9_-]{1,63}$/;
+  const PAT_RE = /^[01]{64}$/;
+
+  const DEFAULT_CURVE = Object.freeze([
+    Object.freeze([0, 0]),
+    Object.freeze([0.25, 0.25]),
+    Object.freeze([0.5, 0.5]),
+    Object.freeze([0.75, 0.75]),
+    Object.freeze([1, 1]),
+  ]);
+
+  const DEFAULT_TONE = Object.freeze({
+    exposure: 0,
+    gamma: 1,
+    contrast: 0,
+    highlights: 0,
+    shadows: 0,
+    whites: 0,
+    blacks: 0,
+    clarity: 0,
+    sharpness: 0,
+    saturation: 0,
+    red: 0,
+    green: 0,
+    blue: 0,
+    monochrome: 0,
+    vignette: 0,
+    redeyeAuto: 0,
+    curve: DEFAULT_CURVE,
+  });
+
+  const TONE_PRESETS = Object.freeze({
+    neutral: Object.freeze({}),
+    vivid: Object.freeze({ exposure: 0.15, contrast: 18, clarity: 22, saturation: 28, whites: 10, blacks: -8 }),
+    warm_film: Object.freeze({ exposure: 0.1, gamma: 1.05, contrast: 10, highlights: -14, shadows: 18, red: 16, green: 6, blue: -14, vignette: 24, saturation: -8 }),
+    monochrome_high: Object.freeze({ monochrome: 100, contrast: 36, clarity: 30, highlights: 12, shadows: -12, whites: 16, blacks: -18, vignette: 22 }),
+    moody: Object.freeze({ exposure: -0.25, gamma: 0.92, contrast: 22, highlights: -24, shadows: -12, clarity: 20, saturation: -20, blue: 12, vignette: 42 }),
+  });
+
+  // Built-in 8x8 binary pattern templates (64 chars of 0/1) for custom pattern editing.
+  const PATTERN_GRIDS = Object.freeze({
+    splatter:  "0100001000010000000010001000010000100001000000100101000000001000",
+    stipple:   "1000100000100000000001001000000100010000010000100000100000100001",
+    hatch:     "1000100001000100001000100001000110001000010001000010001000010001",
+    crosshatch:"1000100101001010001001000001100010010001010001000010010001001000",
+    dots:      "0000000001100110011001100000000000000000011001100110011000000000",
+    honeycomb: "0110011010011001100110010110011000110011110011001100110000110011",
+    grain:     "1010010101001010100101010010100101010010101001000100101110010010",
+    checker:   "1100110011001100001100110011001111001100110011000011001100110011",
+  });
 
   const TOOL_CARDS = Object.freeze([
     Object.freeze({
@@ -35,13 +87,27 @@ const PLAYCED_ART = (() => {
       kind: "art_tool",
       title: "Brush",
       origin: "builtin",
-      asks: "pointer or keyboard points, color, width",
-      does: "adds a smooth painted stroke to the active paint layer",
+      asks: "pointer or keyboard points, color, width, opacity, weight, texture",
+      does: "adds a smooth or textured painted stroke to the active paint layer",
       gives: "a painted stroke recorded in the undo and slide history",
       needs: Object.freeze([]),
       touches: Object.freeze([]),
       shows: "art",
       check: Object.freeze({ input: Object.freeze({ tool: "brush" }), expected: Object.freeze({ tool: "brush", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.pattern",
+      kind: "art_tool",
+      title: "Pattern & Stamp",
+      origin: "builtin",
+      asks: "preset or custom 8x8 pattern, position, size, rotation, opacity, color",
+      does: "stamps or paints deterministic splatter, hatch, dot, honeycomb, or custom textures",
+      gives: "a repeatable texture mark in Canvas and SVG exports",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "pattern" }), expected: Object.freeze({ tool: "pattern", ok: true }) }),
     }),
     Object.freeze({
       cardSchemaVersion: 1,
@@ -56,6 +122,48 @@ const PLAYCED_ART = (() => {
       touches: Object.freeze([]),
       shows: "art",
       check: Object.freeze({ input: Object.freeze({ tool: "shape" }), expected: Object.freeze({ tool: "shape", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.pen",
+      kind: "art_tool",
+      title: "Pen (Vector)",
+      origin: "builtin",
+      asks: "anchor nodes with optional bend handles, closed flag, fill and stroke",
+      does: "builds an editable cubic Bezier vector path on the active shapes layer",
+      gives: "a smooth bendable vector curve in Canvas and SVG exports",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "pen" }), expected: Object.freeze({ tool: "pen", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.lasso",
+      kind: "art_tool",
+      title: "Lasso Select",
+      origin: "builtin",
+      asks: "freehand, rectangle, or ellipse region on the canvas",
+      does: "selects an area to clip painting, fill, erase inside, invert, or convert to a shape",
+      gives: "a non-destructive polygon clip region for canvas edits",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "lasso" }), expected: Object.freeze({ tool: "lasso", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.gradient",
+      kind: "art_tool",
+      title: "Gradient",
+      origin: "builtin",
+      asks: "linear or radial direction, start/end colors, opacity, optional clip",
+      does: "adds a smooth vector gradient layer or item with color stops",
+      gives: "an editable linear or radial gradient in Canvas and SVG exports",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "gradient" }), expected: Object.freeze({ tool: "gradient", ok: true }) }),
     }),
     Object.freeze({
       cardSchemaVersion: 1,
@@ -98,6 +206,62 @@ const PLAYCED_ART = (() => {
       touches: Object.freeze([]),
       shows: "art",
       check: Object.freeze({ input: Object.freeze({ tool: "text" }), expected: Object.freeze({ tool: "text", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.symmetry",
+      kind: "art_tool",
+      title: "Symmetry",
+      origin: "builtin",
+      asks: "pointer path, mirror/radial fold count, color, width",
+      does: "mirrors brush strokes live across X, Y, quad, or 6/8-way radial axes",
+      gives: "balanced mandala or bilateral strokes on the active paint layer",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "symmetry" }), expected: Object.freeze({ tool: "symmetry", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.morph",
+      kind: "art_tool",
+      title: "Photo Morph",
+      origin: "builtin",
+      asks: "bulge, pinch, or swirl mode, center, radius, strength",
+      does: "applies a non-destructive local warp field to the active layer",
+      gives: "a reversible warp recorded on the layer without altering source items",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "morph" }), expected: Object.freeze({ tool: "morph", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.redeye",
+      kind: "art_tool",
+      title: "Red-Eye Fix",
+      origin: "builtin",
+      asks: "spot center, radius, strength on the active layer",
+      does: "desaturates excessive red glare inside a chosen spot non-destructively",
+      gives: "a reversible red-eye correction stored on the layer",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "redeye" }), expected: Object.freeze({ tool: "redeye", ok: true }) }),
+    }),
+    Object.freeze({
+      cardSchemaVersion: 1,
+      id: "art.eyedropper",
+      kind: "art_tool",
+      title: "Eyedropper",
+      origin: "builtin",
+      asks: "canvas coordinate",
+      does: "samples the exact visible pixel color directly from the canvas",
+      gives: "a hex color ready for brushes, shapes, gradients, or stamps",
+      needs: Object.freeze([]),
+      touches: Object.freeze([]),
+      shows: "art",
+      check: Object.freeze({ input: Object.freeze({ tool: "eyedropper" }), expected: Object.freeze({ tool: "eyedropper", ok: true }) }),
     }),
   ]);
 
@@ -159,8 +323,202 @@ const PLAYCED_ART = (() => {
     return out;
   }
 
+  function mulberry32(seed) {
+    let a = (Number(seed) >>> 0) || 1;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function cleanPattern(val) {
+    return typeof val === "string" && PAT_RE.test(val) ? val : "";
+  }
+
+  function cleanCurve(raw) {
+    if (!Array.isArray(raw) || raw.length < 2) {
+      return DEFAULT_CURVE.map(p => [p[0], p[1]]);
+    }
+    const pts = [];
+    for (let i = 0; i < raw.length && pts.length < 7; i++) {
+      const p = raw[i];
+      if (Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+        pts.push([round2(num(p[0], 0, 1, 0)), round2(num(p[1], 0, 1, 0))]);
+      }
+    }
+    if (pts.length < 2) return DEFAULT_CURVE.map(p => [p[0], p[1]]);
+    pts.sort((a, b) => a[0] - b[0]);
+    pts[0][0] = 0;
+    pts[pts.length - 1][0] = 1;
+    return pts;
+  }
+
+  function cleanTone(raw) {
+    const r = plain(raw) ? raw : {};
+    return {
+      exposure: round2(num(r.exposure, -2, 2, 0)),
+      gamma: round2(num(r.gamma, 0.2, 3, 1)),
+      contrast: Math.round(num(r.contrast, -100, 100, 0)),
+      highlights: Math.round(num(r.highlights, -100, 100, 0)),
+      shadows: Math.round(num(r.shadows, -100, 100, 0)),
+      whites: Math.round(num(r.whites, -100, 100, 0)),
+      blacks: Math.round(num(r.blacks, -100, 100, 0)),
+      clarity: Math.round(num(r.clarity, -100, 100, 0)),
+      sharpness: Math.round(num(r.sharpness, 0, 100, 0)),
+      saturation: Math.round(num(r.saturation, -100, 100, 0)),
+      red: Math.round(num(r.red, -100, 100, 0)),
+      green: Math.round(num(r.green, -100, 100, 0)),
+      blue: Math.round(num(r.blue, -100, 100, 0)),
+      monochrome: Math.round(num(r.monochrome, 0, 100, 0)),
+      vignette: Math.round(num(r.vignette, -100, 100, 0)),
+      redeyeAuto: Math.round(num(r.redeyeAuto, 0, 100, 0)),
+      curve: cleanCurve(r.curve),
+    };
+  }
+
+  function hasToneChanges(tone) {
+    if (!plain(tone)) return false;
+    const t = cleanTone(tone);
+    if (
+      t.exposure !== 0 || t.gamma !== 1 || t.contrast !== 0 ||
+      t.highlights !== 0 || t.shadows !== 0 || t.whites !== 0 || t.blacks !== 0 ||
+      t.clarity !== 0 || t.sharpness !== 0 || t.saturation !== 0 ||
+      t.red !== 0 || t.green !== 0 || t.blue !== 0 ||
+      t.monochrome !== 0 || t.vignette !== 0 || t.redeyeAuto !== 0
+    ) return true;
+    return t.curve.some(([x, y]) => Math.abs(x - y) > 0.005);
+  }
+
+  function cleanWarps(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (let i = 0; i < raw.length && out.length < 24; i++) {
+      const w = raw[i];
+      if (!plain(w) || !WARP_KINDS.includes(w.kind)) continue;
+      out.push({
+        kind: w.kind,
+        cx: round2(num(w.cx, -4096, 4096, 320)),
+        cy: round2(num(w.cy, -4096, 4096, 240)),
+        r: round2(num(w.r, 8, 2048, 80)),
+        strength: round2(num(w.strength, -1, 1, 0.45)),
+      });
+    }
+    return out;
+  }
+
+  function cleanRedeyes(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (let i = 0; i < raw.length && out.length < 32; i++) {
+      const re = raw[i];
+      if (!plain(re) || !Number.isFinite(re.x) || !Number.isFinite(re.y)) continue;
+      out.push({
+        x: round2(num(re.x, -4096, 4096, 0)),
+        y: round2(num(re.y, -4096, 4096, 0)),
+        r: round2(num(re.r, 2, 240, 14)),
+        strength: round2(num(re.strength, 0, 1, 0.85)),
+      });
+    }
+    return out;
+  }
+
+  function hasLayerEffects(layer) {
+    if (!plain(layer)) return false;
+    return hasToneChanges(layer.tone)
+      || (Array.isArray(layer.warps) && layer.warps.length > 0)
+      || (Array.isArray(layer.redeyes) && layer.redeyes.length > 0)
+      || (plain(layer.tone) && layer.tone.redeyeAuto > 0);
+  }
+
+  function cleanClip(raw) {
+    if (!Array.isArray(raw) || raw.length < 3) return null;
+    const pts = cleanPoints(raw);
+    return pts.length >= 3 ? pts : null;
+  }
+
   function cleanItem(raw, layerKind) {
     if (!plain(raw)) return null;
+    if (raw.kind === "stamp" || (layerKind === "paint" && raw.preset && !raw.points)) {
+      const preset = TEXTURE_PRESETS.includes(raw.preset) && raw.preset !== "none" ? raw.preset : "splatter";
+      if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null;
+      const item = {
+        kind: "stamp",
+        preset,
+        x: round2(num(raw.x, -4096, 4096, 320)),
+        y: round2(num(raw.y, -4096, 4096, 240)),
+        size: round2(num(raw.size, 6, 400, 48)),
+        rotation: round2(num(raw.rotation, -360, 360, 0)),
+        opacity: round2(num(raw.opacity, 0.05, 1, 1)),
+        color: cleanColor(raw.color, "token:sky"),
+        customPattern: cleanPattern(raw.customPattern),
+        seed: (Number(raw.seed) >>> 0) || 1,
+      };
+      const clip = cleanClip(raw.clip);
+      if (clip) {
+        item.clip = clip;
+        item.clipInvert = raw.clipInvert === true;
+      }
+      return item;
+    }
+    if (raw.kind === "gradient" || layerKind === "gradient") {
+      const mode = raw.mode === "radial" ? "radial" : "linear";
+      const rawStops = Array.isArray(raw.stops) ? raw.stops : [];
+      const stops = [];
+      for (let i = 0; i < rawStops.length && stops.length < 6; i++) {
+        const s = rawStops[i];
+        if (!plain(s)) continue;
+        stops.push({ at: round2(num(s.at, 0, 1, i / Math.max(1, rawStops.length - 1))), color: cleanColor(s.color, "token:sky") });
+      }
+      if (stops.length < 2) {
+        stops.splice(0, stops.length, { at: 0, color: cleanColor(raw.startColor, "token:sky") }, { at: 1, color: cleanColor(raw.endColor, "token:mark") });
+      }
+      stops.sort((a, b) => a.at - b.at);
+      const item = {
+        kind: "gradient",
+        mode,
+        x0: round2(num(raw.x0, -4096, 4096, 0)),
+        y0: round2(num(raw.y0, -4096, 4096, 0)),
+        x1: round2(num(raw.x1, -4096, 4096, 640)),
+        y1: round2(num(raw.y1, -4096, 4096, 480)),
+        stops,
+        opacity: round2(num(raw.opacity, 0.05, 1, 1)),
+      };
+      const clip = cleanClip(raw.clip);
+      if (clip) {
+        item.clip = clip;
+        item.clipInvert = raw.clipInvert === true;
+      }
+      return item;
+    }
+    if (raw.kind === "bezier") {
+      const rawNodes = Array.isArray(raw.nodes) ? raw.nodes : [];
+      const nodes = [];
+      for (let i = 0; i < rawNodes.length && nodes.length < LIMITS.points; i++) {
+        const n = rawNodes[i];
+        if (!plain(n) || !Number.isFinite(n.x) || !Number.isFinite(n.y)) continue;
+        const x = round2(num(n.x, -4096, 4096, 0));
+        const y = round2(num(n.y, -4096, 4096, 0));
+        nodes.push({
+          x,
+          y,
+          inX: Number.isFinite(n.inX) ? round2(num(n.inX, -4096, 4096, x)) : x,
+          inY: Number.isFinite(n.inY) ? round2(num(n.inY, -4096, 4096, y)) : y,
+          outX: Number.isFinite(n.outX) ? round2(num(n.outX, -4096, 4096, x)) : x,
+          outY: Number.isFinite(n.outY) ? round2(num(n.outY, -4096, 4096, y)) : y,
+        });
+      }
+      if (nodes.length < 2) return null;
+      return {
+        kind: "bezier",
+        closed: raw.closed === true,
+        nodes,
+        fill: cleanColor(raw.fill, "transparent"),
+        stroke: cleanColor(raw.stroke, "token:sky"),
+        strokeWidth: num(raw.strokeWidth, 0, 40, 3),
+      };
+    }
     if (layerKind === "paint" || raw.tool === "brush" || raw.tool === "eraser") {
       const tool = raw.tool === "eraser" ? "eraser" : "brush";
       const pts = cleanPoints(raw.points);
@@ -169,7 +527,7 @@ const PLAYCED_ART = (() => {
       const style = tool === "eraser"
         ? "solid"
         : (BRUSH_STYLES.includes(raw.style) ? raw.style : (soft > 0.35 ? "soft" : "solid"));
-      return {
+      const item = {
         kind: "stroke",
         tool,
         style,
@@ -178,6 +536,20 @@ const PLAYCED_ART = (() => {
         soft,
         points: pts,
       };
+      if (raw.opacity !== undefined) item.opacity = round2(num(raw.opacity, 0.05, 1, 1));
+      if (raw.weight !== undefined) item.weight = round2(num(raw.weight, 0.2, 2, 1));
+      if (tool !== "eraser" && TEXTURE_PRESETS.includes(raw.texture) && raw.texture !== "none") {
+        item.texture = raw.texture;
+        item.seed = (Number(raw.seed) >>> 0) || 1;
+        const pat = cleanPattern(raw.customPattern);
+        if (pat) item.customPattern = pat;
+      }
+      const clip = cleanClip(raw.clip);
+      if (clip) {
+        item.clip = clip;
+        item.clipInvert = raw.clipInvert === true;
+      }
+      return item;
     }
     if (layerKind === "ref" || raw.kind === "ref") {
       const corners = cleanPoints(raw.corners);
@@ -275,7 +647,7 @@ const PLAYCED_ART = (() => {
       const it = cleanItem(list[i], kind);
       if (it) items.push(it);
     }
-    return {
+    const out = {
       id,
       name: cleanLine(raw.name, 80) || ("Layer " + (fallbackIdx + 1)),
       kind,
@@ -284,6 +656,13 @@ const PLAYCED_ART = (() => {
       note: cleanText(raw.note, 2000),
       items,
     };
+    if (BLEND_MODES.includes(raw.blend) && raw.blend !== "source-over") out.blend = raw.blend;
+    if (plain(raw.tone) && hasToneChanges(raw.tone)) out.tone = cleanTone(raw.tone);
+    const warps = cleanWarps(raw.warps);
+    if (warps.length) out.warps = warps;
+    const redeyes = cleanRedeyes(raw.redeyes);
+    if (redeyes.length) out.redeyes = redeyes;
+    return out;
   }
 
   function cleanLayers(rawList) {
@@ -301,6 +680,33 @@ const PLAYCED_ART = (() => {
       out.push(layer);
     }
     return out;
+  }
+
+  function cleanAnimation(raw) {
+    if (!plain(raw)) return null;
+    const rawFrames = Array.isArray(raw.frames) ? raw.frames : [];
+    const frames = [];
+    for (let i = 0; i < rawFrames.length && frames.length < 24; i++) {
+      const f = rawFrames[i];
+      if (!plain(f) || !Array.isArray(f.layers)) continue;
+      const layers = cleanLayers(f.layers);
+      if (!layers.length) continue;
+      const rawId = typeof f.id === "string" ? f.id.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-") : "";
+      frames.push({
+        id: ID_RE.test(rawId) ? rawId : ("frame-" + (i + 1)),
+        label: cleanLine(f.label, 60) || ("Frame " + (i + 1)),
+        layers,
+      });
+    }
+    if (!frames.length) return null;
+    const activeFrame = Math.max(0, Math.min(frames.length - 1, Math.floor(Number(raw.activeFrame) || 0)));
+    return {
+      fps: Math.round(num(raw.fps, 1, 24, 8)),
+      onionPrev: round2(num(raw.onionPrev, 0, 0.8, 0.3)),
+      onionNext: round2(num(raw.onionNext, 0, 0.8, 0.2)),
+      activeFrame,
+      frames,
+    };
   }
 
   function read(raw) {
@@ -334,7 +740,7 @@ const PLAYCED_ART = (() => {
     if (!steps.length) {
       steps.push({ label: "Start", layers: clone(layers) });
     }
-    return {
+    const out = {
       kind: KIND,
       schemaVersion: SCHEMA_VERSION,
       id,
@@ -346,6 +752,9 @@ const PLAYCED_ART = (() => {
       layers,
       steps,
     };
+    const anim = cleanAnimation(r.animation);
+    if (anim) out.animation = anim;
+    return out;
   }
 
   function withStep(doc, nextLayers, label, record) {
@@ -395,10 +804,11 @@ const PLAYCED_ART = (() => {
     const layerId = wantedId && !doc.layers.some(l => l.id === wantedId) ? wantedId : nextLayerId(doc, kind);
     const layer = cleanLayer({
       id: layerId,
-      name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : "Paint"),
+      name: o.name || (kind === "shapes" ? "Shapes" : kind === "photo" ? "Photo" : kind === "ref" ? "Reference" : kind === "gradient" ? "Gradient" : "Paint"),
       kind,
       visible: true,
       opacity: o.opacity !== undefined ? o.opacity : 1,
+      blend: BLEND_MODES.includes(o.blend) ? o.blend : "source-over",
       note: o.note || "",
       items: [],
     }, doc.layers.length);
@@ -411,12 +821,31 @@ const PLAYCED_ART = (() => {
     let changed = null;
     const next = doc.layers.map(l => {
       if (l.id !== layerId) return l;
-      changed = Object.assign({}, l, {
+      const out = Object.assign({}, l, {
         name: patch.name !== undefined ? (cleanLine(patch.name, 80) || l.name) : l.name,
         visible: patch.visible !== undefined ? patch.visible === true : l.visible,
         opacity: patch.opacity !== undefined ? num(patch.opacity, 0, 1, l.opacity) : l.opacity,
         note: patch.note !== undefined ? cleanText(patch.note, 2000) : l.note,
       });
+      if (patch.blend !== undefined) {
+        if (BLEND_MODES.includes(patch.blend) && patch.blend !== "source-over") out.blend = patch.blend;
+        else delete out.blend;
+      }
+      if (patch.tone !== undefined) {
+        if (plain(patch.tone) && hasToneChanges(patch.tone)) out.tone = cleanTone(patch.tone);
+        else delete out.tone;
+      }
+      if (patch.warps !== undefined) {
+        const w = cleanWarps(patch.warps);
+        if (w.length) out.warps = w;
+        else delete out.warps;
+      }
+      if (patch.redeyes !== undefined) {
+        const re = cleanRedeyes(patch.redeyes);
+        if (re.length) out.redeyes = re;
+        else delete out.redeyes;
+      }
+      changed = out;
       return changed;
     });
     if (!changed) return doc;
@@ -485,6 +914,421 @@ const PLAYCED_ART = (() => {
     return withStep(doc, next, "Add text: " + cleaned.text.slice(0, 28), record);
   }
 
+  function addStamp(doc, layerId, stamp, record) {
+    if (!doc) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "stamp" }, stamp), "paint");
+    if (!cleaned) return doc;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || l.kind !== "paint" || l.items.length >= LIMITS.items) return l;
+      found = true;
+      return Object.assign({}, l, { items: l.items.concat([cleaned]) });
+    });
+    if (!found) return doc;
+    return withStep(doc, next, "Stamp " + cleaned.preset, record);
+  }
+
+  function addBezier(doc, layerId, bezier, record) {
+    if (!doc) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "bezier" }, bezier), "shapes");
+    if (!cleaned) return doc;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || l.kind !== "shapes" || l.items.length >= LIMITS.items) return l;
+      found = true;
+      return Object.assign({}, l, { items: l.items.concat([cleaned]) });
+    });
+    if (!found) return doc;
+    return withStep(doc, next, "Add curve path", record);
+  }
+
+  function addGradient(doc, layerId, grad, record) {
+    if (!doc) return doc;
+    const cleaned = cleanItem(Object.assign({ kind: "gradient" }, grad), "gradient");
+    if (!cleaned) return doc;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || (l.kind !== "gradient" && l.kind !== "shapes") || l.items.length >= LIMITS.items) return l;
+      found = true;
+      return Object.assign({}, l, { items: l.kind === "gradient" ? [cleaned] : l.items.concat([cleaned]) });
+    });
+    if (!found) return doc;
+    return withStep(doc, next, "Add " + cleaned.mode + " gradient", record);
+  }
+
+  function setLayerTone(doc, layerId, tonePatch, record) {
+    if (!doc || !plain(tonePatch)) return doc;
+    const layer = doc.layers.find(l => l.id === layerId);
+    if (!layer) return doc;
+    const merged = cleanTone(Object.assign({}, layer.tone || DEFAULT_TONE, tonePatch));
+    return updateLayer(doc, layerId, { tone: hasToneChanges(merged) ? merged : null }, record);
+  }
+
+  function addLayerWarp(doc, layerId, warp, record) {
+    if (!doc || !plain(warp)) return doc;
+    const layer = doc.layers.find(l => l.id === layerId);
+    if (!layer || layer.kind === "ref") return doc;
+    const nextWarps = cleanWarps((layer.warps || []).concat([warp]));
+    return updateLayer(doc, layerId, { warps: nextWarps }, record);
+  }
+
+  function clearLayerWarps(doc, layerId, record) {
+    if (!doc) return doc;
+    return updateLayer(doc, layerId, { warps: [] }, record);
+  }
+
+  function addLayerRedeye(doc, layerId, spot, record) {
+    if (!doc || !plain(spot)) return doc;
+    const layer = doc.layers.find(l => l.id === layerId);
+    if (!layer || layer.kind === "ref") return doc;
+    const nextSpots = cleanRedeyes((layer.redeyes || []).concat([spot]));
+    return updateLayer(doc, layerId, { redeyes: nextSpots }, record);
+  }
+
+  function clearLayerRedeyes(doc, layerId, record) {
+    if (!doc) return doc;
+    return updateLayer(doc, layerId, { redeyes: [] }, record);
+  }
+
+  function duplicateLayer(doc, layerId, record) {
+    if (!doc || doc.layers.length >= LIMITS.layers) return doc;
+    const idx = doc.layers.findIndex(l => l.id === layerId);
+    if (idx < 0) return doc;
+    const src = doc.layers[idx];
+    const copy = clone(src);
+    copy.id = nextLayerId(doc, src.kind);
+    copy.name = cleanLine(src.name + " copy", 80);
+    const next = doc.layers.slice();
+    next.splice(idx + 1, 0, copy);
+    return withStep(doc, next, "Duplicate layer: " + src.name, record);
+  }
+
+  function flipLayer(doc, layerId, axis, record) {
+    if (!doc) return doc;
+    const fx = x => axis === "x" ? round2(doc.width - x) : x;
+    const fy = y => axis === "y" ? round2(doc.height - y) : y;
+    let found = false;
+    const next = doc.layers.map(l => {
+      if (l.id !== layerId || l.kind === "ref") return l;
+      found = true;
+      const items = l.items.map(it => {
+        if (it.kind === "stroke") return Object.assign({}, it, { points: it.points.map(([x, y]) => [fx(x), fy(y)]) });
+        if (it.kind === "stamp") return Object.assign({}, it, { x: fx(it.x), y: fy(it.y), rotation: axis === "x" ? -it.rotation : it.rotation });
+        if (it.kind === "text") return Object.assign({}, it, { x: fx(it.x), y: fy(it.y) });
+        if (it.kind === "gradient") return Object.assign({}, it, { x0: fx(it.x0), y0: fy(it.y0), x1: fx(it.x1), y1: fy(it.y1) });
+        if (it.kind === "bezier") {
+          return Object.assign({}, it, {
+            nodes: it.nodes.map(n => ({ x: fx(n.x), y: fy(n.y), inX: fx(n.inX), inY: fy(n.inY), outX: fx(n.outX), outY: fy(n.outY) })),
+          });
+        }
+        if (it.kind === "shape") {
+          if (it.shape === "rect" || it.shape === "band") {
+            return Object.assign({}, it, { x: axis === "x" ? round2(doc.width - it.x - it.w) : it.x, y: axis === "y" ? round2(doc.height - it.y - it.h) : it.y });
+          }
+          if (it.shape === "arc") {
+            return Object.assign({}, it, { cx: fx(it.cx), cy: fy(it.cy) });
+          }
+          if (it.shape === "polygon") {
+            return Object.assign({}, it, { points: it.points.map(([x, y]) => [fx(x), fy(y)]) });
+          }
+          return Object.assign({}, it, { cx: fx(it.cx), cy: fy(it.cy) });
+        }
+        return it;
+      });
+      return Object.assign({}, l, { items });
+    });
+    if (!found) return doc;
+    return withStep(doc, next, "Flip layer " + (axis === "y" ? "vertically" : "horizontally"), record);
+  }
+
+  function ensureAnim(doc) {
+    if (doc.animation && Array.isArray(doc.animation.frames) && doc.animation.frames.length) {
+      return clone(doc.animation);
+    }
+    return {
+      fps: 8,
+      onionPrev: 0.3,
+      onionNext: 0.2,
+      activeFrame: 0,
+      frames: [{ id: "frame-1", label: "Frame 1", layers: clone(doc.layers) }],
+    };
+  }
+
+  function syncActiveFrame(anim, layers) {
+    const idx = Math.max(0, Math.min(anim.frames.length - 1, anim.activeFrame));
+    anim.frames[idx] = Object.assign({}, anim.frames[idx], { layers: clone(layers) });
+    return anim;
+  }
+
+  function addFrame(doc, opts) {
+    if (!doc) return doc;
+    const anim = syncActiveFrame(ensureAnim(doc), doc.layers);
+    if (anim.frames.length >= 24) return doc;
+    const o = plain(opts) ? opts : {};
+    const used = new Set(anim.frames.map(f => f.id));
+    let n = anim.frames.length + 1;
+    while (used.has("frame-" + n)) n++;
+    const nextLayers = o.blank
+      ? [{ id: "paint-1", name: "Paint", kind: "paint", visible: true, opacity: 1, note: "", items: [] }]
+      : clone(doc.layers);
+    anim.frames.push({ id: "frame-" + n, label: cleanLine(o.label, 60) || ("Frame " + n), layers: nextLayers });
+    anim.activeFrame = anim.frames.length - 1;
+    return Object.assign({}, doc, { layers: nextLayers, animation: anim });
+  }
+
+  function duplicateFrame(doc, idx) {
+    if (!doc) return doc;
+    const anim = syncActiveFrame(ensureAnim(doc), doc.layers);
+    if (anim.frames.length >= 24) return doc;
+    const from = idx === undefined ? anim.activeFrame : Math.max(0, Math.min(anim.frames.length - 1, Math.floor(idx)));
+    const used = new Set(anim.frames.map(f => f.id));
+    let n = anim.frames.length + 1;
+    while (used.has("frame-" + n)) n++;
+    const copyLayers = clone(anim.frames[from].layers);
+    anim.frames.splice(from + 1, 0, { id: "frame-" + n, label: "Frame " + n, layers: copyLayers });
+    anim.activeFrame = from + 1;
+    return Object.assign({}, doc, { layers: copyLayers, animation: anim });
+  }
+
+  function removeFrame(doc, idx) {
+    if (!doc || !doc.animation || doc.animation.frames.length <= 1) return doc;
+    const anim = syncActiveFrame(ensureAnim(doc), doc.layers);
+    const drop = idx === undefined ? anim.activeFrame : Math.max(0, Math.min(anim.frames.length - 1, Math.floor(idx)));
+    anim.frames.splice(drop, 1);
+    anim.activeFrame = Math.max(0, Math.min(anim.frames.length - 1, anim.activeFrame));
+    return Object.assign({}, doc, { layers: clone(anim.frames[anim.activeFrame].layers), animation: anim });
+  }
+
+  function selectFrame(doc, idx) {
+    if (!doc || !doc.animation || !doc.animation.frames.length) return doc;
+    const anim = syncActiveFrame(ensureAnim(doc), doc.layers);
+    const to = Math.max(0, Math.min(anim.frames.length - 1, Math.floor(Number(idx) || 0)));
+    anim.activeFrame = to;
+    return Object.assign({}, doc, { layers: clone(anim.frames[to].layers), animation: anim });
+  }
+
+  function setAnimation(doc, patch) {
+    if (!doc || !plain(patch)) return doc;
+    const anim = syncActiveFrame(ensureAnim(doc), doc.layers);
+    if (patch.fps !== undefined) anim.fps = Math.round(num(patch.fps, 1, 24, anim.fps));
+    if (patch.onionPrev !== undefined) anim.onionPrev = round2(num(patch.onionPrev, 0, 0.8, anim.onionPrev));
+    if (patch.onionNext !== undefined) anim.onionNext = round2(num(patch.onionNext, 0, 0.8, anim.onionNext));
+    return Object.assign({}, doc, { animation: anim });
+  }
+
+  function evalCurve(curve, x) {
+    if (!Array.isArray(curve) || curve.length < 2) return x;
+    if (x <= curve[0][0]) return curve[0][1];
+    for (let i = 1; i < curve.length; i++) {
+      if (x <= curve[i][0]) {
+        const [x0, y0] = curve[i - 1];
+        const [x1, y1] = curve[i];
+        const t = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+        return y0 + (y1 - y0) * t;
+      }
+    }
+    return curve[curve.length - 1][1];
+  }
+
+  // Deterministic 256-entry tone lookup tables (exposure, gamma, whites/blacks, shadows/highlights, contrast, curve, RGB).
+  function toneLut(rawTone) {
+    const t = cleanTone(rawTone);
+    const expMul = Math.pow(2, t.exposure);
+    const invGamma = 1 / Math.max(0.2, t.gamma);
+    const k = t.contrast >= 0 ? 1 + t.contrast / 50 : 1 + t.contrast / 125;
+    const luma = new Uint8ClampedArray(256);
+    const r = new Uint8ClampedArray(256);
+    const g = new Uint8ClampedArray(256);
+    const b = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) {
+      let v = (i / 255) * expMul;
+      v = Math.max(0, Math.min(1, v));
+      v = Math.pow(v, invGamma);
+      // Blacks & whites endpoint lift/pull
+      if (t.blacks !== 0) v += (t.blacks / 400) * (1 - v) * (1 - v);
+      if (t.whites !== 0) v += (t.whites / 400) * v * v;
+      // Shadows & highlights bell adjustments
+      if (t.shadows !== 0) {
+        const w = Math.max(0, 1 - v * 2);
+        v += (t.shadows / 260) * w * w;
+      }
+      if (t.highlights !== 0) {
+        const w = Math.max(0, (v - 0.5) * 2);
+        v += (t.highlights / 260) * w * w;
+      }
+      v = (v - 0.5) * k + 0.5;
+      v = evalCurve(t.curve, Math.max(0, Math.min(1, v)));
+      const base = Math.max(0, Math.min(255, Math.round(v * 255)));
+      luma[i] = base;
+      r[i] = Math.max(0, Math.min(255, base + Math.round(t.red * 1.1)));
+      g[i] = Math.max(0, Math.min(255, base + Math.round(t.green * 1.1)));
+      b[i] = Math.max(0, Math.min(255, base + Math.round(t.blue * 1.1)));
+    }
+    return { luma, r, g, b };
+  }
+
+  function applyToneToPixels(data, width, height, rawTone, redeyes, warps) {
+    if (!data || !width || !height) return data;
+    const t = cleanTone(rawTone);
+    const hasTone = hasToneChanges(t);
+    const cleanW = cleanWarps(warps);
+    const cleanRe = cleanRedeyes(redeyes);
+    const nPix = width * height;
+
+    // 1. Non-destructive inverse-mapped local warps (bulge, pinch, swirl)
+    if (cleanW.length) {
+      const src = new Uint8ClampedArray(data);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          let sx = x;
+          let sy = y;
+          for (let wi = cleanW.length - 1; wi >= 0; wi--) {
+            const wp = cleanW[wi];
+            const dx = sx - wp.cx;
+            const dy = sy - wp.cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist >= wp.r || dist < 0.001) continue;
+            const fall = 1 - dist / wp.r;
+            const f2 = fall * fall;
+            if (wp.kind === "swirl") {
+              const ang = -wp.strength * 2.2 * f2;
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              sx = wp.cx + dx * ca - dy * sa;
+              sy = wp.cy + dx * sa + dy * ca;
+            } else {
+              const s = wp.kind === "pinch" ? 1 + wp.strength * 0.65 * f2 : 1 - wp.strength * 0.65 * f2;
+              sx = wp.cx + dx * s;
+              sy = wp.cy + dy * s;
+            }
+          }
+          const x0 = Math.max(0, Math.min(width - 1, Math.floor(sx)));
+          const y0 = Math.max(0, Math.min(height - 1, Math.floor(sy)));
+          const di = (y * width + x) * 4;
+          const si = (y0 * width + x0) * 4;
+          data[di] = src[si];
+          data[di + 1] = src[si + 1];
+          data[di + 2] = src[si + 2];
+          data[di + 3] = src[si + 3];
+        }
+      }
+    }
+
+    // 2. Per-pixel tone LUT, saturation, monochrome, vignette, and red-eye reduction
+    if (hasTone || cleanRe.length || t.redeyeAuto > 0) {
+      const lut = toneLut(t);
+      const satMul = 1 + t.saturation / 100;
+      const monoAmt = t.monochrome / 100;
+      const vigAmt = t.vignette / 100;
+      const autoRe = t.redeyeAuto / 100;
+      const hcx = width / 2;
+      const hcy = height / 2;
+      const maxD = Math.hypot(hcx, hcy) || 1;
+      for (let i = 0; i < nPix; i++) {
+        const idx = i * 4;
+        if (data[idx + 3] === 0) continue;
+        let rv = lut.r[data[idx]];
+        let gv = lut.g[data[idx + 1]];
+        let bv = lut.b[data[idx + 2]];
+        if (satMul !== 1 || monoAmt > 0) {
+          const gray = 0.2126 * rv + 0.7152 * gv + 0.0722 * bv;
+          if (satMul !== 1) {
+            rv = gray + (rv - gray) * satMul;
+            gv = gray + (gv - gray) * satMul;
+            bv = gray + (bv - gray) * satMul;
+          }
+          if (monoAmt > 0) {
+            rv = rv + (gray - rv) * monoAmt;
+            gv = gv + (gray - gv) * monoAmt;
+            bv = bv + (gray - bv) * monoAmt;
+          }
+        }
+        if (vigAmt !== 0) {
+          const px = i % width;
+          const py = (i / width) | 0;
+          const nd = Math.hypot(px - hcx, py - hcy) / maxD;
+          const factor = 1 - vigAmt * Math.max(0, nd - 0.35) * 1.15;
+          rv *= factor;
+          gv *= factor;
+          bv *= factor;
+        }
+        if (autoRe > 0 || cleanRe.length) {
+          const maxGB = Math.max(gv, bv);
+          if (rv > maxGB * 1.35 && rv > 55) {
+            let amt = autoRe;
+            if (cleanRe.length) {
+              const px = i % width;
+              const py = (i / width) | 0;
+              for (let ri = 0; ri < cleanRe.length; ri++) {
+                const sp = cleanRe[ri];
+                const d = Math.hypot(px - sp.x, py - sp.y);
+                if (d < sp.r) amt = Math.max(amt, sp.strength * (1 - d / sp.r));
+              }
+            }
+            if (amt > 0) {
+              const calm = (gv + bv) * 0.52;
+              rv = rv + (calm - rv) * Math.min(1, amt);
+            }
+          }
+        }
+        data[idx] = Math.max(0, Math.min(255, Math.round(rv)));
+        data[idx + 1] = Math.max(0, Math.min(255, Math.round(gv)));
+        data[idx + 2] = Math.max(0, Math.min(255, Math.round(bv)));
+      }
+    }
+
+    // 3. 3x3 unsharp pass for sharpness and midtone clarity (only when active)
+    if (t.sharpness > 0 || t.clarity !== 0) {
+      const sharpAmt = t.sharpness / 100 * 1.25;
+      const clarAmt = t.clarity / 100 * 0.9;
+      const copy = new Uint8ClampedArray(data);
+      const stride = width * 4;
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = (y * width + x) * 4;
+          if (copy[idx + 3] === 0) continue;
+          for (let c = 0; c < 3; c++) {
+            const center = copy[idx + c];
+            const avg = (
+              copy[idx - stride + c] + copy[idx + stride + c] +
+              copy[idx - 4 + c] + copy[idx + 4 + c]
+            ) * 0.25;
+            const detail = center - avg;
+            const mid = 1 - Math.abs(center / 127.5 - 1);
+            const next = center + detail * (sharpAmt + clarAmt * mid);
+            data[idx + c] = Math.max(0, Math.min(255, Math.round(next)));
+          }
+        }
+      }
+    }
+    return data;
+  }
+
+  function computeHistogram(data, bins) {
+    const B = Math.max(16, Math.min(256, Math.floor(Number(bins) || 64)));
+    const r = new Uint32Array(B);
+    const g = new Uint32Array(B);
+    const b = new Uint32Array(B);
+    const luma = new Uint32Array(B);
+    let max = 1;
+    if (data && data.length) {
+      const step = data.length > 400000 ? 16 : 4;
+      for (let i = 0; i < data.length; i += step) {
+        if (data[i + 3] < 16) continue;
+        const rv = data[i], gv = data[i + 1], bv = data[i + 2];
+        const lv = Math.round(0.2126 * rv + 0.7152 * gv + 0.0722 * bv);
+        const br = Math.min(B - 1, (rv * B) >> 8);
+        const bg = Math.min(B - 1, (gv * B) >> 8);
+        const bb = Math.min(B - 1, (bv * B) >> 8);
+        const bl = Math.min(B - 1, (lv * B) >> 8);
+        if (++r[br] > max) max = r[br];
+        if (++g[bg] > max) max = g[bg];
+        if (++b[bb] > max) max = b[bb];
+        if (++luma[bl] > max) max = luma[bl];
+      }
+    }
+    return { bins: B, r, g, b, luma, max };
+  }
+
   function setReference(doc, opts, record) {
     if (!doc || !plain(opts)) return doc;
     const cleaned = cleanItem(Object.assign({ kind: "ref" }, opts), "ref");
@@ -550,13 +1394,18 @@ const PLAYCED_ART = (() => {
         if (it.kind === "stroke" && it.tool === "brush") {
           return Object.assign({}, it, { color });
         }
-        if (it.kind === "text") {
+        if (it.kind === "stamp" || it.kind === "text") {
           return Object.assign({}, it, { color });
         }
-        if (it.kind === "shape") {
+        if (it.kind === "bezier" || it.kind === "shape") {
           return Object.assign({}, it, {
             fill: it.fill === "transparent" ? "transparent" : color,
             stroke: it.stroke === "transparent" ? "transparent" : color,
+          });
+        }
+        if (it.kind === "gradient" && Array.isArray(it.stops) && it.stops.length) {
+          return Object.assign({}, it, {
+            stops: it.stops.map((s, i) => i === 0 ? Object.assign({}, s, { color }) : s),
           });
         }
         return it;
@@ -640,6 +1489,10 @@ const PLAYCED_ART = (() => {
         kind: l.kind,
         visible: l.visible,
         opacity: l.opacity,
+        blend: l.blend || "source-over",
+        tone: l.tone || null,
+        warps: l.warps || null,
+        redeyes: l.redeyes || null,
         items: l.items,
       })),
     };
@@ -849,12 +1702,42 @@ const PLAYCED_ART = (() => {
     return corners.map(p => [round2(w / 2 + (p[0] - mx) * scale), round2(h / 2 - (p[1] - my) * scale)]);
   }
 
-  function drawStrokeOnCtx(targetCtx, it, colorFn) {
+  function applyClipOnCtx(targetCtx, it, width, height) {
+    if (!it || !Array.isArray(it.clip) || it.clip.length < 3) return false;
+    targetCtx.beginPath();
+    if (it.clipInvert) {
+      targetCtx.rect(0, 0, width, height);
+    }
+    it.clip.forEach((p, i) => (i ? targetCtx.lineTo(p[0], p[1]) : targetCtx.moveTo(p[0], p[1])));
+    targetCtx.closePath();
+    targetCtx.clip(it.clipInvert ? "evenodd" : "nonzero");
+    return true;
+  }
+
+  function patternCells(preset, customPattern) {
+    const bits = (preset === "custom" && PAT_RE.test(customPattern || ""))
+      ? customPattern
+      : (PATTERN_GRIDS[preset] || PATTERN_GRIDS.splatter);
+    const cells = [];
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        if (bits[y * 8 + x] === "1") cells.push([x, y]);
+      }
+    }
+    return cells;
+  }
+
+  function drawStrokeOnCtx(targetCtx, it, colorFn, width, height) {
     if (!it || !it.points || !it.points.length) return;
     targetCtx.save();
+    applyClipOnCtx(targetCtx, it, width || 640, height || 480);
+    const weight = Number.isFinite(it.weight) ? it.weight : 1;
+    const strokeOp = Number.isFinite(it.opacity) ? it.opacity : 1;
+    const effW = (it.style === "wash" ? it.width * 1.8 : it.width) * weight;
+    targetCtx.globalAlpha *= strokeOp;
     targetCtx.lineCap = "round";
     targetCtx.lineJoin = "round";
-    targetCtx.lineWidth = it.style === "wash" ? it.width * 1.8 : it.width;
+    targetCtx.lineWidth = Math.max(0.5, effW);
     if (it.tool === "eraser") {
       targetCtx.globalCompositeOperation = "destination-out";
       targetCtx.strokeStyle = resolveColor("token:ink", colorFn);
@@ -862,12 +1745,42 @@ const PLAYCED_ART = (() => {
       targetCtx.globalCompositeOperation = "source-over";
       const col = resolveColor(it.color, colorFn);
       targetCtx.strokeStyle = col;
+      targetCtx.fillStyle = col;
       if (it.style === "wash") {
         targetCtx.globalAlpha *= 0.32;
       } else if (it.style === "soft") {
         targetCtx.globalAlpha *= 0.62;
-        targetCtx.shadowBlur = Math.max(4, it.width * 0.45);
+        targetCtx.shadowBlur = Math.max(4, effW * 0.45);
         targetCtx.shadowColor = col;
+      }
+      if (it.texture && it.texture !== "none") {
+        const rand = mulberry32(it.seed || 1);
+        const cells = patternCells(it.texture, it.customPattern);
+        const radius = Math.max(2, effW * 0.55);
+        const step = Math.max(1, Math.floor(it.points.length / 180));
+        for (let i = 0; i < it.points.length; i += step) {
+          const [px, py] = it.points[i];
+          if (it.texture === "splatter" || it.texture === "stipple" || it.texture === "grain") {
+            const count = it.texture === "grain" ? 5 : 4;
+            for (let k = 0; k < count; k++) {
+              const ang = rand() * Math.PI * 2;
+              const dist = Math.pow(rand(), 0.7) * radius * 1.8;
+              const dr = Math.max(0.8, (0.6 + rand() * 1.4) * Math.sqrt(effW) * 0.55);
+              targetCtx.beginPath();
+              targetCtx.arc(px + Math.cos(ang) * dist, py + Math.sin(ang) * dist, dr, 0, Math.PI * 2);
+              targetCtx.fill();
+            }
+          } else {
+            const cellSize = Math.max(1.2, (radius * 2) / 8);
+            const ox = px - radius, oy = py - radius;
+            for (let ci = 0; ci < cells.length; ci++) {
+              const [cx, cy] = cells[ci];
+              targetCtx.fillRect(ox + cx * cellSize, oy + cy * cellSize, cellSize * 0.9, cellSize * 0.9);
+            }
+          }
+        }
+        targetCtx.restore();
+        return;
       }
     }
     targetCtx.beginPath();
@@ -881,60 +1794,134 @@ const PLAYCED_ART = (() => {
     targetCtx.restore();
   }
 
-  // Shared Canvas renderer for Art Studio and Project Showcase (Principle 17).
-  // Pure with respect to globals: accepts makeCanvas, ImageCtor, photoCache, and onPhotoLoad via opts.
-  function renderCanvas(targetCanvas, targetDoc, opts) {
-    if (!targetCanvas || !targetDoc) return;
-    const o = plain(opts) ? opts : {};
-    const colorFn = typeof o.colorFn === "function" ? o.colorFn : null;
-    const makeCanvas = typeof o.makeCanvas === "function"
-      ? o.makeCanvas
-      : () => (targetCanvas.ownerDocument ? targetCanvas.ownerDocument.createElement("canvas") : null);
-    const ImageCtor = o.ImageCtor || (typeof Image !== "undefined" ? Image : null);
-    const photoCache = o.photoCache instanceof Map ? o.photoCache : null;
-    const onPhotoLoad = typeof o.onPhotoLoad === "function" ? o.onPhotoLoad : null;
-    const drawing = o.drawing || null;
-
-    if (targetCanvas.width !== targetDoc.width) targetCanvas.width = targetDoc.width;
-    if (targetCanvas.height !== targetDoc.height) targetCanvas.height = targetDoc.height;
-    const g = targetCanvas.getContext("2d");
-    if (!g) return;
-    g.clearRect(0, 0, targetDoc.width, targetDoc.height);
-    if (targetDoc.background !== "transparent") {
-      g.fillStyle = resolveColor(targetDoc.background, colorFn);
-      g.fillRect(0, 0, targetDoc.width, targetDoc.height);
+  function drawStampOnCtx(targetCtx, it, colorFn, width, height) {
+    if (!it) return;
+    targetCtx.save();
+    applyClipOnCtx(targetCtx, it, width || 640, height || 480);
+    targetCtx.globalAlpha *= num(it.opacity, 0.05, 1, 1);
+    targetCtx.translate(it.x, it.y);
+    targetCtx.rotate((num(it.rotation, -360, 360, 0) * Math.PI) / 180);
+    const col = resolveColor(it.color, colorFn);
+    targetCtx.fillStyle = col;
+    targetCtx.strokeStyle = col;
+    const sz = num(it.size, 6, 400, 48);
+    if (it.preset === "splatter") {
+      const rand = mulberry32(it.seed || 1);
+      for (let i = 0; i < 18; i++) {
+        const ang = rand() * Math.PI * 2;
+        const dist = Math.pow(rand(), 0.75) * sz * 0.55;
+        const dr = Math.max(1.2, (0.04 + rand() * 0.12) * sz);
+        targetCtx.beginPath();
+        targetCtx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, dr, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+    } else {
+      const cells = patternCells(it.preset, it.customPattern);
+      const cell = sz / 8;
+      const half = sz / 2;
+      for (let i = 0; i < cells.length; i++) {
+        const [cx, cy] = cells[i];
+        targetCtx.fillRect(-half + cx * cell, -half + cy * cell, cell * 0.92, cell * 0.92);
+      }
     }
-    targetDoc.layers.forEach(layer => {
+    targetCtx.restore();
+  }
+
+  function drawGradientOnCtx(targetCtx, it, colorFn, width, height) {
+    if (!it || !Array.isArray(it.stops) || it.stops.length < 2) return;
+    targetCtx.save();
+    applyClipOnCtx(targetCtx, it, width, height);
+    targetCtx.globalAlpha *= num(it.opacity, 0.05, 1, 1);
+    let grad = null;
+    if (it.mode === "radial") {
+      const rad = Math.max(4, Math.hypot(it.x1 - it.x0, it.y1 - it.y0));
+      grad = targetCtx.createRadialGradient(it.x0, it.y0, 0, it.x0, it.y0, rad);
+    } else {
+      grad = targetCtx.createLinearGradient(it.x0, it.y0, it.x1, it.y1);
+    }
+    it.stops.forEach(s => {
+      grad.addColorStop(num(s.at, 0, 1, 0), resolveColor(s.color, colorFn));
+    });
+    targetCtx.fillStyle = grad;
+    targetCtx.fillRect(0, 0, width, height);
+    targetCtx.restore();
+  }
+
+  function drawBezierOnCtx(targetCtx, it, colorFn) {
+    if (!it || !Array.isArray(it.nodes) || it.nodes.length < 2) return;
+    targetCtx.save();
+    targetCtx.beginPath();
+    const first = it.nodes[0];
+    targetCtx.moveTo(first.x, first.y);
+    for (let i = 1; i < it.nodes.length; i++) {
+      const prev = it.nodes[i - 1];
+      const cur = it.nodes[i];
+      targetCtx.bezierCurveTo(prev.outX, prev.outY, cur.inX, cur.inY, cur.x, cur.y);
+    }
+    if (it.closed && it.nodes.length > 2) {
+      const last = it.nodes[it.nodes.length - 1];
+      targetCtx.bezierCurveTo(last.outX, last.outY, first.inX, first.inY, first.x, first.y);
+      targetCtx.closePath();
+    }
+    if (it.closed && it.fill !== "transparent") {
+      targetCtx.fillStyle = resolveColor(it.fill, colorFn);
+      targetCtx.fill();
+    }
+    if (it.stroke !== "transparent" && it.strokeWidth > 0) {
+      targetCtx.lineWidth = it.strokeWidth;
+      targetCtx.strokeStyle = resolveColor(it.stroke, colorFn);
+      targetCtx.lineCap = "round";
+      targetCtx.lineJoin = "round";
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  function renderLayerSet(g, layers, targetDoc, o) {
+    const { colorFn, makeCanvas, ImageCtor, photoCache, onPhotoLoad, drawing, skipEffects } = o;
+    const W = targetDoc.width;
+    const H = targetDoc.height;
+    layers.forEach(layer => {
       if (!layer.visible) return;
-      g.save();
-      g.globalAlpha = layer.opacity;
+      const needsOffscreen = layer.kind === "paint" || (!skipEffects && hasLayerEffects(layer));
+      const drawInto = needsOffscreen ? makeCanvas() : null;
+      let cg = g;
+      if (drawInto) {
+        drawInto.width = W;
+        drawInto.height = H;
+        cg = drawInto.getContext("2d", { willReadFrequently: !skipEffects && hasLayerEffects(layer) });
+      }
+      if (!drawInto) {
+        g.save();
+        g.globalAlpha *= layer.opacity;
+        if (layer.blend && layer.blend !== "source-over") g.globalCompositeOperation = layer.blend;
+      }
+
       if (layer.kind === "paint") {
-        // Composite paint layer through an offscreen canvas so eraser stays inside this layer only.
-        const off = makeCanvas();
-        if (off) {
-          off.width = targetDoc.width;
-          off.height = targetDoc.height;
-          const og = off.getContext("2d");
-          layer.items.forEach(it => drawStrokeOnCtx(og, it, colorFn));
-          if (drawing && drawing.layerId === layer.id) drawStrokeOnCtx(og, drawing, colorFn);
-          g.drawImage(off, 0, 0);
-        } else {
-          layer.items.forEach(it => drawStrokeOnCtx(g, it, colorFn));
-          if (drawing && drawing.layerId === layer.id) drawStrokeOnCtx(g, drawing, colorFn);
+        layer.items.forEach(it => {
+          if (it.kind === "stamp") drawStampOnCtx(cg, it, colorFn, W, H);
+          else drawStrokeOnCtx(cg, it, colorFn, W, H);
+        });
+        if (drawing && drawing.layerId === layer.id) {
+          if (drawing.kind === "stamp") drawStampOnCtx(cg, drawing, colorFn, W, H);
+          else if (Array.isArray(drawing.strokes)) drawing.strokes.forEach(st => drawStrokeOnCtx(cg, st, colorFn, W, H));
+          else drawStrokeOnCtx(cg, drawing, colorFn, W, H);
         }
+      } else if (layer.kind === "gradient") {
+        layer.items.forEach(it => drawGradientOnCtx(cg, it, colorFn, W, H));
       } else if (layer.kind === "ref") {
         layer.items.forEach(it => {
           if (it.kind !== "ref" || !it.corners || it.corners.length < 3) return;
-          const pts = refDisplayPoints(it.corners, targetDoc.width, targetDoc.height);
-          g.save();
-          if (typeof g.setLineDash === "function") g.setLineDash([8, 6]);
-          g.strokeStyle = resolveColor(it.stroke, colorFn);
-          g.lineWidth = it.strokeWidth || 2;
-          g.beginPath();
-          pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-          g.closePath();
-          g.stroke();
-          g.restore();
+          const pts = refDisplayPoints(it.corners, W, H);
+          cg.save();
+          if (typeof cg.setLineDash === "function") cg.setLineDash([8, 6]);
+          cg.strokeStyle = resolveColor(it.stroke, colorFn);
+          cg.lineWidth = it.strokeWidth || 2;
+          cg.beginPath();
+          pts.forEach((p, i) => (i ? cg.lineTo(p[0], p[1]) : cg.moveTo(p[0], p[1])));
+          cg.closePath();
+          cg.stroke();
+          cg.restore();
         });
       } else if (layer.kind === "photo") {
         layer.items.forEach(it => {
@@ -948,55 +1935,124 @@ const PLAYCED_ART = (() => {
             if (photoCache) photoCache.set(it.src, img);
           }
           if (img.complete && img.naturalWidth > 0) {
-            g.save();
-            g.globalAlpha *= e.opacity;
-            const dw = targetDoc.width * e.scale;
-            const dh = targetDoc.height * e.scale;
+            cg.save();
+            cg.globalAlpha *= e.opacity;
+            const dw = W * e.scale;
+            const dh = H * e.scale;
             const ratio = Math.min(dw / img.naturalWidth, dh / img.naturalHeight);
             const rw = img.naturalWidth * ratio;
             const rh = img.naturalHeight * ratio;
-            g.drawImage(img, e.x + (dw - rw) / 2, e.y + (dh - rh) / 2, rw, rh);
-            g.restore();
+            cg.drawImage(img, e.x + (dw - rw) / 2, e.y + (dh - rh) / 2, rw, rh);
+            cg.restore();
           }
         });
       } else {
         layer.items.forEach(it => {
-          if (it.kind === "text") {
-            g.save();
-            g.fillStyle = resolveColor(it.color, colorFn);
-            g.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
-            g.textBaseline = "middle";
-            g.fillText(it.text, it.x, it.y);
-            g.restore();
+          if (it.kind === "gradient") {
+            drawGradientOnCtx(cg, it, colorFn, W, H);
             return;
           }
-          g.beginPath();
+          if (it.kind === "bezier") {
+            drawBezierOnCtx(cg, it, colorFn);
+            return;
+          }
+          if (it.kind === "text") {
+            cg.save();
+            cg.fillStyle = resolveColor(it.color, colorFn);
+            cg.font = (it.weight === "thin" ? "300 " : "700 ") + it.size + "px system-ui, sans-serif";
+            cg.textBaseline = "middle";
+            cg.fillText(it.text, it.x, it.y);
+            cg.restore();
+            return;
+          }
+          cg.beginPath();
           if (it.shape === "circle") {
-            g.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
+            cg.arc(it.cx, it.cy, it.r, 0, Math.PI * 2);
           } else if (it.shape === "rect" || it.shape === "band") {
-            g.rect(it.x, it.y, it.w, it.h);
+            cg.rect(it.x, it.y, it.w, it.h);
           } else if (it.shape === "arc") {
-            g.arc(it.cx, it.cy, it.r, (it.startDeg * Math.PI) / 180, (it.endDeg * Math.PI) / 180, it.endDeg < it.startDeg);
+            cg.arc(it.cx, it.cy, it.r, (it.startDeg * Math.PI) / 180, (it.endDeg * Math.PI) / 180, it.endDeg < it.startDeg);
           } else {
             const pts = shapePathPoints(it);
-            pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-            g.closePath();
+            pts.forEach((p, i) => (i ? cg.lineTo(p[0], p[1]) : cg.moveTo(p[0], p[1])));
+            cg.closePath();
           }
           if (it.shape !== "arc" && it.fill !== "transparent") {
-            g.fillStyle = resolveColor(it.fill, colorFn);
-            g.fill();
+            cg.fillStyle = resolveColor(it.fill, colorFn);
+            cg.fill();
           }
           if (it.stroke !== "transparent" && it.strokeWidth > 0) {
-            g.lineWidth = it.strokeWidth;
-            g.strokeStyle = resolveColor(it.stroke, colorFn);
-            g.lineCap = "round";
-            g.lineJoin = "round";
-            g.stroke();
+            cg.lineWidth = it.strokeWidth;
+            cg.strokeStyle = resolveColor(it.stroke, colorFn);
+            cg.lineCap = "round";
+            cg.lineJoin = "round";
+            cg.stroke();
           }
         });
       }
-      g.restore();
+
+      if (drawInto) {
+        if (!skipEffects && hasLayerEffects(layer) && typeof cg.getImageData === "function") {
+          try {
+            const imgData = cg.getImageData(0, 0, W, H);
+            applyToneToPixels(imgData.data, W, H, layer.tone, layer.redeyes, layer.warps);
+            cg.putImageData(imgData, 0, 0);
+          } catch (e) { /* tainted canvas guard */ }
+        }
+        g.save();
+        g.globalAlpha *= layer.opacity;
+        if (layer.blend && layer.blend !== "source-over") g.globalCompositeOperation = layer.blend;
+        g.drawImage(drawInto, 0, 0);
+        g.restore();
+      } else {
+        g.restore();
+      }
     });
+  }
+
+  // Shared Canvas renderer for Art Studio and Project Showcase (Principle 17).
+  // Pure with respect to globals: accepts makeCanvas, ImageCtor, photoCache, onPhotoLoad, skipEffects, and onion via opts.
+  function renderCanvas(targetCanvas, targetDoc, opts) {
+    if (!targetCanvas || !targetDoc) return;
+    const o = plain(opts) ? opts : {};
+    const colorFn = typeof o.colorFn === "function" ? o.colorFn : null;
+    const makeCanvas = typeof o.makeCanvas === "function"
+      ? o.makeCanvas
+      : () => (targetCanvas.ownerDocument ? targetCanvas.ownerDocument.createElement("canvas") : null);
+    const ImageCtor = o.ImageCtor || (typeof Image !== "undefined" ? Image : null);
+    const photoCache = o.photoCache instanceof Map ? o.photoCache : null;
+    const onPhotoLoad = typeof o.onPhotoLoad === "function" ? o.onPhotoLoad : null;
+    const drawing = o.drawing || null;
+    const skipEffects = o.skipEffects === true;
+
+    if (targetCanvas.width !== targetDoc.width) targetCanvas.width = targetDoc.width;
+    if (targetCanvas.height !== targetDoc.height) targetCanvas.height = targetDoc.height;
+    const g = targetCanvas.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, targetDoc.width, targetDoc.height);
+    if (targetDoc.background !== "transparent") {
+      g.fillStyle = resolveColor(targetDoc.background, colorFn);
+      g.fillRect(0, 0, targetDoc.width, targetDoc.height);
+    }
+    const ctxOpts = { colorFn, makeCanvas, ImageCtor, photoCache, onPhotoLoad, drawing, skipEffects };
+    if (o.onion && targetDoc.animation && Array.isArray(targetDoc.animation.frames) && targetDoc.animation.frames.length > 1) {
+      const idx = targetDoc.animation.activeFrame;
+      const prev = targetDoc.animation.frames[idx - 1];
+      const next = targetDoc.animation.frames[idx + 1];
+      if (prev && targetDoc.animation.onionPrev > 0) {
+        g.save();
+        g.globalAlpha = targetDoc.animation.onionPrev;
+        renderLayerSet(g, prev.layers, targetDoc, Object.assign({}, ctxOpts, { drawing: null }));
+        g.restore();
+      }
+      if (next && targetDoc.animation.onionNext > 0) {
+        g.save();
+        g.globalAlpha = targetDoc.animation.onionNext;
+        renderLayerSet(g, next.layers, targetDoc, Object.assign({}, ctxOpts, { drawing: null }));
+        g.restore();
+      }
+    }
+    renderLayerSet(g, targetDoc.layers, targetDoc, ctxOpts);
   }
 
   function svgStrokePath(points) {
@@ -1010,6 +2066,55 @@ const PLAYCED_ART = (() => {
   function toSvg(doc, colorFn) {
     const defs = [];
     const body = [];
+    let clipIdx = 0;
+    let gradIdx = 0;
+    const makeClipAttr = it => {
+      if (!it || !Array.isArray(it.clip) || it.clip.length < 3) return "";
+      const cid = "artClip_" + (clipIdx++);
+      const poly = it.clip.map(p => p[0] + "," + p[1]).join(" ");
+      if (it.clipInvert) {
+        const d = "M0,0 H" + doc.width + " V" + doc.height + " H0 Z M" + it.clip.map(p => p[0] + "," + p[1]).join(" L") + " Z";
+        defs.push('<clipPath id="' + cid + '"><path d="' + d + '" clip-rule="evenodd"/></clipPath>');
+      } else {
+        defs.push('<clipPath id="' + cid + '"><polygon points="' + poly + '"/></clipPath>');
+      }
+      return ' clip-path="url(#' + cid + ')"';
+    };
+    const makeGradSvg = it => {
+      const gid = "artGrad_" + (gradIdx++);
+      const stops = (it.stops || []).map(s => '<stop offset="' + Math.round(num(s.at, 0, 1, 0) * 100) + '%" stop-color="' + escXml(resolveColor(s.color, colorFn)) + '"/>').join("");
+      if (it.mode === "radial") {
+        const rad = Math.max(4, Math.round(Math.hypot(it.x1 - it.x0, it.y1 - it.y0)));
+        defs.push('<radialGradient id="' + gid + '" gradientUnits="userSpaceOnUse" cx="' + it.x0 + '" cy="' + it.y0 + '" r="' + rad + '">' + stops + "</radialGradient>");
+      } else {
+        defs.push('<linearGradient id="' + gid + '" gradientUnits="userSpaceOnUse" x1="' + it.x0 + '" y1="' + it.y0 + '" x2="' + it.x1 + '" y2="' + it.y1 + '">' + stops + "</linearGradient>");
+      }
+      return '<rect width="' + doc.width + '" height="' + doc.height + '" fill="url(#' + gid + ')" opacity="' + num(it.opacity, 0.05, 1, 1).toFixed(3) + '"' + makeClipAttr(it) + "/>";
+    };
+    const stampSvg = it => {
+      const col = escXml(resolveColor(it.color, colorFn));
+      const sz = num(it.size, 6, 400, 48);
+      const tf = 'transform="translate(' + it.x + " " + it.y + ") rotate(" + num(it.rotation, -360, 360, 0) + ')"';
+      const op = ' opacity="' + num(it.opacity, 0.05, 1, 1).toFixed(3) + '"';
+      const marks = [];
+      if (it.preset === "splatter") {
+        const rand = mulberry32(it.seed || 1);
+        for (let i = 0; i < 18; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = Math.pow(rand(), 0.75) * sz * 0.55;
+          const dr = round2(Math.max(1.2, (0.04 + rand() * 0.12) * sz));
+          marks.push('<circle cx="' + round2(Math.cos(ang) * dist) + '" cy="' + round2(Math.sin(ang) * dist) + '" r="' + dr + '" fill="' + col + '"/>');
+        }
+      } else {
+        const cells = patternCells(it.preset, it.customPattern);
+        const cell = round2(sz / 8);
+        const half = sz / 2;
+        cells.forEach(([cx, cy]) => {
+          marks.push('<rect x="' + round2(-half + cx * cell) + '" y="' + round2(-half + cy * cell) + '" width="' + round2(cell * 0.92) + '" height="' + round2(cell * 0.92) + '" fill="' + col + '"/>');
+        });
+      }
+      return "<g " + tf + op + makeClipAttr(it) + ">" + marks.join("") + "</g>";
+    };
     if (doc.background !== "transparent") {
       body.push('<rect width="' + doc.width + '" height="' + doc.height + '" fill="' + escXml(resolveColor(doc.background, colorFn)) + '"/>');
     }
@@ -1033,6 +2138,11 @@ const PLAYCED_ART = (() => {
           pendingErasers = [];
         };
         layer.items.forEach(it => {
+          if (it.kind === "stamp") {
+            flushErasers();
+            priorHtml += stampSvg(it);
+            return;
+          }
           const d = svgStrokePath(it.points);
           if (!d) return;
           if (it.tool === "eraser") {
@@ -1040,12 +2150,46 @@ const PLAYCED_ART = (() => {
             return;
           }
           flushErasers();
-          const op = it.style === "wash" ? ' stroke-opacity="0.32"' : it.style === "soft" ? ' stroke-opacity="0.62"' : "";
-          const sw = it.style === "wash" ? round2(it.width * 1.8) : it.width;
-          priorHtml += '<path d="' + d + '" fill="none" stroke="' + escXml(resolveColor(it.color, colorFn)) + '" stroke-width="' + sw + '"' + op + ' stroke-linecap="round" stroke-linejoin="round"/>';
+          const weight = Number.isFinite(it.weight) ? it.weight : 1;
+          const sw = round2((it.style === "wash" ? it.width * 1.8 : it.width) * weight);
+          const col = escXml(resolveColor(it.color, colorFn));
+          const styleOp = it.style === "wash" ? 0.32 : it.style === "soft" ? 0.62 : 1;
+          const totalOp = round2(styleOp * num(it.opacity, 0.05, 1, 1));
+          const clipAttr = makeClipAttr(it);
+          if (it.texture && it.texture !== "none") {
+            const rand = mulberry32(it.seed || 1);
+            const cells = patternCells(it.texture, it.customPattern);
+            const radius = Math.max(2, sw * 0.55);
+            const step = Math.max(1, Math.floor(it.points.length / 180));
+            const parts = [];
+            for (let i = 0; i < it.points.length; i += step) {
+              const [px, py] = it.points[i];
+              if (it.texture === "splatter" || it.texture === "stipple" || it.texture === "grain") {
+                const count = it.texture === "grain" ? 5 : 4;
+                for (let k = 0; k < count; k++) {
+                  const ang = rand() * Math.PI * 2;
+                  const dist = Math.pow(rand(), 0.7) * radius * 1.8;
+                  const dr = round2(Math.max(0.8, (0.6 + rand() * 1.4) * Math.sqrt(sw) * 0.55));
+                  parts.push('<circle cx="' + round2(px + Math.cos(ang) * dist) + '" cy="' + round2(py + Math.sin(ang) * dist) + '" r="' + dr + '" fill="' + col + '"/>');
+                }
+              } else {
+                const cellSize = round2(Math.max(1.2, (radius * 2) / 8));
+                const ox = px - radius, oy = py - radius;
+                cells.forEach(([cx, cy]) => {
+                  parts.push('<rect x="' + round2(ox + cx * cellSize) + '" y="' + round2(oy + cy * cellSize) + '" width="' + round2(cellSize * 0.9) + '" height="' + round2(cellSize * 0.9) + '" fill="' + col + '"/>');
+                });
+              }
+            }
+            priorHtml += '<g opacity="' + totalOp + '"' + clipAttr + ">" + parts.join("") + "</g>";
+          } else {
+            const opAttr = totalOp < 1 ? ' stroke-opacity="' + totalOp + '"' : "";
+            priorHtml += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '"' + opAttr + clipAttr + ' stroke-linecap="round" stroke-linejoin="round"/>';
+          }
         });
         flushErasers();
         if (priorHtml) inner.push(priorHtml);
+      } else if (layer.kind === "gradient") {
+        layer.items.forEach(it => inner.push(makeGradSvg(it)));
       } else if (layer.kind === "ref") {
         layer.items.forEach(it => {
           if (it.kind !== "ref") return;
@@ -1064,6 +2208,26 @@ const PLAYCED_ART = (() => {
         });
       } else {
         layer.items.forEach(it => {
+          if (it.kind === "gradient") {
+            inner.push(makeGradSvg(it));
+            return;
+          }
+          if (it.kind === "bezier" && Array.isArray(it.nodes) && it.nodes.length >= 2) {
+            const first = it.nodes[0];
+            let d = "M " + first.x + " " + first.y;
+            for (let i = 1; i < it.nodes.length; i++) {
+              const prev = it.nodes[i - 1], cur = it.nodes[i];
+              d += " C " + prev.outX + " " + prev.outY + " " + cur.inX + " " + cur.inY + " " + cur.x + " " + cur.y;
+            }
+            if (it.closed && it.nodes.length > 2) {
+              const last = it.nodes[it.nodes.length - 1];
+              d += " C " + last.outX + " " + last.outY + " " + first.inX + " " + first.inY + " " + first.x + " " + first.y + " Z";
+            }
+            const fill = it.closed ? escXml(resolveColor(it.fill, colorFn)) : "none";
+            const stroke = escXml(resolveColor(it.stroke, colorFn));
+            inner.push('<path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + num(it.strokeWidth, 0, 40, 3) + '" stroke-linecap="round" stroke-linejoin="round"/>');
+            return;
+          }
           if (it.kind === "text") {
             const fill = escXml(resolveColor(it.color, colorFn));
             const fw = it.weight === "thin" ? "300" : "700";
@@ -1124,9 +2288,10 @@ const PLAYCED_ART = (() => {
       if (!l.visible) return;
       l.items.forEach(it => {
         if (it.kind === "stroke" && it.tool === "brush") push(it.color);
-        if (it.kind === "text") push(it.color);
+        if (it.kind === "stamp" || it.kind === "text") push(it.color);
+        if (it.kind === "gradient" && Array.isArray(it.stops)) it.stops.forEach(s => push(s.color));
         if (it.kind === "ref") push(it.stroke);
-        if (it.kind === "shape") {
+        if (it.kind === "shape" || it.kind === "bezier") {
           push(it.fill);
           push(it.stroke);
         }
@@ -1221,9 +2386,20 @@ const PLAYCED_ART = (() => {
 
   function describeItem(it) {
     if (it.kind === "stroke") {
+      const tex = it.texture && it.texture !== "none" ? ", texture " + it.texture : "";
+      const op = it.opacity !== undefined && it.opacity < 1 ? ", opacity " + Math.round(it.opacity * 100) + "%" : "";
       return it.tool === "eraser"
         ? "eraser stroke (" + it.points.length + " pts, width " + it.width + ")"
-        : (it.style && it.style !== "solid" ? it.style + " " : "") + "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + ")";
+        : (it.style && it.style !== "solid" ? it.style + " " : "") + "brush stroke (" + it.points.length + " pts, width " + it.width + ", color " + it.color + tex + op + ")";
+    }
+    if (it.kind === "stamp") {
+      return it.preset + " pattern stamp at (" + it.x + ", " + it.y + "), size " + it.size + ", color " + it.color;
+    }
+    if (it.kind === "gradient") {
+      return it.mode + " gradient (" + (it.stops ? it.stops.map(s => s.color).join(" -> ") : "") + ", opacity " + Math.round(num(it.opacity, 0.05, 1, 1) * 100) + "%)";
+    }
+    if (it.kind === "bezier") {
+      return (it.closed ? "closed " : "") + "bezier path (" + (it.nodes ? it.nodes.length : 0) + " nodes), stroke " + it.stroke + " (" + it.strokeWidth + " px)";
     }
     if (it.kind === "ref") {
       return "reference outline \"" + it.name + "\" (" + (it.corners ? it.corners.length : 0) + " corners, from " + it.source + (it.sourceHash ? ", hash " + it.sourceHash.slice(0, 12) : "") + ")";
@@ -1257,10 +2433,22 @@ const PLAYCED_ART = (() => {
     };
     addColorRef(doc.background);
     const layers = doc.layers.map(layer => {
+      if (layer.warps && layer.warps.length) toolSet.add("art.morph");
+      if (layer.redeyes && layer.redeyes.length) toolSet.add("art.redeye");
       layer.items.forEach(it => {
         if (it.kind === "stroke") {
-          toolSet.add(it.tool === "eraser" ? "art.eraser" : "art.brush");
+          toolSet.add(it.tool === "eraser" ? "art.eraser" : (it.texture && it.texture !== "none" ? "art.pattern" : "art.brush"));
           if (it.tool !== "eraser") addColorRef(it.color);
+        } else if (it.kind === "stamp") {
+          toolSet.add("art.pattern");
+          addColorRef(it.color);
+        } else if (it.kind === "gradient") {
+          toolSet.add("art.gradient");
+          (it.stops || []).forEach(s => addColorRef(s.color));
+        } else if (it.kind === "bezier") {
+          toolSet.add("art.pen");
+          addColorRef(it.fill);
+          addColorRef(it.stroke);
         } else if (it.kind === "photo") {
           toolSet.add("art.photo");
         } else if (it.kind === "ref") {
@@ -1448,10 +2636,15 @@ const PLAYCED_ART = (() => {
   }
 
   return Object.freeze({
-    SCHEMA_VERSION, KIND, LIMITS, COLOR_TOKENS, LAYER_KINDS, SHAPE_KINDS, BRUSH_STYLES, TOOL_CARDS,
+    SCHEMA_VERSION, KIND, LIMITS, COLOR_TOKENS, LAYER_KINDS, BLEND_MODES, TEXTURE_PRESETS,
+    SHAPE_KINDS, BRUSH_STYLES, WARP_KINDS, DEFAULT_TONE, TONE_PRESETS, PATTERN_GRIDS, TOOL_CARDS,
     isColorRef, resolveColor, read, blank,
-    addLayer, updateLayer, moveLayer, removeLayer,
-    addStroke, addShape, addText, setReference, referenceStale, refDisplayPoints, setPhoto, recolorLayer, setMeta,
+    cleanTone, hasToneChanges, hasLayerEffects, cleanPattern, toneLut, applyToneToPixels, computeHistogram,
+    addLayer, updateLayer, moveLayer, removeLayer, duplicateLayer, flipLayer,
+    addStroke, addStamp, addShape, addBezier, addGradient, addText,
+    setLayerTone, addLayerWarp, clearLayerWarps, addLayerRedeye, clearLayerRedeyes,
+    addFrame, duplicateFrame, removeFrame, selectFrame, setAnimation,
+    setReference, referenceStale, refDisplayPoints, setPhoto, recolorLayer, setMeta,
     hashArt, visualKey, placeholderPiece, storySteps, renderCanvas, toSvg,
     auditPalette, auditProvenance, auditClaims,
     describeMakeup, makeupNoteText, toProcessWork,

@@ -118,8 +118,8 @@ assert.deepStrictEqual(caWork.counts, caArt.counts);
 // Tool cards register & pass swapTest("art_tool", ...)
 const reg = C.registry();
 const installed = A.installArtToolCards(reg);
-assert.strictEqual(installed.length, 5);
-assert(installed.every(r => r.ok), "all 5 art_tool cards register");
+assert.strictEqual(installed.length, 13);
+assert(installed.every(r => r.ok), "all 13 art_tool cards register");
 const swap = reg.swapTest("art_tool", { tool: "brush" }, out => out && out.ok === true);
 assert(swap && swap.ok, "art_tool passes swapTest");
 
@@ -272,6 +272,107 @@ console.log(JSON.stringify({
         self.assertGreaterEqual(res["maskCount"], 1)
         self.assertTrue(res["afterNotWrapped"])
 
+    def test_art_093_engine_features(self):
+        script = r"""
+const fs = require("fs"), vm = require("vm"), assert = require("assert");
+global.window = global;
+global.FDIP = {};
+vm.runInThisContext(fs.readFileSync("core/fdip_kernel.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_card.js", "utf8"));
+vm.runInThisContext(fs.readFileSync("core/fdip_art.js", "utf8"));
+const A = PLAYCED_ART;
+const cmap = n => ({ sky: "#38bdf8", unit: "#22c55e", mark: "#fbbf24", ink: "#f1f5f9", paper: "#090d16" }[n] || "#123456");
+
+// All 13 tool cards register cleanly and pass swapTest
+const reg = PLAYCED_CARD.registry();
+const cards = A.installArtToolCards(reg);
+assert.strictEqual(cards.length, 13);
+assert(cards.every(c => c.ok));
+assert(reg.swapTest("art_tool", { tool: "pen" }, out => out && out.ok === true).ok);
+
+// Vector bezier, gradient (linear & radial), deterministic splatter & custom 8x8 stamp, lasso clip
+let d = A.blank({ id: "art-093", title: "0.9.3 Features" });
+const clip = [[40, 40], [200, 40], [200, 200], [40, 200]];
+d = A.addStroke(d, "paint-1", { tool: "brush", texture: "splatter", seed: 42, color: "token:sky", width: 10, opacity: 0.7, weight: 1.5, clip, clipInvert: true, points: [[50, 50], [150, 100]] }, true);
+d = A.addStamp(d, "paint-1", { preset: "custom", customPattern: A.PATTERN_GRIDS.honeycomb, x: 120, y: 120, size: 48, rotation: 15, opacity: 0.8, color: "token:mark", clip }, true);
+d = A.addLayer(d, { id: "grad-1", kind: "gradient", name: "Sky wash" }, true);
+d = A.addGradient(d, "grad-1", { mode: "linear", x0: 0, y0: 0, x1: 640, y1: 480, opacity: 0.6, stops: [{ at: 0, color: "token:sky" }, { at: 1, color: "token:paper" }] }, true);
+d = A.addLayer(d, { id: "shapes-vec", kind: "shapes", name: "Vectors" }, true);
+d = A.addGradient(d, "shapes-vec", { mode: "radial", x0: 320, y0: 240, x1: 480, y1: 240, opacity: 0.5, stops: [{ at: 0, color: "token:mark" }, { at: 1, color: "token:paper" }] }, true);
+d = A.addBezier(d, "shapes-vec", {
+  closed: true, fill: "token:unit", stroke: "token:ink", strokeWidth: 3,
+  nodes: [
+    { x: 100, y: 100, inX: 80, inY: 120, outX: 120, outY: 60 },
+    { x: 240, y: 100, inX: 220, inY: 60, outX: 260, outY: 120 },
+    { x: 170, y: 220, inX: 200, inY: 220, outX: 140, outY: 220 },
+  ],
+}, true);
+
+// Duplicate and flip layer
+const dupDoc = A.duplicateLayer(d, "shapes-vec", true);
+assert.strictEqual(dupDoc.layers.length, d.layers.length + 1);
+const flipped = A.flipLayer(d, "shapes-vec", "x", true);
+const origX = d.layers.find(l => l.id === "shapes-vec").items[1].nodes[0].x;
+const flipX = flipped.layers.find(l => l.id === "shapes-vec").items[1].nodes[0].x;
+assert.strictEqual(flipX, d.width - origX);
+
+// SVG exports gradients, cubic bezier, clip paths, evenodd inverted clip
+const svg = A.toSvg(d, cmap);
+const svgAgain = A.toSvg(d, cmap);
+assert.strictEqual(svg, svgAgain, "deterministic splatter/custom SVG output");
+
+// Tone LUT + pixel processor + histogram
+const lutBright = A.toneLut({ exposure: 1, gamma: 1.2, contrast: 15, red: 10 });
+const lutNeutral = A.toneLut({});
+assert(lutBright.luma[100] > lutNeutral.luma[100], "exposure lifts midtones");
+assert(lutBright.r[100] > lutBright.g[100], "red shift lifts red channel");
+
+const W = 12, H = 12;
+const px = new Uint8ClampedArray(W * H * 4);
+for (let i = 0; i < W * H; i++) {
+  px[i * 4] = 220; px[i * 4 + 1] = 40; px[i * 4 + 2] = 40; px[i * 4 + 3] = 255;
+}
+A.applyToneToPixels(px, W, H, { monochrome: 100, vignette: 40, sharpness: 30 }, [{ x: 6, y: 6, r: 6, strength: 0.9 }], [{ kind: "bulge", cx: 6, cy: 6, r: 5, strength: 0.6 }]);
+const centerGray = px[(6 * W + 6) * 4] === px[(6 * W + 6) * 4 + 1] && px[(6 * W + 6) * 4 + 1] === px[(6 * W + 6) * 4 + 2];
+const hist = A.computeHistogram(px, 32);
+
+// Animation frames
+let animDoc = A.addFrame(d, { blank: true });
+animDoc = A.duplicateFrame(animDoc);
+animDoc = A.setAnimation(animDoc, { fps: 12, onionPrev: 0.4, onionNext: 0.25 });
+animDoc = A.selectFrame(animDoc, 0);
+const frameCountBefore = animDoc.animation.frames.length;
+animDoc = A.removeFrame(animDoc, 2);
+
+console.log(JSON.stringify({
+  hasLinGrad: svg.includes("<linearGradient "),
+  hasRadGrad: svg.includes("<radialGradient "),
+  hasBezierC: /<path[^>]*d="M\s*100 100 C/.test(svg),
+  hasClipPath: svg.includes("<clipPath "),
+  hasEvenOdd: svg.includes('clip-rule="evenodd"'),
+  centerGray,
+  histBins: hist.bins,
+  histMax: hist.max,
+  frameCountBefore,
+  frameCountAfter: animDoc.animation.frames.length,
+  animFps: animDoc.animation.fps,
+  layerDupOk: dupDoc.layers.length === d.layers.length + 1,
+}));
+"""
+        r = run_node(script)
+        self.assertTrue(r["hasLinGrad"])
+        self.assertTrue(r["hasRadGrad"])
+        self.assertTrue(r["hasBezierC"])
+        self.assertTrue(r["hasClipPath"])
+        self.assertTrue(r["hasEvenOdd"])
+        self.assertTrue(r["centerGray"])
+        self.assertEqual(r["histBins"], 32)
+        self.assertGreater(r["histMax"], 1)
+        self.assertEqual(r["frameCountBefore"], 3)
+        self.assertEqual(r["frameCountAfter"], 2)
+        self.assertEqual(r["animFps"], 12)
+        self.assertTrue(r["layerDupOk"])
+
 
 class ArtShowcasePagesTest(unittest.TestCase):
     setUpClass, tearDownClass = (classmethod(getattr(test_news.NewsPageTest, n).__func__) for n in ("setUpClass", "tearDownClass"))
@@ -285,26 +386,46 @@ class ArtShowcasePagesTest(unittest.TestCase):
         self.assertNotIn("/api/", fdip_host.FACES["/art"][0])
         self.assertNotIn("/api/", fdip_host.FACES["/showcase"][0])
 
-        # Open /art
+        # Open /art (canvas-first Studio layout: left vertical rail, Tool Options initially closed)
         page.goto(self.root + "/art")
         page.wait_for_function("() => window.FDIP && FDIP.ready && FDIP.art")
         self.assertFalse(page.is_hidden("#artPlaceholderBadge"))
+        self.assertTrue(page.is_hidden("#toolOptionsPane"))
+        self.assertTrue(page.is_hidden("#tool-symmetry"))
         initial_hash = page.evaluate("() => FDIP.art.hash()")
 
-        # Switch to Shape tool & stamp via keyboard
+        # Switch to Shape tool -> opens contextual Tool Options pane
         page.click("#tool-shape")
+        page.wait_for_selector("#toolOptionsPane:not([hidden])")
         page.select_option("#shapeKind", "hexagon")
         page.focus("#artCanvas")
         page.keyboard.press("Enter")
         after_hash = page.evaluate("() => FDIP.art.hash()")
         self.assertNotEqual(after_hash, initial_hash)
 
+        # Pin, float, and keep open
+        page.click("#toolOptPin")
+        self.assertEqual(page.get_attribute("#toolOptPin", "aria-pressed"), "true")
+        page.click("#toolOptFloat")
+        self.assertTrue(page.evaluate("() => document.getElementById('toolOptionsPane').classList.contains('floating')"))
+        page.click("#toolOptFloat")
+        self.assertFalse(page.evaluate("() => document.getElementById('toolOptionsPane').classList.contains('floating')"))
+
+        # More Tools dropdown adds niche Symmetry tool to left rail
+        page.click("#menuMoreTools > summary")
+        page.check('#moreToolsMenu input[data-niche="symmetry"]')
+        self.assertFalse(page.is_hidden("#tool-symmetry"))
+
         # Recolor active layer, scrub step history, audit palette, inspect art_tool cards
         page.click('.swatch[data-token="mark"]')
         page.click("#recolorLayer")
-        # Q10 tools: wash brush style, room guide, band & arc shapes, text tool
+        # Brush style (inside brush options), guide (inside View menu), band & arc shapes, text tool
+        page.click("#tool-brush")
         page.select_option("#brushStyle", "wash")
+        page.click("#menuView > summary")
         page.select_option("#guideKind", "room")
+        page.click("#menuView > summary")
+        page.click("#tool-shape")
         for shp in ("band", "arc"):
             page.select_option("#shapeKind", shp)
             page.focus("#artCanvas")
@@ -314,6 +435,40 @@ class ArtShowcasePagesTest(unittest.TestCase):
         page.select_option("#artTextWeight", "bold")
         page.focus("#artCanvas")
         page.keyboard.press("Enter")
+
+        # Pattern stamp, Gradient apply, Pen curve, and Tone & Color live 2D graph
+        page.click("#tool-pattern")
+        page.focus("#artCanvas")
+        page.keyboard.press("Enter")
+        page.click("#tool-gradient")
+        page.click("#gradApplyBtn")
+        page.click("#tool-pen")
+        page.focus("#artCanvas")
+        page.keyboard.press("Enter")
+        page.keyboard.press("ArrowRight")
+        page.keyboard.press("Enter")
+        page.click("#penFinishBtn")
+
+        page.click("#dockTone > summary")
+        page.fill("#tone-contrast-num", "25")
+        page.dispatch_event("#tone-contrast-num", "change")
+        self.assertEqual(page.input_value("#tone-contrast"), "25")
+        page.click("#graphTabHist")
+        tone_colors = page.evaluate("""() => {
+            const c = document.getElementById('toneGraphCanvas');
+            const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            const s = new Set();
+            for (let i = 0; i < d.length; i += 40) s.add((d[i]>>4)+','+(d[i+1]>>4)+','+(d[i+2]>>4));
+            return s.size;
+        }""")
+        self.assertGreater(tone_colors, 2)
+
+        # Animation dock adds frame, then return to Frame 1
+        page.click("#dockAnim > summary")
+        page.click("#animAddFrame")
+        self.assertGreaterEqual(page.locator("#animFrameStrip .frameChip").count(), 2)
+        page.click("#animFrameStrip .frameChip >> nth=0")
+
         # FDIP.addItem accepts a playced.art.ref outline, marks it read-only, and disables recolor
         added_ref = page.evaluate("""() => FDIP.addItem({
             kind: 'playced.art.ref', name: 'TestFrame', source: 'shapes',
@@ -325,8 +480,10 @@ class ArtShowcasePagesTest(unittest.TestCase):
         page.fill("#stepScrub", "0")
         page.dispatch_event("#stepScrub", "input")
         self.assertIn("History 1/", page.inner_text("#stepLabel"))
+        page.click("#dockProvenance > summary")
         page.click("#checkPaletteBtn")
         page.wait_for_selector("#auditOut .auditItem")
+        page.click("#menuView > summary")
         page.click("#inspectArtCards")
         page.wait_for_selector("#artCardsSheet[open]")
         sheet_text = page.inner_text("#artCardsSheet")

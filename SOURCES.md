@@ -104,7 +104,7 @@ Sizes in the examples:
 ## Tools
 
 PlayCED itself needs only Python and a browser. Development also uses [Playwright](https://playwright.dev/), [Pillow](https://python-pillow.github.io/) and [Node.js](https://nodejs.org/),
-to test it and to take the pictures. Who helped to build it, with the model and the releases, is on the citation page (Home, "Citations") and in [IDEAS.md](IDEAS.md).
+to test it and to take the pictures. Who helped to build it, with the model and the releases, is on the citation page (Home, "Citations") and in [IDEAS.md](IDEAS.md). Ongoing prompt, idea, model, and `built_on` lineage entries live in `data/prompt_log.json` (managed with `tools/log_prompt.py`).
 
 ## Adding a source
 

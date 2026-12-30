@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.9.3.0 - 2026-12-30 - Studio-style Art Studio, Vector/Pattern/Gradient/Lasso Tools, Layer Tone Curves & Prompt Ledger
+
+### Added
+- **Art Studio vector, lasso, gradient, pattern, and niche tools (U.48, Contract 74):** Expanded `core/fdip_art.js` and `faces/art.html` with **Pen (Vector)** cubic Bezier paths with drag handles, **Lasso Select** (freehand, rectangle, ellipse non-destructive clipping, fill, erase inside, invert, convert to polygon shape), **Gradient** linear/radial layers, **Pattern & Stamp** with 8 deterministic presets (`splatter`, `stipple`, `hatch`, `crosshatch`, `dots`, `honeycomb`, `grain`, `checker`) and an editable 8×8 custom pattern grid, layer **blend modes**, **duplicate**, and **flip H/V**, plus niche tools toggled onto the left rail from **More Tools** (`Symmetry` mirror/quad/radial-6/radial-8, `Photo Morph` bulge/pinch/swirl warps, `Red-Eye Fix` spots, and `Eyedropper`). Built-in `art_tool` cards grew from 5 to **13**, all passing `swapTest`.
+- **Non-destructive Tone & Color dock and live 2D graphs:** Added `toneLut()`, `applyToneToPixels()`, and `computeHistogram()` in `core/fdip_art.js` and a collapsed **Tone & Color** dock in `faces/art.html` with 16 paired slider + number inputs (exposure, gamma, contrast, highlights, shadows, highs/whites, lows/blacks, clarity, sharpness, saturation, monochrome, vignette, auto red-eye, R/G/B tones), presets, **Hold to Compare**, and a live 2D **Curve / Histogram / RGB** `#toneGraphCanvas`.
+- **Animation and History docks:** Added multi-frame animation (`addFrame`, `duplicateFrame`, `removeFrame`, `selectFrame`, `setAnimation`), FPS, onion-skin prev/next overlays, play/pause, frames-to-Report slides export, and a clickable **History** snapshot dock.
+- **Prompt and attribution ledger (U.51):** Added zero-dependency `tools/log_prompt.py` (`add`, `list`, `lineage`, `check`, `sync-citations [--write]`), seeded `data/prompt_log.json` (`PL-0001`..`PL-0008` covering Gemini V1.06 through Gemini `0.9.3.0`), and added `tests/test_prompt_log.py`. `sync-citations --write` summarizes entries into `data/citations.json` without changing `record.complete`.
+- **Maintainer Standing Checklist:** Added a concise recurring checklist and Steam Deck install/commit/tag/push template to `HANDOFF_PASSOFF.md`.
+
+### Changed
+- **Canvas-first Studio-style Art Studio layout:** Moved core drawing tools onto a left vertical tool rail matching Shapes Studio, moved exports/guides/zoom/window toggles and niche tools into a slim top dropdown bar (`File`, `Edit`, `View`, `More Tools`, `Window`), and made **Tool Options** a contextual window on the right (not a collapsed dock) with **Pin**, **Float** (draggable), and **Close**. Refreshed `docs/images/studio-art.webp` and added `docs/images/studio-art-tone.webp`.
+- Updated `FEATURES.md`, `IDEAS.md` (`25.6`), `ROADMAP.md`, `README.md`, `data/news.json`, `data/citations.json`, `docs/SCREENSHOTS.md`, `docs/SESSIONS.md`, `docs/KERNEL_CONTRACTS.md`, and `HANDOFF_PASSOFF.md`.
+
 ## 0.9.2.0 - 2026-12-29 - Core UI unity, Art Studio, Ideas, Module Circles, Home/Programs and Audit Hardening
 
 ### Added

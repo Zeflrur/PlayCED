@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "0.9.2.0",
- "released": "2026-12-29",
- "releases": 110,
+ "version": "0.9.3.0",
+ "released": "2026-12-30",
+ "releases": 111,
  "helpers": [
   {
    "name": "Claude",
@@ -36,11 +36,11 @@
     {
      "model": "Gemini",
      "from": "0.9.2.0",
-     "to": "0.9.2.0",
-     "releases": 1
+     "to": "0.9.3.0",
+     "releases": 2
     }
    ],
-   "did": "Gemini (browser and auto mode) helped with the pre-Claude milestones (V1.06 to V1.08) and initial code in session FDIP-SANDBOX-PIPELINE-TAU, then brainstorming (section 16 and part of section 18 of IDEAS.md), patch analysis, review questions, and post-0.9.1.6 implementation, audit hardening, documentation, screenshot refreshes, and release 0.9.2.0.",
+   "did": "Gemini (browser and auto mode) helped with the pre-Claude milestones (V1.06 to V1.08) and initial code in session FDIP-SANDBOX-PIPELINE-TAU, then brainstorming (section 16 and part of section 18 of IDEAS.md), patch analysis, review questions, post-0.9.1.6 implementation, audit hardening, documentation, screenshot refreshes, release 0.9.2.0, and release 0.9.3.0 (Studio-style Art Studio, vector/lasso/gradient/pattern/tone-curve/animation tools, and prompt/attribution ledger).",
    "cite": [
     "Google. (2026). *Gemini* [Large language model]. [https://gemini.google.com](https://gemini.google.com)"
    ]
@@ -203,5 +203,73 @@
    ]
   }
  ],
- "by": "Gemini"
+ "by": "Gemini",
+ "promptLedger": {
+  "path": "data/prompt_log.json",
+  "entryCount": 8,
+  "models": {
+   "Gemini (browser / auto)": {
+    "entries": 1,
+    "releases": [
+     "V1.06-V1.08"
+    ],
+    "kinds": {
+     "implementation": 1
+    }
+   },
+   "Claude Sonnet 5.5": {
+    "entries": 1,
+    "releases": [
+     "0.1.0-0.6.3.0"
+    ],
+    "kinds": {
+     "implementation": 1
+    }
+   },
+   "ChatGPT": {
+    "entries": 1,
+    "releases": [
+     "0.6.1.1-0.6.4.0"
+    ],
+    "kinds": {
+     "implementation": 1
+    }
+   },
+   "Claude Opus 5.6": {
+    "entries": 1,
+    "releases": [
+     "0.6.4.0-0.9.1.5"
+    ],
+    "kinds": {
+     "implementation": 1
+    }
+   },
+   "Grok": {
+    "entries": 1,
+    "releases": [],
+    "kinds": {
+     "brainstorm": 1
+    }
+   },
+   "Claude Opus 5.5": {
+    "entries": 1,
+    "releases": [
+     "0.9.1.6"
+    ],
+    "kinds": {
+     "release": 1
+    }
+   },
+   "Gemini": {
+    "entries": 2,
+    "releases": [
+     "0.9.2.0",
+     "0.9.3.0"
+    ],
+    "kinds": {
+     "release": 2
+    }
+   }
+  }
+ }
 }

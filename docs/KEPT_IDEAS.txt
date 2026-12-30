@@ -91,3 +91,4 @@
 25.3 | 1834 | The other side of the Playground (2026-12-28, 03:03)
 25.4 | 1977 | Maintainer approvals, desired changes, principle review, and UI/workflow brainstorm (2026-12-28)
 25.5 | 252 | Module circles, studio project symbols, and Home vs Programs (2026-12-29)
+25.6 | 264 | Canvas-first Art Studio, tone curves, niche tool rail, and prompt ledger (2026-12-30)

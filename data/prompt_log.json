@@ -1,0 +1,135 @@
+{
+ "schemaVersion": 1,
+ "about": "Append-only maintainer log linking prompts, ideas, models, outputs, and built-on lineage. Manage with python3 tools/log_prompt.py.",
+ "entries": [
+  {
+   "id": "PL-0001",
+   "date": "2026-11-28",
+   "from": "Zeflrur",
+   "to": "Gemini (browser / auto)",
+   "release": "V1.06-V1.08",
+   "kind": "implementation",
+   "summary": "Pre-Claude milestones and initial sandbox/pipeline scaffolding",
+   "prompt": "Initial PlayCED concept and early packing prototypes (exact session text not archived in repo).",
+   "output": "Pre-Claude milestones V1.06 to V1.08 and initial FDIP-SANDBOX-PIPELINE-TAU code.",
+   "built_on": [],
+   "note": "Confirmed by Zeflrur in roadmap Q4; exact browser model slug not exposed."
+  },
+  {
+   "id": "PL-0002",
+   "date": "2026-12-20",
+   "from": "Zeflrur",
+   "to": "Claude Sonnet 5.5",
+   "release": "0.1.0-0.6.3.0",
+   "kind": "implementation",
+   "summary": "Core PlayCED faces, sandbox, kernel contracts, and early roadmap brainstorming",
+   "prompt": "Build modular, auditable, transparent packing & reporting faces following PlayCED principles.",
+   "output": "Releases 0.1.0 through 0.6.3.0 including Studio, Placer, Report, Textbook, and roadmap items marked ✦.",
+   "built_on": [
+    "PL-0001"
+   ],
+   "note": "Confirmed by Zeflrur in roadmap Q4."
+  },
+  {
+   "id": "PL-0003",
+   "date": "2026-12-22",
+   "from": "Zeflrur",
+   "to": "ChatGPT",
+   "release": "0.6.1.1-0.6.4.0",
+   "kind": "implementation",
+   "summary": "Ten assisted releases (0.6.1.1-0.6.1.9, 0.6.4.0) and GPT review of 0.7.0.0",
+   "prompt": "Iterative release assistance and read-only code review (see data/citations.json).",
+   "output": "Patches 0.6.1.1 to 0.6.1.9, 0.6.4.0, and reading review of 0.7.0.0.",
+   "built_on": [
+    "PL-0002"
+   ]
+  },
+  {
+   "id": "PL-0004",
+   "date": "2026-12-24",
+   "from": "Zeflrur",
+   "to": "Claude Opus 5.6",
+   "release": "0.6.4.0-0.9.1.5",
+   "kind": "implementation",
+   "summary": "Opus access began: 77 releases, Card architecture, Home, Help, Textbook, and audit gates",
+   "prompt": "Continue PlayCED evolution with full documentation, tests, accessibility, and card unification.",
+   "output": "Releases 0.6.4.0 through 0.9.1.5 (including 0.7.26.1-0.7.33.0) and CITATION.cff / check_docs.py.",
+   "built_on": [
+    "PL-0002",
+    "PL-0003"
+   ]
+  },
+  {
+   "id": "PL-0005",
+   "date": "2026-12-26",
+   "from": "Zeflrur",
+   "to": "Grok",
+   "release": "",
+   "kind": "brainstorm",
+   "summary": "Brainstormed IDEAS.md section 17.9 foundations for section 18",
+   "prompt": "Brainstorm rare and unexpectedly useful design ideas.",
+   "output": "IDEAS.md section 17.9 entries referenced by section 18.",
+   "built_on": [
+    "PL-0004"
+   ],
+   "ideas": [
+    "IDEAS.md#17.9",
+    "IDEAS.md#18"
+   ]
+  },
+  {
+   "id": "PL-0006",
+   "date": "2026-12-27",
+   "from": "Zeflrur",
+   "to": "Claude Opus 5.5",
+   "release": "0.9.1.6",
+   "kind": "release",
+   "summary": "Release 0.9.1.6 pre-Art Studio baseline",
+   "prompt": "Finalize 0.9.1.6 patch set.",
+   "output": "PlayCED 0.9.1.6 with updated contracts, tools, and tests.",
+   "built_on": [
+    "PL-0004",
+    "PL-0005"
+   ]
+  },
+  {
+   "id": "PL-0007",
+   "date": "2026-12-29",
+   "from": "Zeflrur",
+   "to": "Gemini",
+   "release": "0.9.2.0",
+   "kind": "release",
+   "summary": "Core UI unity, Art Studio v1, Ideas, Module Circles, Home/Programs, Audit Hardening, docs & 8 screenshots",
+   "prompt": "Review PlayCED, resolve issues, unify Studio/Home/Module Circles, rename Circles to Radial, add Programs/Home buttons, keep docs/tags/citations rigorous, and ship v0.9.2.0.",
+   "output": "Commit 732a337 (tag v0.9.2.0), 146/146 tests passing, 7 gates passing, verified main4->0.9.2.0 & main2->0.9.2.0 bundles.",
+   "built_on": [
+    "PL-0006"
+   ],
+   "commit": "732a337",
+   "ideas": [
+    "U.48",
+    "U.50"
+   ]
+  },
+  {
+   "id": "PL-0008",
+   "date": "2026-12-30",
+   "from": "Zeflrur",
+   "to": "Gemini",
+   "release": "0.9.3.0",
+   "kind": "release",
+   "summary": "Canvas-first Studio-style Art Studio, vector/lasso/pattern/gradient/niche tools, 2D tone curves/histograms, animation onion skinning, maintainer handoff checklist & prompt ledger",
+   "prompt": "Move Art Studio tools to a Shapes-style left rail with slim top dropdown menus (including More Tools), contextual Tool Options (open/pin/float), Lasso, Pen Bezier, Gradient, editable 8x8 Pattern/Stamp, Tone & Color collapsed dock with 2D tone graphs & paired slider+number controls, Symmetry/Morph/Red-Eye/Eyedropper, Animation dock, full docs + standing handoff checklist, and a prompt/attribution logger.",
+   "output": "Official release 0.9.3.0 (tag v0.9.3.0): core/fdip_art.js, faces/art.html, tools/log_prompt.py, data/prompt_log.json, tests, screenshots, and full doc sync.",
+   "built_on": [
+    "PL-0007"
+   ],
+   "ideas": [
+    "U.48",
+    "4.12",
+    "U.51",
+    "IDEAS.md#25.6"
+   ]
+  }
+ ]
+}
